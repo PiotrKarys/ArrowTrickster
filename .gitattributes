@@ -1,0 +1,8 @@
+* text=auto
+*.png binary
+*.dds binary
+*.DDS binary
+*.pak binary
+*.loca binary
+*.lsf binary
+*.psd binary

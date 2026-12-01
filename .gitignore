@@ -1,0 +1,28 @@
+# Artefakty buildu (build.ps1 robi pak z drzewa; lokalizacja pakowana jako xml)
+*.pak
+*.loca
+
+# Python
+__pycache__/
+*.pyc
+
+# Logi i smieci systemowe
+*.log
+Thumbs.db
+desktop.ini
+
+# Foldery tymczasowe / robocze
+tmp/
+scratchpad/
+# Kopie drzewa i pakow sprzed zmian (historie przejmuje git)
+backup/
+
+# Lokalne ustawienia Claude Code (moga zawierac sciezki/uprawnienia)
+.claude/settings.local.json
+
+# Ikony generowane przez build.ps1 -> tools/png_to_skill_icons.py z art/icons/*.png
+# (regenerowane, gdy brak atlasu albo stempla; ikona klasy AT_ArrowTrickster.DDS jest reczna i zostaje)
+Public/*/Assets/Textures/Icons/AT_Icons.dds
+Mods/*/GUI/**/AT_Icon_*.DDS
+Mods/*/GUI/**/AT_Tricks.DDS
+art/icons/.generated.json
