@@ -21,6 +21,9 @@ M.SPELL = "AT_Teleporting"
 M.FIRST = "AT_FIRST_SKILL"
 M.RESIST = "AT_TELE_RESIST"
 M.BACK_MS = 1200          -- odeslanie po zakonczeniu teleportu silnika
+M.CHECK_MS = 800          -- review S6: kontrola pozycji po cofnieciu (silnik mogl dokonczyc teleport pozniej)
+M.BACK_TRIES = 2          -- ile razy najwyzej powtorzyc cofniecie
+M.BACK_TOL = 1.0          -- metry
 M.ORIGIN_MS = 15000       -- zapis pozycji celu wazny tyle ms
 
 -- ---------------------------------------------------------------- czyste (testy state)
@@ -79,11 +82,29 @@ Events.On("StatusApplied", function(obj, status, causee)
         return Log.Warn("teleporting: udany rzut wroga bez zapisanej pozycji - cel zostaje przeniesiony", tostring(U.Guid(obj)))
     end
     origin[g] = nil
-    local function back()
+    local tries = 0
+    local back
+    local function check()
+        local x, y, z = U.Position(obj)
+        if x == nil then return end
+        local d = math.sqrt((x - o.x) ^ 2 + (y - o.y) ^ 2 + (z - o.z) ^ 2)
+        if d <= M.BACK_TOL or tries >= M.BACK_TRIES then
+            if d > M.BACK_TOL then Log.Warn("teleporting: cel nadal poza miejscem po", tries, "probach, odleglosc", d) end
+            return
+        end
+        stats.corrections = (stats.corrections or 0) + 1
+        Log.Info("teleporting: korekta cofniecia, odleglosc", d)
+        back()
+    end
+    back = function()
+        tries = tries + 1
         U.Osi("TeleportToPosition", obj, o.x, o.y, o.z, "", 0, 0, 0, 0, 1)
-        stats.sentBack = stats.sentBack + 1
-        last = {target = o.target, x = o.x, y = o.y, z = o.z}
-        Log.Info("teleporting: wrog zdal rzut na Charyzme - cofniety na miejsce", o.target)
+        if tries == 1 then
+            stats.sentBack = stats.sentBack + 1
+            last = {target = o.target, x = o.x, y = o.y, z = o.z}
+            Log.Info("teleporting: wrog zdal rzut na Charyzme - cofniety na miejsce", o.target)
+        end
+        Events.After(M.CHECK_MS, check)
     end
     if not Events.After(M.BACK_MS, back) then back() end
 end)

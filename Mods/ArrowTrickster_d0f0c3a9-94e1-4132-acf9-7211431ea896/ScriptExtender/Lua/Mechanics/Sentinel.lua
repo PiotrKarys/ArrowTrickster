@@ -121,7 +121,9 @@ end
 -- Przechwycenie (zdarzenie AT_SENTINEL_HIT albo komenda). attacker moze byc nil (symulacja z konsoli).
 function M.OnIntercept(char, attacker, why)
     local g = U.Guid(char)
-    local st = M.Fresh(M.Load(g), TC.Get(char).combat)
+    local tc = TC.Get(char)
+    if tc == nil then return Log.Warn("sentinel: postac spoza AT", tostring(g)) end   -- review S10
+    local st = M.Fresh(M.Load(g), tc.combat)
     local rank = M.Rank(char)
     local p = M.Plan(rank, (M.UNLIMITED[rank] and M.PER_ROUND) and st.roundUses or st.uses)
     st.uses = st.uses + 1

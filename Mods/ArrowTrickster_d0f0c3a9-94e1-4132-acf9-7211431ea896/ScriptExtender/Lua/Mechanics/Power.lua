@@ -80,6 +80,7 @@ Events.Command("at_moc", function()
     local host = U.Host()
     Log.Info("moc: pasywka", host and U.HasPassive(host, M.PASSIVE), "liczniki", M.Stats())
     Log.Info("moc: ostatnio", last or "brak")
+    Log.Info("moc: zrodlo statusu (StatusSource)", U.StatusSourceStats())
 end)
 
 return M

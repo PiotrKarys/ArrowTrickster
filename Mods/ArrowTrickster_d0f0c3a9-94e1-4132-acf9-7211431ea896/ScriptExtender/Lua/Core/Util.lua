@@ -201,19 +201,31 @@ end
 
 -- Zrodlo statusu (guid sprawcy) albo nil, gdy nie da sie odczytac.
 -- VERIFY: esv status: entity.ServerCharacter.StatusManager.Statuses[i].StatusId / .Cause (EntityHandle) / .CauseGUID
+-- Licznik (review S11): status znaleziony, ale bez czytelnego sprawcy / blad odczytu. Duzy "unknown" = "moj debuff" nie rozroznia
+-- strzelcow (nazwy pol SE inne niz zakladane). Wypisuje !at_moc.
+local sourceStats = {found = 0, unknown = 0, errors = 0}
+function U.StatusSourceStats() return {found = sourceStats.found, unknown = sourceStats.unknown, errors = sourceStats.errors} end
+
 function U.StatusSource(guid, status)
     local e = U.Entity(guid)
-    local ok, res = pcall(function()
+    local ok, res, seen = pcall(function()
         for _, s in pairs(e.ServerCharacter.StatusManager.Statuses) do
             if s.StatusId == status then
-                if s.CauseGUID then return tostring(s.CauseGUID) end
-                if s.Cause and s.Cause.Uuid then return s.Cause.Uuid.EntityUuid end
+                if s.CauseGUID then return tostring(s.CauseGUID), true end
+                if s.Cause and s.Cause.Uuid then return s.Cause.Uuid.EntityUuid, true end
+                return nil, true
             end
         end
-        return nil
+        return nil, false
     end)
-    if ok then return res end
-    return nil
+    if not ok then
+        sourceStats.errors = sourceStats.errors + 1
+        return nil
+    end
+    if seen then
+        if res == nil then sourceStats.unknown = sourceStats.unknown + 1 else sourceStats.found = sourceStats.found + 1 end
+    end
+    return res
 end
 
 -- ---------------------------------------------------------------- stan w save'ie: ModVars

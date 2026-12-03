@@ -128,6 +128,8 @@ end
 local stats = {marked = 0, unmarked = 0, unknownSource = 0, checks = 0, hits = 0, cleared = 0, otherTargets = 0, strikes = 0, fallbacks = 0}
 local aimed = {}   -- caster guid -> {target, t}
 local hits = {}    -- caster guid -> {target, t}: ostatni cios (zwrot za zabojstwo)
+local fellBack = {} -- caster guid -> {target, t}: detonacja z zapasu; spozniony AT_DETO_HIT na ten cel = pomin (review S3)
+M.LATE_HIT_MS = 3000
 local last = {}
 -- Ostatni cios (testy live L4.DETO, diagnostyka): {target, n, plan, removed}.
 function M.Last() return last end
@@ -217,7 +219,7 @@ function M.OnHit(target, caster)
     local p = M.PlanHit(n)
     if p.over then Log.Warn("detonator: wiecej debuffow niz statusow obrazen", n, #M.DMG) end
     if p.dmg then U.Osi("ApplyStatus", target, p.dmg, 0, 1, caster) end
-    p.moc = (type(Power) == "table" and Power.Apply and Power.Apply(caster, target, "full", "detonator")) ~= nil
+    p.moc = Power.Apply(caster, target, "full", "detonator") ~= nil
     -- B7: tiki moich DoT-ow (tylko moje: mine()), przed czyszczeniem
     local diag, mineDots = {}, {}
     for _, d in ipairs(dotTurns(target, diag)) do
@@ -261,6 +263,11 @@ function M.IsAimed(casterG, targetG, nowMs, rec)
     return rec.target == targetG
 end
 
+-- Spozniony znacznik trafienia po detonacji z zapasu (ten sam cel, w oknie LATE_HIT_MS) - czysta funkcja do testow.
+function M.IsLateHit(rec, targetG, nowMs)
+    return rec ~= nil and rec.target == targetG and (nowMs - rec.t) <= M.LATE_HIT_MS
+end
+
 -- UsingSpellOnTarget (caster, target, spell, spellType, spellElement, storyActionID): Gustav Act1_DEN_HarpyMeal.txt:555.
 Events.On("UsingSpellOnTarget", function(caster, target, spell)
     if tostring(spell) ~= M.SPELL or not TC.IsAT(caster) then return end
@@ -283,6 +290,7 @@ Events.On("CastedSpell", function(caster, spell)
     Events.After(M.STRIKE_FALLBACK_MS, function()
         if aimed[g] ~= rec then return end          -- cios juz byl (OnHit czysci zapis)
         aimed[g] = nil
+        fellBack[g] = {target = rec.target, t = Ext.Utils.MonotonicTime()}
         stats.fallbacks = stats.fallbacks + 1
         Log.Warn("detonator: brak ciosu po " .. M.STRIKE_FALLBACK_MS .. " ms - detonacja bez animacji", rec.target)
         M.OnHit(rec.target, caster)
@@ -294,6 +302,12 @@ end)
 local function onStatus(obj, status, causee, why)
     if tostring(status) == M.HIT and why:sub(1, 8) == "nalozony" then
         if causee == nil or not TC.IsAT(causee) then return end
+        local cg, og = U.Guid(causee), U.Guid(obj)
+        if M.IsLateHit(fellBack[cg], og, Ext.Utils.MonotonicTime()) then
+            fellBack[cg] = nil
+            stats.lateHits = (stats.lateHits or 0) + 1
+            return Log.Info("detonator: cios po detonacji z zapasu - pominiety", og)
+        end
         if not M.IsAimed(U.Guid(causee), U.Guid(obj), Ext.Utils.MonotonicTime()) then
             stats.otherTargets = stats.otherTargets + 1
             return Log.Info("detonator: znacznik na innym celu niz wskazany (szarza po drodze) - pominiety", U.Guid(obj))

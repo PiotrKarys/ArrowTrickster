@@ -150,3 +150,27 @@ Wagi: **K** = krytyczny (psuje mechanikę w typowym użyciu), **S** = średni (b
 5. **S6, S11** — przy najbliższym teście w grze (`!at_probe` + obserwacja teleportów).
 
 Plan testów w grze, które rozstrzygną hipotezy: (a) przejście poziomu z AT i `!at_shield`; (b) zabójstwo Detonatorem z Publicznością (liczniki `!at_audience`, `!at_deto`); (c) udany rzut wroga na Strzał teleportujący z długą animacją; (d) `!at_moc`/`!at_ace` po strzale w cel z debuffem innego strzelca (`StatusSource`).
+
+---
+
+## 6. Status poprawek (2026-12-03, weryfikacja główna sesja)
+| Punkt | Status |
+|---|---|
+| S1 | **Fałszywy alarm.** `CharacterCreationFinished()` jest zdarzeniem Osiris: `Shared/Mods/Shared/Story/RawFiles/Goals/Z_Shared_CharacterCreation.txt:171` (`IF CharacterCreationFinished()`). Poprawiony tylko komentarz w `Core/Events.lua`. |
+| S2 | Poprawione: `Shield.Resubscribe()` przy każdym `LevelGameplayStarted` (zdjęcie i ponowne założenie subskrypcji `ActionResources`). |
+| S3 | Poprawione: `fellBack` + `Detonator.IsLateHit` (spóźniony `AT_DETO_HIT` na ten sam cel w ciągu 3 s po detonacji z zapasu jest pomijany). Test: `sim_klasa_v1_brzegowe.lua`. |
+| S4, S5, S9 | Do decyzji autora (zachowanie), kod bez zmian. |
+| S6 | Poprawione: po cofnięciu kontrola pozycji po 800 ms, do 2 prób, tolerancja 1 m (`Teleporting.CHECK_MS/BACK_TRIES/BACK_TOL`). Do potwierdzenia w grze. |
+| S7 | Poprawione: `Splitting.DIAG_STOP = false` domyślnie (`!at_split diag on`). |
+| S8 | Poprawione: `Log.FLUSH_MS` 1000 → 3000. |
+| S10 | Poprawione: zabezpieczenie `TC.Get(char) == nil` w `Sentinel.OnIntercept`. |
+| S11 | Poprawione: licznik `U.StatusSourceStats()` (found/unknown/errors), wypisywany przez `!at_moc`. |
+| D1 | Poprawione (`p.moc = Power.Apply(...) ~= nil`). |
+| D2 | Poprawione: `Ext.Math.Random` zamiast `math.random` w Piercing. |
+| D3 | Bez zmian: plik tylko diagnostyczny, `check_mod` go wyłącza (PASS). |
+| D4 | Poprawione: Splitting, DebuffRoll, AutoEquip przez `Events.After` (pcall + log). `Log.lua` zostaje. |
+| D5 | Poprawione: klucz flagi AutoEquip z `U.Guid`. |
+| D6 | Poprawione: Bridge wykonuje `finish` od razu, gdy timer nie wystartuje. |
+| D7, D8 | Bez zmian (wydajność pomijalna). |
+
+Po poprawkach: `check_mod` PASS, offline static 1483/0, state 1171/1 (`ST.DUMMY.SPAWN` tylko w grze), `sim_klasa_v1` i `sim_klasa_v1_brzegowe` FAIL 0.

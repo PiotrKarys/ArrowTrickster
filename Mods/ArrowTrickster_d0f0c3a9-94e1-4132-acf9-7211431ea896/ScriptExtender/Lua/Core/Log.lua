@@ -7,7 +7,7 @@ local Log = {}
 
 local FILE = "AT_ScriptLog.txt"
 local MAX_LINES = 8000
-local FLUSH_MS = 1000
+local FLUSH_MS = 3000   -- review S8: rzadszy zapis calego bufora w walce; Log.Flush() na zadanie mostu
 
 local lines = {}
 local dropped = 0     -- linie usuniete z poczatku bufora (numeracja ciagla dla Log.Mark/Log.Since)

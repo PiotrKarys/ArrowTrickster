@@ -27,7 +27,7 @@ end
 
 function M.Try(char, reason)
     if not U.IsArrowTrickster(char) then return "nie AT" end
-    local flag = "AutoEquip_" .. tostring(char)
+    local flag = "AutoEquip_" .. tostring(U.Guid(char) or char)   -- review D5
     if U.PVGet(flag, false) then return "juz wykonane" end
     local equipped, known = rangedEquipped(char)
     if not known then
@@ -54,10 +54,10 @@ function M.Try(char, reason)
 end
 
 local function later(char, reason)
-    Ext.Timer.WaitFor(DELAY_MS, function()
-        local ok, err = pcall(M.Try, char, reason)
-        if not ok then Log.Error("AutoEquip blad:", err) end
-    end)
+    if not Events.After(DELAY_MS, function() M.Try(char, reason) end) then   -- review D4
+        Log.Warn("AutoEquip: timer niedostepny, proba od razu")
+        pcall(M.Try, char, reason)
+    end
 end
 
 Events.On("CharacterCreationFinished", function()

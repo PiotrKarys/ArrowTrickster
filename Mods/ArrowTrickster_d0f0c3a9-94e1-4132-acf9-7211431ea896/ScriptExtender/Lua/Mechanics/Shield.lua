@@ -379,7 +379,15 @@ end)
 
 -- Start sesji / wczytanie save'a: subskrypcje od nowa (stan Lua po wczytaniu jest pusty), sprzatanie po walce,
 -- ktorej koniec przepadl (save z walki wczytany poza nia nie istnieje, ale zdarzenie mogl zgubic stary build).
+-- Przejscie miedzy poziomami (ekran ladowania) bez wczytania save'a: stan Lua zostaje, a uchwyt encji moze byc nowy,
+-- wiec stare subskrypcje zdejmujemy i zakladamy od nowa (review S2, docs/REVIEW_LUA_v1.md).
+function M.Resubscribe()
+    for g in pairs(subscribed) do Events.OffComponent("Shield", "ActionResources", g) end
+    subscribed, subFailed, base = {}, {}, {}
+end
+
 Events.On("LevelGameplayStarted", function()
+    M.Resubscribe()
     eachAT(function(p)
         M.Track(p)
         if not M.env.inCombat(p) and hasState(M.Load(U.Guid(p))) then M.EndCombat(p, "wczytanie poza walka") end

@@ -11,7 +11,7 @@ local commands = {}   -- nazwa komendy at_* -> fn (most plikowy wola je bez kons
 -- Zdarzenia Osiris: nazwa -> arnosc. Wzorce z UnpackedData\Gustav\Mods\<mod>\Story\RawFiles\Goals\*.txt.
 local OSIRIS = {
     LevelGameplayStarted = 2,        -- (levelName, isEditorMode): Gustav Act1_CRA_Escape_IntellectDevourers.txt:228
-    CharacterCreationFinished = 0,   -- VERIFY: brak wzorca w Goals (koniec kreatora postaci)
+    CharacterCreationFinished = 0,   -- () : Shared Z_Shared_CharacterCreation.txt:171 (IF CharacterCreationFinished())
     RespecCompleted = 1,             -- (character): GustavDev GLO_Achievements_Gustav.txt:440
     LeveledUp = 1,                   -- (character): GustavDev GLO_Spells_PostEA.txt:461
     CombatStarted = 1,               -- (combatGuid): Gustav Act1_DEN_AttackOnDen.txt:2914

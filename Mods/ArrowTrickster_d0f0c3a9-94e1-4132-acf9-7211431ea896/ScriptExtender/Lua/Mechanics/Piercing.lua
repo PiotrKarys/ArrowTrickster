@@ -35,7 +35,7 @@ function M.Stats() return {applied = stats.applied, last = last} end
 -- Osi.ApplyStatus(obj, status, durationSec, force, source): Mechanics/Shield.lua:172.
 Events.On("StatusApplied", function(obj, status, causee)
     if tostring(status) ~= M.REQ or causee == nil or not TC.IsAT(causee) then return end
-    local s = M.Pick(math.random(), function(x) return U.HasStatus(obj, x) end)
+    local s = M.Pick(Ext.Math.Random(0, 999999) / 1000000, function(x) return U.HasStatus(obj, x) end)
     if s == nil then return end
     U.Osi("ApplyStatus", obj, s, M.TURNS * (DR.SEC_PER_TURN or 6), 1, causee)
     stats.applied = stats.applied + 1

@@ -59,7 +59,7 @@ M.DMG_STATUS_CRIT = "AT_SPLIT_DMG_CRIT"
 M.MOC_MODE = "power"
 M.STATUS_SEC = 0.0                -- czas statusu obrazen (0 = tylko OnApplyFunctors; jak DebuffRoll M.SHOW_SEC)
 
-M.DIAG_STOP = true                -- po lancuchu: wrogowie w zasiegu ostatniego celu (diagnoza przerywania lancucha)
+M.DIAG_STOP = false               -- review S7: domyslnie wylaczone (skan wszystkich encji); !at_split diag on. Po lancuchu: wrogowie w zasiegu ostatniego celu (diagnoza przerywania lancucha)
 M.SHOWMAN_GROUP = "SPLIT"         -- R.spells.AT_Split.grupa_showmana; skoki (wewnetrzny) nie buduja Show
 
 -- Punkty zaczepienia (moduly, ktore jeszcze nie istnieja, ustawiaja je u siebie):
@@ -429,7 +429,7 @@ end
 
 local function scheduleClose(ch, ms)
     local id, caster = ch.id, ch.caster
-    Ext.Timer.WaitFor(ms, function()
+    Events.After(ms, function()   -- review D4: pcall + log [AT]
         local c = chains[caster]
         if c == nil or c.id ~= id or c.closed then return end
         -- nowsze zdarzenie zaplanowalo wlasny licznik: ten jest nieaktualny

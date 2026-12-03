@@ -298,7 +298,7 @@ function M.RollAndApply(caster, target, ids, opts)
         -- Kolejne statusy z odstepem M.STAGGER_MS, zeby kazdy mial wlasny napis nad glowa (wynik rzutu jest pierwszy).
         local delay = M.NO_STAGGER and 0 or (i - 1 + (d.show and 1 or 0)) * (M.STAGGER_MS or 0)   -- NO_STAGGER: runner testow
         local function apply() U.Osi("ApplyStatus", target, status, sec, 1, caster) end
-        if delay <= 0 or not pcall(Ext.Timer.WaitFor, delay, apply) then apply() end
+        if delay <= 0 or not Events.After(delay, apply) then apply() end
     end
     local g = U.Guid(target)
     d.caster, d.target, d.why = U.Guid(caster), g, opts.why
@@ -361,7 +361,7 @@ function M.OnRequest(obj, status, causee)
         local n = d and #d.apply or 0
         local delay = M.NO_STAGGER and 0 or (n + 1) * (M.STAGGER_MS or 0) + 150
         local function ext() M.ExtendMine(causee, obj) end
-        if delay <= 0 or not pcall(Ext.Timer.WaitFor, delay, ext) then ext() end
+        if delay <= 0 or not Events.After(delay, ext) then ext() end
     end
     return d
 end

@@ -420,4 +420,14 @@ do
     check("As: Lua nie ogranicza zwrotu do raz na ture (limit tylko znacznikiem w danych)", calls("ApplyStatus", A.g, "AT_ACE_REFUND") == b4 + 2)
 end
 
+------------------------------------------------------------------ review S3: spozniony cios po detonacji z zapasu
+print("-- Detonator: spozniony cios (review S3)")
+do
+    local rec = {target = "T", t = 1000}
+    check("S3: ten sam cel w oknie = pominiety", Deto.IsLateHit(rec, "T", 1000 + Deto.LATE_HIT_MS) == true)
+    check("S3: po oknie = normalny cios", Deto.IsLateHit(rec, "T", 1001 + Deto.LATE_HIT_MS) == false)
+    check("S3: inny cel = normalny cios", Deto.IsLateHit(rec, "X", 1000) == false)
+    check("S3: brak detonacji z zapasu = normalny cios", Deto.IsLateHit(nil, "T", 1000) == false)
+end
+
 print(("PODSUMOWANIE brzegowe: FAIL %d"):format(nfail))

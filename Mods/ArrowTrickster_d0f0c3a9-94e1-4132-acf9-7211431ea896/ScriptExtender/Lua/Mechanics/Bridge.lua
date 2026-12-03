@@ -210,7 +210,8 @@ local function execute(c)
             return true
         end)
     else
-        Events.After(wait, function() finish(c, spec, mark, t0, true) end)
+        local function done() finish(c, spec, mark, t0, true) end
+        if not Events.After(wait, done) then done() end   -- review D6: bez timera most nie zostaje zajety
     end
 end
 
