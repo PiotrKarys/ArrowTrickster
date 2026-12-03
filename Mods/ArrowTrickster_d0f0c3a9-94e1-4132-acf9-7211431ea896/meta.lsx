@@ -28,7 +28,7 @@
                 <node id="ModuleInfo">
                     <attribute id="Author" type="LSString" value="Piotrek"/>
                     <attribute id="CharacterCreationLevelName" type="FixedString" value=""/>
-                    <attribute id="Description" type="LSString" value="Arrow Trickster: archer class built on skill spam and the Tricks resource."/>
+                    <attribute id="Description" type="LSString" value="Arrow Trickster: an archer class (levels 1-20) that chains different skills each turn, spending and regaining Tricks. Requires Script Extender; levels 13-20 need UnlockLevelCurve."/>
                     <attribute id="Folder" type="LSString" value="ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896"/>
                     <attribute id="LobbyLevelName" type="FixedString" value=""/>
                     <attribute id="MD5" type="LSString" value=""/>

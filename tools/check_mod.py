@@ -660,7 +660,7 @@ def _rules_errors(reg_lists, reg=None):
         out.append('listy QUICK_T1 + QUICK_T2 maja dzielic QUICK (koszt bazowy 1 albo 2 Tricki)')
     ec = resolved(q, 'EnabledConditions') or ''
     bow_ids = set()
-    if Q_BOW in ec:
+    if re.search(r"(?<!not )HasStatus\('AT_BOW_FREE'", ec):
         out.append(f'{q}.EnabledConditions: Uklon nie zwalnia z doplaty (decyzja 2026-12-02)')
     for n in (0,) + QUICK_N:
         st, sh = f'AT_QUICK_COST_{n}', f'AT_QUICK_SHADOW_{n}'
@@ -695,6 +695,8 @@ def _rules_errors(reg_lists, reg=None):
             out.append(f'{sh}.Boosts: brak doplaty +{n - 1} (cien: N-1)')
         if f"HasStatus('{st}',context.Source)" not in ec:
             out.append(f'{q}.EnabledConditions: brak progu {st}')
+        if n >= 2 and f"HasStatus('{st}',context.Source) and {Q_SH} and not {Q_BOW} and HasActionResource('AT_Tricks',{n - 1}," not in ec:
+            out.append(f'{q}.EnabledConditions: prog {n} w cieniu (N-1) tylko bez Uklonu')
     if 'ModifyUseCosts(Add,' in (resolved('AT_QUICK_SHADOW_0', 'Boosts') or '') or 'ModifyUseCosts(Add,' in (resolved('AT_IN_SHADOW', 'Boosts') or ''):
         out.append('cien: zniżka tylko przez Replace (ujemny Add nie dziala, G6)'.replace('ż', 'z'))
     if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2:

@@ -173,7 +173,8 @@ data "Properties" "Highlighted"
 // Poz. 4: Szybkie sztuczki (przelacznik bez rang; doplata 1/2/4/8 w turze: status progu z Lua, Mechanics/QuickTricks.lua) i Szybka reka.
 // Wzorce: Metamagic_Quickened (Shared Passive.txt:1136-1148), TAD_Freecast (SharedDev Passive.txt:3340: przelacznik bez MetaMagic),
 // MW MINDWEAVER_AethericHaste (EnabledConditions/Context, ToggleGroup), Nightbringer NightfallMetaMagic_NB438 (EnabledContext).
-// EnabledConditions: stac Cie na doplate biezacego progu (w cieniu o 1 mniej); Uklon nie zwalnia z doplaty (decyzja 2026-12-02).
+// EnabledConditions: stac Cie na doplate biezacego progu (w cieniu o 1 mniej, ale nie przy Uklonie: wtedy koszt = pelna doplata,
+// AT_QUICK_BOW_N); Uklon nie zwalnia z doplaty (decyzja 2026-12-02).
 // ============================================================
 
 new entry "AT_QuickTricks"
@@ -181,7 +182,7 @@ type "PassiveData"
 data "DisplayName" "hba199946gf356g40d8ga663g30b1f99287aa;1"
 data "Description" "h962cc0f1g03d8g5c58ga420gf19154e4f220;1"
 data "Icon" "Skill_Sorcerer_Passive_Metamagic_QuickenedSpell"
-data "EnabledConditions" "HasStatus('AT_QUICK_COST_0',context.Source) or (HasStatus('AT_QUICK_COST_1',context.Source) and HasActionResource('AT_Tricks',1,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_2',context.Source) and HasActionResource('AT_Tricks',2,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_2',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and HasActionResource('AT_Tricks',1,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_4',context.Source) and HasActionResource('AT_Tricks',4,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_4',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and HasActionResource('AT_Tricks',3,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_8',context.Source) and HasActionResource('AT_Tricks',8,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_8',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and HasActionResource('AT_Tricks',7,0,false,false,context.Source))"
+data "EnabledConditions" "HasStatus('AT_QUICK_COST_0',context.Source) or (HasStatus('AT_QUICK_COST_1',context.Source) and HasActionResource('AT_Tricks',1,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_2',context.Source) and HasActionResource('AT_Tricks',2,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_2',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and not HasStatus('AT_BOW_FREE',context.Source) and HasActionResource('AT_Tricks',1,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_4',context.Source) and HasActionResource('AT_Tricks',4,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_4',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and not HasStatus('AT_BOW_FREE',context.Source) and HasActionResource('AT_Tricks',3,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_8',context.Source) and HasActionResource('AT_Tricks',8,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_8',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and not HasStatus('AT_BOW_FREE',context.Source) and HasActionResource('AT_Tricks',7,0,false,false,context.Source))"
 data "EnabledContext" "OnCastResolved;OnLongRest;OnActionResourcesChanged;OnStatusApplied;OnStatusRemoved;OnTurn"
 data "Properties" "IsToggled;ToggledDefaultAddToHotbar;Highlighted"
 data "ToggleOnFunctors" "ApplyStatus(SELF,AT_QUICK_ON,100,-1)"

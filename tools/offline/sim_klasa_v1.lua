@@ -80,3 +80,39 @@ local before = Shield.Stats().applied or 0
 DISPATCH("EnteredCombat", host, "c0000000-0000-0000-0000-000000000002")
 check("Kurtyna: Tarcza na start walki", (Shield.Stats().applied or 0) > before)
 check("Kurtyna: limit 4 x poziom (10 -> 40)", Shield.Cap(10, true) == 40)
+
+-- 7. Decyzje autora z audytu 2026-12-02
+-- A2 Wielki final: dopłaty 0,0,0,1,4,8,8
+local fin = {}
+for u = 0, 6 do fin[#fin + 1] = TC.QuickCost(u, {finale = true, finaleAt = 0}) end
+check("A2 Wielki final: dopłaty 0,0,0,1,4,8,8 (jest " .. table.concat(fin, ",") .. ")", table.concat(fin, ",") == "0,0,0,1,4,8,8")
+
+-- A4 Uklon bez Detonatora
+local Bow = Ext.Require("Mechanics/Bow.lua")
+check("A4 Uklon: Detonator go nie zjada (Consumes=false)", Bow.Consumes(TC.Classify("AT_Detonator")) == false)
+check("A4 Uklon: Lacerating_Bleed zjada (Consumes=true)", Bow.Consumes(TC.Classify("AT_Lacerating_Bleed")) == true)
+DISPATCH("TurnStarted", host)
+H.statuses.AT_BOW_FREE = {turns = 1, src = hg}
+DISPATCH("UsingSpell", host, "AT_Detonator", "", "", 0)
+DISPATCH("CastedSpell", host, "AT_Detonator", "", "", 0)
+check("A4 Uklon: po Detonatorze AT_BOW_FREE zostaje", H.statuses.AT_BOW_FREE ~= nil)
+DISPATCH("UsingSpell", host, "AT_Lacerating_Bleed", "", "", 0)
+DISPATCH("CastedSpell", host, "AT_Lacerating_Bleed", "", "", 0)
+check("A4 Uklon: po skillu Lacerating AT_BOW_FREE znika", H.statuses.AT_BOW_FREE == nil)
+
+-- Wyrocznia kosztu (Tests/Watch.lua)
+local Wt = Ext.Require("Tests/Watch.lua")
+local ev = Wt.Expected("AT_Volley_BloodMist", Wt.CostOf("AT_Volley_BloodMist"), {quick = true, quickCost = 4, bow = true})
+check("Wyrocznia: Salwa + Uklon + Szybkie(4) = 4 triki, 0 AP (jest " .. tostring(ev.tricks) .. "/" .. tostring(ev.ap) .. ")", ev.tricks == 4 and ev.ap == 0)
+local ed = Wt.Expected("AT_Detonator", Wt.CostOf("AT_Detonator"), {bow = true})
+check("Wyrocznia: Detonator z Uklonem = 3 triki (jest " .. tostring(ed.tricks) .. ")", ed.tricks == 3)
+
+-- A6 Salwa: 1k6 + premia, bez Zrecznosci
+local vs = Ext.Stats.Get("AT_Volley_BloodMist")
+local ss = vs and tostring(vs.SpellSuccess or "") or ""
+check("A6 Salwa: SpellSuccess ma 1d6+LevelMapValue(AT_SkillBonus)", ss:find("1d6+LevelMapValue(AT_SkillBonus)", 1, true) ~= nil)
+check("A6 Salwa: SpellSuccess bez DexterityModifier", ss ~= "" and ss:find("DexterityModifier", 1, true) == nil)
+
+-- A10 bez sredniego pancerza
+local PD = Ext.Require("Core/ProgressionData.lua")
+check("A10: poz. 2 bez MediumArmor w boosts", tostring(PD.levels[2].boosts):find("MediumArmor", 1, true) == nil)

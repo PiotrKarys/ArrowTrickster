@@ -2374,3 +2374,9 @@ Kto: sesja `at-budowa-1-20` (Opus), na polecenie sesji głównej (`docs/BALANS_v
 - **Dane:** `AT_BOW_FREE_Q` usunięty; zamiast niego `AT_QUICK_BOW_0/1/2/4/8` (osobny status na próg, bo ten sam spell może być tylko raz w jednym polu `Boosts`, G7) — nakłada je i zdejmuje status progu `AT_QUICK_COST_N` (`OnApply/OnRemoveFunctors`, jak `AT_QUICK_SHADOW_N`): `IF(Szybkie i Ukłon): QUICK, Tricki = N, akcja 0`. `AT_QuickTricks.EnabledConditions` bez wyjątku dla Ukłonu (trzeba mieć na dopłatę).
 - **Lua / testy:** `Bow.lua` (opis), `!at_watch` (Ukłon + Szybkie = N), `ST.WATCH.QUICK.BOW*`, `S.QUICK2.TOGGLE.FREE`, combo `C.BOW_QUICK` (koszt = dopłata). `check_mod`: reguła `AT_QUICK_BOW_N` (lista QUICK, Tricki = N, akcja 0, nakładanie z progu), `EnabledConditions` bez Ukłonu, brak `AT_BOW_FREE_Q`.
 - **Teksty** (version 2 → 3, EN/PL i odwołania): `h8a2dce90…` (pasywka), `h02963626…` (spell), `hd310af42…` (status): dopisane „The Quick Tricks surcharge is still paid.” / „Dopłatę Szybkich sztuczek płacisz normalnie.”
+
+## 2026-12-03 — dopracowanie bez gry (po commicie d6da638)
+Kto: sesja `at-budowa-1-20` (Opus) + subagenci Sonnet (symulacja, teksty wydania; wyniki sprawdzone). Polecenie autora: „po kolei wykonywać pracę”.
+- **Szybkie sztuczki w cieniu przy Ukłonie:** `AT_QuickTricks.EnabledConditions` — próg N w cieniu (N−1) tylko bez Ukłonu (`and not HasStatus('AT_BOW_FREE')`), bo przy Ukłonie koszt to pełna dopłata N (`AT_QUICK_BOW_N`). `check_mod` pilnuje obu warunków; test `S.QUICK2.TOGGLE.FREE`.
+- **Symulacja offline** `tools/offline/sim_klasa_v1.lua`: +10 sprawdzeń (A2, A4 ze zdarzeniami, wyrocznia `!at_watch`, A6 w danych, A10) — 29/29.
+- **`docs/projekt_progresji.md`:** sekcja „Doprecyzowania wersji 4 po audycie v1.0” (decyzje A1–A15 i Ukłon z płatną dopłatą; średni pancerz z wersji 1 nieaktualny).

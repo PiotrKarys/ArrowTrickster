@@ -179,3 +179,12 @@ Uwagi: poz. 3 ma 4 wpisy (najcięższy); poz. 9 tylko pula. Otwarte do P1: koś�
 Skutki do sprawdzenia modelem w P1: gracz z Showmanem bez Tempa (3–8): pula/ekonomia; gracz z Tempem bez Showmana na 8: Drabinka bez źródła „4. skill w Show”. Wielki pokaz (18) i Wielki finał wymagają Showmana — od 9 każdy go ma.
 
 Ryzyka v2 (bez liczb): (1) wybór Długiego pokazu na 3 = brak Tempa na 3–10, czyli brak głównego źródła Tricków na start tury (floor klasy); (2) drabinka dopiero na 8 i Echo/Szybka ręka jako jedyne zwroty na 4–7 — poz. 5–7 słabsze niż w BV2; (3) Show 4 (aura, źródło drabinki) wymaga 4 różnych skilli w turze — każde usunięcie skilla (Echo) to utrudnia.
+
+### Doprecyzowania wersji 4 po audycie v1.0 (decyzje autora 2026-12-02)
+Tabela wersji 4 bez zmian; poniżej liczby i zakresy przyjęte przy audycie (szczegóły: `docs/AUDYT_DO_ZROBIENIA.md` pkt 2, `decyzje_i_zmiany.md`). Starsze tabele (wersja 1–3) to historia: średni pancerz na poz. 2 z wersji 1 nie obowiązuje.
+- **Pancerz (A10):** tylko lekki, jak łotr — bez średniego pancerza na żadnym poziomie.
+- **Wielki finał (A2):** od aktywacji dopłaty Szybkich sztuczek 0, 0, 0, potem 1, 4, 8 (dalej 8).
+- **Ukłon (A4 + po modelu balansu):** następny skill bez kosztu w Trikach, poza Detonatorem (zawsze 3); przy włączonych Szybkich sztuczkach dopłata jest płatna (skill kosztuje samą dopłatę, bez akcji).
+- **Salwa (A6):** 1k6 + premia z poziomu, bez Zręczności; Przebijający 1k6 + Zr + premia; pozostałe kości bez zmian.
+- **Zatwierdzone jak wdrożone:** Strażnik mroku 2 przechwycenia (2, potem 4 Tricki, kasuje Tempo), Kurtyna (Tarcza jak za 2 Tricki, limit 4 × poziom), Publiczność raz na rundę, Strzał teleportujący (1k4 wrogowi zawsze), As w chwili trafienia, drabinka „4. skill” bez Showmana, Detonator (3 DoT-y od dowolnej postaci AT).
+- **Model (A15, `docs/BALANS_v1.0.md`):** Showman na 3–8 zostaje świadomie słabszy, poz. 5 bez zmian.

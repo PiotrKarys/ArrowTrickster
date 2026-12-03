@@ -13,7 +13,7 @@ Decyzja autora: bez testów skill po skillu; najpierw cała klasa (P1–P5 naraz
 - **Kontener (R5):** wariant C (jak vanilla `Projectile_ChromaticOrb`: bez `IsAttack`, `WeaponTypes`, `TooltipAttackSave`, `PreviewCursor`, `RequirementConditions`) wdrożony w Rozdzierającej strzale i Salwie; **próba R5 nie przetestowana w grze** (VERIFY), wpisy `AT_Probe_R5_*` usunięte.
 
 ## Ostatni build
-2026-12-02 (v1.0 + testy live/combo + decyzje A2/A4/A6/A10, `build.ps1 -Release v1.0`): `check_mod` PASS, offline static 750/0 (poz. 1/3/5/9/10/12/20, SKIP 2), state 487/1 (FAIL `ST.DUMMY.SPAWN` = manekin tylko w grze), symulacja `tools/offline/sim_klasa_v1.lua` 19/19. Zainstalowany przy wyłączonej grze, kopia `release\ArrowTrickster_v1.0.pak`. Testy live/combo nieuruchomione (most z manekinami tylko po zgodzie autora). Bez testu w grze. **Niezacommitowane** (P0 + klasa).
+2026-12-02 (v1.0 + testy live/combo + decyzje A2/A4/A6/A10, `build.ps1 -Release v1.0`): `check_mod` PASS, offline static 750/0 (poz. 1/3/5/9/10/12/20, SKIP 2), state 487/1 (FAIL `ST.DUMMY.SPAWN` = manekin tylko w grze), symulacja `tools/offline/sim_klasa_v1.lua` 29/29. Zainstalowany przy wyłączonej grze, kopia `release\ArrowTrickster_v1.0.pak`. Testy live/combo nieuruchomione (most z manekinami tylko po zgodzie autora). Bez testu w grze. **Niezacommitowane** (P0 + klasa).
 - Poprawka przy okazji: `Mechanics/Tempo.lua` — wykrycie zwykłego ataku przez Osiris (diagnostyka, `DETECT = "osiris"`) czytało nieistniejącą listę `R.lists.TEMPO` (pusty zbiór); teraz `R.basicAttacks` (rejestr `zwykle_ataki`).
 
 ## Następny etap
