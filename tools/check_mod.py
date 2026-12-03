@@ -1,0 +1,1137 @@
+"""Kontrola spojnosci moda Arrow Trickster (tylko odczyt). Wersja 2: budowa od zera (P0, 2026-12-02).
+
+Uzycie:  python -I tools/check_mod.py [--rebuild-icon-cache]
+Kod wyjscia 0 = PASS (ostrzezenia WARN nie blokuja), 1 = FAIL.
+
+Reguly ogolne (od P0): staty (ASCII, limit 4000 znakow, cudzyslowy, komentarze, duplikaty, prefiks AT_), dane = zrodlo
+(tools/stats_src) + rejestr (gen_registry --check: zero recznych statow w Public), loca EN = PL = uzyte, ikony,
+UUID (unikalne, w uuid_registry.md), referencje AT_*, kolejnosc using, G7 (ten sam spell w kilku UnlockSpellVariant),
+proby AT_Probe_* poza progresja i listami, D8 ("moj debuff" tylko w Lua: zakaz list HasAnyStatus z debuffami AT_),
+BG3SE (Config.json, Ext.Require, skladnia Lua 5.4, literaly AT_, OWNS, most), efekty, pola calkowite.
+Reguly mechanik (OWNS_DATA, kontrole list i kosztow) wracaja razem z mechanika w jej pakiecie.
+"""
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VANILLA = r'C:\Users\piotr\Documents\BG3Mods\BG3Tools\Multitool\UnpackedData'
+CACHE = os.path.join(ROOT, 'tools', '.cache', 'vanilla_icons.txt')
+
+# Nazwy bez prefiksu AT_ dozwolone celowo (od 2026-11-26 pusta: zasob Tricks -> AT_Tricks).
+NAME_WHITELIST = set()
+# Zasob klasy: Name w ActionResourceDefinitions.lsx; ikony GUI/Assets/**/<Name>.DDS (wzorzec MW MW_ArcanePool).
+RESOURCE = 'AT_Tricks'
+RESOURCE_ICONS = ['Assets/ActionResources_c/Icons', 'Assets/CC/icons_resources', 'Assets/Shared/Resources',
+                  'Assets/Shared/Resources/Highlight', 'Assets/Shared/Resources/Missing', 'Assets/Shared/Resources/Used']
+# Gola nazwa zasobu jako identyfikator (Tricks:1, (Tricks,  ,Tricks,  'Tricks'  value="Tricks").
+BARE_RESOURCE_RE = re.compile(r"(?<![\w'.])Tricks(?=[:,)])|'Tricks'|value=\"Tricks\"")
+# Proby techniczne (tools/stats_src/AT_PROBE_*.txt, Tests/Probe.lua, sekcja "probe" w tools/at_registry.json):
+# wpisy AT_Probe_* / AT_PROBE_* nigdy na listach SpellId ani w progresji / SpellLists. Bez wpisow DEPRECATED (save'ow brak).
+PROBE_RE = re.compile(r'^AT_(?:Probe|PROBE)_')
+
+errors, warns = [], []
+# (bledy z parsowania statow zbierane od razu)
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def warn(msg):
+    warns.append(msg)
+
+
+def find_mod_dirs():
+    mods = os.path.join(ROOT, 'Mods')
+    name = [d for d in os.listdir(mods) if os.path.isdir(os.path.join(mods, d))][0]
+    return os.path.join(mods, name), os.path.join(ROOT, 'Public', name)
+
+
+MOD_DIR, PUB_DIR = find_mod_dirs()
+
+# ---------------------------------------------------------------- stats
+ENTRY_RE = re.compile(r'^\s*new entry "([^"]+)"')
+TYPE_RE = re.compile(r'^\s*type "([^"]+)"')
+USING_RE = re.compile(r'^\s*using "([^"]+)"')
+DATA_RE = re.compile(r'^\s*data "([^"]+)" "(.*)"\s*$')
+EQUIP_RE = re.compile(r'^\s*new equipment "([^"]+)"')
+
+
+DATA_MAX = 4000   # twardy limit dlugosci jednej wartosci data (pakiet 1: kontrola kazdego buildu)
+
+
+def parse_stats():
+    entries = {}   # name -> dict(type, using, data, file, line)
+    dup = []
+    equip = []
+    for dp, _, fns in os.walk(os.path.join(PUB_DIR, 'Stats')):
+        for fn in fns:
+            if not fn.lower().endswith('.txt'):
+                continue
+            path = os.path.join(dp, fn)
+            rel = os.path.relpath(path, ROOT)
+            cur = None
+            in_entry = False
+            with open(path, encoding='utf-8-sig') as f:
+                for i, line in enumerate(f, 1):
+                    if any(ord(c) > 127 for c in line):
+                        err(f'znak spoza ASCII w Stats (podejrzany o zawieszenie wczytywania, 2b): {rel}:{i}')
+                    if len(line) > 4000:
+                        warn(f'linia {len(line)} znakow (> 4000): {rel}:{i}')
+                    if not line.strip():
+                        in_entry = False
+                        continue
+                    if not line.lstrip().startswith('//'):
+                        # uszkodzone cudzyslowy (2026-11-26: Passive.txt:236 "SpellId('AT_Split')\"")
+                        if '\\"' in line:
+                            err(f'backslash przed cudzyslowem: {rel}:{i}')
+                        if line.lstrip().startswith('data ') and line.count('"') % 2:
+                            err(f'nieparzysta liczba cudzyslowow w linii data: {rel}:{i}')
+                    if line.lstrip().startswith('//'):
+                        if in_entry:
+                            err(f'komentarz wewnatrz wpisu: {rel}:{i}')
+                        continue
+                    if ENTRY_RE.match(line) or EQUIP_RE.match(line):
+                        in_entry = True
+                    m = ENTRY_RE.match(line)
+                    if m:
+                        name = m.group(1)
+                        if name in entries:
+                            dup.append((name, entries[name]['where'], f'{rel}:{i}'))
+                        cur = {'type': None, 'using': None, 'data': {}, 'where': f'{rel}:{i}'}
+                        entries[name] = cur
+                        continue
+                    m = EQUIP_RE.match(line)
+                    if m:
+                        equip.append((m.group(1), f'{rel}:{i}'))
+                        cur = None
+                        continue
+                    if cur is None:
+                        continue
+                    m = TYPE_RE.match(line)
+                    if m:
+                        cur['type'] = m.group(1)
+                        continue
+                    m = USING_RE.match(line)
+                    if m:
+                        cur['using'] = m.group(1)
+                        continue
+                    m = DATA_RE.match(line)
+                    if m:
+                        cur['data'][m.group(1)] = m.group(2)
+                        # CLAUDE.md pkt 10: wartosc > ok. 4000 znakow zawiesza wczytywanie (Splitting 4718, 2b)
+                        if len(m.group(2)) >= DATA_MAX:
+                            err(f'wartosc {name}.{m.group(1)}: {len(m.group(2))} znakow (limit {DATA_MAX}): {rel}:{i}')
+    return entries, dup, equip
+
+
+ENTRIES, DUPS, EQUIP = parse_stats()
+
+
+def resolved(name, key, depth=0):
+    e = ENTRIES.get(name)
+    if e is None or depth > 20:
+        return None
+    if key in e['data']:
+        return e['data'][key]
+    if e['using']:
+        return resolved(e['using'], key, depth + 1)
+    return None
+
+
+# ---------------------------------------------------------------- lsx
+def lsx_files(base):
+    for dp, _, fns in os.walk(base):
+        for fn in fns:
+            if fn.lower().endswith('.lsx'):
+                yield os.path.join(dp, fn)
+
+
+def lsx_attrs(path):
+    try:
+        tree = ET.parse(path)
+    except ET.ParseError as e:
+        err(f'lsx nie parsuje sie: {os.path.relpath(path, ROOT)}: {e}')
+        return []
+    out = []
+    for node in tree.iter('node'):
+        attrs = {a.get('id'): a for a in node.findall('attribute')}
+        out.append((node.get('id'), attrs))
+    return out
+
+
+LSX = {p: lsx_attrs(p) for p in list(lsx_files(PUB_DIR)) + list(lsx_files(MOD_DIR))}
+
+# ---------------------------------------------------------------- 1. lokalizacja
+HANDLE_RE = re.compile(r'\b(h[0-9a-f]{8}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{12})(?:;(\d+))?')
+
+
+def load_loca(lang, fname):
+    path = os.path.join(MOD_DIR, 'Localization', lang, fname)
+    if not os.path.exists(path):
+        err(f'brak {os.path.relpath(path, ROOT)}')
+        return {}
+    try:
+        tree = ET.parse(path)
+    except ET.ParseError as e:
+        err(f'{lang} xml nie parsuje sie: {e}')
+        return {}
+    out = {}
+    for c in tree.getroot().iter('content'):
+        h = c.get('contentuid')
+        if h in out:
+            err(f'{lang}: duplikat uchwytu {h}')
+        out[h] = (c.get('version'), c.text or '')
+    return out
+
+
+EN = load_loca('English', 'english.xml')
+PL = load_loca('Polish', 'polish.xml')
+
+used = {}  # handle -> set(versions)
+for name, e in ENTRIES.items():
+    for k, v in e['data'].items():
+        for m in HANDLE_RE.finditer(v):
+            used.setdefault(m.group(1), set()).add(m.group(2) or '1')
+for p, nodes in LSX.items():
+    for _, attrs in nodes:
+        for a in attrs.values():
+            h = a.get('handle')
+            if h:
+                used.setdefault(h, set()).add(a.get('version') or '1')
+
+for h in sorted(set(used) - set(EN)):
+    err(f'loca: uchwyt uzyty w Public, brak w EN: {h}')
+for h in sorted(set(used) - set(PL)):
+    err(f'loca: uchwyt uzyty w Public, brak w PL: {h}')
+for h in sorted(set(EN) - set(used)):
+    err(f'loca: uchwyt w EN nieuzyty w Public: {h}')
+for h in sorted(set(PL) - set(used)):
+    err(f'loca: uchwyt w PL nieuzyty w Public: {h}')
+for h in set(EN) & set(PL):
+    if EN[h][0] != PL[h][0]:
+        err(f'loca: rozne version EN/PL dla {h}')
+    if not EN[h][1].strip() or not PL[h][1].strip():
+        err(f'loca: pusty tekst {h}')
+    if re.findall(r'\[\d\]', EN[h][1]) != re.findall(r'\[\d\]', PL[h][1]):
+        warn(f'loca: rozne placeholdery [n] EN/PL dla {h}')
+for h, vs in used.items():
+    if h in EN and EN[h][0] not in vs:
+        err(f'loca: wersja w Public {sorted(vs)} != EN {EN[h][0]} dla {h}')
+
+# ---------------------------------------------------------------- 2. SpellId, G7, proby
+# kazde SpellId('AT_...') gdziekolwiek istnieje (listy generuje tools/gen_registry.py z rejestru)
+SPELLID_RE = re.compile(r"SpellId\('(AT_[A-Za-z0-9_]+)'\)")
+for name, e in ENTRIES.items():
+    for k, v in e['data'].items():
+        for s in SPELLID_RE.findall(v):
+            if s not in ENTRIES or ENTRIES[s]['type'] != 'SpellData':
+                err(f"{name}.{k}: SpellId('{s}') nie istnieje (SpellData)")
+# 2b''. G7 (2026-11-30): ten sam spell w dwoch UnlockSpellVariant jednego pola = crash gry przy ladowaniu (nawet z wykluczajacymi sie IF).
+for name, e in ENTRIES.items():
+    for k, v in e['data'].items():
+        if v.count('UnlockSpellVariant(') > 1:
+            ids = SPELLID_RE.findall(v)
+            dup = sorted({x for x in ids if ids.count(x) > 1})
+            if dup:
+                err(f'{name}.{k}: ten sam spell w kilku wariantach jednego pola (crash przy ladowaniu, G7): {dup[:5]}')
+# 2b'. build probny: zadne SpellId('AT_Probe_*') poza wlasnymi wpisami probnymi
+for name, e in ENTRIES.items():
+    if PROBE_RE.match(name):
+        continue
+    for k, v in e['data'].items():
+        for s in SPELLID_RE.findall(v):
+            if PROBE_RE.match(s):
+                err(f"{name}.{k}: SpellId('{s}') - spell probny na liscie spoza proby")
+
+# 2c. SpellLists (AddSpells w progresji): kazdy spell istnieje jako SpellData
+_sl = os.path.join(PUB_DIR, 'Lists', 'SpellLists.lsx')
+if os.path.exists(_sl):
+    for _s in re.findall(r'id="Spells" type="LSString" value="([^"]*)"', open(_sl, encoding='utf-8').read()):
+        for _n in filter(None, _s.split(';')):
+            if _n not in ENTRIES or ENTRIES[_n]['type'] != 'SpellData':
+                err(f'SpellLists.lsx: spell {_n} nie istnieje (SpellData)')
+            if PROBE_RE.match(_n):
+                err(f'SpellLists.lsx: spell probny {_n} w progresji (nadaje go tylko !at_probe give)')
+
+# ---------------------------------------------------------------- 3. ikony
+atlas_keys = set()
+for p, nodes in LSX.items():
+    if os.path.basename(p) == 'AT_Icons.lsx':
+        for nid, attrs in nodes:
+            if nid == 'IconUV' and 'MapKey' in attrs:
+                atlas_keys.add(attrs['MapKey'].get('value'))
+
+
+def vanilla_icons(rebuild=False):
+    if not rebuild and os.path.exists(CACHE):
+        with open(CACHE, encoding='utf-8') as f:
+            return set(x.strip() for x in f if x.strip())
+    keys = set()
+    rx = re.compile(r'id="MapKey" type="FixedString" value="([^"]+)"')
+    for dp, _, fns in os.walk(VANILLA):
+        if os.path.basename(dp) != 'GUI':
+            continue
+        for fn in fns:
+            if fn.lower().endswith('.lsx'):
+                with open(os.path.join(dp, fn), encoding='utf-8', errors='ignore') as f:
+                    keys.update(rx.findall(f.read()))
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    with open(CACHE, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(sorted(keys)))
+    return keys
+
+
+VAN_ICONS = vanilla_icons('--rebuild-icon-cache' in sys.argv)
+if not VAN_ICONS:
+    warn('pusta lista ikon vanilli (cache) - pomijam kontrole ikon vanilli')
+used_atlas = set()
+for name, e in ENTRIES.items():
+    icon = e['data'].get('Icon')
+    if icon is None:
+        continue
+    if icon in atlas_keys:
+        used_atlas.add(icon)
+    elif VAN_ICONS and icon not in VAN_ICONS:
+        err(f'ikona "{icon}" ({name}, {e["where"]}) nie istnieje ani w atlasie, ani w vanilli')
+for k in sorted(atlas_keys - used_atlas):
+    warn(f'ikona atlasu nieuzyta w statach: {k}')
+
+# ---------------------------------------------------------------- 4. UUID
+reg_path = os.path.join(ROOT, 'uuid_registry.md')
+with open(reg_path, encoding='utf-8') as f:
+    registry = f.read().lower()
+UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+defined = {}
+for p, nodes in LSX.items():
+    rel = os.path.relpath(p, ROOT)
+    for nid, attrs in nodes:
+        a = attrs.get('UUID')
+        if a is None:
+            continue
+        u = (a.get('value') or '').lower()
+        if not UUID_RE.match(u):
+            continue
+        if nid in ('ModuleInfo', 'Dependency', 'ModuleShortDesc'):
+            continue  # meta.lsx: zaleznosci/mod (UUID moda jest w naglowku rejestru)
+        if u in defined:
+            err(f'UUID {u} zdefiniowane 2x: {defined[u]} i {rel} ({nid})')
+        defined[u] = f'{rel} ({nid})'
+        if u not in registry and nid != 'EffectInfo':   # EffectInfo = UUID wezlow MEI (build 5b), poza rejestrem
+            err(f'UUID {u} ({rel}, {nid}) nie ma w uuid_registry.md')
+# referencje TableUUID itd. musza wskazywac na zdefiniowane
+for p, nodes in LSX.items():
+    rel = os.path.relpath(p, ROOT)
+    for nid, attrs in nodes:
+        for key in ('TableUUID', 'ProgressionTableUUID'):
+            a = attrs.get(key)
+            if a is not None and (a.get('value') or '').lower() not in registry:
+                err(f'{rel}: {key} {a.get("value")} spoza rejestru')
+# UUID w statach (np. SelectPassives, StatusEffect pomijamy - to vanilla) - tylko listy moda w lsx
+
+# ---------------------------------------------------------------- 5. moj debuff (D8: tylko Lua)
+# Decyzja autora D8 (2026-12-01): warunek "cel ma moj debuff" i Moc licza sie w Lua. W danych zakaz list
+# HasAnyStatus z 3+ statusami AT_ (dawne 21 kopii warunku w 14 polach). Krotkie warunki (1-2 statusy) dozwolone.
+lists = []
+for name, e in ENTRIES.items():
+    for k, v in e['data'].items():
+        for m in re.finditer(r"HasAnyStatus\(\{([^}]*)\}", v):
+            ats = re.findall(r"'(AT_[A-Za-z0-9_]+)'", m.group(1))
+            if len(ats) >= 3:
+                lists.append(f'{name}.{k}')
+                err(f'D8: lista "moj debuff" w danych ({name}.{k}, {len(ats)} statusow AT_) - warunek ma byc w Lua')
+
+# ---------------------------------------------------------------- 6. prefiksy
+for name, e in ENTRIES.items():
+    if not name.startswith('AT_') and name not in NAME_WHITELIST:
+        err(f'nazwa bez prefiksu AT_: {name} ({e["where"]})')
+for name, where in EQUIP:
+    if not name.startswith('EQP_CC_AT_'):
+        err(f'ekwipunek bez prefiksu: {name} ({where})')
+for p, nodes in LSX.items():
+    rel = os.path.relpath(p, ROOT)
+    for nid, attrs in nodes:
+        if nid in ('LevelMapSeries', 'ClassDescription', 'Progression', 'ActionResourceDefinition'):
+            a = attrs.get('Name')
+            if a is not None:
+                v = a.get('value')
+                if not v.startswith('AT_') and v not in NAME_WHITELIST:
+                    err(f'{rel}: {nid} Name bez prefiksu: {v}')
+
+# 6b. zasob: zero golych identyfikatorow "Tricks" w Stats i lsx (poza komentarzami; zakomentowany kod //data
+#     tez sprawdzany), Name zasobu = RESOURCE, 6 plikow ikon <RESOURCE>.DDS, zero starych Tricks.DDS.
+for dp, _, fns in os.walk(PUB_DIR):
+    for fn in fns:
+        if not fn.lower().endswith(('.txt', '.lsx')):
+            continue
+        path = os.path.join(dp, fn)
+        with open(path, encoding='utf-8-sig') as f:
+            for i, line in enumerate(f, 1):
+                st = line.lstrip()
+                if st.startswith('//') and not st.startswith('//data'):
+                    continue
+                if st.startswith('<!--'):
+                    continue
+                if BARE_RESOURCE_RE.search(line):
+                    err(f'gola nazwa zasobu "Tricks" (ma byc {RESOURCE}): {os.path.relpath(path, ROOT)}:{i}')
+res_names = [attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
+             if nid == 'ActionResourceDefinition' and 'Name' in attrs]
+_mods = os.path.join(ROOT, 'Mods'); _gui = os.path.join(_mods, os.listdir(_mods)[0], 'GUI')
+if res_names:   # P0: zasobu jeszcze nie ma (wchodzi w P1)
+    if res_names != [RESOURCE]:
+        err(f'ActionResourceDefinitions: Name {res_names}, oczekiwane [{RESOURCE}]')
+    for sub in RESOURCE_ICONS:
+        if not os.path.isfile(os.path.join(_gui, *sub.split('/'), RESOURCE + '.DDS')):
+            err(f'brak ikony zasobu GUI/{sub}/{RESOURCE}.DDS')
+for dp, _, fns in (os.walk(_gui) if os.path.isdir(_gui) else []):
+    if 'Tricks.DDS' in fns:
+        err(f'stara ikona zasobu: {os.path.relpath(os.path.join(dp, "Tricks.DDS"), ROOT)}')
+
+# ---------------------------------------------------------------- 7. duplikaty
+for name, a, b in DUPS:
+    err(f'duplikat nazwy statu {name}: {a} i {b}')
+
+# ---------------------------------------------------------------- 8. referencje AT_*
+levelmaps = set()
+for p, nodes in LSX.items():
+    for nid, attrs in nodes:
+        if nid == 'LevelMapSeries' and 'Name' in attrs:
+            levelmaps.add(attrs['Name'].get('value'))
+REF_PATTERNS = [
+    (re.compile(r'(?:ApplyStatus|RemoveStatus)\((?:[A-Za-z_]+,\s*)?(AT_[A-Za-z0-9_]+)'), 'StatusData'),
+    (re.compile(r"(?:HasStatus|HasAnyStatus)\([^)]*?'(AT_[A-Za-z0-9_]+)'"), 'StatusData'),
+    (re.compile(r'(?:UnlockSpell|UnlockSpellVariant)\((AT_[A-Za-z0-9_]+)'), 'SpellData'),
+    (re.compile(r'UnlockInterrupt\((AT_[A-Za-z0-9_]+)'), 'InterruptData'),
+    (re.compile(r"HasPassive\('(AT_[A-Za-z0-9_]+)'"), 'PassiveData'),
+]
+for name, e in ENTRIES.items():
+    if e['using'] and e['using'].startswith('AT_') and e['using'] not in ENTRIES:
+        err(f'{name}: using "{e["using"]}" nie istnieje')
+    # using na wpis nizej w tym samym pliku: gra nie dziedziczy pol (P2, build 8c: kontenery II bez kosztu i IsLinkedSpellContainer)
+    if e['using'] in ENTRIES:
+        cf, cl = e['where'].rsplit(':', 1)
+        pf, pl = ENTRIES[e['using']]['where'].rsplit(':', 1)
+        if cf == pf and int(pl) > int(cl):
+            err(f'{name} ({e["where"]}): using "{e["using"]}" stoi nizej w pliku ({pf}:{pl}); gra nie odziedziczy pol')
+    for k, v in e['data'].items():
+        for rx, typ in REF_PATTERNS:
+            for m in rx.finditer(v):
+                ref = m.group(1)
+                if ref not in ENTRIES:
+                    err(f'{name}.{k}: odwolanie do nieistniejacego {ref}')
+                elif ENTRIES[ref]['type'] != typ:
+                    err(f'{name}.{k}: {ref} ma typ {ENTRIES[ref]["type"]}, oczekiwano {typ}')
+        for m in re.finditer(r"HasAnyStatus\(\{([^}]*)\}", v):
+            for ref in re.findall(r"'(AT_[A-Za-z0-9_]+)'", m.group(1)):
+                if ref not in ENTRIES:
+                    err(f'{name}.{k}: HasAnyStatus z nieistniejacym {ref}')
+        for m in re.finditer(r'LevelMapValue\(([A-Za-z0-9_]+)\)', v):
+            if m.group(1).startswith('AT_') and m.group(1) not in levelmaps:
+                err(f'{name}.{k}: LevelMap {m.group(1)} nie istnieje')
+    for k in ('ContainerSpells', 'SpellContainerID'):
+        v = e['data'].get(k)
+        if v:
+            for ref in v.split(';'):
+                if ref and ref.startswith('AT_') and ref not in ENTRIES:
+                    err(f'{name}.{k}: {ref} nie istnieje')
+    # wariant kontenera musi byc na liscie ContainerSpells swojego kontenera
+    cid = e['data'].get('SpellContainerID')
+    if cid and cid in ENTRIES:
+        cs = (resolved(cid, 'ContainerSpells') or '').split(';')
+        if name not in cs:
+            err(f'{name}: SpellContainerID {cid}, ale nie ma go w ContainerSpells kontenera')
+for p, nodes in LSX.items():
+    rel = os.path.relpath(p, ROOT)
+    for nid, attrs in nodes:
+        if nid != 'Progression':
+            continue
+        for key in ('PassivesAdded', 'PassivesRemoved'):
+            a = attrs.get(key)
+            if a is None:
+                continue
+            for ref in (a.get('value') or '').split(';'):
+                if ref and PROBE_RE.match(ref):
+                    err(f'{rel}: {key} {ref} - pasywka probna w progresji (nadaje ja tylko !at_probe give)')
+                if ref and ref not in ENTRIES:
+                    err(f'{rel}: {key} {ref} nie istnieje w statach')
+                elif ref and ENTRIES[ref]['type'] != 'PassiveData':
+                    err(f'{rel}: {key} {ref} to nie PassiveData')
+
+# ---------------------------------------------------------------- 10. BG3SE (Lua)
+import json
+import shutil
+import subprocess
+
+SE_DIR = os.path.join(MOD_DIR, 'ScriptExtender')
+LUA_DIR = os.path.join(SE_DIR, 'Lua')
+MOD_TABLE = 'ArrowTrickster'
+# Literaly "AT_..." w Lua, ktore nie sa wpisami Stats (zasob = Name w lsx, przyczyna boostow testowych).
+LUA_LITERAL_EXCEPTIONS = {RESOURCE, 'AT_Test', 'AT_State', 'AT_ArrowTrickster'}  # AT_State = ModVars; klasa/zasob: Constants (P0 przed lsx)
+# + nazwy definicji z lsx moda (klasa, zasob, LevelMapy)
+LUA_LITERAL_EXCEPTIONS |= {attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
+                           if nid in ('ClassDescription', 'ActionResourceDefinition', 'LevelMapSeries') and 'Name' in attrs}
+# + SelectorId wyborow (ProgressionDescriptions; rejestr: wybory.*.selector -> Registry.lua)
+LUA_LITERAL_EXCEPTIONS |= {attrs['SelectorId'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
+                           if nid == 'ProgressionDescription' and 'SelectorId' in attrs}
+# Mechaniki z "-- OWNS: <nazwa>" w Lua -> wykrywacz recznej logiki tej mechaniki w danych (True = jest w danych).
+# Wykrywacze wracaja razem z mechanika (stara wersja: ArrowTrickster_old tools/check_mod.py, OWNS_DATA).
+# ---------------------------------------------------------------- 10a. mechaniki (klasa 1-20, 2026-12-02)
+# Wykrywacze recznej logiki w danych (True = podwojna implementacja z Lua). Przeniesione ze starej klasy (ArrowTrickster_old
+# tools/check_mod.py, OWNS_DATA) w skroconej postaci, dostosowane do decyzji v4 (Moc i "moj debuff" w Lua, D8).
+def _applies(rx):
+    """Czy jakiekolwiek pole danych naklada status pasujacy do wzorca nazwy (ApplyStatus(...,<nazwa>,...))."""
+    r = re.compile(r'ApplyStatus\((?:[A-Za-z_]+,\s*)?(?:' + rx + r')\b')
+    return any(r.search(v or '') for e in ENTRIES.values() for v in e['data'].values())
+
+
+def _any_data(rx):
+    r = re.compile(rx)
+    return any(r.search(v or '') for e in ENTRIES.values() for v in e['data'].values())
+
+
+def _fields(name, keys):
+    return any((resolved(name, k) or '').strip() for k in keys)
+
+
+_LOGIC_KEYS = ('StatsFunctorContext', 'Conditions', 'StatsFunctors', 'Boosts', 'OnApplyFunctors', 'OnRemoveFunctors', 'TickFunctors')
+_LIGHT = r'AT_(?:BLEEDING|POISONED|BURNING|BANE|SLOWED)_I{1,2}|AT_EXPOSED'
+_WEAPON_TRICK = re.compile(r'^(?:ApplyStatus\(SELF,AT_TEMPO_ATTACKED,100,-1\)'
+                           r'|IF\(not \(IsMiss\(\) or IsCriticalMiss\(\)\)\):ApplyStatus\(SELF,AT_BASIC_HIT,100,0\))$')
+_SPLIT_EV = re.compile(r'ApplyStatus\(AT_SPLIT_EV_(?:HIT|MISS|CRIT),100,0\)|ApplyStatus\(SELF,AT_SPLIT_STOP,100,1\)')
+_SPLIT_SPAWN_IF = re.compile(r"IF\([^;]*?\):SpawnExtraProjectiles\(AT_[A-Za-z0-9_]+\)")
+
+
+def _split_spells():
+    return [n for n in ENTRIES if n == 'AT_Split' or n.startswith('AT_Split_Hop')]
+
+
+def _tempo_in_data():
+    if _fields('AT_Tempo', _LOGIC_KEYS):
+        return True
+    hook = (resolved('AT_WeaponTrick', 'StatsFunctors') or '').strip()
+    if hook and not all(_WEAPON_TRICK.match(f.strip()) for f in hook.split(';') if f.strip()):
+        return True
+    if _any_data(r'RemoveStatus\((?:SELF,)?AT_TEMPO_ATTACKED\b'):
+        return True
+    for name, e in ENTRIES.items():
+        if e['type'] == 'PassiveData' and 'OnTurn' in (resolved(name, 'StatsFunctorContext') or '').split(';') \
+                and 'RestoreResource(AT_Tricks' in (resolved(name, 'StatsFunctors') or '').replace(' ', ''):
+            return True
+    return False
+
+
+def _shield_in_data():
+    if _applies('AT_SHIELD_MARK') or _any_data(r"HasPassive\('AT_(?:ShieldOfTricks|Curtain)'"):
+        return True
+    if _fields('AT_TRICK_SPENT', _LOGIC_KEYS) or _fields('AT_ShieldOfTricks', _LOGIC_KEYS) or _fields('AT_Curtain', _LOGIC_KEYS):
+        return True
+    hook = (resolved('AT_TrickSpent_Track', 'StatsFunctors') or '').replace(' ', '').strip()
+    return bool(hook) and hook != 'ApplyStatus(SELF,AT_TRICK_SPENT,100,0)'
+
+
+def _debuffroll_in_data():
+    r = re.compile(r'ApplyStatus\((?:[A-Za-z_]+,\s*)?(?:' + _LIGHT + r')\b')
+    for name, e in ENTRIES.items():
+        if e['type'] == 'SpellData' and name.startswith(('AT_Lacerating', 'AT_Volley')):
+            if any(r.search(resolved(name, k) or '') for k in ('SpellSuccess', 'SpellProperties', 'SpellFail')):
+                return True
+    return False
+
+
+def _split_carry_in_data():
+    r = re.compile(r'ApplyStatus\((?:[A-Za-z_]+,\s*)?(?:' + _LIGHT + r')\b')
+    if any(r.search(resolved(n, k) or '') for n in _split_spells() for k in ('SpellSuccess', 'SpellFail', 'SpellProperties')):
+        return True
+    hook = resolved('AT_Split_Track', 'StatsFunctors') or ''
+    return 'ApplyStatus' in _SPLIT_EV.sub('', hook) or 'RestoreResource' in hook or 'DealDamage' in hook
+
+
+def _split_surcharge_in_data():
+    for k in ('UseCosts', 'DualWieldingUseCosts'):
+        if any(p.strip() != 'AT_Tricks:1' for p in (resolved('AT_Split', k) or '').split(';') if 'AT_Tricks' in p):
+            return True
+    for n in _split_spells():
+        if n != 'AT_Split' and _fields(n, ('UseCosts', 'DualWieldingUseCosts')):
+            return True
+        if any(x in (resolved(n, k) or '') for k in ('SpellSuccess', 'SpellFail', 'SpellProperties') for x in ('RestoreResource', 'UseActionResource')):
+            return True
+    return False
+
+
+def _split_hopdamage_in_data():
+    for n in _split_spells():
+        if n == 'AT_Split':
+            continue
+        if _SPLIT_SPAWN_IF.sub('', resolved(n, 'SpellSuccess') or '').replace(';', '').strip():
+            return True
+        if (resolved(n, 'SpellFail') or '').strip():
+            return True
+        if (resolved(n, 'SpellProperties') or '').replace(' ', '').strip(';') != 'ApplyStatus(AT_SPLIT_VISITED,100,1)':
+            return True
+    return 'DealDamage' in (resolved('AT_Split_Track', 'StatsFunctors') or '')
+
+
+def _moc_in_data():
+    """Moc w danych = obrazenia Mocy w funktorach skilli (LevelMapValue(AT_Moc/AT_MocHalf) poza statusami AT_MOC_*), nakladanie
+    AT_MOC_DMG/HALF_DMG w danych albo warunek HasPassive('AT_Moc') (D8: Lua)."""
+    if _applies('AT_MOC_DMG|AT_MOC_HALF_DMG') or _any_data(r"HasPassive\('AT_Moc'"):
+        return True
+    for name, e in ENTRIES.items():
+        if e['type'] == 'SpellData':
+            for k in ('SpellSuccess', 'SpellFail', 'SpellProperties', 'OriginSpellSuccess', 'OriginSpellFail'):
+                if 'LevelMapValue(AT_Moc' in (resolved(name, k) or ''):
+                    return True
+    return False
+
+
+def _owns_simple(rx):
+    return lambda: _applies(rx)
+
+
+OWNS_DATA = {
+    'Bridge': lambda: False,                # most plikowy: bez danych
+    'TurnCounter': lambda: False,           # licznik tury: tylko stan w Lua
+    'QoL_AutoEquip': lambda: False,
+    'QoL_ProgressionSync': lambda: False,   # D7: suchy przebieg
+    'Tempo': _tempo_in_data,
+    'Shield': _shield_in_data,
+    'DebuffRoll': _debuffroll_in_data,
+    'SplitCarry': _split_carry_in_data,
+    'SplitSurcharge': _split_surcharge_in_data,
+    'SplitHopDamage': _split_hopdamage_in_data,
+    'Moc': _moc_in_data,
+    'AceRefund': lambda: 'RestoreResource' in (resolved('AT_Ace', 'StatsFunctors') or '') or _applies('AT_ACE_REFUND'),
+    'QuickTricks': _owns_simple('AT_QUICK_COST_[0-9]+'),
+    'GrandFinale': lambda: _applies('AT_QUICK_COST_0') or _fields('AT_GrandFinale', ('Boosts',)),
+    'Showman': _owns_simple('AT_SHOW_(?:ARMED|[1-4]|FINALE|GRAND|TXT_[2-4])'),
+    'Ladder': _owns_simple('AT_LADDER_(?:ACTION|BONUS|TRICK)'),
+    'UmbralStep': _owns_simple('AT_STEP_USED_[1-3]'),
+    'Sentinel': lambda: any(k in (resolved('AT_Interrupt_Sentinel', 'Properties') or '') for k in ('RemoveStatus', 'RestoreResource', 'AT_Tricks')),
+    'Vanish': lambda: any('Teleport' in (resolved(n, k) or '') for n, k in (('AT_Vanish_Step', 'SpellProperties'), ('AT_Interrupt_Vanish', 'Properties'))),
+    'Detonator': _owns_simple('AT_DETONABLE|AT_DETO_D10_[0-9]+|AT_DETO_TICK_[A-Z]+_[0-9]+|AT_DETO_REFUND'),
+    'PiercingDebuff': lambda: any(re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r')\b', resolved(n, k) or '')
+                                  for n in ENTRIES if n.startswith('AT_Piercing') for k in ('SpellSuccess', 'SpellFail')),
+    'LastTrick': _owns_simple('AT_LAST_TRICK'),
+    'LongShow': lambda: _any_data(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r'),\d+,(?:[3-9]|\d\d)\)'),
+    'Teleporting': lambda: _applies('AT_FIRST_SKILL') or 'Teleport' in (resolved('AT_TELE_RESIST', 'OnApplyFunctors') or ''),
+    'Bow': lambda: _any_data(r'RemoveStatus\((?:SELF,)?AT_BOW_FREE\)'),
+    'Audience': lambda: _applies('AT_AUDIENCE_REFUND') or _any_data(r"HasPassive\('AT_Audience'"),
+}
+
+
+HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator', 'IgnoreResting'}
+# Statusy pomocnicze (zdarzenia, znaczniki, warianty kosztu bez UI): pulapka silnika ze starej klasy - bez DisableCombatlog
+# pusty wpis w dzienniku, znaczniki takze bez napisu nad glowa i ikony na portrecie (CLAUDE.md, koniec checklisty).
+HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|QUICK_ON|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
+                              r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|FIRST_SKILL|TELE_RESIST|'
+                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
+QUICK_N = (1, 2, 4, 8)
+Q_ON = "HasStatus('AT_QUICK_ON',context.Source)"
+Q_SH = "HasStatus('AT_IN_SHADOW',context.Source)"
+Q_BOW = "HasStatus('AT_BOW_FREE',context.Source)"
+
+
+def _ids(v):
+    return re.findall(r"SpellId\('([A-Za-z0-9_]+)'\)", v or '')
+
+
+def _rules_errors(reg_lists, reg=None):
+    """Reguly strukturalne mechanik (przeniesione ze starej klasy: _quick_errors, _show_errors, _ladder_errors; dostosowane do v4)
+    + panel awansu (jedna ramka "Akcje" na poziom, R7; unikalne ikony widocznych wpisow)."""
+    out = []
+    # --- statusy pomocnicze
+    for name, e in ENTRIES.items():
+        if e['type'] == 'StatusData' and HELPER_STATUS_RE.match(name):
+            flags = set((resolved(name, 'StatusPropertyFlags') or '').split(';'))
+            if not HELPER_FLAGS <= flags:
+                out.append(f'{name}: status pomocniczy bez flag {sorted(HELPER_FLAGS - flags)}')
+    # --- Szybkie sztuczki: warstwy kosztu (Uklon > Szybkie sztuczki > cien), kazdy skill QUICK dokladnie raz w statusie (G7)
+    quick = set(reg_lists.get('QUICK', []))
+    t1, t2 = set(reg_lists.get('QUICK_T1', [])), set(reg_lists.get('QUICK_T2', []))
+    q = 'AT_QuickTricks'
+    if set(_ids(resolved(q, 'Conditions'))) != quick:
+        out.append(f'{q}.Conditions != lista QUICK z rejestru')
+    if resolved(q, 'ToggleOnFunctors') != 'ApplyStatus(SELF,AT_QUICK_ON,100,-1)' or resolved(q, 'StatsFunctorContext') != 'OnCast' \
+            or resolved(q, 'StatsFunctors') != 'ApplyStatus(SELF,AT_QUICK_EV,100,0)':
+        out.append(f'{q}: ToggleOn = AT_QUICK_ON, OnCast -> AT_QUICK_EV (wzorzec Metamagic_Twinned)')
+    if t1 | t2 != quick or t1 & t2:
+        out.append('listy QUICK_T1 + QUICK_T2 maja dzielic QUICK (koszt bazowy 1 albo 2 Tricki)')
+    ec = resolved(q, 'EnabledConditions') or ''
+    bow_ids = set()
+    if Q_BOW in ec:
+        out.append(f'{q}.EnabledConditions: Uklon nie zwalnia z doplaty (decyzja 2026-12-02)')
+    for n in (0,) + QUICK_N:
+        st, sh = f'AT_QUICK_COST_{n}', f'AT_QUICK_SHADOW_{n}'
+        if st not in ENTRIES or sh not in ENTRIES:
+            out.append(f'brak {st} albo {sh}')
+            continue
+        b = resolved(st, 'Boosts') or ''
+        if not b.startswith(f'IF({Q_ON} and not {Q_SH} and not {Q_BOW}):UnlockSpellVariant(') or b.count('UnlockSpellVariant(') != 1:
+            out.append(f'{st}.Boosts: jeden wariant z warunkiem Szybkie sztuczki, bez cienia, bez Uklonu')
+        if set(_ids(b)) != quick or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in b:
+            out.append(f'{st}.Boosts: lista != QUICK albo brak akcji 0')
+        if n > 0 and f'ModifyUseCosts(Add,AT_Tricks,{n},0)' not in b:
+            out.append(f'{st}.Boosts: brak doplaty +{n}')
+        bw = f'AT_QUICK_BOW_{n}'
+        if resolved(st, 'OnApplyFunctors') != f'ApplyStatus(SELF,{sh},100,-1);ApplyStatus(SELF,{bw},100,-1)' \
+                or resolved(st, 'OnRemoveFunctors') != f'RemoveStatus({sh});RemoveStatus({bw})':
+            out.append(f'{st}: OnApply/OnRemove ma nakladac/zdejmowac {sh} i {bw}')
+        # Uklon + Szybkie sztuczki (decyzja autora 2026-12-02): koszt skilla 0, doplata N platna, akcja 0
+        bb = resolved(bw, 'Boosts') or ''
+        if bw not in ENTRIES or bb.count('UnlockSpellVariant(') != 1 or not bb.startswith(f'IF({Q_ON} and {Q_BOW}):') \
+                or set(_ids(bb)) != quick or f'ModifyUseCosts(Replace,AT_Tricks,{n},0,AT_Tricks)' not in bb \
+                or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in bb:
+            out.append(f'{bw}: jeden wariant QUICK przy Uklonie i Szybkich sztuczkach: Tricki = {n}, akcja 0')
+        bow_ids |= set(_ids(bb))
+        sb = resolved(sh, 'Boosts') or ''
+        seen = _ids(sb)
+        if len(seen) != len(set(seen)) or set(seen) != quick:
+            out.append(f'{sh}.Boosts: kazdy skill QUICK dokladnie raz (G7)')
+        if any(f'IF({Q_ON} and {Q_SH} and not {Q_BOW}):' not in ('IF(' + x if not x.startswith('IF(') else x) for x in sb.split(';IF(') if x):
+            out.append(f'{sh}.Boosts: kazdy wariant ma wymagac Szybkich sztuczek, cienia i braku Uklonu')
+        if n >= 2 and f'ModifyUseCosts(Add,AT_Tricks,{n - 1},0)' not in sb:
+            out.append(f'{sh}.Boosts: brak doplaty +{n - 1} (cien: N-1)')
+        if f"HasStatus('{st}',context.Source)" not in ec:
+            out.append(f'{q}.EnabledConditions: brak progu {st}')
+    if 'ModifyUseCosts(Add,' in (resolved('AT_QUICK_SHADOW_0', 'Boosts') or '') or 'ModifyUseCosts(Add,' in (resolved('AT_IN_SHADOW', 'Boosts') or ''):
+        out.append('cien: zniżka tylko przez Replace (ujemny Add nie dziala, G6)'.replace('ż', 'z'))
+    if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2:
+        out.append('AT_IN_SHADOW: wariant tylko dla skilli za 2 Tricki (QUICK_T2; Detonator bez zniżki)'.replace('ż', 'z'))
+    tricks = set(reg_lists.get('TRICKS', []))
+    bf = resolved('AT_BOW_FREE', 'Boosts') or ''
+    if set(_ids(bf)) != tricks or not bf.startswith(f'IF(not {Q_ON}):'):
+        out.append('AT_BOW_FREE: wariant bez Szybkich sztuczek dla listy TRICKS')
+    if tricks - quick:
+        out.append(f'Uklon: skille TRICKS spoza QUICK {sorted(tricks - quick)} nie maja warstwy przy Szybkich sztuczkach')
+    if 'AT_BOW_FREE_Q' in ENTRIES or 'AT_BOW_FREE_Q' in (resolved('AT_BOW_FREE', 'OnApplyFunctors') or ''):
+        out.append('AT_BOW_FREE_Q usuniety (Uklon z Szybkimi sztuczkami: AT_QUICK_BOW_N)')
+    qids = list(bow_ids)
+    # A4 (decyzja autora 2026-12-02): spelle z flaga bez_uklonu (Detonator) bez wariantu kosztu 0 w zadnej warstwie Uklonu
+    nobow = set()
+    for sp in (reg or {}).get('spells', []):
+        if sp.get('bez_uklonu'):
+            nobow.add(sp['name'])
+            nobow.update(sp.get('warianty', []))
+    if nobow & (set(_ids(bf)) | set(qids)):
+        out.append(f'Uklon (A4): {sorted(nobow & (set(_ids(bf)) | set(qids)))} z flaga bez_uklonu ma wariant kosztu 0')
+    qlua = os.path.join(LUA_DIR, 'Mechanics', 'QuickTricks.lua')
+    tlua = os.path.join(LUA_DIR, 'Mechanics', 'TurnCounter.lua')
+    if os.path.isfile(qlua) and os.path.isfile(tlua):
+        got = tuple(sorted(int(x) for x in re.findall(r'\[(\d+)\] = "AT_QUICK_COST_\d+"', open(qlua, encoding='utf-8').read())))
+        if got != QUICK_N:
+            out.append(f'QuickTricks.lua: COST_STATUS {got} != {QUICK_N}')
+        tsrc = open(tlua, encoding='utf-8').read()
+        m = re.search(r'M\.QUICK_COSTS\s*=\s*\{([^}]*)\}', tsrc)
+        if not m or tuple(int(x) for x in re.findall(r'\d+', m.group(1))) != QUICK_N:
+            out.append(f'TurnCounter.lua: M.QUICK_COSTS != {QUICK_N}')
+        # Wielki final (A2): progi po darmowych musza miec statusy AT_QUICK_COST_N
+        m2 = re.search(r'M\.FINALE_COSTS\s*=\s*\{([^}]*)\}', tsrc)
+        if not m2 or not set(int(x) for x in re.findall(r'\d+', m2.group(1))) <= set(QUICK_N):
+            out.append(f'TurnCounter.lua: M.FINALE_COSTS musi byc podzbiorem {QUICK_N} (statusy AT_QUICK_COST_N)')
+    # --- Showman i Ostatni trik: premie tylko dla skilli z rzutem na trafienie (lista ACE), Wielki pokaz: DMG
+    ace, dmg = set(reg_lists.get('ACE', [])), set(reg_lists.get('DMG', []))
+    for st, want, tail in (('AT_SHOW_ARMED', ace, ':RollBonus(Attack,CharismaModifier)'), ('AT_LAST_TRICK', ace, ':Advantage(AttackRoll)'),
+                           ('AT_SHOW_GRAND', dmg, ':DamageBonus(CharismaModifier,Force)')):
+        b = resolved(st, 'Boosts') or ''
+        if set(_ids(b)) != want or not b.endswith(tail):
+            out.append(f'{st}.Boosts: IF(lista z rejestru){tail}')
+    for n in ('AT_SHOW_1', 'AT_SHOW_2', 'AT_SHOW_3', 'AT_SHOW_4'):
+        if 'DisablePortraitIndicator' in (resolved(n, 'StatusPropertyFlags') or '') or resolved(n, 'Boosts'):
+            out.append(f'{n}: wskaznik widoczny na portrecie, bez Boosts')
+    if resolved('AT_SHOW_FINALE', 'AuraRadius') != '6' or resolved('AT_SHOW_FINALE', 'TickType') != 'StartTurn' \
+            or resolved('AT_SHOW_ALLY', 'Boosts') != 'RollBonus(Attack,1)':
+        out.append('AT_SHOW_FINALE / AT_SHOW_ALLY: aura 6 m do poczatku Twojej tury, sojusznicy +1 do testow ataku')
+    # --- drabinka: hak krytyka = lista ACE (bez skokow), zwroty widoczne w dzienniku
+    lt = 'AT_Ladder_Track'
+    if resolved(lt, 'StatsFunctorContext') != 'OnAttack' or resolved(lt, 'Properties') != 'IsHidden' \
+            or resolved(lt, 'StatsFunctors') != 'IF(IsCritical()):ApplyStatus(SELF,AT_LADDER_EV_CRIT,100,0)' or set(_ids(resolved(lt, 'Conditions'))) != ace:
+        out.append(f'{lt}: ukryty hak OnAttack, lista ACE, krytyk -> AT_LADDER_EV_CRIT')
+    for n, f in (('AT_LADDER_ACTION', 'RestoreResource(ActionPoint,1,0)'), ('AT_LADDER_BONUS', 'RestoreResource(BonusActionPoint,1,0)'),
+                 ('AT_LADDER_TRICK', 'RestoreResource(AT_Tricks,1,0)'), ('AT_ACE_REFUND', 'RestoreResource(AT_Tricks,1,0)'),
+                 ('AT_AUDIENCE_REFUND', 'RestoreResource(AT_Tricks,1,0)'), ('AT_DETO_REFUND', 'RestoreResource(AT_Tricks,3,0)')):
+        if resolved(n, 'OnApplyFunctors') != f:
+            out.append(f'{n}: OnApplyFunctors ma byc {f}')
+        if 'DisableCombatlog' in (resolved(n, 'StatusPropertyFlags') or ''):
+            out.append(f'{n}: zwrot ma byc widoczny w dzienniku walki (bez DisableCombatlog)')
+    # --- panel awansu: jedna ramka "Akcje" na poziom (R7) i unikalne ikony widocznych wpisow
+    prog = os.path.join(PUB_DIR, 'Progressions', 'Progressions.lsx')
+    lists = os.path.join(PUB_DIR, 'Lists', 'SpellLists.lsx')
+    if os.path.isfile(prog) and os.path.isfile(lists):
+        sl = {}
+        for u, sp in re.findall(r'id="Spells" type="LSString" value="([^"]*)"\s*/>\s*<attribute id="UUID" type="guid" value="([^"]+)"',
+                                open(lists, encoding='utf-8').read()):
+            pass
+        lt_txt = open(lists, encoding='utf-8').read()
+        for node in re.findall(r'<node id="SpellList">(.*?)</node>', lt_txt, re.S):
+            u = re.search(r'id="UUID" type="guid" value="([^"]+)"', node).group(1)
+            sl[u] = [x for x in re.search(r'id="Spells" type="LSString" value="([^"]*)"', node).group(1).split(';') if x]
+        icons = {}
+        for node in re.findall(r'<node id="Progression">(.*?)</node>', open(prog, encoding='utf-8').read(), re.S):
+            if 'IsMulticlass' in node:
+                continue
+            lvl = int(re.search(r'id="Level" type="uint8" value="(\d+)"', node).group(1))
+            added = re.search(r'id="PassivesAdded" type="LSString" value="([^"]*)"', node)
+            sel = re.search(r'id="Selectors" type="LSString" value="([^"]*)"', node)
+            frames = 0
+            for pname in (added.group(1).split(';') if added else []):
+                if not pname or 'IsHidden' in (resolved(pname, 'Properties') or ''):
+                    continue
+                icons.setdefault(resolved(pname, 'Icon'), []).append(f'{lvl}:{pname}')
+                if 'UnlockSpell(' in (resolved(pname, 'Boosts') or ''):
+                    frames += 1
+            for u in re.findall(r'AddSpells\(([0-9a-f-]{36})', sel.group(1) if sel else ''):
+                frames += 1
+                for sp in sl.get(u, []):
+                    icons.setdefault(resolved(sp, 'Icon'), []).append(f'{lvl}:{sp}')
+            if frames > 1:
+                out.append(f'panel poz. {lvl}: {frames} ramki "Akcje" (widoczne pasywki z UnlockSpell + AddSpells), ma byc najwyzej 1 (R7)')
+        for icon, who in icons.items():
+            if icon and len(who) > 1:
+                out.append(f'panel: ta sama ikona {icon} w wpisach {who}')
+    return out
+
+
+def _mechanics_errors():
+    """Reguly zgodnosci danych z rejestrem i mechanikami (FAIL, nie tylko wykrywacze podwojnej logiki)."""
+    out = []
+    try:
+        reg = json.load(open(os.path.join(ROOT, 'tools', 'at_registry.json'), encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        return [f'rejestr nieczytelny: {e}']
+    norm = lambda c: ';'.join(sorted(x.strip() for x in (c or '').split(';') if x.strip()))
+    for sp in reg.get('spells', []):
+        name = sp['name']
+        if name not in ENTRIES:
+            out.append(f'rejestr: spell {name} nie istnieje w Stats')
+            continue
+        if not sp.get('wewnetrzny') and norm(resolved(name, 'UseCosts')) != norm(sp.get('koszt')):
+            out.append(f'koszt {name}: dane "{resolved(name, "UseCosts")}" != rejestr "{sp.get("koszt")}"')
+        # Moc: pierwszy funktor SpellSuccess (i SpellFail Przebijajacego) = zdarzenie Mocy wg rejestru
+        ev = {'pelna': 'ApplyStatus(AT_MOC_EV,100,0)', 'polowa': 'ApplyStatus(AT_MOC_HALF_EV,100,0)'}.get(sp.get('moc'))
+        targets = sp.get('warianty') or [name]
+        for t in targets:
+            if t not in ENTRIES:
+                out.append(f'rejestr: wariant {t} nie istnieje')
+                continue
+            for k in (('SpellSuccess', 'SpellFail') if name.startswith('AT_Piercing') else ('SpellSuccess',)):
+                v = (resolved(t, k) or '').replace(' ', '')
+                has_ev = 'AT_MOC_EV' in v or 'AT_MOC_HALF_EV' in v
+                if ev and not v.startswith(ev):
+                    out.append(f'Moc: {t}.{k} ma zaczynac sie od {ev} (rejestr moc={sp.get("moc")})')
+                if not ev and has_ev:
+                    out.append(f'Moc: {t}.{k} ma zdarzenie Mocy, a rejestr moc=null')
+        # DebuffRoll: kazdy wariant Laceratinga/Salwy ma dokladnie jedno zadanie AT_DREQ_* na koncu SpellSuccess
+        if name.startswith(('AT_Lacerating', 'AT_Volley')):
+            for t in sp.get('warianty') or []:
+                succ = (resolved(t, 'SpellSuccess') or '').replace(' ', '')
+                reqs = re.findall(r'ApplyStatus\((AT_DREQ_[A-Z]+),', succ)
+                if len(reqs) != 1 or not succ.rstrip(';').endswith(f'ApplyStatus({reqs[0] if reqs else "?"},100,0)'):
+                    out.append(f'DebuffRoll: {t}.SpellSuccess ma miec jedno zadanie AT_DREQ_* na koncu, jest {reqs}')
+    # Rozszczepiony: progi spawnu = suma doplat (rejestr splitting.koszty_skokow), bramka STOP na skokach
+    costs = (reg.get('splitting') or {}).get('koszty_skokow') or []
+    chain = [('AT_Split', 'AT_Split_Hop', 2), ('AT_Split_Hop', 'AT_Split_Hop3', 3), ('AT_Split_Hop3', 'AT_Split_Hop4', 4), ('AT_Split_Hop4', 'AT_Split_Hop5', 5)]
+    for src, dst, k in chain:
+        need = sum(costs[i - 1] for i in range(2, k + 1)) if len(costs) >= k else None
+        succ = resolved(src, 'SpellSuccess') or ''
+        m = re.search(r"IF\(([^;]*?)\):SpawnExtraProjectiles\(" + dst + r"\)", succ)
+        if not m:
+            out.append(f'Rozszczepiony: {src} nie spawnuje {dst}')
+            continue
+        g = re.search(r"HasActionResource\('AT_Tricks',(\d+),", m.group(1))
+        prev = sum(costs[i - 1] for i in range(2, k)) if len(costs) >= k else None
+        if need is not None and need != prev and (g is None or int(g.group(1)) != need):
+            out.append(f'Rozszczepiony: prog {src} -> {dst} ma byc {need} (suma doplat), jest {g.group(1) if g else "brak"}')
+        if src != 'AT_Split' and "not HasStatus('AT_SPLIT_STOP',context.Source)" not in m.group(1):
+            out.append(f'Rozszczepiony: {src} -> {dst} bez bramki AT_SPLIT_STOP')
+    # Kontenery (R5, wariant C): bez IsAttack i bez WeaponTypes
+    for sp in reg.get('spells', []):
+        if sp.get('warianty') and sp['name'] in ENTRIES:
+            flags = resolved(sp['name'], 'SpellFlags') or ''
+            if 'IsAttack' in flags.split(';') or (resolved(sp['name'], 'WeaponTypes') or '').strip():
+                out.append(f'kontener {sp["name"]}: bez IsAttack i WeaponTypes (R5, wariant C)')
+    return out
+lua_files = []
+if not os.path.isdir(SE_DIR):
+    err('brak ScriptExtender/ w Mods (BG3SE = twarda zaleznosc)')
+else:
+    # Config.json
+    try:
+        cfg = json.load(open(os.path.join(SE_DIR, 'Config.json'), encoding='utf-8-sig'))
+        if not isinstance(cfg.get('RequiredVersion'), int):
+            err('Config.json: RequiredVersion musi byc liczba calkowita')
+        if cfg.get('ModTable') != MOD_TABLE:
+            err(f'Config.json: ModTable {cfg.get("ModTable")!r}, oczekiwane {MOD_TABLE!r}')
+        if 'Lua' not in (cfg.get('FeatureFlags') or []):
+            err('Config.json: FeatureFlags bez "Lua"')
+    except (OSError, ValueError) as e:
+        err(f'Config.json niepoprawny: {e}')
+    for dp, _, fns in os.walk(LUA_DIR):
+        lua_files += [os.path.join(dp, f) for f in fns if f.endswith('.lua')]
+    if not os.path.isfile(os.path.join(LUA_DIR, 'BootstrapServer.lua')):
+        err('brak Lua/BootstrapServer.lua')
+    # Skladnia: Lua 5.4 load() przez lupa (pip install --user lupa) = kompilacja bez uruchamiania (jak luac -p).
+    # check_mod idzie z -I (bez site-packages uzytkownika), wiec lupa w podprocesie z -P (jak Pillow w build.ps1).
+    luac = shutil.which('luac') or shutil.which('luac5.4')
+    lupa_errs = None
+    if not luac:
+        probe = ('import sys, json\nimport lupa.lua54 as L\nld = L.LuaRuntime().eval("load")\nout = {}\n'
+                 'for p in sys.argv[1:]:\n    src = open(p, encoding="utf-8").read()\n'
+                 '    r = ld(src, "@" + p)\n    out[p] = None if r is not None and not isinstance(r, tuple) else str(r[1])\n'
+                 'print(json.dumps(out))')
+        try:
+            r = subprocess.run([sys.executable, '-P', '-c', probe] + lua_files, capture_output=True, text=True, timeout=120)
+            if r.returncode == 0:
+                lupa_errs = json.loads(r.stdout)
+            else:
+                warn('Lua: lupa niedostepna (python -m pip install --user lupa) - skladnia tylko heurystycznie: '
+                     + (r.stderr.strip().splitlines() or ['?'])[-1])
+        except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+            warn(f'Lua: kompilacja przez lupa nieudana ({e}) - skladnia tylko heurystycznie')
+    owns_seen = {}
+    for path in lua_files:
+        rel = os.path.relpath(path, ROOT)
+        src = open(path, encoding='utf-8').read()
+        if any(ord(c) > 127 for c in src):
+            warn(f'Lua: znak spoza ASCII: {rel}')
+        for m in re.finditer(r'Ext\.Require\("([^"]+)"\)', src):
+            if not os.path.isfile(os.path.join(LUA_DIR, *m.group(1).split('/'))):
+                err(f'Lua: Ext.Require("{m.group(1)}") - brak pliku ({rel})')
+        code = re.sub(r'--\[(=*)\[.*?\]\1\]', ' ', src, flags=re.S)
+        code = re.sub(r'\[(=*)\[.*?\]\1\]', '""', code, flags=re.S)
+        strings = []
+        def _keep(m):
+            strings.append(m.group(0)[1:-1])
+            return '""'
+        code = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', _keep, code)
+        code = re.sub(r'--[^\n]*', ' ', code)
+        for s in strings:
+            if re.fullmatch(r'AT_[A-Za-z0-9_]+', s) and s not in ENTRIES and s not in LUA_LITERAL_EXCEPTIONS:
+                err(f'Lua: literal "{s}" nie istnieje w Stats ani na liscie wyjatkow ({rel})')
+        if luac:
+            r = subprocess.run([luac, '-p', path], capture_output=True, text=True)
+            if r.returncode != 0:
+                err(f'Lua: skladnia {rel}: {(r.stderr or r.stdout).strip()}')
+        elif lupa_errs is not None:
+            if lupa_errs.get(path):
+                err(f'Lua: skladnia (Lua 5.4) {rel}: {lupa_errs[path]}')
+        else:
+            words = re.findall(r'\b(function|if|do|repeat|end|until|elseif)\b', code)
+            depth = sum(1 for w in words if w in ('function', 'if', 'do', 'repeat')) - \
+                sum(1 for w in words if w in ('end', 'until'))
+            if depth != 0:
+                err(f'Lua: niezbalansowane bloki ({depth:+d} bez "end") {rel}')
+            for a, b in ('()', '{}', '[]'):
+                if code.count(a) != code.count(b):
+                    err(f'Lua: niezbalansowane {a}{b} ({code.count(a)}/{code.count(b)}) {rel}')
+        for m in re.finditer(r'^--\s*OWNS:\s*(\S+)', src, re.M):
+            owns_seen[m.group(1)] = rel
+    for mech, rel in owns_seen.items():
+        det = OWNS_DATA.get(mech)
+        if det is None:
+            err(f'Lua: OWNS {mech} ({rel}) - nieznana mechanika, dopisz wykrywacz do OWNS_DATA w check_mod.py')
+        elif det():
+            err(f'podwojna implementacja: {mech} w Lua ({rel}) i reczna logika w danych')
+    for _m in _mechanics_errors():
+        err('Mechaniki: ' + _m)
+    try:
+        _rl = json.load(open(os.path.join(ROOT, 'tools', 'at_registry.json'), encoding='utf-8'))
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import gen_registry as _gr
+        for _m in _rules_errors(_gr.lists(_rl), _rl):
+            err('Reguly: ' + _m)
+    except (OSError, ValueError, ImportError) as _e:
+        err(f'Reguly: nie da sie policzyc list rejestru ({_e})')
+    # Most plikowy (build 0, docs/projekt_most.md): biala lista = zarejestrowane komendy, zero wykonywania kodu,
+    # at_sync bez apply, at_bridge przez most tylko status, AT_CmdDone przycinany do 500.
+    _bridge = os.path.join(LUA_DIR, 'Mechanics', 'Bridge.lua')
+    if os.path.isfile(_bridge):
+        bsrc = open(_bridge, encoding='utf-8').read()
+        bcode = re.sub(r'--[^\n]*', ' ', bsrc)
+        for tok in ('load(', 'loadstring', 'dofile', 'Ext.Utils.Include', 'Ext.Require(c', '_G[', 'setmetatable', 'debug.'):
+            if tok in bcode:
+                err(f'Bridge.lua: zakazane "{tok}" (most nie wykonuje dowolnego kodu)')
+        if 'RunCommand(c.cmd' not in bcode or 'M.Allowed(c' not in bcode:
+            err('Bridge.lua: wykonanie nie idzie przez M.Allowed + Events.RunCommand')
+        wl = re.search(r'M\.WHITELIST\s*=\s*\{(.*?)\n\}', bcode, re.S)
+        if not wl:
+            err('Bridge.lua: brak tabeli M.WHITELIST')
+        else:
+            names = re.findall(r'^\s*(at_[a-z_]+)\s*=\s*\{', wl.group(1), re.M)
+            registered = set()
+            for path in lua_files:
+                registered |= set(re.findall(r'Events\.Command\("(at_[a-z_]+)"', open(path, encoding='utf-8').read()))
+            for n in names:
+                if n not in registered:
+                    err(f'Bridge.lua: {n} na bialej liscie, ale nie ma Events.Command("{n}")')
+            line = {n: re.search(r'^\s*' + n + r'\s*=\s*\{([^\n]*)', wl.group(1), re.M).group(1) for n in names}
+            if 'at_sync' in line and 'apply = true' not in line['at_sync']:
+                err('Bridge.lua: at_sync bez deny = {apply = true}')
+            if 'at_bridge' in line and 'only = {status = true}' not in line['at_bridge']:
+                err('Bridge.lua: at_bridge przez most ma byc tylko status')
+        if not re.search(r'M\.DONE_MAX\s*=\s*500', bcode):
+            err('Bridge.lua: M.DONE_MAX ma byc 500 (decyzja autora 2026-11-29)')
+    else:
+        err('brak Mechanics/Bridge.lua (build 0)')
+    # UUID w Constants.lua: nasze = uuid_registry.md; vanilla = w UnpackedData (wskazany plik)
+    const = os.path.join(LUA_DIR, 'Core', 'Constants.lua')
+    if os.path.isfile(const):
+        vanilla_src = {
+            'LONGBOW': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'Stats', 'Generated', 'Data', 'Weapon.txt'),
+            'ActionPoint': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'ActionResourceDefinitions', 'ActionResourceDefinitions.lsx'),
+            'BonusActionPoint': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'ActionResourceDefinitions', 'ActionResourceDefinitions.lsx'),
+        }
+        for m in re.finditer(r'(\w+)\s*=\s*"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"',
+                             open(const, encoding='utf-8').read()):
+            key, u = m.group(1), m.group(2)
+            if key in vanilla_src:
+                p = vanilla_src[key]
+                if os.path.isfile(p) and u not in open(p, encoding='utf-8', errors='ignore').read():
+                    err(f'Constants.lua: {key} {u} nie wystepuje w {os.path.relpath(p, VANILLA)}')
+            elif key == 'DUMMY':
+                warn(f'Constants.lua: DUMMY {u} (RootTemplates _merged.lsf, binarny) - bez automatycznej kontroli')
+            elif u not in registry:
+                err(f'Constants.lua: {key} {u} nie ma w uuid_registry.md')
+    # Registry.lua / ProgressionData.lua / BuildInfo.lua generowane
+    for gen in ('Registry.lua', 'ProgressionData.lua', 'BuildInfo.lua'):
+        if not os.path.isfile(os.path.join(LUA_DIR, 'Core', gen)):
+            err(f'brak Core/{gen} (generuje build.ps1)')
+
+# 11. UUID efektow w statach: nasz MultiEffectInfos albo vanilla (MEI / zasob efektu); MEI moda -> zasoby efektow
+FX_UUID_RE = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+CACHE_MEI = os.path.join(ROOT, 'tools', '.cache', 'vanilla_mei.txt')
+CACHE_FXIDS = os.path.join(ROOT, 'tools', '.cache', 'vanilla_effect_ids.txt')
+
+
+def vanilla_mei(rebuild=False):
+    if not rebuild and os.path.exists(CACHE_MEI):
+        with open(CACHE_MEI, encoding='utf-8') as f:
+            return set(x.strip().lower() for x in f if x.strip())
+    ids = set()
+    for dp, _, fns in os.walk(VANILLA):
+        if os.path.basename(dp) != 'MultiEffectInfos':
+            continue
+        for fn in fns:
+            if FX_UUID_RE.fullmatch(os.path.splitext(fn)[0]):
+                ids.add(os.path.splitext(fn)[0].lower())
+    os.makedirs(os.path.dirname(CACHE_MEI), exist_ok=True)
+    with open(CACHE_MEI, 'w', encoding='utf-8') as f:
+        f.write(chr(10).join(sorted(ids)))
+    return ids
+
+
+VAN_MEI = vanilla_mei('--rebuild-icon-cache' in sys.argv)
+VAN_FX = None
+if os.path.exists(CACHE_FXIDS):
+    with open(CACHE_FXIDS, encoding='utf-8') as f:
+        VAN_FX = set(x.strip().lower() for x in f if x.strip())
+else:
+    warn('brak tools/.cache/vanilla_effect_ids.txt - pomijam kontrole zasobow efektow vanilli (EffectResourceGuid w MEI moda, Effect w statach)')
+if not VAN_MEI:
+    warn('pusta lista MultiEffectInfos vanilli (cache) - pomijam kontrole efektow vanilli')
+
+MOD_MEI = {}
+_mei_dir = os.path.join(PUB_DIR, 'MultiEffectInfos')
+if os.path.isdir(_mei_dir):
+    for fn in os.listdir(_mei_dir):
+        base, ext = os.path.splitext(fn)
+        if ext.lower() in ('.lsx', '.lsf') and FX_UUID_RE.fullmatch(base):
+            MOD_MEI[base.lower()] = os.path.join(_mei_dir, fn)
+MOD_FX = {}   # ID zasobu efektu -> (plik banku, SourceFile)
+for dp, _, fns in os.walk(os.path.join(PUB_DIR, 'Content')):
+    for fn in fns:
+        if not fn.lower().endswith('.lsx'):
+            continue
+        txt = open(os.path.join(dp, fn), encoding='utf-8-sig').read()
+        if 'region id="EffectBank"' not in txt:
+            continue
+        for blk in re.findall(r'<node id="Resource">(.*?)</node>\s*(?:<node id="Resource">|</children>)', txt, re.S) or [txt]:
+            mid = re.search(r'id="ID" type="\w+" value="([^"]+)"', blk)
+            msf = re.search(r'id="SourceFile" type="\w+" value="([^"]*)"', blk)
+            if mid:
+                MOD_FX[mid.group(1).lower()] = (os.path.relpath(os.path.join(dp, fn), ROOT), msf.group(1) if msf else '')
+
+_fx_checked = 0
+for _name, _e in ENTRIES.items():
+    for _k, _v in _e['data'].items():
+        if not _k.endswith('Effect'):
+            continue
+        for _u in FX_UUID_RE.findall(_v):
+            _fx_checked += 1
+            _ul = _u.lower()
+            if _ul in MOD_MEI or _ul in VAN_MEI or not VAN_MEI:
+                continue
+            err(f'efekt {_name}.{_k} = {_u}: brak w MultiEffectInfos moda i w vanilli (kopia efektu z cudzego moda? uzyj AT_ MEI z nowym UUID)')
+for _uid, _mp in MOD_MEI.items():
+    if not _mp.lower().endswith('.lsx'):
+        continue   # .lsf nie czytamy (zrodlo w repo to .lsx)
+    _txt = open(_mp, encoding='utf-8-sig').read()
+    for _g in set(re.findall(r'id="EffectResourceGuid" type="guid" value="([^"]+)"', _txt)):
+        _gl = _g.lower()
+        if _gl in MOD_FX:
+            continue
+        if VAN_FX is None or _gl in VAN_FX:
+            continue
+        err(f'MEI {os.path.relpath(_mp, ROOT)}: EffectResourceGuid {_g} nie jest zasobem moda ani vanilli')
+for _uid, (_bf, _sf) in MOD_FX.items():
+    if not _sf or not os.path.isfile(os.path.join(ROOT, *_sf.split('/'))):
+        err(f'zasob efektu {_uid} ({_bf}): SourceFile "{_sf}" nie wskazuje istniejacego pliku w repo')
+print(f'[11] pola *Effect w statach: {_fx_checked} UUID sprawdzonych; MEI moda: {len(MOD_MEI)}; zasoby efektow moda: {len(MOD_FX)}')
+
+# 11b. RootTemplates moda (pakiet 4, build 4): ParentTemplateId i VisualTemplate = nasz szablon albo vanilla
+#      (cache tools/.cache/vanilla_templates.txt: MapKey i VisualTemplate z RootTemplates/_merged vanilli; brak = WARN).
+VT_CACHE = os.path.join(ROOT, 'tools', '.cache', 'vanilla_templates.txt')
+mod_tpls = {}
+for p_, nodes in LSX.items():
+    if os.sep + 'RootTemplates' + os.sep in p_:
+        for nid, attrs in nodes:
+            if nid == 'GameObjects' and 'MapKey' in attrs:
+                mod_tpls[attrs['MapKey'].get('value')] = (p_, attrs)
+if mod_tpls:
+    if os.path.exists(VT_CACHE):
+        vt = set(x.strip() for x in open(VT_CACHE, encoding='utf-8') if x.strip())
+        for key, (p_, attrs) in mod_tpls.items():
+            for fld in ('ParentTemplateId', 'VisualTemplate'):
+                a_ = attrs.get(fld)   # Element bez dzieci jest 'falszywy': tylko porownanie z None
+                v = a_.get('value') if a_ is not None else None
+                if v and v not in vt and v not in mod_tpls:
+                    err(f'RootTemplate {key}: {fld} {v} spoza moda i vanilli ({os.path.basename(p_)})')
+    else:
+        warn('brak tools/.cache/vanilla_templates.txt - pomijam kontrole RootTemplates')
+# Summon(<szablon>) w statach: szablon moda albo vanilla
+for name, e in ENTRIES.items():
+    for k, v in e['data'].items():
+        for t in re.findall(r'Summon\(([0-9a-f\-]{36})', v):
+            if t not in mod_tpls and (not os.path.exists(VT_CACHE) or t not in open(VT_CACHE, encoding='utf-8').read()):
+                err(f'{name}.{k}: Summon({t}) - szablon spoza moda i vanilli')
+
+# 11c. Pola calkowite (ConstantInt w Shared Stats/Generated/Structure/Modifiers.txt; cache tools/.cache/int_fields.txt):
+#      wartosc musi byc liczba calkowita (gra obcina np. Base "2.5" do 2: znalezione w grze 2026-11-30, Piercing III).
+INT_CACHE = os.path.join(ROOT, 'tools', '.cache', 'int_fields.txt')
+if os.path.exists(INT_CACHE):
+    INT_FIELDS = set(x.strip() for x in open(INT_CACHE, encoding='utf-8') if x.strip())
+    for name, e in ENTRIES.items():
+        for k, v in e['data'].items():
+            if k in INT_FIELDS and v.strip() and not re.fullmatch(r'-?\d+', v.strip()) and re.fullmatch(r'-?\d*\.\d+', v.strip()):
+                err(f'{name}.{k} = "{v}": pole calkowite (ConstantInt), gra obetnie wartosc')
+else:
+    warn('brak tools/.cache/int_fields.txt - pomijam kontrole pol calkowitych')
+
+# 10b. dane = zrodlo + rejestr: Public/.../Stats/Generated/Data tylko z tools/stats_src (gen_registry --check)
+_gen = os.path.join(ROOT, 'tools', 'gen_registry.py')
+r = subprocess.run([sys.executable, '-I', _gen, '--check', '--quiet'], capture_output=True, text=True)
+if r.returncode != 0:
+    for line in (r.stdout + r.stderr).strip().splitlines() or ['?']:
+        err(f'gen_registry --check: {line} (uruchom python -I tools/gen_registry.py)')
+
+# ---------------------------------------------------------------- raport
+print(f'Lua: {len(lua_files)} plikow')
+print(f'Stats: {len(ENTRIES)} wpisow, loca EN {len(EN)} / PL {len(PL)} / uzyte {len(used)}, '
+      f'UUID {len(defined)}, ikony atlasu {len(atlas_keys)}, listy "moj debuff" w danych {len(lists)} (D8: ma byc 0)')
+for w in warns:
+    print('WARN ', w)
+for e in errors:
+    print('FAIL ', e)
+print('PASS' if not errors else f'FAIL ({len(errors)})')
+sys.exit(1 if errors else 0)

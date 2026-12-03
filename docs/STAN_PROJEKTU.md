@@ -1,0 +1,26 @@
+# Stan projektu Arrow Trickster — budowa od zera
+
+Poprzednia klasa (do BV2 build 12): `ArrowTrickster_old` (repo `PiotrKarys/ArrowTrickster_old`, tag `bv2-final`), tam też jej `docs/STAN_PROJEKTU.md`. Plan: `docs/plan_od_zera.md`. Progresja: `docs/projekt_progresji.md` (wersja 4).
+
+## Faza (2026-12-02): klasa 1–20 napisana w całości — czeka na audyt z autorem i test w grze
+Decyzja autora: bez testów skill po skillu; najpierw cała klasa (P1–P5 naraz), potem audyt. **Lista audytu: `docs/AUDYT_DO_ZROBIENIA.md`** (co wdrożone per poziom, interpretacje „do decyzji autora”, VERIFY w grze, ryzyka, kolejność testu).
+- **Dane:** klasa na szkielecie łotra, zasób `AT_Tricks`, ekwipunek jak łowca (długi łuk + sztylet), progresja 1–20 + wiersz multiclass, wybory A/B (`SelectPassives`, `Lists/PassiveLists.lsx`), listy spelli L3/L10/L20, LevelMapy `AT_Moc`, `AT_MocHalf`, `AT_SkillBonus`, opisy progresji (pula, biegłości, selektory), loca EN/PL (256 uchwytów; teksty bez zmian ze starej klasy na tych samych uchwytach), efekty DA (Przebijający, Strzał teleportujący).
+- **Staty:** tylko `tools/stats_src/*.txt` (+ `Equipment.txt` → `Stats/Generated/`); listy SpellId makrami z rejestru (`ACE`, `ACE_ALL`, `QUICK`, `QUICK_T1/T2`, `TRICKS`, `DMG`). Pierwsze źródła wygenerowało jednorazowe rusztowanie (skrypt poza repo); od teraz edycja ręczna `stats_src`, lsx i xml.
+- **Lua:** 26 plików mechanik (`Mechanics/*.lua`, każda z `-- OWNS:` i wykrywaczem w `check_mod.py`); nowe: `Power.lua` (Moc, D8), `Ace.lua` (As w rękawie), `Teleporting.lua`, `Bow.lua` (Ukłon), `Audience.lua` (Publiczność); przeniesione ze zmianami v4: licznik tury (bez Echa i Rozpędu, Wielki finał 0/0/0/1/2/4/8, liczba skilli w turze), Tempo (bez rang, poprawka R6), Tarcza (+ Kurtyna), Splitting (stała kość, Moc przez `Power.lua`), Detonator (3 DoT-y, zwrot za zabójstwo), Strażnik (jedna ranga), `at_sync` tylko suchy przebieg (D7).
+- **Testy:** `Tests/Cases/Class.lua` (static: progresja, featy, pula, poziomy wejścia z rejestru, wybory, rangi, koszty, cooldowny, kontenery, `at_sync` gospodarza), `Tests/Cases/Mechanics.lua` (state: funkcje czyste mechanik; haki runnera i pomiar kosztu), przeniesione ze starej klasy w wersji v4: `TempoCases`, `TurnCounterCases`, `ShieldCases`, `SplittingCases`, `DebuffRollCases`, `QuickShowLadderCases`, `P3P4P5Cases`, `BalansCases`; `WatchCases` (state: wyrocznia kosztu `!at_watch`).
+- **Testy live/combo z manekinami (nieuruchomione w grze):** `Tests/Cases/Live.lua` — `L2.LACERATING` (koszt 1, Moc dopiero na 2. strzale, As w rękawie: pudło → znacznik, trafienie −1 +1), `L2.VOLLEY` (koszt 2, Moc na celach z moim debuffem, połowa na randze I), `L2.QUICK` (progi 1/2/4 w jednej turze, bez akcji, licznik, potem 8), `L3.BOW`, `L3.FIRST_SKILL`, `L3.CURTAIN`, `L2.AIMED`, `L2.SLEIGHT`, `L4.DETO` (2 DoT-y i Niedola bez znacznika, 3 DoT-y gotowy, cios `AT_DETO_D10_4` + Moc + tiki, czyszczenie, teleport, zabójstwo przez `Osi.ApplyDamage` → +3), `L4.PIERCE`, `L4.SENTINEL` (2 → 4, wyczerpanie, Tempo), `L4.VANISH`; `Combo.lua` — As + Wymierzony (ta sama tura, między turami), Szybkie sztuczki × każdy skill z listy `QUICK`, Ukłon + Szybkie sztuczki. Wcześniej przeniesione: `L1.TEMPO` (+1/+3/+2, atak, Strażnik, maksimum), `L2.SHIELD2*`, `L2.SPLIT2`, `L2.DROLL2.*`. `Osi.UseSpell` omija koszt i cooldown: czysty koszt tylko przy `cost=game` (inaczej N/A), bilans ze zwrotem zawsze.
+- **`!at_watch`** (`Tests/Watch.lua`, ze starej klasy): dziennik prawdziwych rzutów gracza (`AT_WatchLog.json`) z oczekiwanym kosztem wg warstw z danych (Ukłon > Szybkie sztuczki > cień, Krok w mroku 2./3. użycie, Strażnik 2 → 4, Rozszczepiony z dopłatami z Lua) i blokadą raz na turę / walkę z rejestru.
+- **Kontener (R5):** wariant C (jak vanilla `Projectile_ChromaticOrb`: bez `IsAttack`, `WeaponTypes`, `TooltipAttackSave`, `PreviewCursor`, `RequirementConditions`) wdrożony w Rozdzierającej strzale i Salwie; **próba R5 nie przetestowana w grze** (VERIFY), wpisy `AT_Probe_R5_*` usunięte.
+
+## Ostatni build
+2026-12-02 (v1.0 + testy live/combo + decyzje A2/A4/A6/A10, `build.ps1 -Release v1.0`): `check_mod` PASS, offline static 750/0 (poz. 1/3/5/9/10/12/20, SKIP 2), state 487/1 (FAIL `ST.DUMMY.SPAWN` = manekin tylko w grze), symulacja `tools/offline/sim_klasa_v1.lua` 19/19. Zainstalowany przy wyłączonej grze, kopia `release\ArrowTrickster_v1.0.pak`. Testy live/combo nieuruchomione (most z manekinami tylko po zgodzie autora). Bez testu w grze. **Niezacommitowane** (P0 + klasa).
+- Poprawka przy okazji: `Mechanics/Tempo.lua` — wykrycie zwykłego ataku przez Osiris (diagnostyka, `DETECT = "osiris"`) czytało nieistniejącą listę `R.lists.TEMPO` (pusty zbiór); teraz `R.basicAttacks` (rejestr `zwykle_ataki`).
+
+## Następny etap
+1. Audyt z autorem (`docs/AUDYT_DO_ZROBIENIA.md`, pkt 2: decyzje A1–A15).
+2. Test w grze wg pkt 5 audytu (most: `at_test static`, `at_sync`; z manekinami tylko po zgodzie autora).
+3. Commit (na polecenie autora).
+4. P6: tooltipy, ikony, model balansu. Testy live/combo napisane — uruchomienie przez most (`at_test live --safe`, `at_test combo --safe`) po zgodzie autora.
+
+## Znane ograniczenia (przeniesione ze starej klasy)
+Pułapki silnika: `CLAUDE.md` (koniec checklisty). Szczegóły historyczne: `ArrowTrickster_old/docs/STAN_PROJEKTU.md`.

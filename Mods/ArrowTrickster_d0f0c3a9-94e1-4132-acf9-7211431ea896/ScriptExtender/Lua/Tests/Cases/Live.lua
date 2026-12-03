@@ -1,0 +1,644 @@
+-- live (flaky): kluczowe mechaniki v1.0 przez prawdziwy rzut (Osi.UseSpell) we wrogiego manekina, w walce
+-- (runner: EnsureCombat + tura postaci + pomiar cost=game|runner). Przeniesione ze starej klasy (Tests/Cases/Live.lua,
+-- Live_P34.lua) i dopisane dla v1.0: koszt Rozdzierajacej, Moc dopiero na 2. strzale, As w rekawie (w Atucie od poz. 1),
+-- Salwa (koszt, Moc), Szybkie sztuczki 1/2/4, Uklon, znacznik 1. skilla (Strzal teleportujacy), Kurtyna,
+-- Detonator (3 rozne DoT-y, cios, zabojstwo +3). Tempo: L1.TEMPO (TempoCases.lua), Tarcza: L2.SHIELD2 (ShieldCases.lua),
+-- Rozszczepiony: L2.SPLIT2 (SplittingCases.lua), rzut k20: L2.DROLL2.* (DebuffRollCases.lua).
+-- Osi.UseSpell omija koszt, Cooldown i warunki (raport 21:59 starej klasy): czysty koszt = ctx:CheckCost (tylko cost=game,
+-- inaczej N/A), bilans ze zwrotem = ctx:CheckTricks (obie sciezki). Prawdziwa sciezka gracza: !at_watch (Tests/Watch.lua).
+-- Kazdy przypadek sprzata po sobie (wymuszone rzuty k20, pozycja postaci); runner zdejmuje nowe statusy postaci i manekiny.
+local C = Ext.Require("Core/Constants.lua")
+local U = Ext.Require("Core/Util.lua")
+local R = Ext.Require("Core/Registry.lua")
+local T = Ext.Require("Tests/TestRunner.lua")
+local K = Ext.Require("Tests/CaseUtil.lua")
+local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local QT = Ext.Require("Mechanics/QuickTricks.lua")
+local DR = Ext.Require("Mechanics/DebuffRoll.lua")
+local Power = Ext.Require("Mechanics/Power.lua")
+local Ace = Ext.Require("Mechanics/Ace.lua")
+local DET = Ext.Require("Mechanics/Detonator.lua")
+local SEN = Ext.Require("Mechanics/Sentinel.lua")
+local PIE = Ext.Require("Mechanics/Piercing.lua")
+local Bow = Ext.Require("Mechanics/Bow.lua")
+local Tele = Ext.Require("Mechanics/Teleporting.lua")
+local SH = Ext.Require("Mechanics/Shield.lua")
+local Ladder = Ext.Require("Mechanics/Ladder.lua")
+local Audience = Ext.Require("Mechanics/Audience.lua")
+local Tempo = Ext.Require("Mechanics/Tempo.lua")
+
+local CAST_MS = 4000
+-- Strefa i teleport + cios koncza sie pozniej niz 4 s (pomiar w grze starej klasy 2026-11-30: CastedSpell Przebijajacego > 5 s).
+local EFFECT_MS = 15000
+local s, yn = K.s, K.yn
+local function now() return Ext.Utils.MonotonicTime() end
+local function hp(d) return (U.HP(d)) end
+
+-- ---------------------------------------------------------------- pomocniki
+-- Najwyzsza ranga, ktora postac ma (osobny spell na range, D5); list od najwyzszej.
+local function best(char, list)
+    for _, sp in ipairs(list) do if U.HasSpell(char, sp) then return sp end end
+    return list[#list]
+end
+
+-- Wariant Rozdzierajacej strzaly (Bleed, Poison, Burn, Bane, Slow, Expose) w randze postaci.
+local function lac(char, fam)
+    return best(char, {"AT_Lacerating_III", "AT_Lacerating_II", "AT_Lacerating"}) .. "_" .. fam
+end
+
+-- Rodzina lekkiego debuffu z rejestru (id: BLEEDING, POISONED, BURNING, BANE, SLOWED, EXPOSED) i czy jest na celu (I albo II).
+local FAM = {}
+for _, f in ipairs(R.debuffFamilies or {}) do FAM[f.id] = f end
+local function famOn(d, id)
+    local f = FAM[id]
+    if f == nil then return false end
+    return U.HasStatus(d, f.I) or (f.II ~= nil and U.HasStatus(d, f.II))
+end
+
+-- Zwroty z innych zrodel w czasie rzutu: drabinka (krytyk przy wymuszonym trafieniu, zabojstwo). Migawka przed rzutem.
+local function snap() return {ladder = Ladder.Stats().granted or 0} end
+local function extra(sn) return (Ladder.Stats().granted or 0) - sn.ladder end
+
+-- Bilans Trickow; +1 przy rownoczesnym zwrocie drabinki = SKIP z powodem (nie FAIL testowanej mechaniki).
+local function balance(ctx, id, name, want, sn, msg)
+    local got = ctx:Tricks()
+    if got ~= want and sn and extra(sn) > 0 and got == want + 1 then
+        return ctx:Skip(id, name, ("bilans %s zamiast %s: w tym czasie drabinka dala zwrot (krytyk?), powtorz test"):format(s(got), s(want)))
+    end
+    return ctx:CheckTricks(id, name, got == want, want, got, msg)
+end
+
+-- Pozycja postaci przed testem i powrot po (teleport Detonatora / Znikajacego lucznika przesuwa postac).
+-- Osi.TeleportToPosition(obj, x, y, z, event, ...): Gustav Act1b_CRE_Brewery.txt:199 (Mechanics/Vanish.lua).
+local function savePos(ctx) local x, y, z = U.Position(ctx.char) return {x, y, z} end
+local function restorePos(ctx, p)
+    if p and p[1] then U.Osi("TeleportToPosition", ctx.char, p[1], p[2], p[3], "", 0, 0, 0, 0, 1) end
+end
+
+-- Martwy manekin wypada z puli przebiegu (Ctx:Dummies dorobi nowy); Osi.RequestDeleteTemporary jak w sprzataniu runnera.
+local function dropDummy(ctx, d)
+    for i, x in ipairs(ctx.dummies) do
+        if x == d then table.remove(ctx.dummies, i) break end
+    end
+    if not U.Osi("RequestDeleteTemporary", d) then U.Osi("RequestDelete", d) end
+end
+
+-- ---------------------------------------------------------------- Rozdzierajaca strzala + Moc + As w rekawie (poz. 1)
+-- 1) czysty cel: koszt 1, bez zwrotu, debuff, bez Mocy; 2) ten sam cel (moj debuff): Moc AT_MOC_DMG na 2. strzale;
+-- 3) pudlo w cel z moim debuffem: znacznik Asa; 4) trafienie: -1 +1 (As w rekawie).
+T.Add("live", {id = "L2.LACERATING", name = "Rozdzierajaca: koszt 1, Moc dopiero na 2. strzale, As w rekawie", layer = "L2",
+    needsAT = true, minLevel = T.Lvl("AT_Lacerating"), timeout = 60000,
+    run = function(ctx, done)
+        local d, a, missOk
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(1, function(l, why)
+                if not l then ctx:Skip("L2.LACERATING", "Rozdzierajaca", why) return done() end
+                d = l[1] nxt() end) end,
+            function(nxt)   -- 1. czysty cel
+                ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
+                DR.ForceRolls({20, 20})   -- rzut k20 wymuszony: sukces (porazki: L2.DROLL2.LACERATING)
+                local p0, sn = Power.Stats(), snap()
+                a = ctx:Tricks()
+                ctx:Cast(lac(ctx.char, "Bleed"), d, CAST_MS, function(ok, why)
+                    if not ok then ctx:Skip("L2.LACERATING", "rzut", why) return done() end
+                    ctx:CheckCost("L2.LACERATING.COST", "koszt 1 Trick", ctx:Tricks() == a - 1, a - 1, ctx:Tricks())
+                    balance(ctx, "L2.LACERATING.NO_REFUND_CLEAN", "czysty cel: bilans -1 (bez zwrotu)", a - 1, sn)
+                    ctx:Check("L2.LACERATING.DEBUFF", "Krwawa rana na celu", famOn(d, "BLEEDING"), "jest", yn(famOn(d, "BLEEDING")))
+                    local p1, last = Power.Stats(), Power.Last() or {}
+                    local dFull = (p1.full or 0) - (p0.full or 0)
+                    ctx:Check("L2.MOC.FIRST_SHOT", "1. strzal w czysty cel: bez Mocy (debuff z tego strzalu wchodzi po zdarzeniu Mocy)",
+                        dFull == 0 and last.applied == false, "bez Mocy", ("Moc +%d, ostatnio: %s"):format(dFull, s(last.reason or last.status)))
+                    nxt()
+                end)
+            end,
+            function(nxt)   -- 2. ten sam cel: ma moja Krwawa rane
+                ctx:PrepTricks() ctx:ForceHit()
+                DR.ForceRolls({20, 20})
+                local p0, sn = Power.Stats(), snap()
+                a = ctx:Tricks()
+                ctx:Cast(lac(ctx.char, "Poison"), d, CAST_MS, function()
+                    local p1, last = Power.Stats(), Power.Last() or {}
+                    local dFull = (p1.full or 0) - (p0.full or 0)
+                    ctx:Check("L2.MOC.SECOND_SHOT", "2. strzal (cel z moim debuffem): Moc " .. Power.DMG.full,
+                        dFull == 1 and last.applied == true and last.status == Power.DMG.full, "+1, " .. Power.DMG.full,
+                        ("+%d, ostatnio %s (cel mial %s)"):format(dFull, s(last.status), s(last.because)))
+                    balance(ctx, "L2.LACERATING.NO_REFUND_DEBUFFED", "cel z moim debuffem: bilans -1 (Rozdzierajaca bez zwrotu)", a - 1, sn)
+                    ctx:Check("L2.LACERATING.DEBUFF_2", "Toksyna na celu (I, przy randze II+ moze od razu II)", famOn(d, "POISONED"), "jest",
+                        yn(famOn(d, "POISONED")))
+                    nxt()
+                end)
+            end,
+            function(nxt)   -- 3. pudlo w cel z moim debuffem
+                ctx:CleanDummy(d) ctx:Apply(d, FAM.POISONED.I, 3) ctx:PrepTricks()
+                local ids = {"L2.ACE.MISS_BALANCE", "L2.ACE.MISS_NO_DEBUFF", "L2.ACE.MARK_ON_MISS"}
+                ctx:ForceMiss(d, function(okMiss, info)
+                    if not okMiss then
+                        for _, id in ipairs(ids) do ctx:Skip(id, "pudlo", "wymuszone pudlo niepotwierdzone: " .. info) end
+                        return nxt()
+                    end
+                    a = ctx:Tricks()
+                    local hp0, sn = hp(d), snap()
+                    ctx:Cast(lac(ctx.char, "Slow"), d, CAST_MS, function()
+                        local hit = (hp(d) or 0) < (hp0 or 0) or famOn(d, "SLOWED")
+                        if hit then
+                            for _, id in ipairs(ids) do ctx:Skip(id, "pudlo", "mimo " .. info .. " strzal trafil (naturalna 20?)") end
+                            return nxt()
+                        end
+                        missOk = true
+                        balance(ctx, ids[1], "pudlo: bilans -1, bez zwrotu", a - 1, sn, info)
+                        ctx:Check(ids[2], "pudlo: bez Okulawienia", not famOn(d, "SLOWED"), "brak", yn(famOn(d, "SLOWED")))
+                        ctx:Check(ids[3], "pudlo skillem: znacznik Asa na celu", U.HasStatus(d, "AT_ACE_MARK"), "jest", yn(U.HasStatus(d, "AT_ACE_MARK")))
+                        nxt()
+                    end)
+                end)
+            end,
+            function(nxt)   -- 4. trafienie oznaczonego celu z moim debuffem: -1 +1
+                if not missOk then
+                    ctx:Skip("L2.ACE.REFUND", "As: zwrot", "brak potwierdzonego pudla w kroku wczesniej")
+                    ctx:Skip("L2.ACE.MARK_REMOVED", "As: zdjecie znacznika", "brak potwierdzonego pudla w kroku wczesniej")
+                    return nxt()
+                end
+                ctx:PrepTricks() ctx:ForceHit()   -- ForceHit zdejmuje KP +100 z manekina (Unforce)
+                local r0, sn = Ace.Stats().refunds or 0, snap()
+                a = ctx:Tricks()
+                ctx:Cast(lac(ctx.char, "Slow"), d, CAST_MS, function()
+                    local r1 = Ace.Stats().refunds or 0
+                    balance(ctx, "L2.ACE.REFUND", "trafienie oznaczonego celu z moim debuffem: -1 +1 (As w rekawie)", a, sn,
+                        ("zwroty Asa %d -> %d, ostatnio %s"):format(r0, r1, s((Ace.Last() or {}).why)))
+                    ctx:Check("L2.ACE.MARK_REMOVED", "znacznik znika po trafieniu", not U.HasStatus(d, "AT_ACE_MARK"), "brak",
+                        yn(U.HasStatus(d, "AT_ACE_MARK")))
+                    ctx:Unforce()
+                    nxt()
+                end)
+            end,
+        }, function() DR.ForceRolls(nil) done() end)
+    end})
+
+-- ---------------------------------------------------------------- Salwa sztuczek (poz. 2): koszt 2, Moc na kazdym celu z moim debuffem
+-- 3 manekiny co 2,5 m, cel = srodkowy (strefa 3 m). Odsloniecie (moj debuff bez obrazen) na 1. i 2., trzeci czysty.
+-- Rzut k20 wymuszony na porazke: bez nowych debuffow (Moc liczy stan sprzed strzalu; rzuty sprawdza L2.DROLL2.VOLLEY).
+T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, Moc na celach z moim debuffem (ranga I: polowa)", layer = "L2", needsAT = true,
+    minLevel = T.Lvl("AT_Volley"), timeout = 40000,
+    run = function(ctx, done)
+        local ds
+        local sp = best(ctx.char, {"AT_Volley_III", "AT_Volley_II", "AT_Volley"}) .. "_BloodMist"
+        local kind = ((T.Spell(sp) or {}).moc == "polowa") and "half" or "full"
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(3, function(l, why)
+                if not l then ctx:Skip("L2.VOLLEY", "Salwa", why) return done() end
+                ds = l nxt() end) end,
+            function(nxt)
+                for _, d in ipairs(ds) do ctx:CleanDummy(d) end
+                ctx:Apply(ds[1], FAM.EXPOSED.I, 3)
+                ctx:Apply(ds[2], FAM.EXPOSED.I, 3)
+                ctx:PrepTricks() ctx:ForceHit()
+                DR.ForceRolls({1, 1, 1})
+                local a, p0, sn = ctx:Tricks(), Power.Stats(), snap()
+                ctx:Cast(sp, ds[2], CAST_MS, function(ok, why)
+                    if not ok then ctx:Skip("L2.VOLLEY", "rzut", why) return done() end
+                    ctx:Wait(1000, function()
+                        local p1 = Power.Stats()
+                        local dk, dc = (p1[kind] or 0) - (p0[kind] or 0), (p1.clean or 0) - (p0.clean or 0)
+                        ctx:CheckCost("L2.VOLLEY.COST", "koszt 2 Tricki (" .. sp .. ")", ctx:Tricks() == a - 2, a - 2, ctx:Tricks())
+                        balance(ctx, "L2.VOLLEY.NO_REFUND", "bilans -2 (Salwa bez zwrotu)", a - 2, sn)
+                        ctx:Check("L2.VOLLEY.MOC", ("Moc (%s) na 2 celach z moim debuffem, czysty cel bez Mocy"):format(kind),
+                            dk == 2 and dc >= 1, kind .. " +2, bez Mocy +1", ("%s +%d, bez Mocy +%d"):format(kind, dk, dc),
+                            "mniej = strefa nie objela manekina albo pudlo (wymuszone trafienie, naturalna 1?)")
+                        ctx:Unforce()
+                        nxt()
+                    end)
+                end)
+            end,
+        }, function() DR.ForceRolls(nil) done() end)
+    end})
+
+-- ---------------------------------------------------------------- Szybkie sztuczki (poz. 4): doplata 1, 2, 4 w jednej turze
+-- Kazde uzycie: przelacznik (AT_QUICK_ON), rzut, licznik tury +1 (AT_QUICK_EV), nowy prog po rzucie (QT.SWAP defer).
+-- Swieza tura (licznik 0), gdy wczesniejszy przypadek uzyl Szybkich sztuczek w tej turze.
+T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej turze, bez akcji, licznik", layer = "L2", needsAT = true,
+    minLevel = T.Lvl(QT.PASSIVE), timeout = 60000 + 90000,
+    run = function(ctx, done)
+        local d, max
+        local WANT = {1, 2, 4}
+        local function uses() return (TC.Get(ctx.char) or {}).quick or 0 end
+        local function step(i)
+            return function(nxt)
+                local want, id = WANT[i], "L2.QUICK." .. i
+                U.SetResource(ctx.char, max)
+                U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.ActionPoint)
+                local cur, st = QT.CurrentCost(ctx.char), U.HasStatus(ctx.char, QT.StatusFor(want))
+                ctx:Check(id .. ".THRESHOLD", ("%d. uzycie: prog %d"):format(i, want), cur == want and st, ("%d + %s"):format(want, QT.StatusFor(want)),
+                    ("%s, status %s"):format(s(cur), yn(st)))
+                ctx:CleanDummy(d) ctx:ForceHit()
+                if not ctx:Toggle(QT.PASSIVE) then
+                    ctx:Skip(id, "przelacznik", "Osi.TogglePassive niedostepne (VERIFY)")
+                    return done()
+                end
+                local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
+                ctx:Wait(500, function()
+                    local on = U.HasStatus(ctx.char, QT.ON)
+                    ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
+                        ctx.toggled[QT.PASSIVE] = false   -- dane: przelacznik gasnie po rzucie (ToggleOffContext)
+                        local ap1 = ctx:AP()
+                        ctx:CheckAction(id .. ".NO_ACTION", "bez kosztu akcji", ap1 == ap, ap, ap1)
+                        if max < 1 + want then
+                            ctx:Skip(id .. ".TRICKS", "koszt 1 + " .. want, ("pula %d < %d"):format(max, 1 + want))
+                        else
+                            ctx:CheckCost(id .. ".TRICKS", ("koszt 1 + doplata %d"):format(want), ctx:Tricks() == a - 1 - want, a - 1 - want, ctx:Tricks())
+                        end
+                        local u1 = uses()
+                        ctx:Check(id .. ".COUNTED", "licznik uzyc +1 (AT_QUICK_EV)", u1 == u0 + 1, u0 + 1, u1, "AT_QUICK_ON przed rzutem: " .. yn(on))
+                        -- nowy prog dopiero po zakonczeniu rzutu (SWAP defer: zdjecie AT_QUICK_ON / CastedSpell / DEFER_MS)
+                        local nextWant = WANT[i + 1] or 8
+                        ctx:Poll((QT.DEFER_MS or 4000) + 1000, function() return QT.CurrentCost(ctx.char) == nextWant end, function()
+                            nxt()
+                        end)
+                    end)
+                end)
+            end
+        end
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(1, function(l, why)
+                if not l then ctx:Skip("L2.QUICK", "Szybkie sztuczki", why) return done() end
+                d = l[1]
+                local _, m = U.GetResource(ctx.char)
+                max = m or 0
+                nxt() end) end,
+            function(nxt)
+                if uses() == 0 then return nxt() end
+                ctx:NextTurn(function(ok, why)
+                    if not ok then ctx:Skip("L2.QUICK", "swieza tura", why) return done() end
+                    nxt()
+                end)
+            end,
+            step(1), step(2), step(3),
+            function(nxt)
+                local cur = QT.CurrentCost(ctx.char)
+                ctx:Check("L2.QUICK.NEXT_8", "po 3 uzyciach: prog 8", cur == 8, 8, s(cur))
+                ctx:Unforce()
+                nxt()
+            end,
+        }, done)
+    end})
+
+-- ---------------------------------------------------------------- Uklon (wybor B, poz. 3): nastepny skill bez Trickow
+T.Add("live", {id = "L3.BOW", name = "Uklon: AT_BOW_FREE, pierwszy skill bez Trickow, znacznik znika po skillu", layer = "L3", needsAT = true,
+    minLevel = T.Lvl("AT_TakeABow"), timeout = 30000,
+    run = function(ctx, done)
+        if not U.HasPassive(ctx.char, "AT_Bow") then
+            ctx:Skip("L3.BOW", "Uklon", "postac nie ma Uklonu (wybor B)")
+            return done()
+        end
+        ctx:Dummies(1, function(l, why)
+            if not l then ctx:Skip("L3.BOW", "Uklon", why) return done() end
+            local d = l[1]
+            U.Osi("RemoveStatus", ctx.char, Bow.STATUS)
+            U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.BonusActionPoint)
+            ctx:RawCast("AT_TakeABow", ctx.char, 2500, function()
+                local on = U.HasStatus(ctx.char, Bow.STATUS)
+                ctx:Check("L3.BOW.STATUS", "Uklon naklada AT_BOW_FREE", on, "jest", yn(on))
+                if not on then return done() end
+                ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
+                local a, used0 = ctx:Tricks(), Bow.Stats().used or 0
+                ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
+                    ctx:CheckCost("L3.BOW.FREE", "skill po Uklonie: 0 Trickow", ctx:Tricks() == a, a, ctx:Tricks())
+                    local still, used1 = U.HasStatus(ctx.char, Bow.STATUS), Bow.Stats().used or 0
+                    ctx:Check("L3.BOW.CONSUMED", "znacznik znika po pierwszym skillu", not still and used1 == used0 + 1, "brak, uzycia +1",
+                        ("%s, uzycia %d -> %d"):format(yn(still), used0, used1))
+                    ctx:Unforce()
+                    done()
+                end)
+            end)
+        end)
+    end})
+
+-- ---------------------------------------------------------------- Strzal teleportujacy (poz. 3): znacznik 1. skilla w turze
+-- AT_FIRST_SKILL (utrudnienie rzutu celu na Cha, gdy Strzal jest 1. skillem tury): na poczatku tury w walce, znika po skillu.
+-- Sam Strzal (cel + punkt docelowy) wymaga drugiego celu, ktorego Osi.UseSpell nie przyjmuje: sprawdza autor w grze.
+T.Add("live", {id = "L3.FIRST_SKILL", name = "Strzal teleportujacy: znacznik 1. skilla na poczatku tury, znika po skillu", layer = "L3",
+    needsAT = true, minLevel = T.Lvl(Tele.SPELL), timeout = 30000 + 90000,
+    run = function(ctx, done)
+        ctx:Dummies(1, function(l, why)
+            if not l then ctx:Skip("L3.FIRST_SKILL", "znacznik 1. skilla", why) return done() end
+            local d = l[1]
+            ctx:NextTurn(function(ok, why2)
+                if not ok then ctx:Skip("L3.FIRST_SKILL", "znacznik 1. skilla", why2) return done() end
+                ctx:Poll(3000, function() return U.HasStatus(ctx.char, Tele.FIRST) end, function(has)
+                    ctx:Check("L3.FIRST_SKILL.ON_TURN", "poczatek tury w walce: " .. Tele.FIRST, has, "jest", yn(has))
+                    ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
+                    ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
+                        local still = U.HasStatus(ctx.char, Tele.FIRST)
+                        ctx:Check("L3.FIRST_SKILL.CONSUMED", "pierwszy skill zdejmuje znacznik", not still, "brak", yn(still))
+                        ctx:Unforce()
+                        done()
+                    end)
+                end)
+            end)
+        end)
+    end})
+
+-- ---------------------------------------------------------------- Kurtyna (wybor B, poz. 3): Tarcza na start walki, raz na walke
+T.Add("live", {id = "L3.CURTAIN", name = "Kurtyna: Tarcza przy wejsciu do walki, raz na walke, limit 4 x poziom", layer = "L3",
+    needsAT = true, minLevel = T.Lvl(SH.CURTAIN_PASSIVE), timeout = 10000,
+    run = function(ctx, done)
+        if not U.HasPassive(ctx.char, SH.CURTAIN_PASSIVE) then
+            ctx:Skip("L3.CURTAIN", "Kurtyna", "postac nie ma Kurtyny (wybor B)")
+            return done()
+        end
+        local combat = SH.env.combat(ctx.char)
+        local st = SH.Load(U.Guid(ctx.char))
+        ctx:Check("L3.CURTAIN.ON_ENTER", "Kurtyna policzona przy wejsciu do tej walki", combat ~= nil and st.curtain == combat, s(combat), s(st.curtain))
+        local again = SH.Curtain(ctx.char, combat, "test")
+        ctx:Check("L3.CURTAIN.ONCE", "drugie wywolanie w tej samej walce: bez Tarczy", again == "done", "done", s(again))
+        local cap = SH.Cap(ctx.classLevel, true)
+        ctx:Check("L3.CURTAIN.CAP", "limit Tarczy 4 x poziom", cap == 4 * ctx.classLevel, 4 * ctx.classLevel, s(cap))
+        done()
+    end})
+
+-- ---------------------------------------------------------------- Wymierzony strzal (poz. 5): koszt 2, Pewny cel, raz na ture
+T.Add("live", {id = "L2.AIMED", name = "Wymierzony: koszt 2, Pewny cel (ranga III: Odmierzony krok)", layer = "L2", needsAT = true,
+    minLevel = T.Lvl("AT_Aimed"), timeout = 30000,
+    run = function(ctx, done)
+        local sp = best(ctx.char, {"AT_Aimed_III", "AT_Aimed_II", "AT_Aimed"})
+        local selfSt = sp == "AT_Aimed_III" and "AT_AIMED_SLOWED" or "AT_AIMED_ROOTED"
+        ctx:Dummies(1, function(l, why)
+            if not l then ctx:Skip("L2.AIMED", "Wymierzony", why) return done() end
+            local d = l[1]
+            ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
+            U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED") U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
+            local a, sn = ctx:Tricks(), snap()
+            ctx:Cast(sp, d, CAST_MS, function(_, _, fired)
+                fired = T.Fired(fired, sp)
+                local self1 = U.HasStatus(ctx.char, selfSt)
+                ctx:Check("L2.AIMED.CASTABLE", "rzucalny (" .. sp .. ")", #fired > 0 or self1, "rzut", ("zdarzenia %d, %s %s"):format(#fired, selfSt, yn(self1)))
+                ctx:CheckCost("L2.AIMED.COST", "koszt 2", ctx:Tricks() == a - 2, a - 2, ctx:Tricks())
+                balance(ctx, "L2.AIMED.NO_REFUND", "bilans -2 (czysty cel)", a - 2, sn)
+                ctx:Check("L2.AIMED.SELF", selfSt .. " na sobie (" .. sp .. ")", self1, "jest", yn(self1))
+                if sp == "AT_Aimed_III" then
+                    local rooted = U.HasStatus(ctx.char, "AT_AIMED_ROOTED")
+                    ctx:Check("L2.AIMED.III_NOT_ROOTED", "ranga III bez unieruchomienia", not rooted, "brak", yn(rooted))
+                end
+                ctx:Skip("L2.AIMED.ONCE_PER_TURN", "drugi raz w turze zablokowany",
+                    "Osi.UseSpell omija Cooldown; dane: S.COOLDOWN.*; prawdziwa sciezka: !at_watch (cooldown OK / ZLA BLOKADA)")
+                U.Osi("RemoveStatus", ctx.char, selfSt)
+                ctx:Unforce()
+                done()
+            end)
+        end)
+    end})
+
+-- ---------------------------------------------------------------- Szybka reka (poz. 4): zwrot max(1, mod Cha)
+T.Add("live", {id = "L2.SLEIGHT", name = "Szybka reka: zwrot max(1, mod Cha)", layer = "L2", needsAT = true,
+    minLevel = T.Lvl("AT_Sleight"), timeout = 15000,
+    run = function(ctx, done)
+        local sp = best(ctx.char, {"AT_Sleight_III", "AT_Sleight_II", "AT_Sleight"})
+        local cha = U.AbilityModifier(ctx.char, "Charisma")
+        U.SetResource(ctx.char, 0)
+        SH.Rebase(ctx.char)   -- zmiana puli przez test to nie wydanie Tricka (Tarcza)
+        U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.BonusActionPoint)
+        ctx:RawCast(sp, ctx.char, 3000, function()
+            local _, max = U.GetResource(ctx.char)
+            local want = cha and math.min(max or 99, math.max(1, cha)) or nil
+            ctx:Check("L2.SLEIGHT.RESTORE", "zwrot max(1, mod Cha) (" .. sp .. ")", want ~= nil and ctx:Tricks() == want, s(want), s(ctx:Tricks()))
+            ctx:Skip("L2.SLEIGHT.ONCE", "drugi raz w walce zablokowany", "Osi.UseSpell omija Cooldown; prawdziwa sciezka: !at_watch")
+            done()
+        end)
+    end})
+
+-- ---------------------------------------------------------------- Detonator (poz. 10)
+-- Gotowy przy 3 roznych moich DoT-ach (Niedola nie liczy sie do progu); cios: 2k10 za kazdy moj debuff (bez limitu) + Moc + tiki
+-- DoT-ow, czyszczenie, teleport do celu; zabojstwo ciosem w DET.KILL_MS: +3 Tricki (Osi.ApplyDamage ze zrodlem = postac).
+T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki, czyszczenie, teleport, zabojstwo +3", layer = "P4",
+    needsAT = true, minLevel = T.Lvl(DET.SPELL), timeout = 70000,
+    run = function(ctx, done)
+        local d, pos, hp0, dist0
+        local function primed() return U.HasStatus(d, DET.MARK) end
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(4, function(list, why)
+                if not list then ctx:Skip("L4.DETO", "Detonator", why) return done() end
+                d = list[4] nxt() end) end,   -- najdalszy manekin: teleport widac po odleglosci
+            function(nxt)
+                ctx:CleanDummy(d)
+                ctx:Apply(d, FAM.BLEEDING.I, 3)
+                ctx:Apply(d, FAM.POISONED.I, 3)
+                ctx:Wait(800, function()
+                    ctx:Check("L4.DETO.TWO_DOTS", "2 DoT-y: bez Gotowy do detonacji", not primed(), "brak", yn(primed()))
+                    ctx:Apply(d, FAM.BANE.I, 3)
+                    ctx:Wait(800, function()
+                        ctx:Check("L4.DETO.BANE_NOT_DOT", "2 DoT-y + Niedola: dalej bez znacznika (Niedola bez obrazen co ture)", not primed(), "brak", yn(primed()))
+                        ctx:Apply(d, FAM.BURNING.I, 3)
+                        ctx:Poll(3000, primed, function(ok)
+                            ctx:Check("L4.DETO.PRIMED", "3 rozne DoT-y: Gotowy do detonacji", ok, "jest", yn(ok))
+                            nxt()
+                        end)
+                    end)
+                end)
+            end,
+            function(nxt)
+                pos = savePos(ctx)
+                hp0, dist0 = hp(d), U.Distance(ctx.char, d)
+                local last0 = DET.Last()
+                local t0 = now()
+                ctx:RawCast(DET.SPELL, d, 500, function()
+                    ctx:Poll(EFFECT_MS, function() return DET.Last() ~= last0 end, function(seen)
+                        ctx:Diag("L4.DETO: cios %s po %d ms", seen and "jest" or "BRAK", now() - t0)
+                        if not seen then
+                            ctx:Check("L4.DETO.HIT", "cios po teleporcie (AT_DETO_HIT albo zapas z Lua)", false, "cios", "brak w " .. EFFECT_MS .. " ms")
+                            restorePos(ctx, pos)
+                            return nxt()
+                        end
+                        ctx:Wait(300, function()
+                            local hp1, dist1 = hp(d), U.Distance(ctx.char, d)
+                            ctx:Check("L4.DETO.DAMAGE", "cios zadal obrazenia (bez rzutu)", hp0 and hp1 and hp1 < hp0, "spadek HP", s(hp0) .. " -> " .. s(hp1))
+                            ctx:Check("L4.DETO.UNPRIMED", "znacznik gotowosci zdjety", not primed(), "brak", yn(primed()))
+                            ctx:Check("L4.DETO.LANDED", "teleport: postac przy celu", dist1 and dist1 < 3.0, "< 3 m",
+                                ("%.1f m (przed: %.1f m)"):format(dist1 or -1, dist0 or -1))
+                            local last = DET.Last() or {}
+                            local plan = last.plan or {}
+                            ctx:Check("L4.DETO.PLAN", "4 moje debuffy (3 DoT-y + Niedola), bez limitu -> " .. DET.DMG[4],
+                                last.n == 4 and plan.dmg == DET.DMG[4], "4 / " .. DET.DMG[4], s(last.n) .. " / " .. s(plan.dmg))
+                            ctx:Check("L4.DETO.MOC", "Moc z ciosu (przed czyszczeniem)", plan.moc == true, "true", s(plan.moc))
+                            ctx:Check("L4.DETO.TICKS", "pozostale tiki 3 DoT-ow od razu", #(last.ticks or {}) == 3, 3, #(last.ticks or {}),
+                                table.concat(last.tickDiag or {}, "; "))
+                            ctx:Check("L4.DETO.CLEARED", "zdjete wszystkie moje debuffy", K.sorted(last.removed) == K.sorted({FAM.BANE.I, FAM.BLEEDING.I,
+                                FAM.BURNING.I, FAM.POISONED.I}), "4 debuffy", K.sorted(last.removed))
+                            -- zabojstwo ciosem: +3 (Publicznosc moze dodac +1: cel mial moj debuff do Audience.GRACE_MS przed smiercia)
+                            local _, max = U.GetResource(ctx.char)
+                            U.SetResource(ctx.char, math.max(0, (max or 10) - 4))
+                            SH.Rebase(ctx.char)   -- zmiana puli przez test to nie wydanie Tricka (Tarcza)
+                            local a, sn = ctx:Tricks(), snap()
+                            local k0 = (TC.Stats() or {}).kills or 0
+                            local au0 = Audience.Stats().refunds or 0
+                            -- Osi.ApplyDamage(target, amount, type, source): Gustav Act1_CAMP_GoblinHuntCelebration.txt:625
+                            U.Osi("ApplyDamage", d, 9999, "Force", ctx.char)
+                            ctx:Poll(4000, function() return (ctx:Tricks() or 0) >= a + 3 end, function()
+                                local killed = ((TC.Stats() or {}).kills or 0) > k0
+                                local au = (Audience.Stats().refunds or 0) - au0
+                                if not killed then
+                                    ctx:Skip("L4.DETO.KILL_REFUND", "zabojstwo ciosem: +3",
+                                        "brak KilledBy z postacia AT (manekin nie zginal od Osi.ApplyDamage albo zabojca nie jest postacia)")
+                                else
+                                    balance(ctx, "L4.DETO.KILL_REFUND", ("zabojstwo w %d ms po ciosie: +3 Tricki"):format(DET.KILL_MS), a + 3 + au, sn,
+                                        au > 0 and ("w tym Publicznosc +" .. au) or nil)
+                                end
+                                if killed then dropDummy(ctx, d) end
+                                restorePos(ctx, pos)
+                                nxt()
+                            end)
+                        end)
+                    end)
+                end)
+            end,
+        }, done)
+    end})
+
+-- ---------------------------------------------------------------- Przebijajacy strzal (poz. 8)
+-- Obrazenia na kazdym celu w linii (bez rzutu ataku); przy nieudanym rzucie na Sile komplet: losowy lekki debuff (Lua) +
+-- powalenie (+ Przygwozdzony 1 ture na randze II); przy udanym nic.
+T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii, efekty tylko przy nieudanym rzucie (komplet)", layer = "P4",
+    needsAT = true, minLevel = T.Lvl("AT_Piercing_I"), timeout = 40000,
+    run = function(ctx, done)
+        local rank2 = U.HasSpell(ctx.char, "AT_Piercing_II")
+        local sp = rank2 and "AT_Piercing_II" or "AT_Piercing_I"
+        local l, hp0 = nil, {}
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(3, function(list, why)
+                if not list then ctx:Skip("L4.PIERCE", "Przebijajacy strzal", why) return done() end
+                l = list nxt() end) end,
+            function(nxt)
+                for i, d in ipairs(l) do ctx:CleanDummy(d) hp0[i] = hp(d) end
+                local t0 = now()
+                local function anyHit()
+                    for i, d in ipairs(l) do if (hp(d) or hp0[i]) < hp0[i] then return true end end
+                    return false
+                end
+                ctx:RawCast(sp, l[2], 500, function() ctx:Poll(EFFECT_MS, anyHit, function(seen)
+                    ctx:Diag("L4.PIERCE: pierwsze obrazenia %s po %d ms", seen and "sa" or "BRAK", now() - t0)
+                    ctx:Wait(1500, function()
+                        local hit, failed, partial = 0, 0, {}
+                        for i, d in ipairs(l) do
+                            local h = hp(d)
+                            if h and hp0[i] and h < hp0[i] then hit = hit + 1 end
+                            local light = false
+                            for _, f in ipairs(PIE.FAMS) do if U.HasStatus(d, f.I) or (f.II and U.HasStatus(d, f.II)) then light = true end end
+                            local prone = U.HasStatus(d, "AT_PRONE")
+                            local pinned = U.HasStatus(d, "AT_PIERCE_PINNED")
+                            local full = light and prone and (pinned or not rank2)
+                            local none = not light and not prone and not pinned
+                            if full then failed = failed + 1 elseif not none then
+                                partial[#partial + 1] = ("m%d: lekki debuff %s, powalenie %s, przygwozdzony %s"):format(i, yn(light), yn(prone), yn(pinned))
+                            end
+                            if pinned then
+                                local t = DR.StatusTurns(d, "AT_PIERCE_PINNED")
+                                ctx:Check("L4.PIERCE.PINNED_TURNS.m" .. i, "Przygwozdzony na 1 ture", t == 1, 1, s(t))
+                            end
+                            if not rank2 and pinned then partial[#partial + 1] = ("m%d: ranga I z Przygwozdzonym"):format(i) end
+                        end
+                        ctx:Check("L4.PIERCE.HIT_ALL", "obrazenia na kazdym manekinie w linii (bez rzutu ataku)", hit == #l, #l, hit)
+                        ctx:Check("L4.PIERCE.ALL_OR_NOTHING", "efekty w komplecie albo wcale (rzut na Sile)", #partial == 0, "komplet/brak",
+                            #partial == 0 and ("nieudany rzut: " .. failed .. "/" .. #l) or table.concat(partial, "; "))
+                        if failed == 0 then
+                            ctx:Skip("L4.PIERCE.EFFECTS_SEEN", "efekty przy nieudanym rzucie", "wszystkie manekiny zdaly rzut na Sile (losowe); powtorz test")
+                        else
+                            ctx:Check("L4.PIERCE.EFFECTS_SEEN", "efekty przy nieudanym rzucie", true, ">= 1", failed)
+                        end
+                        nxt()
+                    end)
+                end) end)
+            end,
+        }, done)
+    end})
+
+-- ---------------------------------------------------------------- Straznik mroku (poz. 10, jedna ranga): logika Lua po przechwyceniu
+-- Prawdziwe przechwycenie ataku (okienko reakcji) sprawdza autor. Tu: znacznik AT_SENTINEL_HIT na atakujacym ze zrodlem = postac
+-- (to, co naklada przerwanie) -> nadwyzka z Lua (koszt 2, potem 4), wyczerpanie po 2, debuff atakujacego zdjety, Tempo skasowane.
+T.Add("live", {id = "L4.SENTINEL", name = "Straznik mroku: koszt 2 -> 4 (nadwyzka z Lua), wyczerpanie, debuff atakujacego, Tempo", layer = "P3",
+    needsAT = true, minLevel = T.Lvl("AT_Sentinel"), timeout = 40000,
+    run = function(ctx, done)
+        local d
+        local rank = SEN.Rank(ctx.char)
+        local steps = #(SEN.COSTS[rank] or SEN.COSTS[1])
+        local deltas, want = {}, {}
+        for i = 0, steps - 1 do want[#want + 1] = ("%d"):format(SEN.Plan(rank, i).extra) end
+        local function intercept(i, k)
+            if i > steps then return k() end
+            U.SetResource(ctx.char, 40)
+            local before = ctx:Tricks()
+            ctx:Apply(d, SEN.HIT, 0)
+            ctx:Wait(700, function()
+                deltas[#deltas + 1] = ("%d"):format(math.floor((before or 0) - (ctx:Tricks() or 0) + 0.5))
+                intercept(i + 1, k)
+            end)
+        end
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(1, function(list, why)
+                if not list then ctx:Skip("L4.SENTINEL", "Straznik mroku", why) return done() end
+                d = list[1] nxt() end) end,
+            function(nxt)
+                SEN.Reset(ctx.char, "test")
+                ctx:CleanDummy(d)
+                local g = U.Guid(ctx.char)
+                local tempo0 = (Tempo.Load(g) or {}).cancel
+                ctx:Apply(d, FAM.SLOWED.I, 2)
+                ctx:Wait(500, function()
+                    intercept(1, function()
+                        ctx:Check("L4.SENTINEL.EXTRA", "nadwyzka z Lua po kolejnych przechwyceniach (koszt w danych 2)",
+                            table.concat(deltas, ",") == table.concat(want, ","), table.concat(want, ","), table.concat(deltas, ","))
+                        ctx:Check("L4.SENTINEL.DEBUFF_REMOVED", "moj debuff zdjety z atakujacego", not famOn(d, "SLOWED"), "brak", yn(famOn(d, "SLOWED")))
+                        local spent = U.HasStatus(ctx.char, SEN.SPENT)
+                        ctx:Check("L4.SENTINEL.SPENT", "wyczerpany po " .. steps .. " przechwyceniach", spent, "jest", yn(spent))
+                        local cancel = (Tempo.Load(g) or {}).cancel == true
+                        ctx:Check("L4.SENTINEL.TEMPO", "Tempo na nastepna ture skasowane", cancel, "true", s(cancel))
+                        SEN.Reset(ctx.char, "po tescie")
+                        U.Osi("RemoveStatus", ctx.char, SEN.SPENT)
+                        if not tempo0 then
+                            local st = Tempo.Load(g) or {}
+                            st.cancel = nil
+                            Tempo.Save(g, st)
+                        end
+                        nxt()
+                    end)
+                end)
+            end,
+        }, done)
+    end})
+
+-- ---------------------------------------------------------------- Znikajacy lucznik (poz. 14): symulacja reakcji
+T.Add("live", {id = "L4.VANISH", name = "Znikajacy lucznik: niewidzialnosc, teleport 3 m od atakujacego, strzal zdejmuje", layer = "P3",
+    needsAT = true, minLevel = T.Lvl("AT_VanishingArcher"), timeout = 30000,
+    run = function(ctx, done)
+        local d, pos, dA0
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(1, function(list, why)
+                if not list then ctx:Skip("L4.VANISH", "Znikajacy lucznik", why) return done() end
+                d = list[1] nxt() end) end,
+            function(nxt)
+                pos = savePos(ctx)
+                dA0 = U.Distance(ctx.char, d)
+                ctx:Apply(d, "AT_VANISH_FROM", 0)                                     -- to, co naklada przerwanie (zrodlo = obronca)
+                U.Osi("ApplyStatus", ctx.char, "AT_VANISHED", -1.0, 1, ctx.char)     -- to, co naklada AT_Vanish_Step
+                ctx:Wait(1500, function()
+                    local inv = U.HasStatus(ctx.char, "AT_VANISHED")
+                    ctx:Check("L4.VANISH.INVISIBLE", "niewidzialnosc", inv, "jest", yn(inv))
+                    local x, _, z = U.Position(ctx.char)
+                    local moved = (pos[1] and x) and math.sqrt((x - pos[1]) ^ 2 + (z - pos[3]) ^ 2) or -1
+                    local dA1 = U.Distance(ctx.char, d)
+                    ctx:Check("L4.VANISH.MOVED", "przesuniecie ok. 3 m", moved >= 2.0 and moved <= 4.5, "2-4,5 m", ("%.1f m"):format(moved))
+                    ctx:Check("L4.VANISH.AWAY", "dalej od atakujacego", dA1 and dA0 and dA1 > dA0, ("> %.1f m"):format(dA0 or -1), ("%.1f m"):format(dA1 or -1))
+                    nxt()
+                end)
+            end,
+            function(nxt)
+                ctx:ForceHit()
+                ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
+                    local inv = U.HasStatus(ctx.char, "AT_VANISHED")
+                    ctx:Check("L4.VANISH.SHOT_REMOVES", "strzal zdejmuje niewidzialnosc", not inv, "brak", yn(inv))
+                    ctx:Unforce()
+                    restorePos(ctx, pos)
+                    nxt()
+                end)
+            end,
+        }, done)
+    end})
+
+return true

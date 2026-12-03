@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<save>
+    <version major="4" minor="7" revision="1" build="3"/>
+    <region id="LevelMapValues">
+        <node id="root">
+            <children>
+                <node id="LevelMapSeries">
+                    <attribute id="Level1" type="LSString" value="1d4"/>
+                    <attribute id="Level10" type="LSString" value="3d4"/>
+                    <attribute id="Level11" type="LSString" value="3d4"/>
+                    <attribute id="Level12" type="LSString" value="3d4"/>
+                    <attribute id="Level13" type="LSString" value="3d4"/>
+                    <attribute id="Level14" type="LSString" value="3d4"/>
+                    <attribute id="Level15" type="LSString" value="3d4"/>
+                    <attribute id="Level16" type="LSString" value="3d4"/>
+                    <attribute id="Level17" type="LSString" value="3d4"/>
+                    <attribute id="Level18" type="LSString" value="3d4"/>
+                    <attribute id="Level19" type="LSString" value="3d4"/>
+                    <attribute id="Level2" type="LSString" value="1d4"/>
+                    <attribute id="Level20" type="LSString" value="3d4"/>
+                    <attribute id="Level3" type="LSString" value="1d4"/>
+                    <attribute id="Level4" type="LSString" value="1d4"/>
+                    <attribute id="Level5" type="LSString" value="2d4"/>
+                    <attribute id="Level6" type="LSString" value="2d4"/>
+                    <attribute id="Level7" type="LSString" value="2d4"/>
+                    <attribute id="Level8" type="LSString" value="2d4"/>
+                    <attribute id="Level9" type="LSString" value="3d4"/>
+                    <attribute id="Name" type="FixedString" value="AT_Moc"/>
+                    <attribute id="PreferredClassUUID" type="guid" value="b7082d5b-d1d8-46ed-a777-7f56e002a233"/>
+                    <attribute id="UUID" type="guid" value="226e0819-fec1-521d-b7ba-1af43f9060e5"/>
+                </node>
+                <node id="LevelMapSeries">
+                    <attribute id="Level1" type="LSString" value="1d4"/>
+                    <attribute id="Level10" type="LSString" value="1d4"/>
+                    <attribute id="Level11" type="LSString" value="1d4"/>
+                    <attribute id="Level12" type="LSString" value="1d4"/>
+                    <attribute id="Level13" type="LSString" value="1d4"/>
+                    <attribute id="Level14" type="LSString" value="1d4"/>
+                    <attribute id="Level15" type="LSString" value="1d4"/>
+                    <attribute id="Level16" type="LSString" value="1d4"/>
+                    <attribute id="Level17" type="LSString" value="1d4"/>
+                    <attribute id="Level18" type="LSString" value="1d4"/>
+                    <attribute id="Level19" type="LSString" value="1d4"/>
+                    <attribute id="Level2" type="LSString" value="1d4"/>
+                    <attribute id="Level20" type="LSString" value="1d4"/>
+                    <attribute id="Level3" type="LSString" value="1d4"/>
+                    <attribute id="Level4" type="LSString" value="1d4"/>
+                    <attribute id="Level5" type="LSString" value="1d4"/>
+                    <attribute id="Level6" type="LSString" value="1d4"/>
+                    <attribute id="Level7" type="LSString" value="1d4"/>
+                    <attribute id="Level8" type="LSString" value="1d4"/>
+                    <attribute id="Level9" type="LSString" value="1d4"/>
+                    <attribute id="Name" type="FixedString" value="AT_MocHalf"/>
+                    <attribute id="PreferredClassUUID" type="guid" value="b7082d5b-d1d8-46ed-a777-7f56e002a233"/>
+                    <attribute id="UUID" type="guid" value="ccb8f088-32d8-5f75-bde7-e1433c9bb49d"/>
+                </node>
+                <node id="LevelMapSeries">
+                    <attribute id="Level1" type="LSString" value="0"/>
+                    <attribute id="Level10" type="LSString" value="2"/>
+                    <attribute id="Level11" type="LSString" value="2"/>
+                    <attribute id="Level12" type="LSString" value="3"/>
+                    <attribute id="Level13" type="LSString" value="3"/>
+                    <attribute id="Level14" type="LSString" value="3"/>
+                    <attribute id="Level15" type="LSString" value="3"/>
+                    <attribute id="Level16" type="LSString" value="3"/>
+                    <attribute id="Level17" type="LSString" value="3"/>
+                    <attribute id="Level18" type="LSString" value="3"/>
+                    <attribute id="Level19" type="LSString" value="3"/>
+                    <attribute id="Level2" type="LSString" value="0"/>
+                    <attribute id="Level20" type="LSString" value="3"/>
+                    <attribute id="Level3" type="LSString" value="0"/>
+                    <attribute id="Level4" type="LSString" value="0"/>
+                    <attribute id="Level5" type="LSString" value="1"/>
+                    <attribute id="Level6" type="LSString" value="1"/>
+                    <attribute id="Level7" type="LSString" value="1"/>
+                    <attribute id="Level8" type="LSString" value="1"/>
+                    <attribute id="Level9" type="LSString" value="2"/>
+                    <attribute id="Name" type="FixedString" value="AT_SkillBonus"/>
+                    <attribute id="PreferredClassUUID" type="guid" value="b7082d5b-d1d8-46ed-a777-7f56e002a233"/>
+                    <attribute id="UUID" type="guid" value="74e2110e-2ad8-5023-a429-348f9b11d0bc"/>
+                </node>
+            </children>
+        </node>
+    </region>
+</save>

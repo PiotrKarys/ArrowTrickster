@@ -1,0 +1,45 @@
+// GENEROWANE przez tools/gen_registry.py z tools/stats_src/Interrupt.txt. NIE EDYTOWAC RECZNIE.
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+
+// ============================================================
+// Straznik mroku (poz. 10, jedna ranga; parametry do decyzji autora: dawna ranga I = 2 przechwycenia w walce za 2 i 4 Tricki,
+// kasuje Tempo). Postawa = przelacznik AT_Sentinel (Passive.txt) -> AT_SENTINEL_STANCE (UnlockInterrupt). Koszt w danych 2, blokada
+// drugiego progu (4) w danych: AT_SENTINEL_NEXT_4 + HasActionResource; wyczerpanie AT_SENTINEL_SPENT. Nadwyzke i reszte robi
+// Mechanics/Sentinel.lua (OWNS: Sentinel). InterruptWhileInvisible (pulapka silnika). R10 (reakcja tylko z bliska): VERIFY w grze.
+// ============================================================
+
+new entry "AT_Interrupt_Sentinel"
+type "InterruptData"
+data "DisplayName" "h68bfacf9g8992g44eegaba3g9c9953bdd9df;1"
+data "Description" "h88ddba84g33bbg4de0gadfbgabc8fe45bb11;2"
+data "Icon" "PassiveFeature_Sentinel_Attack"
+data "InterruptContext" "OnSpellCast"
+data "InterruptContextScope" "Nearby;Far"
+data "Container" "YesNoDecision"
+data "Conditions" "AreInSameCombat(context.Target, context.Observer) and not Self(context.Target,context.Observer) and not Self(context.Source,context.Observer) and Ally(context.Target, context.Observer) and Enemy(context.Source, context.Observer) and HasStringInSpellRoll('Attack') and not AnyEntityIsItem() and not Uninterruptible() and not DistanceToEntityGreaterThan(18, context.ObserverPosition, context.Source)"
+data "Properties" "UseSpell(OBSERVER_SOURCE,AT_Sentinel_Shot,true,true,true);Counterspell();ApplyStatus(OBSERVER_SOURCE,AT_SENTINEL_HIT,100,0)"
+data "Cost" "AT_Tricks:2"
+data "InterruptDefaultValue" "Ask;Enabled"
+data "EnableCondition" "not HasStatus('AT_SENTINEL_SPENT') and not HasAnyStatus({'SG_Polymorph','SG_Incapacitated'}) and (not HasStatus('AT_SENTINEL_NEXT_4') or HasActionResource('AT_Tricks',4,0,false,false,context.Source))"
+data "EnableContext" "OnStatusApplied;OnStatusRemoved;OnActionResourcesChanged"
+data "InterruptFlags" "InterruptWhileInvisible"
+
+// Znikajacy lucznik (poz. 14): reakcja + 1 Trick przy obrazeniach od wroga (OnPreDamage), raz na walke (SharedDev Interrupt.txt:1230).
+// Niewidzialnosc przez AT_Vanish_Step, teleport 3 m od atakujacego w Lua (Mechanics/Vanish.lua, OWNS: Vanish).
+
+new entry "AT_Interrupt_Vanish"
+type "InterruptData"
+data "DisplayName" "h1080aaf6ga6a3g458bga453g238e9e4a5fce;1"
+data "Description" "h60fe1689gfa34g443bg89c3g0711fd8a9545;4"
+data "Icon" "PassiveFeature_Generic_Invisibility"
+data "InterruptContext" "OnPreDamage"
+data "InterruptContextScope" "Self"
+data "Container" "YesNoDecision"
+data "Conditions" "IsAbleToReact(context.Observer) and Self(context.Target,context.Observer) and Enemy(context.Source,context.Observer) and not AnyEntityIsItem()"
+data "Properties" "ApplyStatus(OBSERVER_SOURCE,AT_VANISH_FROM,100,0);UseSpell(OBSERVER_OBSERVER,AT_Vanish_Step,true,true,true)"
+data "Cost" "ReactionActionPoint:1;AT_Tricks:1"
+data "Cooldown" "OncePerCombat"
+data "InterruptDefaultValue" "Ask;Enabled"
+data "EnableCondition" "not HasAnyStatus({'SG_Polymorph'}) or HasStatus('SG_Disguise')"
+data "EnableContext" "OnStatusApplied;OnStatusRemoved"

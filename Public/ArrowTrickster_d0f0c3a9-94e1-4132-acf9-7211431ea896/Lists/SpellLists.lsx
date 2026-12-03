@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<save>
+    <version major="4" minor="7" revision="1" build="3"/>
+    <region id="SpellLists">
+        <node id="root">
+            <children>
+                <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L3 Teleporting Shot"/>
+                    <attribute id="Spells" type="LSString" value="AT_Teleporting"/>
+                    <attribute id="UUID" type="guid" value="1427e7c6-58fb-5d90-8486-25be0061602c"/>
+                </node>
+                <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L10 Detonator"/>
+                    <attribute id="Spells" type="LSString" value="AT_Detonator"/>
+                    <attribute id="UUID" type="guid" value="9c2258d5-419f-594b-8da8-c371853cb83d"/>
+                </node>
+                <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L20 Grand Finale"/>
+                    <attribute id="Spells" type="LSString" value="AT_GrandFinale"/>
+                    <attribute id="UUID" type="guid" value="8b37b036-f768-5a78-a943-914d5457953f"/>
+                </node>
+            </children>
+        </node>
+    </region>
+</save>

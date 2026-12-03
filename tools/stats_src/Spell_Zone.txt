@@ -1,0 +1,62 @@
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+
+// ============================================================
+// Przebijajacy strzal (poz. 8 ranga I przez AT_PiercingRank_I; ranga II na 11 przez AT_Ranks_III). Linia 20 m, 2 m szerokosci,
+// bez rzutu na trafienie: jeden rzut celu na Sile (ST 8 + bieglosc + mod Cha). Kosc v4: 1k6 + Zr + premia (do decyzji autora).
+// Porazka rzutu: obrazenia + losowy lekki debuff (Lua: Mechanics/Piercing.lua po znaczniku AT_PIERCE_REQ) + przewrocenie;
+// ranga II dodatkowo przygwozdzenie. Sukces rzutu: pelne obrazenia bez efektow. Moc pelna w obu galeziach (AT_MOC_EV).
+// Ruch, dzwieki i efekty z DA Pierce (kopie MEI/lsfx z nowym UUID, uuid_registry.md).
+// ============================================================
+
+new entry "AT_Piercing_Base"
+type "SpellData"
+data "SpellType" "Zone"
+data "SurfaceType" "ShockwaveCloud"
+data "SurfaceLifetime" "1"
+data "PrepareSound" "Spell_Prepare_Control_GlyphofWardingSleep_L5"
+data "PrepareLoopSound" "Spell_Loop_Control_GlyphofWardingSleep_L5"
+data "CastSound" "CrSpell_Cast_MindBlast"
+data "TargetSound" "Action_Impact_PiercingThrust"
+data "SpellRoll" "not SavingThrow(Ability.Strength,8+context.Source.ProficiencyBonus+GetModifier(context.Source.Charisma))"
+data "SpellFail" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing)"
+data "TargetConditions" "Character() and not Self() and not Ally() and not Dead()"
+data "Icon" "Action_ArcaneArcher_PiercingArrow"
+data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;2"
+data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;1"
+data "TooltipDamageList" "DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing)"
+data "TooltipAttackSave" "Strength"
+data "TooltipStatusApply" "ApplyStatus(AT_PRONE,100,1)"
+data "PreviewCursor" "Bow"
+data "CastTextEvent" "Cast"
+data "Shape" "Square"
+data "FrontOffset" "1"
+data "Range" "20"
+data "Base" "2"
+data "UseCosts" "ActionPoint:1;AT_Tricks:2"
+data "SpellAnimation" "3ff87abf-1ea1-4c32-aadf-c822d74c7dc0,,;9583ecee-cf6c-4735-86db-7ebf1df15eae,,;de006e3f-70fb-4eb7-a98d-d845d15b20e8,,;50696db7-d931-4734-915d-32d038ba99a5,,;d8925ce4-d6d9-400c-92f5-ad772ef7f178,,;,,;eadedcce-d01b-4fbb-a1ae-d218f13aa5d6,,;,,;,,"
+data "VerbalIntent" "Damage"
+data "WeaponTypes" "None"
+data "RequirementConditions" "CanUseWeaponActions() and IsProficientWithEquippedWeapon(context.Source, true, false)"
+data "SpellFlags" "IsAttack;IsHarmful;HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold"
+data "SpellAnimationIntentType" "Aggressive"
+data "SpellStyleGroup" "Class"
+data "PrepareEffect" "cd8aef7b-9f65-4cf3-a074-0f6413df2212"
+data "CastEffect" "a59737e7-fe62-4eb3-9029-1a374dbc96b1"
+data "Sheathing" "Ranged"
+
+new entry "AT_Piercing_I"
+type "SpellData"
+data "SpellType" "Zone"
+using "AT_Piercing_Base"
+data "UseCosts" "ActionPoint:1;AT_Tricks:2"
+data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing);ApplyStatus(AT_PIERCE_REQ,100,0);ApplyStatus(AT_PRONE,100,1)"
+
+new entry "AT_Piercing_II"
+type "SpellData"
+data "SpellType" "Zone"
+using "AT_Piercing_I"
+data "UseCosts" "ActionPoint:1;AT_Tricks:2"
+data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing);ApplyStatus(AT_PIERCE_REQ,100,0);ApplyStatus(AT_PRONE,100,1);ApplyStatus(AT_PIERCE_PINNED,100,1)"
+data "DisplayName" "h7bdcd621g6743g4252ga172g6509f151b6fa;2"
+data "Description" "h67eed3a0gd157g511bg8e4bgbe6017ee0e32;1"

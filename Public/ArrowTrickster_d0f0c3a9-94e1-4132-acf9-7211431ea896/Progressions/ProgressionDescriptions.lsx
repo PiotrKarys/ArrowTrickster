@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<save>
+    <version major="4" minor="8" revision="0" build="400"/>
+    <region id="ProgressionDescriptions">
+        <node id="root">
+            <children>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h3155c5bfg8ad7g59bfgad05gac3765d385d6" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
+                    <attribute id="ProgressionId" type="guid" value="bad0ef40-48b3-5b5d-a7ef-08ba3ba1d1c8"/>
+                    <attribute id="UUID" type="guid" value="4eb0dc56-e844-587e-839f-18cfe30bf4a0"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h3155c5bfg8ad7g59bfgad05gac3765d385d6" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
+                    <attribute id="ProgressionId" type="guid" value="18c96caf-ebaa-554d-ab25-84af5429117a"/>
+                    <attribute id="UUID" type="guid" value="50c0b7cd-e67c-5625-9aa1-97011ee9fbba"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h6b8ca297g8309g4364g9ea8g8d22f23596eb" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="hccd2d812g11a2g4094g9fc3g8d1066e86b29" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
+                    <attribute id="ProgressionId" type="guid" value="efd8dba5-0221-5e4a-9ad1-6cc8eab97f26"/>
+                    <attribute id="UUID" type="guid" value="02ffdfbd-0e94-5041-ad6d-648b255042fb"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h6b8ca297g8309g4364g9ea8g8d22f23596eb" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="hccd2d812g11a2g4094g9fc3g8d1066e86b29" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
+                    <attribute id="ProgressionId" type="guid" value="9e1c7330-b08f-5f1c-a2f8-df104ecbaf62"/>
+                    <attribute id="UUID" type="guid" value="0249dbcb-2e01-5715-9e43-2092969bca0f"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h6b8ca297g8309g4364g9ea8g8d22f23596eb" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="hccd2d812g11a2g4094g9fc3g8d1066e86b29" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
+                    <attribute id="ProgressionId" type="guid" value="f5692068-cb82-586f-baa8-84e4ef102765"/>
+                    <attribute id="UUID" type="guid" value="9166b722-f9bf-5c29-b8a5-9e5ab4c1fcb8"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h40118f5bgbd5dg4d05g930dg38b7abf642bf" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h8b8d099cga815g4b79ga316gb06dbf1cdc4e" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ProficiencyBonus(SavingThrow,Dexterity)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="4d51addb-54ea-52eb-89a8-2df9649f0f54"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h40118f5bgbd5dg4d05g930dg38b7abf642bf" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h38aefb41g7224g4e3bgb63dg74fc9da234fa" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="ProficiencyBonus(SavingThrow,Charisma)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="73a42c1d-c9f7-56ec-addb-6a685a89c64c"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h1c2c4102gab67g4944g8b32g9f8529891183" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h8e520982g7e47g4504g9871ga71c7ab27f16" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="Proficiency(LightArmor)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="d24a440e-cf44-549e-830b-bca55382098f"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h1c2c4102gab67g4944g8b32g9f8529891183" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h5b400f44gb75cg4f4bg9f3fgbdc18df4efff" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="Proficiency(Shortbows)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="4bd742a2-e9af-5cf4-89d7-61993e849a8c"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h1c2c4102gab67g4944g8b32g9f8529891183" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="hbfa298a6ga166g4e12g8b9cg79a405334d67" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="Proficiency(LightCrossbows)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="802ee181-874c-5fce-93dd-e637c987ce2f"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h1c2c4102gab67g4944g8b32g9f8529891183" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="hefaf507fgd3fdg5a3dg9dcag36e75a32af18" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="Proficiency(Daggers)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="a5e892fa-4867-56e9-9da1-019e2c144809"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h1c2c4102gab67g4944g8b32g9f8529891183" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h34276a43g48d3g5200gb495ge20c9c14859f" version="1"/>
+                    <attribute id="ExactMatch" type="FixedString" value="Proficiency(SimpleWeapons)"/>
+                    <attribute id="Type" type="FixedString" value="AT_ArrowTrickster"/>
+                    <attribute id="UUID" type="guid" value="f0989a0c-ad81-58d4-9502-f4aed12809b7"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="hfe5e233dgb112g51a2gba95g65b218180729" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h629e5538gd200g51edgb9a1g1f200ae5f59d" version="1"/>
+                    <attribute id="ProgressionTableId" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
+                    <attribute id="SelectorId" type="FixedString" value="AT_PerformanceStyle"/>
+                    <attribute id="UUID" type="guid" value="68b790c8-e069-55cb-bf7d-5e0f397f933b"/>
+                </node>
+                <node id="ProgressionDescription">
+                    <attribute id="Description" type="TranslatedString" handle="h9af8f1d0g1e02g5a91gb797ga958aaaddd27" version="1"/>
+                    <attribute id="DisplayName" type="TranslatedString" handle="h87c4b56fg7e5bg5692gb4e5g491737c4ec75" version="1"/>
+                    <attribute id="ProgressionTableId" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
+                    <attribute id="SelectorId" type="FixedString" value="AT_StageAct"/>
+                    <attribute id="UUID" type="guid" value="ad012e6b-5269-56d7-9e01-e01931f6285a"/>
+                </node>
+            </children>
+        </node>
+    </region>
+</save>

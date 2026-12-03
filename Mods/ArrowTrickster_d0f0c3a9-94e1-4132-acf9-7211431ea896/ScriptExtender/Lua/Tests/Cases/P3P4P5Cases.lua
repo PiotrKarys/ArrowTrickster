@@ -1,0 +1,584 @@
+-- Pakiety 3-5 starej klasy (Tests/Cases/Pakiet3.lua, Pakiet4.lua, Pakiet5.lua) przeniesione na klase v4: Cienisty lucznik, Krok w mroku,
+-- Strzal teleportujacy, Straznik mroku (jedna ranga), Znikajacy lucznik, Fabled Huntress, AT_PRONE, Przebijajacy strzal, Detonator
+-- (3 rozne DoT-y), cele obszarowek, Dlugi pokaz, Ostatni trik, Wielki final, pula 2/4/6/8 i progresja 13-20.
+-- Bez: rang Straznika/Detonatora, Przeplywu, Rozpedu, +1 akcji, Echa. Dane = Ext.Stats (K.field), logika = funkcje czyste.
+-- Podstawowe testy state tych mechanik sa w Mechanics.lua (ST.TELE.FIRST, ST.DETO.*, ST.SENTINEL.PLAN...); tu dane i szczegoly.
+local C = Ext.Require("Core/Constants.lua")
+local R = Ext.Require("Core/Registry.lua")
+local PD = Ext.Require("Core/ProgressionData.lua")
+local Events = Ext.Require("Core/Events.lua")
+local T = Ext.Require("Tests/TestRunner.lua")
+local K = Ext.Require("Tests/CaseUtil.lua")
+local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local QT = Ext.Require("Mechanics/QuickTricks.lua")
+local STEP = Ext.Require("Mechanics/UmbralStep.lua")
+local SEN = Ext.Require("Mechanics/Sentinel.lua")
+local VAN = Ext.Require("Mechanics/Vanish.lua")
+local DET = Ext.Require("Mechanics/Detonator.lua")
+local PIE = Ext.Require("Mechanics/Piercing.lua")
+local LS = Ext.Require("Mechanics/LongShow.lua")
+local LT = Ext.Require("Mechanics/LastTrick.lua")
+local GF = Ext.Require("Mechanics/GrandFinale.lua")
+local DR = Ext.Require("Mechanics/DebuffRoll.lua")
+local Tele = Ext.Require("Mechanics/Teleporting.lua")
+local Bow = Ext.Require("Mechanics/Bow.lua")
+local Power = Ext.Require("Mechanics/Power.lua")
+local Ace = Ext.Require("Mechanics/Ace.lua")
+local Audience = Ext.Require("Mechanics/Audience.lua")
+local Sync = Ext.Require("Mechanics/QoL_ProgressionSync.lua")
+
+local s, has, field, checkField = K.s, K.has, K.field, K.checkField
+local contains = K.contains
+
+local function eqField(ctx, id, name, key, want)
+    local v = field(name, key)
+    ctx:Check(id, name .. "." .. key, s(v) == want, want, s(v))
+end
+
+-- ================================================================ Evasion, Cienisty lucznik (poz. 1 i 7)
+T.Add("static", {id = "S.P3N.SHADOW", name = "Evasion (poz. 1) i Cienisty lucznik (poz. 7): widzenie, znacznik AT_IN_SHADOW", layer = "P3", run = function(ctx, done)
+    checkField(ctx, "S.P3N.EVASION.BOOST", "AT_Evasion", "Boosts", {"AreaDamageEvade()"})
+    checkField(ctx, "S.P3N.SHADOW.VISION", "AT_ShadowArcher", "Boosts",
+        {"DarkvisionRangeMin(18)", "StatusImmunity(BLINDED_DARKNESS)", "IgnoreSurfaceCover(SurfaceDarknessCloud)"})
+    K.exists(ctx, "S.P3N.SHADOW.MARK", "AT_IN_SHADOW")
+    ctx:Check("S.P3N.PROG7", "poz. 7: AT_ShadowArcher; Evasion na 1 (bez rang Straznika)", K.passiveAt(7, "AT_ShadowArcher") and K.passiveAt(1, "AT_Evasion")
+        and not K.passiveAt(7, "AT_Evasion"), "tak", table.concat((PD.levels[7] or {}).passivesAdded or {}, ","))
+    done()
+end})
+
+-- G6/G7b: w cieniu skille za 2 Tricki kosztuja 1; z Szybkimi sztuczkami doplata N-1 w osobnym statusie
+T.Add("static", {id = "S.P3N.SHADOW_DISCOUNT", name = "G6/G7b: znizka w cieniu (QUICK_T2: 2 -> 1; Krok w mroku)", layer = "P3", run = function(ctx, done)
+    local t2 = R.lists.QUICK_T2 or {}
+    local ids = {}
+    for _, n in ipairs(t2) do ids[#ids + 1] = "SpellId('" .. n .. "')" end
+    ctx:Check("S.P3N.SHADOW_DISCOUNT.LIST", "QUICK_T2 niepusta i zawiera Aimed, Salwe, Piercing (koszt 2)", K.has(t2, "AT_Aimed") and K.has(t2, "AT_Volley") and K.has(t2, "AT_Piercing_I")
+        and not K.has(t2, "AT_Lacerating_Bleed") and not K.has(t2, "AT_Teleporting"), "tak", table.concat(t2, ","))
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.BOOST", "AT_IN_SHADOW", "Boosts",
+        {"IF(not HasStatus('AT_QUICK_ON',context.Source)", "ModifyUseCosts(Replace,AT_Tricks,1,0,AT_Tricks)", "SpellId('AT_Aimed')",
+         "SpellId('AT_Aimed_II')", "SpellId('AT_Aimed_III')", "SpellId('AT_Piercing_I')", "SpellId('AT_Piercing_II')"}, {"SpellId('AT_Teleporting')"})
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1", "AT_STEP_USED_1", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,2,0)"})
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1S", "AT_STEP_SHADOW_1", "Boosts", {"IF(HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,1,0)"})
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_2", "AT_STEP_USED_2", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,3,0)"})
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_2S", "AT_STEP_SHADOW_2", "Boosts", {"IF(HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,2,0)"})
+    ctx:Check("S.P3N.SHADOW_DISCOUNT.CMD", "komenda at_shadow", Events.HasCommand("at_shadow") == true, "jest", "brak")
+    done()
+end})
+
+-- ================================================================ Krok w mroku I/II/III (poz. 2)
+T.Add("static", {id = "S.P3N.STEP", name = "Krok w mroku (rangi, koszt, blokady, progi, poz. 2)", layer = "P3", run = function(ctx, done)
+    local ranks = {{"AT_UmbralStep", "18", "AT_STEP_USED_1"}, {"AT_UmbralStep_II", "21", "AT_STEP_USED_2"}, {"AT_UmbralStep_III", "24", "AT_STEP_USED_3"}}
+    for _, r in ipairs(ranks) do
+        local tr = field(r[1], "TargetRadius")
+        ctx:Check("S.P3N.STEP.RANGE." .. r[1], r[1] .. " zasieg " .. r[2], s(tr) == r[2], r[2], s(tr))
+        checkField(ctx, "S.P3N.STEP.REQ." .. r[1], r[1], "RequirementConditions", {"AT_AIMED_ROOTED", r[3]})
+        local uc = s(field(r[1], "UseCosts"))
+        ctx:Check("S.P3N.STEP.COST." .. r[1], r[1] .. ": akcja dodatkowa, bez ruchu (D3)",
+            contains(uc, "BonusActionPoint:1") and not contains(uc, "Movement"), "BonusActionPoint:1", uc)
+        local cls = TC.Classify(r[1])
+        ctx:Check("S.P3N.STEP.NEUTRAL." .. r[1], r[1] .. " neutralny dla Showmana", cls.kind == "neutral", "neutral", s(cls.kind))
+    end
+    checkField(ctx, "S.P3N.STEP.USED1", "AT_STEP_USED_1", "Boosts",
+        {"SpellId('AT_UmbralStep_II')", "SpellId('AT_UmbralStep_III')", "ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint)", "ModifyUseCosts(Add,AT_Tricks,2,0)"})
+    checkField(ctx, "S.P3N.STEP.USED2", "AT_STEP_USED_2", "Boosts",
+        {"SpellId('AT_UmbralStep_III')", "ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint)", "ModifyUseCosts(Add,AT_Tricks,3,0)"})
+    checkField(ctx, "S.P3N.STEP.RANK2", "AT_Ranks_II", "Boosts", {"UnlockSpell(AT_UmbralStep_II)"})
+    checkField(ctx, "S.P3N.STEP.RANK3", "AT_Ranks_III", "Boosts", {"UnlockSpell(AT_UmbralStep_III)"})
+    checkField(ctx, "S.P3N.STEP.RANK1", "AT_Unlock_L2", "Boosts", {"UnlockSpell(AT_UmbralStep)"})
+    ctx:Check("S.P3N.STEP.PROG", "poz. 2 dodaje AT_Unlock_L2, poz. 6 go zdejmuje (zastepuje AT_Ranks_II)", K.passiveAt(2, "AT_Unlock_L2")
+        and has((PD.levels[6] or {}).passivesRemoved, "AT_Unlock_L2") and K.passiveAt(6, "AT_Ranks_II"), "tak", "nie")
+    done()
+end})
+
+T.Add("state", {id = "ST.P3N.STEP", name = "Krok w mroku: licznik uzyc w turze (czyste)", layer = "P3", run = function(ctx, done)
+    local cases = {
+        {"NONE", {}, 0, "AT_STEP_USED_1"},
+        {"ONE", {AT_STEP_USED_1 = true}, 1, "AT_STEP_USED_2"},
+        {"TWO", {AT_STEP_USED_2 = true}, 2, "AT_STEP_USED_3"},
+        {"THREE", {AT_STEP_USED_3 = true}, 3, "AT_STEP_USED_3"},
+    }
+    for _, c in ipairs(cases) do
+        local n = STEP.Count(c[2])
+        local nx = STEP.After(n)
+        ctx:Check("ST.P3N.STEP." .. c[1], c[1] .. ": liczba i nastepny prog", n == c[3] and nx == c[4], c[3] .. " -> " .. c[4], s(n) .. " -> " .. s(nx))
+    end
+    done()
+end})
+
+-- ================================================================ Strzal teleportujacy (poz. 3, raz na walke, 1 Trick)
+T.Add("static", {id = "S.P3N.TELEPORT", name = "Strzal teleportujacy (v4): 1 Trick, raz na walke, poz. 3, cele, AT_FIRST_SKILL", layer = "P3", run = function(ctx, done)
+    local n = Tele.SPELL
+    eqField(ctx, "S.P3N.TELEPORT.COST", n, "UseCosts", "ActionPoint:1;AT_Tricks:1")
+    eqField(ctx, "S.P3N.TELEPORT.COOLDOWN", n, "Cooldown", "OncePerCombat")
+    eqField(ctx, "S.P3N.TELEPORT.SELF", n, "TeleportSelf", "No")
+    checkField(ctx, "S.P3N.TELEPORT.TARGET", n, "OriginTargetConditions", {"not Self()", "Enemy()", "Ally()"})
+    checkField(ctx, "S.P3N.TELEPORT.ROLL", n, "OriginSpellRoll", {"SavingThrow(Ability.Charisma", "AT_FIRST_SKILL"})
+    checkField(ctx, "S.P3N.TELEPORT.FAIL", n, "OriginSpellFail", {"AT_TELE_RESIST"})
+    K.exists(ctx, "S.P3N.TELEPORT.FIRST", Tele.FIRST)
+    K.exists(ctx, "S.P3N.TELEPORT.RESIST", Tele.RESIST)
+    ctx:Check("S.P3N.TELEPORT.PROG", "poz. 3: AddSpells z AT_Teleporting (nie 9)", K.spellAt(3, n) and not K.spellAt(9, n), n, table.concat((PD.levels[3] or {}).spells or {}, ","))
+    local cls = TC.Classify(n)
+    ctx:Check("S.P3N.TELEPORT.SHOW", "buduje Show (skill, grupa TELEPORTING)", cls.kind == "skill" and cls.group == "TELEPORTING", "skill/TELEPORTING", s(cls.kind) .. "/" .. s(cls.group))
+    local reg = R.spells[n] or {}
+    ctx:Check("S.P3N.TELEPORT.REGISTRY", "rejestr: poz. 3, koszt 1 Trick, raz na walke", reg.poziom == 3 and reg.koszt_trikow == 1 and reg.raz_na_walke == true, "3/1/true",
+        s(reg.poziom) .. "/" .. s(reg.koszt_trikow) .. "/" .. s(reg.raz_na_walke))
+    ctx:Check("S.P3N.TELEPORT.NOT_QUICK", "poza Szybkimi sztuczkami? (skill za akcje: jest na QUICK)", K.has(R.lists.QUICK, n), "jest", "brak")
+    done()
+end})
+
+T.Add("state", {id = "ST.P3N.TELEPORT", name = "Strzal teleportujacy i Ukton: 1. skill w turze, neutralne nie zjadaja (czyste)", layer = "P3", run = function(ctx, done)
+    -- {spell, zjada 1. skill, zjada Uklon (domyslnie jak 1. skill)}; Detonator: 1. skill tak, Uklon nie (A4)
+    for _, c in ipairs({{"AT_Lacerating_Bleed", true}, {"AT_Aimed_II", true}, {"AT_Piercing_I", true}, {"AT_Detonator", true, false}, {"AT_Split", true},
+                        {"AT_UmbralStep", false}, {"AT_Sleight", false}, {"AT_TakeABow", false}, {"AT_Split_Hop", false}, {"AT_GrandFinale", false}}) do
+        local cls = TC.Classify(c[1])
+        ctx:Check("ST.P3N.TELEPORT.FIRST." .. c[1], c[1] .. " zjada 1. skill", Tele.ConsumesFirst(cls) == c[2], s(c[2]), s(Tele.ConsumesFirst(cls)))
+        local bow = c[3]
+        if bow == nil then bow = c[2] end
+        ctx:Check("ST.P3N.BOW.CONSUMES." .. c[1], c[1] .. " zjada Uklon", Bow.Consumes(cls) == bow, s(bow), s(Bow.Consumes(cls)))
+    end
+    ctx:Check("ST.P3N.TELEPORT.GRANT", "AT_FIRST_SKILL tylko w walce", Tele.GrantFirst(true) and not Tele.GrantFirst(false), "true,false", "?")
+    done()
+end})
+
+-- ================================================================ Straznik mroku (poz. 10, jedna ranga)
+T.Add("static", {id = "S.P3N.SENTINEL", name = "Straznik mroku (v4): postawa-przelacznik, przerwanie 2 Tricki, oprawa, poz. 10", layer = "P3", run = function(ctx, done)
+    for _, n in ipairs({"AT_Sentinel_Shot", "AT_Interrupt_Sentinel", SEN.STANCE, SEN.HIT, SEN.SPENT, "AT_SENTINEL_NEXT_4", "AT_SENTINEL_TXT_4", SEN.TEXT_SPENT, "AT_Sentinel"}) do
+        K.exists(ctx, "S.P3N.SENTINEL.EXISTS." .. n, n)
+    end
+    local cost = s(field("AT_Interrupt_Sentinel", "Cost"))
+    ctx:Check("S.P3N.SENTINEL.COST", "przerwanie: 2 Tricki, bez reakcji (D8)", contains(cost, "AT_Tricks:2") and not contains(cost, "Reaction"), "AT_Tricks:2", cost)
+    checkField(ctx, "S.P3N.SENTINEL.ASK", "AT_Interrupt_Sentinel", "InterruptDefaultValue", {"Ask"})
+    checkField(ctx, "S.P3N.SENTINEL.INVISIBLE", "AT_Interrupt_Sentinel", "InterruptFlags", {"InterruptWhileInvisible"})
+    checkField(ctx, "S.P3N.SENTINEL.FAST_SHOT", "AT_Sentinel_Shot", "SpellAnimation", {",,;,,;eb054308-7fce-4b85-bf4c-7a0031fda7ac"})
+    checkField(ctx, "S.P3N.SENTINEL.STANCE", SEN.STANCE, "Boosts", {"UnlockInterrupt(AT_Interrupt_Sentinel)"})
+    checkField(ctx, "S.P3N.SENTINEL.ENABLE", "AT_Interrupt_Sentinel", "EnableCondition", {"AT_SENTINEL_SPENT", "AT_SENTINEL_NEXT_4", "HasActionResource('AT_Tricks',4"})
+    checkField(ctx, "S.P3N.SENTINEL.ON_CAST", "AT_Interrupt_Sentinel", "InterruptContext", {"OnSpellCast"})
+    -- strzal-oprawa nie jest zwyklym atakiem (Tempo, Showman)
+    local basicSet = {}
+    for _, b in ipairs(R.basicAttacks or {}) do basicSet[b] = true end
+    ctx:Check("S.P3N.SENTINEL.NOT_BASIC", "AT_Sentinel_Shot poza lista zwyklych atakow", not basicSet[SEN.SHOT], "poza lista", s(basicSet[SEN.SHOT]))
+    ctx:Check("S.P3N.SENTINEL.SHOT_INTERNAL", "AT_Sentinel_Shot = wewnetrzny (licznik tury)", TC.Classify(SEN.SHOT).kind == "internal", "internal", s(TC.Classify(SEN.SHOT).kind))
+    -- pasywka-przelacznik zamiast spelli
+    for _, n in ipairs(SEN.TOGGLES) do
+        checkField(ctx, "S.P3N.SENTINEL.TOGGLE." .. n, n, "Properties", {"IsToggled"})
+        checkField(ctx, "S.P3N.SENTINEL.TOGGLE_ON." .. n, n, "ToggleOnFunctors", {"AT_SENTINEL_STANCE"})
+    end
+    ctx:Check("S.P3N.SENTINEL.ONE_TOGGLE", "jedna pasywka-przelacznik (bez rang I/II/III)", #SEN.TOGGLES == 1 and SEN.TOGGLES[1] == "AT_Sentinel", "AT_Sentinel", table.concat(SEN.TOGGLES, ","))
+    local re = s(field(SEN.STANCE, "RemoveEvents") or "")
+    ctx:Check("S.P3N.SENTINEL.STANCE_NO_EVENT", "postawa bez OnCombatEnded (wylacza Lua przez przelacznik)", not contains(re, "OnCombatEnded"), "brak", re)
+    ctx:Check("S.P3N.SENTINEL.PROG", "poz. 10: AT_Sentinel; bez Sentinela na 1, 7 i 13", K.passiveAt(10, "AT_Sentinel") and not K.passiveAt(1, "AT_Sentinel")
+        and not K.passiveAt(7, "AT_Sentinel") and not K.passiveAt(13, "AT_Sentinel"), "tak", table.concat((PD.levels[10] or {}).passivesAdded or {}, ","))
+    done()
+end})
+
+T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt 2, potem 4, potem wyczerpany; zawsze kasuje Tempo; strzal nie zeruje Show", layer = "P3", run = function(ctx, done)
+    local function plan(before)
+        local p = SEN.Plan(1, before)
+        return table.concat({p.cost, p.extra, s(p.next), s(p.spent), s(p.nextStatus), s(p.text), s(p.cancelTempo)}, "/")
+    end
+    local cases = {
+        {"FIRST", 0, "2/0/4/false/AT_SENTINEL_NEXT_4/AT_SENTINEL_TXT_4/true"},
+        {"SECOND", 1, "4/2/nil/true/nil/AT_SENTINEL_TXT_SPENT/true"},
+    }
+    for _, c in ipairs(cases) do
+        local got = plan(c[2])
+        ctx:Check("ST.P3N.SENTINEL.PLAN." .. c[1], c[1], got == c[3], c[3], got)
+    end
+    ctx:Check("ST.P3N.SENTINEL.RANK", "jedna ranga: Rank() = 1, bez nieograniczonych kosztow", SEN.Rank("x") == 1 and next(SEN.UNLIMITED) == nil and SEN.PER_ROUND == false,
+        "1, brak UNLIMITED, PER_ROUND false", s(SEN.Rank("x")))
+    local f1 = SEN.Fresh({combat = "A", uses = 1}, "A")
+    local f2 = SEN.Fresh({combat = "A", uses = 1}, "B")
+    ctx:Check("ST.P3N.SENTINEL.FRESH", "ta sama walka zachowuje, nowa zeruje", f1.uses == 1 and f2.uses == 0, "1/0", f1.uses .. "/" .. f2.uses)
+    -- strzal-oprawa w srodku ciagu Show: bez resetu i bez wzrostu (wewnetrzny)
+    local st = TC.StartTurn({combat = "C", round = 1}, {combat = "C", round = 1, t = 1})
+    st = TC.OnUse(st, TC.Classify("AT_Lacerating_Bleed"))
+    st = TC.OnUse(st, TC.Classify("AT_Aimed"))
+    local before = s(st.show) .. "/" .. s(st.chain)
+    st = TC.OnUse(st, TC.Classify(SEN.SHOT))
+    local after = s(st.show) .. "/" .. s(st.chain)
+    ctx:Check("ST.P3N.SENTINEL.SHOT_NO_RESET", "strzal Straznika: Show bez zmian", before == after and st.show == 2, before, after)
+    done()
+end})
+
+-- ================================================================ Znikajacy lucznik (poz. 14, raz na walke)
+T.Add("static", {id = "S.P3N.VANISH", name = "Znikajacy lucznik (poz. 14): przerwanie, oprawa, niewidzialnosc, raz na walke", layer = "P3", run = function(ctx, done)
+    for _, n in ipairs({"AT_VanishingArcher", "AT_Interrupt_Vanish", "AT_Vanish_Step", VAN.FROM, VAN.VANISHED}) do K.exists(ctx, "S.P3N.VANISH.EXISTS." .. n, n) end
+    checkField(ctx, "S.P3N.VANISH.UNLOCK", "AT_VanishingArcher", "Boosts", {"UnlockInterrupt(AT_Interrupt_Vanish)"})
+    checkField(ctx, "S.P3N.VANISH.COST", "AT_Interrupt_Vanish", "Cost", {"ReactionActionPoint:1", "AT_Tricks:1"})
+    checkField(ctx, "S.P3N.VANISH.ORDER", "AT_Interrupt_Vanish", "Properties", {"AT_VANISH_FROM", "UseSpell(OBSERVER_OBSERVER,AT_Vanish_Step"})
+    checkField(ctx, "S.P3N.VANISH.CD", "AT_Interrupt_Vanish", "Cooldown", {"OncePerCombat"})
+    checkField(ctx, "S.P3N.VANISH.FIRST_INVIS", "AT_Vanish_Step", "SpellProperties", {"ApplyStatus(AT_VANISHED"})
+    checkField(ctx, "S.P3N.VANISH.FLAG", "AT_Vanish_Step", "SpellFlags", {"Invisible"})
+    local re = s(field(VAN.VANISHED, "RemoveEvents"))
+    ctx:Check("S.P3N.VANISH.NO_ONDAMAGE", "AT_VANISHED nie znika od obrazen (D5)", not contains(re, "OnDamage") and contains(re, "OnSpellCast"), "OnSpellCast, bez OnDamage", re)
+    ctx:Check("S.P3N.VANISH.INTERNAL", "AT_Vanish_Step = wewnetrzny", TC.Classify("AT_Vanish_Step").kind == "internal", "internal", s(TC.Classify("AT_Vanish_Step").kind))
+    ctx:Check("S.P3N.VANISH.PROG", "poz. 14: AT_VanishingArcher (nie 9)", K.passiveAt(14, "AT_VanishingArcher") and not K.passiveAt(9, "AT_VanishingArcher"), "tak",
+        table.concat((PD.levels[14] or {}).passivesAdded or {}, ","))
+    ctx:Check("S.P3N.VANISH.EXPIRE", "Vanish.Expire (1 tura, G9)", type(VAN.Expire) == "function", "funkcja", type(VAN.Expire))
+    done()
+end})
+
+T.Add("state", {id = "ST.P3N.VANISH", name = "Znikajacy lucznik: punkt teleportu 3 m od atakujacego (czyste)", layer = "P3", run = function(ctx, done)
+    local function r(v) return ("%g"):format(math.floor(v * 100 + 0.5) / 100) end
+    local function d(...) local x, y, z = VAN.Dest(...) return r(x) .. "," .. r(y) .. "," .. r(z) end
+    local cases = {
+        {"AWAY_X", {0, 5, 0, -2, 5, 0, 3}, "3,5,0"},
+        {"AWAY_Z", {1, 0, 1, 1, 7, -4, 3}, "1,0,4"},           -- wysokosc atakujacego nie zmienia y postaci
+        {"SAME_SPOT", {2, 0, 2, 2, 0, 2, 3}, "5,0,2"},          -- zapas: kierunek +X
+        {"SIDE_90", {0, 0, 0, -1, 0, 0, 3, math.pi / 2}, "0,0,3"},
+    }
+    for _, c in ipairs(cases) do
+        local got = d(table.unpack(c[2]))
+        ctx:Check("ST.P3N.VANISH.DEST." .. c[1], c[1], got == c[3], c[3], got)
+    end
+    ctx:Check("ST.P3N.VANISH.DIST", "odleglosc 3 m, 5 prob (prosto, 2 boki, 2 skosy)", VAN.DIST == 3.0 and #VAN.ANGLES == 5, "3.0 / 5", s(VAN.DIST) .. " / " .. #VAN.ANGLES)
+    done()
+end})
+
+-- ================================================================ Fabled Huntress, AT_PRONE
+T.Add("static", {id = "S.P4N.HUNTRESS", name = "Fabled Huntress (poz. 12, -1 do progu krytyka)", layer = "P4", run = function(ctx, done)
+    checkField(ctx, "S.P4N.HUNTRESS.BOOST", "AT_FabledHuntress", "Boosts", {"ReduceCriticalAttackThreshold(1)"})
+    ctx:Check("S.P4N.HUNTRESS.PROG", "poz. 12: AT_FabledHuntress", K.passiveAt(12, "AT_FabledHuntress"), "tak", table.concat((PD.levels[12] or {}).passivesAdded or {}, ","))
+    done()
+end})
+
+T.Add("static", {id = "S.P4N.PRONE", name = "AT_PRONE (using PRONE) jako moj debuff, AT_DETONABLE", layer = "P4", run = function(ctx, done)
+    for _, n in ipairs({"AT_PRONE", DET.MARK}) do K.exists(ctx, "S.P4N.PRONE.EXISTS." .. n, n) end
+    local st = Ext.Stats.Get("AT_PRONE")
+    local ok, using = pcall(function() return st and st.Using end)
+    if ok and using ~= nil then
+        ctx:Check("S.P4N.PRONE.USING", "AT_PRONE using PRONE", s(using) == "PRONE", "PRONE", s(using))
+    else
+        ctx:Skip("S.P4N.PRONE.USING", "AT_PRONE.Using", "pole nieczytelne w Ext.Stats (VERIFY; pilnuje check_mod)")
+    end
+    ctx:Check("S.P4N.PRONE.MINE", "AT_PRONE na liscie moich debuffow (rejestr)", K.has(R.myDebuffs, "AT_PRONE"), "tak", "nie")
+    done()
+end})
+
+-- ================================================================ Przebijajacy strzal (poz. 8 / 11)
+T.Add("static", {id = "S.P4N.PIERCING", name = "Przebijajacy strzal: linia 20 m x 2 m, rzut na Sile, 2 Tricki, bez wariantow, tylko wrogowie", layer = "P4", run = function(ctx, done)
+    for _, n in ipairs({"AT_Piercing_I", "AT_Piercing_II"}) do
+        K.exists(ctx, "S.P4N.PIERCING.EXISTS." .. n, n)
+        eqField(ctx, "S.P4N.PIERCING.WIDTH." .. n, n, "Base", "2")
+        eqField(ctx, "S.P4N.PIERCING.RANGE." .. n, n, "Range", "20")
+        checkField(ctx, "S.P4N.PIERCING.ROLL." .. n, n, "SpellRoll", {"not SavingThrow(Ability.Strength", "context.Source.ProficiencyBonus", "GetModifier(context.Source.Charisma)"})
+        eqField(ctx, "S.P4N.PIERCING.COST." .. n, n, "UseCosts", "ActionPoint:1;AT_Tricks:2")
+        local cont = s(field(n, "ContainerSpells") or "")
+        ctx:Check("S.P4N.PIERCING.NO_VARIANTS." .. n, n .. " bez kontenera wariantow (F3)", cont == "" or cont == "nil", "brak", cont)
+        local surf = s(field(n, "SurfaceGrowInterval") or "")
+        ctx:Check("S.P4N.PIERCING.NO_GROW." .. n, n .. " bez rosnacej powierzchni (opoznienie, F3)", surf == "" or surf == "nil" or surf == "0", "brak", surf)
+        checkField(ctx, "S.P4N.PIERCING.TARGETS." .. n, n, "TargetConditions", {"Character()", "not Ally()"})
+        ctx:Check("S.P4N.PIERCING.QUICK." .. n, n .. " w Szybkich sztuczkach i w liscie koszt 2", K.has(R.lists.QUICK, n) and K.has(R.lists.QUICK_T2, n), "jest", "brak")
+        ctx:Check("S.P4N.PIERCING.SHOW." .. n, n .. " grupa Showmana PIERCING", TC.Classify(n).group == "PIERCING", "PIERCING", s(TC.Classify(n).group))
+        checkField(ctx, "S.P4N.PIERCING.MOC." .. n, n, "SpellSuccess", {"AT_MOC_EV"}, {"AT_MOC_HALF_EV"})
+    end
+    K.exists(ctx, "S.P4N.PIERCING.REQ", PIE.REQ)
+    checkField(ctx, "S.P4N.PIERCING.PINNED", "AT_PIERCE_PINNED", "Boosts", {"ActionResourceBlock(Movement)"})
+    checkField(ctx, "S.P4N.PIERCING.RANK2", "AT_PiercingRank_I", "Boosts", {"UnlockSpell(AT_Piercing_I)"})
+    checkField(ctx, "S.P4N.PIERCING.RANK3", "AT_Ranks_III", "Boosts", {"UnlockSpell(AT_Piercing_II)"})
+    local got = s(K.passiveAt(8, "AT_PiercingRank_I")) .. "/" .. s(has((PD.levels[11] or {}).passivesRemoved, "AT_PiercingRank_I"))
+    ctx:Check("S.P4N.PIERCING.PROG", "poz. 8 dodaje, poz. 11 zdejmuje AT_PiercingRank_I", got == "true/true", "true/true", got)
+    done()
+end})
+
+T.Add("state", {id = "ST.P4N.PIERCE_PICK", name = "F3: losowy lekki debuff Piercingu (czyste)", layer = "P4", run = function(ctx, done)
+    local none = function() return false end
+    local n = #PIE.FAMS
+    local seen = {}
+    for i = 0, n - 1 do seen[#seen + 1] = s(PIE.Pick((i + 0.5) / n, none)) end
+    ctx:Check("ST.P4N.PIERCE_PICK.ALL", "kazda rodzina osiagalna (" .. n .. ")", #seen == n and n == 6, 6, table.concat(seen, ","))
+    local f = PIE.FAMS[1]
+    local s2 = PIE.Pick(0, function(x) return x == f.I end)
+    ctx:Check("ST.P4N.PIERCE_PICK.II", "cel ma I -> II", s2 == f.II, s(f.II), s(s2))
+    local fe = PIE.FAMS[n]
+    local s3 = PIE.Pick(0.999, function(x) return x == fe.I end)
+    ctx:Check("ST.P4N.PIERCE_PICK.NO_II", "rodzina bez II (Odsloniecie) zostaje I", s3 == (fe.II or fe.I), s(fe.II or fe.I), s(s3))
+    ctx:Check("ST.P4N.PIERCE_PICK.TURNS", "Piercing: lekki debuff na 2 tury", PIE.TURNS == 2, 2, s(PIE.TURNS))
+    done()
+end})
+
+-- ================================================================ Detonator (poz. 10, 3 Tricki, raz na walke, 12 m, 3 rozne DoT-y)
+T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy (3 DoT-y), bez rzutu, poz. 10, 3 Tricki, raz na walke, 12 m", layer = "P4", run = function(ctx, done)
+    for _, n in ipairs({"AT_Detonator", DET.STRIKE, DET.HIT, DET.DMG[1], DET.DMG[#DET.DMG], DET.REFUND, DET.MARK}) do K.exists(ctx, "S.P4N.DETO.EXISTS." .. n, n) end
+    eqField(ctx, "S.P4N.DETO.COST", "AT_Detonator", "UseCosts", "AT_Tricks:3")
+    eqField(ctx, "S.P4N.DETO.COOLDOWN", "AT_Detonator", "Cooldown", "OncePerCombat")
+    eqField(ctx, "S.P4N.DETO.RANGE", "AT_Detonator", "TargetRadius", "12")
+    eqField(ctx, "S.P4N.DETO.TYPE", "AT_Detonator", "SpellType", "Target")
+    local roll = field("AT_Detonator", "SpellRoll")
+    ctx:Check("S.P4N.DETO.NOROLL", "bez rzutu na trafienie", roll == nil or s(roll) == "" or s(roll) == "[]", "brak", s(roll))
+    checkField(ctx, "S.P4N.DETO.DAGGER", "AT_Detonator", "RequirementConditions", {"IsWeaponOfProficiencyGroup('Daggers'", "AT_AIMED_ROOTED"})
+    checkField(ctx, "S.P4N.DETO.TARGET", "AT_Detonator", "TargetConditions", {"Character()", "HasStatus('AT_DETONABLE')"})
+    checkField(ctx, "S.P4N.DETO.INVIS", "AT_Detonator", "SpellFlags", {"Invisible"})
+    ctx:Check("S.P4N.DETO.NO_QUICK", "Detonator poza Szybkimi sztuczkami (koszt bez akcji)", not K.has(R.lists.QUICK, "AT_Detonator"), "poza", "na liscie")
+    ctx:Check("S.P4N.DETO.SHOW", "grupa Showmana DETONATOR", TC.Classify("AT_Detonator").group == "DETONATOR", "DETONATOR", s(TC.Classify("AT_Detonator").group))
+    ctx:Check("S.P4N.DETO.PROG", "poz. 10: AddSpells z AT_Detonator (nie 11)", K.spellAt(10, "AT_Detonator") and not K.spellAt(11, "AT_Detonator"), "tak",
+        table.concat((PD.levels[10] or {}).spells or {}, ","))
+    ctx:Check("S.P4N.DETO.STRIKE_INTERNAL", "cios AT_Detonator_Strike = wewnetrzny (Showman liczy sam Detonator)", TC.Classify(DET.STRIKE).kind == "internal", "internal", s(TC.Classify(DET.STRIKE).kind))
+    local sc = s(field(DET.STRIKE, "UseCosts") or "")
+    ctx:Check("S.P4N.DETO.STRIKE_FREE", "cios bez kosztu", sc == "" or sc == "nil", "brak", sc)
+    ctx:Check("S.P4N.DETO.NO_LUA_TP", "bez teleportu z Lua", DET.TeleportTo == nil and DET.Beside == nil and DET.Jump == nil and DET.PickJump == nil, "brak", "jest")
+    ctx:Check("S.P4N.DETO.MIN_DOTS", "gotowy przy 3 rodzinach DoT", DET.MIN_DOTS == 3 and #DET.DOT_GROUPS == 3, "3 / 3", s(DET.MIN_DOTS) .. " / " .. #DET.DOT_GROUPS)
+    ctx:Check("S.P4N.DETO.DMG_N", "statusy obrazen >= liczba grup debuffow (" .. #DET.GROUPS .. ")", #DET.DMG >= #DET.GROUPS, ">= " .. #DET.GROUPS, #DET.DMG)
+    for k, n in ipairs(DET.DMG) do
+        checkField(ctx, "S.P4N.DETO.DMG." .. n, n, "OnApplyFunctors", {("DealDamage(%dd10,Force"):format(2 * k)})
+    end
+    checkField(ctx, "S.P4N.DETO.REFUND_FUNCTOR", DET.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks,3,0)"})
+    -- tiki DoT-ow = TickFunctors statusow (pole funktorow nieczytelne w grze; w atrapie sprawdzane)
+    for st, def in pairs(DET.DOTS) do
+        checkField(ctx, "S.P4N.DETO.TICKDATA." .. st, st, "TickFunctors", {("DealDamage(%dd4,%s)"):format(def.dice, def.type)})
+    end
+    local fams = {}
+    for _, def in pairs(DET.DOTS) do fams[def.fam] = def.type end
+    for fam, typ in pairs(fams) do
+        for n = 1, DET.TICK_MAX do
+            local st = DET.TickStatus(fam, n)
+            checkField(ctx, "S.P4N.DETO.TICK." .. st, st, "OnApplyFunctors", {("DealDamage(%dd4,%s)"):format(n, typ)})
+        end
+    end
+    done()
+end})
+
+T.Add("state", {id = "ST.P4N.DETO", name = "Detonator: liczenie moich debuffow, plan ciosu (bez limitu, 2k10), cel wskazany, tury i tiki (czyste)", layer = "P4", run = function(ctx, done)
+    local cases = {
+        {"NONE", {}, 0},
+        {"ONE", {AT_BLEEDING_I = true}, 1},
+        {"SAME_FAMILY_I_II", {AT_BLEEDING_I = true, AT_BLEEDING_II = true}, 1},
+        {"TWO_FAMILIES", {AT_BLEEDING_II = true, AT_POISONED_I = true}, 2},
+        {"LIGHT_PLUS_PRONE", {AT_EXPOSED = true, AT_PRONE = true}, 2},
+        {"FOUR", {AT_BLEEDING_I = true, AT_SLOWED_II = true, AT_BANE_I = true, AT_PRONE = true}, 4},
+        {"FOREIGN", {PRONE = true, BLEEDING = true}, 0},
+    }
+    for _, c in ipairs(cases) do
+        local n = DET.Count(function(st) return c[2][st] == true end)
+        ctx:Check("ST.P4N.DETO.COUNT." .. c[1], c[1], n == c[3], c[3], n)
+    end
+    local function ready(set) return DET.Ready(function(st) return set[st] == true end) end
+    ctx:Check("ST.P4N.DETO.READY.3DOT", "3 rozne DoT-y (I/II mieszane): gotowy", ready({AT_BLEEDING_II = true, AT_POISONED_I = true, AT_BURNING_I = true}), true, "nie")
+    ctx:Check("ST.P4N.DETO.READY.2DOT", "2 DoT-y + inne debuffy: niegotowy", not ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_EXPOSED = true, AT_PRONE = true, AT_SLOWED_I = true}), false, "tak")
+    ctx:Check("ST.P4N.DETO.READY.SAME_FAMILY", "ta sama rodzina I+II to jeden DoT: niegotowy", not ready({AT_BLEEDING_I = true, AT_BLEEDING_II = true, AT_POISONED_I = true}), false, "tak")
+    local plans = {
+        {"ONE", 1, "1/AT_DETO_D10_1/false"},
+        {"THREE", 3, "3/AT_DETO_D10_3/false"},
+        {"SEVEN", 7, "7/AT_DETO_D10_7/false"},
+        {"OVER", 9, "9/AT_DETO_D10_7/true"},
+        {"ZERO", 0, "0/nil/false"},
+    }
+    for _, c in ipairs(plans) do
+        local p = DET.PlanHit(c[2])
+        local got = table.concat({p.count, s(p.dmg), s(p.over)}, "/")
+        ctx:Check("ST.P4N.DETO.PLAN." .. c[1], c[2] .. " debuffy", got == c[3], c[3], got)
+    end
+    -- cel wskazany (UsingSpellOnTarget): znacznik trafienia na innym celu jest pomijany
+    local rec = {target = "A", t = 1000}
+    for _, c in ipairs({{"SAME", "A", 2000, rec, true}, {"OTHER", "B", 2000, rec, false}, {"STALE", "B", 1000 + DET.TARGET_MS + 1, rec, true}, {"NO_RECORD", "B", 2000, nil, true}}) do
+        local got = DET.IsAimed("C", c[2], c[3], c[4])
+        ctx:Check("ST.P4N.DETO.AIM." .. c[1], c[1], got == c[5], s(c[5]), s(got))
+    end
+    -- zwrot 3 Trickow za zabojstwo w oknie
+    local ok1, ok2, ok3 = DET.KillRefund({target = "x", t = 1000}, "x", 2500), DET.KillRefund({target = "x", t = 1000}, "y", 1500), DET.KillRefund({target = "x", t = 1000}, "x", 1000 + DET.KILL_MS + 1)
+    ctx:Check("ST.P4N.DETO.KILL", "zabojstwo celu w oknie: zwrot; inny cel / po oknie: nie", ok1 and not ok2 and not ok3, "true,false,false", s(ok1) .. "," .. s(ok2) .. "," .. s(ok3))
+    -- tury z dwoch odczytow i plan tikow
+    for _, c in ipairs({{"SAME", 2, 2, 2}, {"MISMATCH_MIN", 3, 2, 2}, {"ONLY_OSI", 2, nil, 2}, {"ONLY_ENT", nil, 3, 3}, {"NONE", nil, nil, nil}, {"INFINITE", -1, nil, nil}}) do
+        local t, note = DET.PickTurns(c[2], c[3])
+        ctx:Check("ST.P4N.DETO.TURNS." .. c[1], ("osi %s, ent %s"):format(s(c[2]), s(c[3])), t == c[4], s(c[4]), s(t) .. " (" .. s(note) .. ")")
+    end
+    local plan = DET.PlanTicks({{"AT_BLEEDING_II", 2}, {"AT_POISONED_I", 3}, {"AT_BURNING_II", 6}, {"AT_SLOWED_I", 2}, {"AT_BURNING_I", 0}})
+    local got = {}
+    for _, tk in ipairs(plan) do got[#got + 1] = tk.status .. (tk.capped and "*" or "") end
+    local want = "AT_DETO_TICK_BLEED_4,AT_DETO_TICK_BURN_8*,AT_DETO_TICK_POISON_3"
+    ctx:Check("ST.P4N.DETO.PLAN_TICKS", "II x2 -> 4k4, I x3 -> 3k4, II x6 -> 8 (przyciete), Okulawienie i 0 tur pominiete", table.concat(got, ",") == want, want, table.concat(got, ","))
+    done()
+end})
+
+-- ================================================================ Cele obszarowek (F2/G1): Salwa i Przebijajacy
+T.Add("static", {id = "S.P4N.TARGETS", name = "F2/G1: cele Salwy (bez sojusznikow i mebli, ziemia), strefa 3 m, 2 Tricki", layer = "P4", run = function(ctx, done)
+    for _, n in ipairs({"AT_Volley_Base", "AT_Volley", "AT_Volley_BloodMist", "AT_Volley_II_Rot", "AT_Volley_III_EmbersBane"}) do
+        local tc = s(field(n, "TargetConditions"))
+        ctx:Check("S.P4N.TARGETS." .. n, n .. ".TargetConditions", contains(tc, "not Ally()") and contains(tc, "not Item()") and not contains(tc, "Character()"),
+            "not Ally() and not Item() (bez Character(): ziemia)", tc)
+    end
+    for _, n in ipairs({"AT_Volley_BloodMist", "AT_Volley_II_Rot", "AT_Volley_III_EmbersBane"}) do
+        eqField(ctx, "S.P4N.VOLLEY.COST." .. n, n, "UseCosts", "ActionPoint:1;AT_Tricks:2")
+        eqField(ctx, "S.P4N.VOLLEY.RADIUS." .. n, n, "AreaRadius", "3")
+    end
+    local sp = field("AT_Volley_Base", "SpellProperties")
+    if sp == nil then   -- funktory w SE v33 nieczytelne; pilnuje check_mod
+        ctx:Skip("S.P4N.TARGETS.GROUND", "Salwa: GROUND w SpellProperties", "pole funktorow nieczytelne w Ext.Stats")
+    else
+        ctx:Check("S.P4N.TARGETS.GROUND", "Salwa: GROUND w SpellProperties (cel na ziemi)", contains(sp, "GROUND"), "GROUND:", s(sp))
+    end
+    done()
+end})
+
+-- ================================================================ Dlugi pokaz, Ostatni trik, Wielki final, As, Moc, Publicznosc (nowe v4)
+T.Add("static", {id = "S.P5N.LONGSHOW", name = "Dlugi pokaz (wybor B): pasywka, DebuffRoll zna pasywke, lekkie debuffy", layer = "P5", run = function(ctx, done)
+    K.exists(ctx, "S.P5N.LONGSHOW.EXISTS", LS.PASSIVE)
+    ctx:Check("S.P5N.LONGSHOW.IN_CHOICE", "AT_LongShow w wyborze B", has((R.choices.B or {}).pasywki, LS.PASSIVE), "tak", "nie")
+    ctx:Check("S.P5N.LONGSHOW.DR_HOOK", "DebuffRoll zna pasywke (3 tury od razu)", DR.LONG_SHOW_PASSIVE == LS.PASSIVE, LS.PASSIVE, s(DR.LONG_SHOW_PASSIVE))
+    local n = 0
+    for _ in pairs(LS.LIGHT) do n = n + 1 end
+    ctx:Check("S.P5N.LONGSHOW.LIGHT", "lekkie debuffy z rejestru (6 rodzin, 11 statusow), bez AT_PRONE", n == 11 and not LS.LIGHT.AT_PRONE, 11, n)
+    done()
+end})
+
+T.Add("state", {id = "ST.P5N.LONGSHOW", name = "Dlugi pokaz: plan przedluzenia (czyste)", layer = "P5", run = function(ctx, done)
+    for _, c in ipairs({{"T1", 1, 3}, {"T2", 2, 3}, {"T3", 3, nil}, {"T4", 4, nil}, {"ZERO", 0, nil}, {"PERM", -1, nil}, {"UNREAD", nil, nil}}) do
+        local r = LS.Plan(c[2])
+        ctx:Check("ST.P5N.LONGSHOW.PLAN_" .. c[1], ("tury %s -> %s"):format(s(c[2]), s(c[3])), r == c[3], s(c[3]), s(r))
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.P5N.LASTTRICK", name = "Ostatni trik (poz. 17): pasywka, status z lista ACE", layer = "P5", run = function(ctx, done)
+    K.exists(ctx, "S.P5N.LASTTRICK.EXISTS", LT.PASSIVE)
+    ctx:Check("S.P5N.LASTTRICK.PROG", "poz. 17: AT_LastTrick", K.passiveAt(17, LT.PASSIVE), "tak", table.concat((PD.levels[17] or {}).passivesAdded or {}, ","))
+    checkField(ctx, "S.P5N.LASTTRICK.BOOST", LT.STATUS, "Boosts", {"SpellId('AT_Lacerating')", "SpellId('AT_Aimed')", "):Advantage(AttackRoll)"})
+    done()
+end})
+
+T.Add("state", {id = "ST.P5N.LASTTRICK", name = "Ostatni trik: przyznanie i zuzycie (czyste)", layer = "P5", run = function(ctx, done)
+    for _, c in ipairs({{"ZERO", true, 0, true}, {"ONE", true, 1, false}, {"NO_PASSIVE", false, 0, false}, {"UNREAD", true, nil, false}}) do
+        local r = LT.Grant(c[2], c[3])
+        ctx:Check("ST.P5N.LASTTRICK.GRANT_" .. c[1], ("pasywka %s, przed Tempo %s"):format(s(c[2]), s(c[3])), r == c[4], s(c[4]), s(r))
+    end
+    for _, c in ipairs({{"AT_Lacerating_Bleed", true}, {"AT_Detonator", true}, {"AT_Split", true}, {"AT_UmbralStep", false},
+                        {"AT_Sleight", false}, {"AT_Split_Hop", false}, {"Projectile_MainHandAttack", false}}) do
+        local r = LT.Consumes(TC.Classify(c[1]))
+        ctx:Check("ST.P5N.LASTTRICK.CONSUMES." .. c[1], c[1] .. " zjada ulatwienie", r == c[2], s(c[2]), s(r))
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.P5N.FINALE", name = "Wielki final (poz. 20): spell, status, prog 0, pola stanu", layer = "P5", run = function(ctx, done)
+    ctx:Check("S.P5N.FINALE.PROG", "poz. 20: AT_GrandFinale z AddSpells", K.spellAt(20, "AT_GrandFinale"), "tak", table.concat((PD.levels[20] or {}).spells or {}, ","))
+    checkField(ctx, "S.P5N.FINALE.COST", "AT_GrandFinale", "UseCosts", {"BonusActionPoint:1"})
+    checkField(ctx, "S.P5N.FINALE.CD", "AT_GrandFinale", "Cooldown", {"OncePerCombat"})
+    local reg = R.spells.AT_GrandFinale
+    ctx:Check("S.P5N.FINALE.NEUTRAL", "rejestr: neutralny dla Showmana (D12)", reg ~= nil and reg.neutralny_show == true and not reg.grupa_showmana, "tak", s(reg and reg.neutralny_show))
+    ctx:Check("S.P5N.FINALE.CLASSIFY", "licznik: kind neutral", TC.Classify(GF.SPELL).kind == "neutral", "neutral", TC.Classify(GF.SPELL).kind)
+    for _, n in ipairs({GF.STATUS, "AT_QUICK_COST_0", "AT_QUICK_SHADOW_0"}) do K.exists(ctx, "S.P5N.FINALE.EXISTS." .. n, n) end
+    ctx:Check("S.P5N.FINALE.STATUS0", "QuickTricks: prog 0 -> AT_QUICK_COST_0", QT.StatusFor(0) == "AT_QUICK_COST_0", "AT_QUICK_COST_0", QT.StatusFor(0))
+    checkField(ctx, "S.P5N.FINALE.ENABLED", "AT_QuickTricks", "EnabledConditions", {"HasStatus('AT_QUICK_COST_0',context.Source)"})
+    ctx:Check("S.P5N.FINALE.FIELD", "pola finale / finaleAt w stanie tury (Save/Load)", has(TC.FIELDS, "finale") and has(TC.FIELDS, "finaleAt"), "tak", "nie")
+    done()
+end})
+
+-- Moc (D8), As w rekawie, Publicznosc: dane i decyzje (podstawowe Decide sa w Mechanics.lua)
+T.Add("static", {id = "S.P5N.POWER", name = "Moc / As w rekawie / Publicznosc: dane zdarzen, statusow obrazen i zwrotu", layer = "P5", run = function(ctx, done)
+    for ev in pairs(Power.EV) do K.exists(ctx, "S.P5N.POWER.EV." .. ev, ev) end
+    for _, n in pairs(Power.DMG) do K.exists(ctx, "S.P5N.POWER.DMG." .. n, n) end
+    checkField(ctx, "S.P5N.POWER.FULL", Power.DMG.full, "OnApplyFunctors", {"DealDamage(LevelMapValue(AT_Moc),Force"})
+    checkField(ctx, "S.P5N.POWER.HALF", Power.DMG.half, "OnApplyFunctors", {"LevelMapValue(AT_MocHalf)"})
+    ctx:Check("S.P5N.POWER.PASSIVE", "Moc: pasywka AT_Moc na poz. 1", Power.PASSIVE == "AT_Moc" and K.passiveAt(1, "AT_Moc"), "tak", "nie")
+    K.exists(ctx, "S.P5N.ACE.REFUND", Ace.REFUND)
+    K.exists(ctx, "S.P5N.ACE.EV", Ace.EV)
+    checkField(ctx, "S.P5N.ACE.REFUND_FUNCTOR", Ace.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks,1,0)"})
+    K.exists(ctx, "S.P5N.AUDIENCE.REFUND", Audience.REFUND)
+    checkField(ctx, "S.P5N.AUDIENCE.REFUND_FUNCTOR", Audience.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks,1,0)"})
+    ctx:Check("S.P5N.AUDIENCE.IN_CHOICE", "Publicznosc w wyborze B", has((R.choices.B or {}).pasywki, Audience.PASSIVE), "tak", "nie")
+    ctx:Check("S.P5N.AUDIENCE.MINE", "Publicznosc: lista moich debuffow = rejestr (12)", (function() local n = 0 for _ in pairs(Audience.MINE) do n = n + 1 end return n end)() == 12, 12, "?")
+    done()
+end})
+
+T.Add("state", {id = "ST.P5N.POWER", name = "Moc: pelna / polowa / brak (wszystkie warunki) i mocy w liscie (czyste)", layer = "P5", run = function(ctx, done)
+    for _, c in ipairs({
+        {"FULL", "full", true, true, "AT_MOC_DMG"}, {"HALF", "half", true, true, "AT_MOC_HALF_DMG"},
+        {"NO_PASSIVE", "full", false, true, "nil"}, {"NO_MINE", "half", true, false, "nil"}, {"UNKNOWN_KIND", "quarter", true, true, "nil"},
+    }) do
+        local r = Power.Decide(c[2], c[3], c[4])
+        ctx:Check("ST.P5N.POWER." .. c[1], ("%s, pasywka %s, moj debuff %s"):format(c[2], s(c[3]), s(c[4])), s(r) == c[5], c[5], s(r))
+    end
+    for _, c in ipairs({{"BOTH", true, true, true}, {"NO_PASSIVE", false, true, false}, {"NO_MINE", true, false, false}}) do
+        local r = Ace.Decide(c[2], c[3])
+        ctx:Check("ST.P5N.ACE." .. c[1], "As w rekawie: " .. c[1], r == c[4], s(c[4]), s(r))
+    end
+    -- Publicznosc: {passive, mine, enemy, lastKey, key, oczekiwane}
+    for _, c in ipairs({
+        {"OK", true, true, true, nil, "c#1", true}, {"UNKNOWN_ENEMY", true, true, nil, nil, "c#1", true}, {"NOT_ENEMY", true, true, false, nil, "c#1", false},
+        {"SAME_ROUND", true, true, true, "c#1", "c#1", false}, {"NEXT_ROUND", true, true, true, "c#1", "c#2", true}, {"NO_PASSIVE", false, true, true, nil, "c#1", false},
+        {"NO_MINE", true, false, true, nil, "c#1", false},
+    }) do
+        local r = Audience.Decide(c[2], c[3], c[4], c[5], c[6])
+        ctx:Check("ST.P5N.AUDIENCE." .. c[1], "Publicznosc: " .. c[1], r == c[7], s(c[7]), s(r))
+    end
+    ctx:Check("ST.P5N.AUDIENCE.ROUNDKEY", "klucz rundy: brak walki = nil, runda nieznana = ?", Audience.RoundKey({}) == nil and Audience.RoundKey({combat = "c"}) == "c#?", "nil, c#?",
+        s(Audience.RoundKey({})) .. ", " .. s(Audience.RoundKey({combat = "c"})))
+    done()
+end})
+
+-- ================================================================ Pula 2/4/6/8, progresja 13-20, bieglosci
+T.Add("static", {id = "S.P5N.POOL", name = "pula z poziomu 2/4/6/8 (poz. 1/5/9/17), multiclass 2", layer = "P5", run = function(ctx, done)
+    local sum, got = 0, {}
+    for l = 1, 20 do
+        local r = (PD.levels[l] or {}).resource or 0
+        sum = sum + r
+        if r > 0 then got[#got + 1] = ("%d:%d"):format(l, sum) end
+    end
+    ctx:Check("S.P5N.POOL.LEVELS", "przyrosty puli (poziom:suma)", table.concat(got, ",") == "1:2,5:4,9:6,17:8", "1:2,5:4,9:6,17:8", table.concat(got, ","))
+    ctx:Check("S.P5N.POOL.MULTICLASS", "multiclass poz. 1: pula 2", ((PD.multiclass or {})[1] or {}).resource == 2, 2, s(((PD.multiclass or {})[1] or {}).resource))
+    done()
+end})
+
+-- Oczekiwane wiersze poz. 13-20 (progresja v4). Poz. 13: tylko wybor B; 14 Znikajacy lucznik; 16 feat; 17 Ostatni trik + pula; 18 Wielki pokaz; 20 Wielki final.
+local EXPECT = {
+    [13] = {add = "", rem = "", spells = "", res = 0},
+    [14] = {add = "AT_VanishingArcher", rem = "", spells = "", res = 0},
+    [15] = {add = "", rem = "", spells = "", res = 0},
+    [16] = {add = "", rem = "", spells = "", res = 0},
+    [17] = {add = "AT_LastTrick", rem = "", spells = "", res = 2},
+    [18] = {add = "AT_GrandShow", rem = "", spells = "", res = 0},
+    [19] = {add = "", rem = "", spells = "", res = 0},
+    [20] = {add = "", rem = "", spells = "AT_GrandFinale", res = 0},
+}
+
+T.Add("static", {id = "S.P5N.PROG", name = "progresja 13-20 (v4), featy 4/8/12/16, awans do 20", layer = "P5", run = function(ctx, done)
+    for l = 13, 20 do
+        local row, e = PD.levels[l] or {}, EXPECT[l]
+        local got = ("+[%s] -[%s] spelle [%s] pula %d"):format(K.sorted(row.passivesAdded), K.sorted(row.passivesRemoved), K.sorted(row.spells), row.resource or 0)
+        local want = ("+[%s] -[%s] spelle [%s] pula %d"):format(e.add, e.rem, e.spells, e.res)
+        ctx:Check("S.P5N.PROG." .. l, "poz. " .. l, got == want, want, got)
+    end
+    local feats = {}
+    for l = 1, 20 do if (PD.levels[l] or {}).feat then feats[#feats + 1] = tostring(l) end end
+    ctx:Check("S.P5N.PROG.FEATS", "featy (D6)", table.concat(feats, ",") == "4,8,12,16", "4,8,12,16", table.concat(feats, ","))
+    -- awans 1 -> 20: oczekiwany zestaw (QoL_ProgressionSync.Expected na sztucznej postaci bez encji)
+    local exp = Sync.Expected(nil, 20, false)
+    local miss = {}
+    for _, p in ipairs({"AT_VanishingArcher", "AT_LastTrick", "AT_GrandShow", "AT_Sentinel", "AT_Ranks_III", "AT_Mastery_III", "AT_FabledHuntress", "AT_Ladder", "AT_ShadowArcher", "AT_QuickTricks"}) do
+        if not exp.passives[p] then miss[#miss + 1] = p end
+    end
+    for _, p in ipairs({"AT_Ranks_II", "AT_Mastery_II", "AT_Lacerating_I", "AT_Unlock_L2", "AT_Unlock_L5", "AT_Sleight_I", "AT_PiercingRank_I"}) do
+        if exp.passives[p] then miss[#miss + 1] = "nadmiar " .. p end
+    end
+    for _, sp in ipairs({"AT_GrandFinale", "AT_Detonator", "AT_Teleporting"}) do
+        if not exp.spells[sp] then miss[#miss + 1] = sp end
+    end
+    ctx:Check("S.P5N.PROG.LEVEL20", "awans do 20: komplet, bez rang zastapionych", #miss == 0, "komplet", #miss == 0 and "komplet" or table.concat(miss, ","))
+    ctx:Check("S.P5N.PROG.POOL20", "pula z poziomu na 20: 8", exp.poolFromLevel == 8, 8, s(exp.poolFromLevel))
+    done()
+end})
+
+T.Add("static", {id = "S.P5N.AUDIT", name = "audyt: bieglosci, pula z modow, krotki odpoczynek, Evasion", layer = "P5", run = function(ctx, done)
+    local function boosts(l, multi) return ((multi and PD.multiclass or PD.levels)[l] or {}).boosts or "" end
+    local miss = {}
+    for _, b in ipairs({"ProficiencyBonus(SavingThrow,Dexterity)", "ProficiencyBonus(SavingThrow,Charisma)", "Proficiency(LightArmor)",
+                        "Proficiency(Shortbows)", "Proficiency(Longbows)", "Proficiency(LightCrossbows)", "Proficiency(HandCrossbows)",
+                        "Proficiency(HeavyCrossbows)", "Proficiency(Daggers)"}) do
+        if not contains(boosts(1), b) then miss[#miss + 1] = b end
+    end
+    ctx:Check("S.P5N.AUDIT.PROF_L1", "poz. 1: bieglosci (luki, kusze, sztylety, rzuty Zr + Cha)", #miss == 0, "komplet", #miss == 0 and "komplet" or table.concat(miss, ","))
+    local medium = false   -- A10 (decyzja autora 2026-12-02): tylko lekki pancerz, jak lotr
+    for l = 1, 20 do if contains(boosts(l), "Proficiency(MediumArmor)") then medium = true end end
+    ctx:Check("S.P5N.AUDIT.NO_MEDIUM", "bez sredniego pancerza na zadnym poziomie (A10)", not medium and not contains(boosts(1, true), "Proficiency(MediumArmor)"),
+        "brak", medium and "jest" or "brak")
+    local mc = boosts(1, true)
+    local mcOk = contains(mc, "Proficiency(LightArmor)") and contains(mc, "Proficiency(Longbows)") and contains(mc, "Proficiency(LightCrossbows)")
+        and not contains(mc, "ProficiencyBonus(SavingThrow")
+    ctx:Check("S.P5N.AUDIT.PROF_MULTI", "multiclass: lekki pancerz, luki i kusze, bez rzutow obronnych", mcOk and true or false, "tak", mc)
+    checkField(ctx, "S.P5N.AUDIT.POOL_MODS", "AT_TricksPool", "Boosts", {">= 4)):ActionResource(AT_Tricks,1,0)", ">= 8)", ">= 12)", ">= 16)", ">= 20)"})
+    ctx:Check("S.P5N.AUDIT.POOL_MODS_L1", "AT_TricksPool na poz. 1", K.passiveAt(1, "AT_TricksPool"), "tak", "nie")
+    checkField(ctx, "S.P5N.AUDIT.SHORT_REST", "AT_TricksShortRest", "StatsFunctorContext", {"OnShortRest"})
+    ctx:Check("S.P5N.AUDIT.SHORT_REST_L1", "AT_TricksShortRest na poz. 1", K.passiveAt(1, "AT_TricksShortRest"), "tak", "nie")
+    done()
+end})
+
+return true

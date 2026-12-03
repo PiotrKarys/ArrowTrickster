@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<save>
+	<version major="4" minor="8" revision="0" build="10" lslib_meta="v1,bswap_guids,lsf_keys_adjacency" />
+	<region id="EffectBank">
+		<node id="EffectBank">
+			<children>
+				<node id="Resource">
+					<attribute id="ID" type="FixedString" value="571291c7-5cba-42c9-b653-380dbda5d37e" />
+					<attribute id="Name" type="LSString" value="AT_VFX_Spells_Cast_Fighter_ArcaneArcher_ArcaneShot_PiercingArrow_CastFX_01_DRC" />
+					<attribute id="SourceFile" type="LSString" value="Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/Assets/Effects/Effects_Banks/AT_VFX_Spells_Cast_Fighter_ArcaneArcher_ArcaneShot_PiercingArrow_CastFX_01_DRC.lsfx" />
+					<attribute id="EffectName" type="FixedString" value="AT_VFX_Spells_Cast_Fighter_ArcaneArcher_ArcaneShot_PiercingArrow_CastFX_01_DRC" />
+					<attribute id="BoundsMin" type="fvec3" value="-1 -1 -10" />
+					<attribute id="BoundsMax" type="fvec3" value="1 1 -3" />
+					<attribute id="CullingDistance" type="float" value="0" />
+					<attribute id="Duration" type="float" value="1.592462" />
+					<attribute id="Looping" type="bool" value="False" />
+					<attribute id="InterruptionMode" type="uint32" value="2" />
+					<children>
+						<node id="Dependencies">
+							<children>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="7445cc37-11e5-4ee4-d8a1-4e3a3baa5ead" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="14d3af0f-1990-21e4-88d9-d1fbfdbc48e0" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="0c5ef267-581e-3d1e-6645-20626faa15ab" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="ea754150-ae1f-39e2-b40d-f7e0df96c985" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="cb8dc5ba-843d-4485-9028-7416552ca6b7" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="7fda79bd-c13f-4d2d-949b-548dfeb1a927" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="86e5a408-4c18-8753-b14a-bfee5165a07e" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="8ef0a066-96a0-e76b-c711-bc9c1f312f08" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="71705a3f-8cea-2fda-f97c-fb247891a951" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="f812d39c-7d2b-e112-931a-9265f910dbc0" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="c2ca9905-a9e2-d8ef-2c5f-9ba0cec1c5db" />
+								</node>
+							</children>
+						</node>
+					</children>
+				</node>
+			</children>
+		</node>
+	</region>
+</save>

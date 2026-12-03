@@ -1,0 +1,341 @@
+// GENEROWANE przez tools/gen_registry.py z tools/stats_src/Passive.txt. NIE EDYTOWAC RECZNIE.
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+
+// ============================================================
+// Poz. 1: Triki (pula z poziomu w progresji, z modow tutaj; krotki odpoczynek 50%), trik z ataku (hak), Rozdzierajaca strzala,
+// Atut sztukmistrza (Moc + As w rekawie), Odskok. Ukryte haki: AT_WeaponTrick, AT_TrickSpent_Track, AT_Ace, AT_Ace_Miss.
+// ============================================================
+
+// Hak zwyklego ataku (OnAttack): AT_TEMPO_ATTACKED (Tempo, Showman: zwykly atak) + AT_BASIC_HIT przy trafieniu (+1 Trick, Tempo.lua).
+// Wzorzec OnAttack + IF(not IsMiss): stara klasa AT_Tempo_Track (sprawdzony w grze BV2). Zwykle ataki = rejestr zwykle_ataki.
+
+new entry "AT_WeaponTrick"
+type "PassiveData"
+data "DisplayName" "h259a4078gf824g430cg8f8bg7b2dd24521f6;2"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnAttack"
+data "Conditions" "SpellId('Projectile_MainHandAttack') or SpellId('Target_MainHandAttack') or SpellId('Projectile_OffhandAttack') or SpellId('Target_OffhandAttack')"
+data "StatsFunctors" "ApplyStatus(SELF,AT_TEMPO_ATTACKED,100,-1);IF(not (IsMiss() or IsCriticalMiss())):ApplyStatus(SELF,AT_BASIC_HIT,100,0)"
+
+// Pula z modow: (mod Zr + mod Cha) / 4 w dol (koncept pkt 3). Wzorzec progow: vanilla ArcaneChannelingMediumDefence.
+
+new entry "AT_TricksPool"
+type "PassiveData"
+data "DisplayName" "hc5bae0b2gd5b4g4421g964bg762f570b6f49;1"
+data "Description" "hecfd9c11g22dfg4e82gb0d5gd556a215d935;1"
+data "Properties" "IsHidden"
+data "BoostContext" "OnCreate;OnEquip;OnLongRest;OnShortRest"
+data "Boosts" "IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 4)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 8)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 12)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 16)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 20)):ActionResource(AT_Tricks,1,0)"
+
+new entry "AT_TricksShortRest"
+type "PassiveData"
+data "DisplayName" "hb1a97b76ga5e3g45c2gb032gc860895b0d52;1"
+data "Description" "he047e6acge554g456agb922gd01a2f5cc3c1;2"
+data "Icon" "Action_Dash"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnShortRest"
+data "StatsFunctors" "RestoreResource(AT_Tricks, 50%, 0)"
+
+// Hak "wydano Tricka" (zapas Tarczy). Wzorzec: Mind Weaver MINDWEAVER_EtherealMastery (OnCast + HasUseCosts).
+
+new entry "AT_TrickSpent_Track"
+type "PassiveData"
+data "DisplayName" "h71738b37g58b6g443bg9728g276a6b6dec83;1"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnCast"
+data "Conditions" "HasUseCosts('AT_Tricks', true)"
+data "StatsFunctors" "ApplyStatus(SELF,AT_TRICK_SPENT,100,0)"
+
+// Rangi I: widoczna pasywka z UnlockSpell (wzorzec vanilla RageUnlock, Shared Passive.txt:1272), zdejmowana PassivesRemoved na 6.
+
+new entry "AT_Lacerating_I"
+type "PassiveData"
+data "DisplayName" "h0ec82330g9182g41begbb5eg6dc039d86ed5;2"
+data "Description" "h1674c9cagfe11g49c2gbc7bg2cbb4c0aa1a2;2"
+data "Icon" "AT_Icon_Lacerating"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Lacerating)"
+
+// Atut sztukmistrza: znacznik + opis (Moc 1k4/2k4/3k4 z AT_Moc; As w rekawie). Logika: Mechanics/Power.lua, Mechanics/Ace.lua.
+
+new entry "AT_Moc"
+type "PassiveData"
+data "DisplayName" "hac5b9d17g3eb0g4b8cg9b78gb95a0873aed2;1"
+data "Description" "h25c7c972ge654g5fceg9818gfaffc7225c14;1"
+data "DescriptionParams" "DealDamage(LevelMapValue(AT_Moc), Force)"
+data "Icon" "AT_Icon_Moc"
+data "Properties" "Highlighted"
+
+// As w rekawie, hak trafienia (OnAttack): skill (lista ACE_ALL, z odbiciami Splittinga) trafia oznaczony cel -> AT_ACE_EV (zwrot w Lua
+// przy moim debuffie) i zdjecie znacznika; zwykly atak zdejmuje znacznik takze pudlem (jak TRUE_STRIKE, Shared Passive.txt:1922-1931).
+// Wzorce: IF(...) w StatsFunctors OnAttack Shared Passive.txt:192-194; ApplyStatus bez celu w OnAttack = atakowany (SharedDev Passive.txt:177).
+
+new entry "AT_Ace"
+type "PassiveData"
+data "DisplayName" "hc6c94380g3c77g4a1bgb7f2g7975adcdba64;1"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnAttack"
+data "Conditions" "(IsAttack() or SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot')) and HasStatus('AT_ACE_MARK',context.Target,context.Source)"
+data "StatsFunctors" "IF(not (IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot'))):ApplyStatus(AT_ACE_EV,100,0);IF(not ((IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot')))):RemoveStatus(AT_ACE_MARK)"
+
+// As w rekawie, hak pudla: skill chybia -> AT_ACE_MARK na celu (do konca mojej nastepnej tury, TickingWithSource).
+// Wzorzec pudla w OnAttack: GustavX Passive.txt:15-16 ArcaneShot; ApplyStatus(X,100,2) znacznika: Shared Spell_Target.txt:6144.
+
+new entry "AT_Ace_Miss"
+type "PassiveData"
+data "DisplayName" "h0f34320dg0021g49d0g8389g78bbf5128ee8;1"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnAttack"
+data "Conditions" "(IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot'))"
+data "StatsFunctors" "ApplyStatus(AT_ACE_MARK,100,2)"
+
+// Odskok (Evasion) 1:1 z vanilli: SharedDev Passive.txt:568.
+
+new entry "AT_Evasion"
+type "PassiveData"
+data "DisplayName" "h9baa73f5gbf72g48b3gbc9fg1d644fc2e59f;1"
+data "Description" "h87268a85gfa84g4a0eg87dag3c99c7b89994;1"
+data "Icon" "PassiveFeature_Evasion"
+data "Properties" "Highlighted"
+data "Boosts" "AreaDamageEvade()"
+
+// Poz. 2: jedna ramka "Akcje" (panel rysuje ramke dla kazdej widocznej pasywki z UnlockSpell; stara klasa build 12). Zdejmowana na 6.
+
+new entry "AT_Unlock_L2"
+type "PassiveData"
+data "DisplayName" "h68b79538g32bdg418fgb76dgf9e380a67fba;1"
+data "Description" "h1ed088dcgc754g4674ga251g1a75e0f1bd58;2"
+data "Icon" "Action_Multiattack_Volley"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Volley);UnlockSpell(AT_UmbralStep)"
+
+// ============================================================
+// Poz. 3: Tarcza ze sztuczek; wybor A (Tempo / Showman) i wybor B (Kurtyna / Uklon / Publicznosc / Dlugi pokaz): SelectPassives
+// (Lists/PassiveLists.lsx). Wszystkie: znacznik + opis, logika w Lua.
+// ============================================================
+
+// Tarcza: DescriptionParams wzorce GustavDev Status_BOOST.txt:9345 (max(1,...)), Shared Passive.txt:579 (suma modow).
+
+new entry "AT_ShieldOfTricks"
+type "PassiveData"
+data "DisplayName" "h62ab8ff0gebf7g4fadg9db0g8c41154aab96;1"
+data "Description" "hab94abc2gf92eg40f9g828dg84279ed7c4bf;4"
+data "DescriptionParams" "max(1,DexterityModifier+CharismaModifier);3*ClassLevel(AT_ArrowTrickster)"
+data "Icon" "Spell_Abjuration_ArmorOfAgathys"
+data "Properties" "Highlighted"
+
+new entry "AT_Tempo"
+type "PassiveData"
+data "DisplayName" "h66b66f9ag9a91g42e6g9265g4b0d5a873c78;1"
+data "Description" "h61f2891dg30d5g4427gab65g1bbf9515d4c5;2"
+data "Icon" "AT_Icon_Tempo"
+data "Properties" "Highlighted"
+
+new entry "AT_Showman"
+type "PassiveData"
+data "DisplayName" "h054aba8agac23g4983gae5aga35ca511ddb8;1"
+data "Description" "h5180901agb2c5g40a2g8834g4359d8e3252d;3"
+data "Icon" "Action_Perform_Lute"
+data "Properties" "Highlighted"
+
+new entry "AT_Curtain"
+type "PassiveData"
+data "DisplayName" "ha34b3782g0f0cg569bg9b6bg53c8acfcceff;1"
+data "Description" "h3d090bf3g8816g5970g9e17g13c1a666bc9d;1"
+data "DescriptionParams" "4*ClassLevel(AT_ArrowTrickster)"
+data "Icon" "PassiveFeature_BardicInspiration_Defense"
+data "Properties" "Highlighted"
+
+new entry "AT_Bow"
+type "PassiveData"
+data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
+data "Description" "h8a2dce90ga4d4g5071ga052gbcdbb5a1fe95;3"
+data "Icon" "Action_Perform_Voice"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_TakeABow)"
+
+new entry "AT_Audience"
+type "PassiveData"
+data "DisplayName" "h3da80630ga9ebg5a35gae3ag79780f339695;1"
+data "Description" "h835a43dag6851g59aegbe0fg448f429a5c7a;1"
+data "Icon" "Action_InspiringLeader"
+data "Properties" "Highlighted"
+
+new entry "AT_LongShow"
+type "PassiveData"
+data "DisplayName" "h0afec3ebg8059g4fbeg85a5g96153d29026d;1"
+data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;2"
+data "Icon" "GenericIcon_Intent_Debuff"
+data "Properties" "Highlighted"
+
+// ============================================================
+// Poz. 4: Szybkie sztuczki (przelacznik bez rang; doplata 1/2/4/8 w turze: status progu z Lua, Mechanics/QuickTricks.lua) i Szybka reka.
+// Wzorce: Metamagic_Quickened (Shared Passive.txt:1136-1148), TAD_Freecast (SharedDev Passive.txt:3340: przelacznik bez MetaMagic),
+// MW MINDWEAVER_AethericHaste (EnabledConditions/Context, ToggleGroup), Nightbringer NightfallMetaMagic_NB438 (EnabledContext).
+// EnabledConditions: stac Cie na doplate biezacego progu (w cieniu o 1 mniej); Uklon nie zwalnia z doplaty (decyzja 2026-12-02).
+// ============================================================
+
+new entry "AT_QuickTricks"
+type "PassiveData"
+data "DisplayName" "hba199946gf356g40d8ga663g30b1f99287aa;1"
+data "Description" "h962cc0f1g03d8g5c58ga420gf19154e4f220;1"
+data "Icon" "Skill_Sorcerer_Passive_Metamagic_QuickenedSpell"
+data "EnabledConditions" "HasStatus('AT_QUICK_COST_0',context.Source) or (HasStatus('AT_QUICK_COST_1',context.Source) and HasActionResource('AT_Tricks',1,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_2',context.Source) and HasActionResource('AT_Tricks',2,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_2',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and HasActionResource('AT_Tricks',1,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_4',context.Source) and HasActionResource('AT_Tricks',4,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_4',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and HasActionResource('AT_Tricks',3,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_8',context.Source) and HasActionResource('AT_Tricks',8,0,false,false,context.Source)) or (HasStatus('AT_QUICK_COST_8',context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and HasActionResource('AT_Tricks',7,0,false,false,context.Source))"
+data "EnabledContext" "OnCastResolved;OnLongRest;OnActionResourcesChanged;OnStatusApplied;OnStatusRemoved;OnTurn"
+data "Properties" "IsToggled;ToggledDefaultAddToHotbar;Highlighted"
+data "ToggleOnFunctors" "ApplyStatus(SELF,AT_QUICK_ON,100,-1)"
+data "ToggleOffFunctors" "RemoveStatus(SELF,AT_QUICK_ON,100,-1)"
+data "StatsFunctorContext" "OnCast"
+data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Piercing_I') or SpellId('AT_Piercing_II') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot')"
+data "StatsFunctors" "ApplyStatus(SELF,AT_QUICK_EV,100,0)"
+data "ToggleOnEffect" "VFX_Spells_Cast_Sorcerer_Metamagic_Quickened_HeadFX_01:Dummy_HeadFX"
+data "ToggleOffContext" "OnCastResolved"
+data "ToggleGroup" "AT_QuickTricks"
+
+new entry "AT_Sleight_I"
+type "PassiveData"
+data "DisplayName" "hdfb0d1d3gbc33g4c1dg8037g5c05d855b9b5;2"
+data "Description" "hef0d5c96g5ab1g4cd2ga3c7g83e96bd5b6d9;3"
+data "Icon" "PassiveFeature_FastHands"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Sleight)"
+
+// Poz. 5: jedna ramka "Akcje" (R7): Wymierzony + Rozszczepiony; kara -1 Wymierzonego rangi I (wzorzec SharedDev Passive.txt:2280
+// "IF(SpellId(...)):RollBonus(...)"). Zdejmowana na 6; Rozszczepiony wraca w AT_Ranks_II/III (UnlockSpell).
+
+new entry "AT_Unlock_L5"
+type "PassiveData"
+data "DisplayName" "h757aaccbg32d3g58f0gbc92gcf8dbef1d8d3;1"
+data "Description" "ha9727645ga19dg5204g8324g60953d4a510a;1"
+data "Icon" "Item_ARR_Arrow_Of_Ricochet"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Split);IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,-1)"
+
+// Hak lancucha Splittinga (OnAttack kazdego pocisku): HIT / CRIT / MISS na cel, przy pudle AT_SPLIT_STOP na strzelcu (bramka spawnu).
+
+new entry "AT_Split_Track"
+type "PassiveData"
+data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;1"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnAttack"
+data "Conditions" "SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5')"
+data "StatsFunctors" "IF(not (IsMiss() or IsCriticalMiss()) and not IsCritical()):ApplyStatus(AT_SPLIT_EV_HIT,100,0);IF(IsCritical()):ApplyStatus(AT_SPLIT_EV_CRIT,100,0);IF(IsMiss() or IsCriticalMiss()):ApplyStatus(AT_SPLIT_EV_MISS,100,0);IF(IsMiss() or IsCriticalMiss()):ApplyStatus(SELF,AT_SPLIT_STOP,100,1)"
+
+// ============================================================
+// Poz. 6 / 11: Mistrzostwo trikow II/III (widoczne, opis zmian; wzorzec Nightbringer SummonNightEyeII_NB438) + ukryte AT_Ranks_II/III
+// (UnlockSpell spelli rangi; Lua czyta range z nich). Rangi I zdejmuje PassivesRemoved (poz. 6), rangi II - poz. 11.
+// ============================================================
+
+new entry "AT_Mastery_II"
+type "PassiveData"
+data "DisplayName" "h0edd40a2gbeafg4b21g956ag056916acb53c;1"
+data "Description" "h62496e16g0088g561agb014g47a94d7a0bbe;1"
+data "Icon" "GenericIcon_Intent_Buff"
+data "Properties" "Highlighted"
+
+new entry "AT_Ranks_II"
+type "PassiveData"
+data "DisplayName" "h0edd40a2gbeafg4b21g956ag056916acb53c;1"
+data "Icon" "GenericIcon_Intent_Buff"
+data "Properties" "IsHidden"
+data "Boosts" "UnlockSpell(AT_Lacerating_II);UnlockSpell(AT_Volley_II);UnlockSpell(AT_UmbralStep_II);UnlockSpell(AT_Sleight_II);UnlockSpell(AT_Aimed_II);UnlockSpell(AT_Split)"
+
+new entry "AT_ShadowArcher"
+type "PassiveData"
+data "DisplayName" "h5220fb34g2fd3g4a3ag8eb6geffc3f7c67be;1"
+data "Description" "h8f0778e3g693cg5ac5ga245g9dc336fd7fd3;1"
+data "DescriptionParams" "Distance(18)"
+data "Icon" "PassiveFeature_Generic_Darkness"
+data "Properties" "Highlighted"
+data "Boosts" "DarkvisionRangeMin(18);StatusImmunity(BLINDED_DARKNESS);IgnoreSurfaceCover(SurfaceDarknessCloud)"
+data "StatsFunctorContext" "OnMovedDistance;OnObscurityChanged"
+data "StatsFunctors" "IF(context.HasContextFlag(StatsFunctorContext.OnMovedDistance) and (not HasObscuredState(ObscuredState.Clear,context.Source) or HasObscuredState(ObscuredState.HeavilyObscured,context.Source) or HasObscuredState(ObscuredState.LightlyObscured,context.Source))):ApplyStatus(SELF,AT_IN_SHADOW,100,-1);IF(context.HasContextFlag(StatsFunctorContext.OnMovedDistance) and HasObscuredState(ObscuredState.Clear,context.Source) and not HasObscuredState(ObscuredState.HeavilyObscured,context.Source) and not HasObscuredState(ObscuredState.LightlyObscured,context.Source)):RemoveStatus(SELF,AT_IN_SHADOW);IF(context.HasContextFlag(StatsFunctorContext.OnObscurityChanged) and (not HasObscuredState(ObscuredState.Clear,context.Source) or HasObscuredState(ObscuredState.HeavilyObscured,context.Source) or HasObscuredState(ObscuredState.LightlyObscured,context.Source))):ApplyStatus(SELF,AT_IN_SHADOW,100,-1);IF(context.HasContextFlag(StatsFunctorContext.OnObscurityChanged) and HasObscuredState(ObscuredState.Clear,context.Source) and not HasObscuredState(ObscuredState.HeavilyObscured,context.Source) and not HasObscuredState(ObscuredState.LightlyObscured,context.Source)):RemoveStatus(SELF,AT_IN_SHADOW)"
+
+// Poz. 8: Przebijajacy strzal ranga I (zdejmowana na 11), Drabinka zwrotow + hak krytyka (lista ACE).
+
+new entry "AT_PiercingRank_I"
+type "PassiveData"
+data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;2"
+data "Description" "h225789dfg10e7g547bgaa2dg8830641d7764;1"
+data "Icon" "Action_ArcaneArcher_PiercingArrow"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Piercing_I)"
+
+new entry "AT_Ladder"
+type "PassiveData"
+data "DisplayName" "h7e864097g55bdg4fe5gac4cgfb4df2c23e78;1"
+data "Description" "hf68caf19gbca8g4e13gabc8ge650af7d59cf;2"
+data "Icon" "Skill_Fighter_ActionSurge"
+data "Properties" "Highlighted"
+
+new entry "AT_Ladder_Track"
+type "PassiveData"
+data "DisplayName" "h7e864097g55bdg4fe5gac4cgfb4df2c23e78;1"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnAttack"
+data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot')"
+data "StatsFunctors" "IF(IsCritical()):ApplyStatus(SELF,AT_LADDER_EV_CRIT,100,0)"
+
+// Poz. 10: Straznik mroku (jedna ranga): przelacznik postawy (wzorzec AT_QuickTricks: IsToggled, ToggleOn/Off, ToggleGroup);
+// wylacza sie po walce (Mechanics/Sentinel.lua, Osi.TogglePassive).
+
+new entry "AT_Sentinel"
+type "PassiveData"
+data "DisplayName" "h51a5f6a1g0194g474bga8eag77a931638b61;2"
+data "Description" "h0e175ebdg9921g57dbg84f6g9d4dc87f45e6;1"
+data "DescriptionParams" "Distance(18)"
+data "Icon" "PassiveFeature_Sentinel_Attack"
+data "Properties" "IsToggled;ToggledDefaultAddToHotbar;Highlighted"
+data "ToggleOnFunctors" "ApplyStatus(SELF,AT_SENTINEL_STANCE,100,-1)"
+data "ToggleOffFunctors" "RemoveStatus(SELF,AT_SENTINEL_STANCE)"
+data "ToggleGroup" "AT_Sentinel"
+
+new entry "AT_Mastery_III"
+type "PassiveData"
+data "DisplayName" "hf91b6a78gd314g42b7gbc4cg557264370e65;1"
+data "Description" "hf10e01c3gb7d6g5ffag8507g4573122b1472;1"
+data "Icon" "PassiveFeature_Generic_Magical"
+data "Properties" "Highlighted"
+
+new entry "AT_Ranks_III"
+type "PassiveData"
+data "DisplayName" "hf91b6a78gd314g42b7gbc4cg557264370e65;1"
+data "Icon" "PassiveFeature_Generic_Magical"
+data "Properties" "IsHidden"
+data "Boosts" "UnlockSpell(AT_Lacerating_III);UnlockSpell(AT_Volley_III);UnlockSpell(AT_UmbralStep_III);UnlockSpell(AT_Sleight_III);UnlockSpell(AT_Aimed_III);UnlockSpell(AT_Piercing_II);UnlockSpell(AT_Split)"
+
+// Poz. 12: Basniowa lowczyni (krytyk od 19, kazdy atak). Wzorzec SharedDev Passive.txt:2496 ImprovedCritical.
+
+new entry "AT_FabledHuntress"
+type "PassiveData"
+data "DisplayName" "hfadcf3bag0f56g4c76g8d95g7670383ac3cf;1"
+data "Description" "hf30e6febgf90ag4e08g9850gdda62f4d3971;1"
+data "Icon" "PassiveFeature_ImprovedCritical"
+data "Properties" "Highlighted"
+data "Boosts" "ReduceCriticalAttackThreshold(1)"
+
+// Poz. 14: Znikajacy lucznik (raz na walke: Cooldown przerwania). UnlockInterrupt: wzorzec SharedDev Passive.txt:319.
+
+new entry "AT_VanishingArcher"
+type "PassiveData"
+data "DisplayName" "h1080aaf6ga6a3g458bga453g238e9e4a5fce;1"
+data "Description" "hdb528253ge160g42edga53dg7b5e8666be07;4"
+data "DescriptionParams" "Distance(3)"
+data "Icon" "PassiveFeature_Generic_Invisibility"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockInterrupt(AT_Interrupt_Vanish)"
+
+new entry "AT_LastTrick"
+type "PassiveData"
+data "DisplayName" "h053a1c2dg3fcfg4780gae4fg7eb0105c97d1;1"
+data "Description" "h7abfaafag457cg45d9g86b3g24f0e0c21d4f;2"
+data "Icon" "Skill_Sorcerer_Passive_Metamagic_HeightenedSpell"
+data "Properties" "Highlighted"
+
+new entry "AT_GrandShow"
+type "PassiveData"
+data "DisplayName" "hfeec5a65gcfb8g4c4eg8db7ga79860730617;1"
+data "Description" "h0833c1f4g1724g49d0g86a1g27cd51f682b8;2"
+data "Icon" "Action_Perform_Violin"
+data "Properties" "Highlighted"

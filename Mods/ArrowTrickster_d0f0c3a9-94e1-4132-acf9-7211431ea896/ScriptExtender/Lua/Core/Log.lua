@@ -1,0 +1,108 @@
+-- Logi z prefiksem [AT]. Ext.Utils.Print/PrintWarning/PrintError: wbudowane w BG3SE v33 (BuiltinLibrary).
+-- Dodatkowo kazda linia trafia do bufora (ostatnie MAX_LINES) i jest zapisywana do pliku AT_ScriptLog.txt
+-- (Script Extender\ obok AT_TestReport.json), bo konsola SE sama sie nie zapisuje. Zapis z opoznieniem (debounce),
+-- bez Osi.*, w pcall: blad zapisu nigdy nie psuje mechanik. Flush na zadanie: Log.Flush().
+local C = Ext.Require("Core/Constants.lua")
+local Log = {}
+
+local FILE = "AT_ScriptLog.txt"
+local MAX_LINES = 8000
+local FLUSH_MS = 1000
+
+local lines = {}
+local dropped = 0     -- linie usuniete z poczatku bufora (numeracja ciagla dla Log.Mark/Log.Since)
+local dirty = false
+local pending = false
+
+-- Wczytanie save'a / restart Lua zeruje stan, wiec dolaczamy poprzednia zawartosc pliku (log calej sesji testowej).
+do
+    local ok, prev = pcall(Ext.IO.LoadFile, FILE)
+    if ok and type(prev) == "string" and prev ~= "" then
+        for l in prev:gmatch("[^%c]+") do lines[#lines + 1] = l end
+        while #lines > MAX_LINES do table.remove(lines, 1) end
+    end
+    lines[#lines + 1] = "=== NOWA SESJA LUA (wczytanie save'a albo start gry) ==="
+    dirty = true
+end
+
+local function stamp()
+    local ok, t = pcall(Ext.Utils.MonotonicTime)
+    return ok and t or 0
+end
+
+local function fmt(...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
+        parts[#parts + 1] = type(v) == "table" and Ext.Json.Stringify(v) or tostring(v)
+    end
+    return C.LOG_PREFIX .. " " .. table.concat(parts, " ")
+end
+
+function Log.Flush()
+    pending = false
+    if not dirty then return true end
+    local ok = pcall(Ext.IO.SaveFile, FILE, table.concat(lines, "\n") .. "\n")
+    if ok then dirty = false end
+    return ok
+end
+
+local function schedule()
+    if pending then return end
+    pending = true
+    local ok = pcall(Ext.Timer.WaitFor, FLUSH_MS, function() Log.Flush() end)
+    if not ok then pending = false end   -- timer niedostepny (np. za wczesnie przy ladowaniu): zapis przy nastepnej linii / Log.Flush()
+end
+
+local function push(level, text)
+    lines[#lines + 1] = ("[%d] %s %s"):format(stamp(), level, text)
+    if #lines > MAX_LINES + 200 then
+        local keep = {}
+        for i = #lines - MAX_LINES + 1, #lines do keep[#keep + 1] = lines[i] end
+        dropped = dropped + (#lines - #keep)
+        lines = keep
+    end
+    dirty = true
+    schedule()
+end
+
+function Log.Info(...)
+    local s = fmt(...)
+    push("I", s)
+    Ext.Utils.Print(s)
+end
+
+function Log.Warn(...)
+    local s = fmt(...)
+    push("W", s)
+    Ext.Utils.PrintWarning(s)
+end
+
+function Log.Error(...)
+    local s = fmt(...)
+    push("E", s)
+    Ext.Utils.PrintError(s)
+end
+
+-- Tylko do pliku (bez konsoli): szczegolowe zrzuty i diagnostyka, ktorych nie chcemy w oknie.
+function Log.File(...)
+    push("F", fmt(...))
+end
+
+-- Wycinek bufora (most plikowy: wyjscie komendy). Mark = numer ostatniej linii; Since(mark, max) = linie po nim.
+function Log.Mark() return dropped + #lines end
+
+function Log.Since(mark, max)
+    local out = {}
+    local first = math.max(1, (tonumber(mark) or 0) - dropped + 1)
+    for i = first, #lines do out[#out + 1] = lines[i] end
+    if max and #out > max then
+        local keep = {}
+        for i = #out - max + 1, #out do keep[#keep + 1] = out[i] end
+        out = keep
+    end
+    return out
+end
+
+Log.FILE = FILE
+return Log

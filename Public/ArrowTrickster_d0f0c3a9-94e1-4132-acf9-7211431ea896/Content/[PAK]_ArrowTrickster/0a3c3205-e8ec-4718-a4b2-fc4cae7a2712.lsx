@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<save>
+	<version major="4" minor="8" revision="0" build="10" lslib_meta="v1,bswap_guids,lsf_keys_adjacency" />
+	<region id="EffectBank">
+		<node id="EffectBank">
+			<children>
+				<node id="Resource">
+					<attribute id="ID" type="FixedString" value="0a3c3205-e8ec-4718-a4b2-fc4cae7a2712" />
+					<attribute id="Name" type="LSString" value="AT_VFX_Spells_Prepare_Fighter_ArcaneArcher_ArcaneShot_PiercingArrow_Arrow_02_DRC" />
+					<attribute id="SourceFile" type="LSString" value="Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/Assets/Effects/Effects_Banks/AT_VFX_Spells_Prepare_Fighter_ArcaneArcher_ArcaneShot_PiercingArrow_Arrow_02_DRC.lsfx" />
+					<attribute id="EffectName" type="FixedString" value="AT_VFX_Spells_Prepare_Fighter_ArcaneArcher_ArcaneShot_PiercingArrow_Arrow_02_DRC" />
+					<attribute id="BoundsMin" type="fvec3" value="-3 -3 -3" />
+					<attribute id="BoundsMax" type="fvec3" value="3 3 3" />
+					<attribute id="CullingDistance" type="float" value="0" />
+					<attribute id="Duration" type="float" value="3.744551" />
+					<attribute id="Looping" type="bool" value="True" />
+					<attribute id="InterruptionMode" type="uint32" value="2" />
+					<children>
+						<node id="Dependencies">
+							<children>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="6f366982-6e09-66e0-8046-1cad9dc56d9f" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="f7fc084b-d098-0d9a-8033-1cb61c3beb37" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="707add78-20c6-ec43-477d-bf2d0fa51d67" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="0fb917cc-128d-3eaa-0927-4c3a42f0101a" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="d923eddd-85a7-6a22-5099-a36be46e463a" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="811220a1-2b46-b5af-73fb-02576e77d0f1" />
+								</node>
+								<node id="DependentResource">
+									<attribute id="Object" type="FixedString" value="73c41451-d91f-ebd5-e67d-c9addd1436bd" />
+								</node>
+							</children>
+						</node>
+					</children>
+				</node>
+			</children>
+		</node>
+	</region>
+</save>

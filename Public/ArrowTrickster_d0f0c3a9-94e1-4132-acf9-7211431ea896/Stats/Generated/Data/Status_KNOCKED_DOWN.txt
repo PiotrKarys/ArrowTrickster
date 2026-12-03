@@ -1,0 +1,10 @@
+// GENEROWANE przez tools/gen_registry.py z tools/stats_src/Status_KNOCKED_DOWN.txt. NIE EDYTOWAC RECZNIE.
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+
+// Ciezki debuff: przewrocenie (Przebijajacy strzal), liczy sie jako moj debuff (Detonator). Kopia vanilli PRONE.
+
+new entry "AT_PRONE"
+type "StatusData"
+data "StatusType" "KNOCKED_DOWN"
+using "PRONE"

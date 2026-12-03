@@ -1,0 +1,230 @@
+"""Rejestr Arrow Trickster v2: tools/at_registry.json -> dane i Lua (budowa od zera, P0 2026-12-02).
+
+Uzycie:  python -I tools/gen_registry.py [--check] [--quiet]
+  bez flag  zapisuje: ScriptExtender/Lua/Core/Registry.lua oraz Public/<mod>/Stats/Generated/Data/<plik>.txt
+            z kazdego tools/stats_src/<plik>.txt (rozwiniete makra list).
+  --check   nic nie zapisuje; kod 1, gdy wygenerowane pliki na dysku roznia sie od tego, co powstaloby teraz
+            (check_mod.py wola to przed PASS: dane = zrodlo + rejestr, bez recznych poprawek w Public).
+
+Makra w tools/stats_src/*.txt (tylko w wartosciach data "..."):
+  {{SPELLID_OR:LISTA}}   SpellId('A') or SpellId('B') ...       (warunki: Conditions, IF(...))
+  {{NAMES:LISTA}}        A;B;C                                    (ContainerSpells, listy nazw)
+Lista = klucz z "listy" w rejestrze; sklad liczony z flag spelli (kontener + warianty). Pusta lista w makrze = blad.
+Kod wyjscia: 0 OK, 1 --check: roznice, 2 blad rejestru/zrodla.
+"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REG = os.path.join(ROOT, 'tools', 'at_registry.json')
+SRC = os.path.join(ROOT, 'tools', 'stats_src')
+GEN_HEADER = '// GENEROWANE przez tools/gen_registry.py z tools/stats_src/{name}. NIE EDYTOWAC RECZNIE.\n'
+MACRO_RE = re.compile(r'\{\{([A-Z_]+):([A-Z0-9_]+)\}\}')
+# Pliki ze stats_src, ktore trafiaja do Stats/Generated/ (nie do Data/): ekwipunek startowy.
+OUTSIDE_DATA = {'Equipment.txt'}
+
+
+def mod_dirs():
+    mods = os.path.join(ROOT, 'Mods')
+    name = [d for d in os.listdir(mods) if os.path.isdir(os.path.join(mods, d))][0]
+    return os.path.join(mods, name), os.path.join(ROOT, 'Public', name)
+
+
+MOD_DIR, PUB_DIR = mod_dirs()
+DATA_DIR = os.path.join(PUB_DIR, 'Stats', 'Generated', 'Data')
+LUA_OUT = os.path.join(MOD_DIR, 'ScriptExtender', 'Lua', 'Core', 'Registry.lua')
+
+
+def load_registry():
+    with open(REG, encoding='utf-8') as f:
+        reg = json.load(f)
+    if reg.get('schemat') != 2:
+        raise ValueError('at_registry.json: schemat != 2')
+    return reg
+
+
+def tricks_cost(spell):
+    """Koszt w Trikach z pola koszt ("ActionPoint:1;AT_Tricks:2" -> 2; brak = 0)."""
+    m = re.search(r'AT_Tricks:(\d+)', spell.get('koszt') or '')
+    return int(m.group(1)) if m else 0
+
+
+def lists(reg):
+    """LISTA -> posortowane nazwy (spell + jego warianty) wg definicji listy w rejestrze:
+    flaga (albo flagi = dowolna z nich), koszt_trikow (liczba albo lista dozwolonych kosztow), wewnetrzne (true = takze
+    spelle wewnetrzne: skoki Splittinga), bez_flagi (flagi wykluczajace, np. bez_uklonu). Spell wewnetrzny bez
+    wewnetrzne=true nie trafia na liste."""
+    out = {}
+    for key, d in reg.get('listy', {}).items():
+        flags = d.get('flagi') or ([d['flaga']] if d.get('flaga') else [])
+        excl = d.get('bez_flagi') or []
+        costs = d.get('koszt_trikow')
+        if isinstance(costs, int):
+            costs = [costs]
+        names = set()
+        for s in reg.get('spells', []):
+            if s.get('wewnetrzny') and not d.get('wewnetrzne'):
+                continue
+            if flags and not any(s.get(f) for f in flags):
+                continue
+            if any(s.get(f) for f in excl):
+                continue
+            if costs is not None and tricks_cost(s) not in costs:
+                continue
+            names.add(s['name'])
+            names.update(s.get('warianty', []))
+        out[key] = sorted(names)
+    return out
+
+
+def expand(text, lst, where, errors):
+    def sub(m):
+        kind, key = m.group(1), m.group(2)
+        if key not in lst:
+            errors.append(f'{where}: nieznana lista {key}')
+            return m.group(0)
+        names = lst[key]
+        if not names:
+            errors.append(f'{where}: lista {key} jest pusta (makro {kind})')
+            return m.group(0)
+        if kind == 'SPELLID_OR':
+            return ' or '.join(f"SpellId('{n}')" for n in names)
+        if kind == 'NAMES':
+            return ';'.join(names)
+        errors.append(f'{where}: nieznane makro {kind}')
+        return m.group(0)
+    return MACRO_RE.sub(sub, text)
+
+
+def gen_stats(reg, errors):
+    """{sciezka wyjscia: tresc} z tools/stats_src/*.txt."""
+    out = {}
+    if not os.path.isdir(SRC):
+        return out
+    lst = lists(reg)
+    for fn in sorted(os.listdir(SRC)):
+        if not fn.endswith('.txt'):
+            continue
+        with open(os.path.join(SRC, fn), encoding='utf-8') as f:
+            src_lines = f.read().splitlines()
+        lines = []
+        for i, line in enumerate(src_lines, 1):
+            if '{{' in line and not line.lstrip().startswith('data '):
+                errors.append(f'stats_src/{fn}:{i}: makro poza wartoscia data')
+            lines.append(expand(line, lst, f'stats_src/{fn}:{i}', errors))
+        if fn in OUTSIDE_DATA:   # Equipment.txt: bez naglowka-komentarza (inny format pliku niz Data/*.txt)
+            out[os.path.join(os.path.dirname(DATA_DIR), fn)] = '\n'.join(lines).rstrip('\n') + '\n'
+        else:
+            out[os.path.join(DATA_DIR, fn)] = GEN_HEADER.format(name=fn) + '\n'.join(lines).rstrip('\n') + '\n'
+    return out
+
+
+# ------------------------------------------------------------------ Lua
+def lua(v, ind=0):
+    sp = '    ' * ind
+    if v is None:
+        return 'nil'
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, str):
+        return '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    if isinstance(v, (list, tuple)):
+        if not v:
+            return '{}'
+        return '{\n' + ''.join(f'{sp}    {lua(x, ind + 1)},\n' for x in v) + sp + '}'
+    if isinstance(v, dict):
+        if not v:
+            return '{}'
+        parts = []
+        for k in sorted(v, key=str):
+            key = k if re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', str(k)) else f'[{lua(k)}]'
+            parts.append(f'{sp}    {key} = {lua(v[k], ind + 1)},\n')
+        return '{\n' + ''.join(parts) + sp + '}'
+    raise TypeError(type(v))
+
+
+def gen_lua(reg):
+    def strip(d):
+        return {k: v for k, v in d.items() if not k.startswith('_') and k != 'name'}
+
+    def strip_keep(d):
+        return {k: v for k, v in d.items() if not k.startswith('_') and v is not None}
+    data = {
+        'schema': reg['schemat'],
+        'mod': dict(reg['mod']),
+        'spells': {s['name']: dict(strip(s), koszt_trikow=tricks_cost(s)) for s in reg.get('spells', [])},
+        'passives': {p['name']: strip(p) for p in reg.get('passives', [])},
+        'statuses': {s['name']: strip(s) for s in reg.get('statuses', [])},
+        'myDebuffs': sorted(s['name'] for s in reg.get('statuses', []) if s.get('moj_debuff')),
+        'debuffFamilies': [strip_keep(f) for f in reg.get('rodziny_debuffow', [])],
+        'choices': {k: strip(v) for k, v in reg.get('wybory', {}).items() if not k.startswith('_')},
+        'interrupts': {i['name']: strip(i) for i in reg.get('interrupts', [])},
+        'basicAttacks': list(reg.get('zwykle_ataki', [])),
+        'lists': lists(reg),
+        'probe': {'spells': list(reg.get('probe', {}).get('spells', []))},
+    }
+    return ('-- GENEROWANE przez tools/gen_registry.py z tools/at_registry.json. NIE EDYTOWAC RECZNIE.\n'
+            '-- Zrodlo prawdy: tools/at_registry.json (build.ps1 regeneruje przed pakowaniem).\n'
+            'return ' + lua(data) + '\n')
+
+
+def outputs(reg, errors):
+    out = {LUA_OUT: gen_lua(reg)}
+    out.update(gen_stats(reg, errors))
+    return out
+
+
+def read(path):
+    try:
+        with open(path, encoding='utf-8', newline='') as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def main():
+    quiet = '--quiet' in sys.argv
+    try:
+        reg = load_registry()
+    except (OSError, ValueError) as e:
+        print(f'FAIL rejestr: {e}')
+        return 2
+    errors = []
+    out = outputs(reg, errors)
+    if errors:
+        for e in errors:
+            print('FAIL', e)
+        return 2
+    # pliki Data bez zrodla w stats_src = reczne staty w Public (zakazane od P0)
+    orphans = []
+    if os.path.isdir(DATA_DIR):
+        for fn in sorted(os.listdir(DATA_DIR)):
+            if fn.endswith('.txt') and os.path.join(DATA_DIR, fn) not in out:
+                orphans.append(fn)
+    if '--check' in sys.argv:
+        diff = [p for p, body in out.items() if read(p) != body]
+        for p in diff:
+            print('DIFF', os.path.relpath(p, ROOT))
+        for fn in orphans:
+            print('ORPHAN', f'Stats/Generated/Data/{fn} bez zrodla w tools/stats_src/')
+        if not quiet:
+            print(f'gen_registry --check: {len(out)} plikow, roznic {len(diff)}, sierot {len(orphans)}')
+        return 1 if diff or orphans else 0
+    for p, body in out.items():
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(body)
+    for fn in orphans:
+        print('WARN', f'Stats/Generated/Data/{fn} bez zrodla w tools/stats_src/ (check_mod da FAIL)')
+    if not quiet:
+        for p in out:
+            print('zapis', os.path.relpath(p, ROOT))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
