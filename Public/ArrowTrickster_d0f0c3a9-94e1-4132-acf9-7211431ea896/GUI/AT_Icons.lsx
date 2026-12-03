@@ -4,69 +4,6 @@
     <region id="IconUVList">
         <node id="root">
             <children>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating"/>
-                    <attribute id="U1" type="float" value="0.0009765625"/>
-                    <attribute id="U2" type="float" value="0.12402344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating_Bane"/>
-                    <attribute id="U1" type="float" value="0.12597656"/>
-                    <attribute id="U2" type="float" value="0.24902344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating_Bleed"/>
-                    <attribute id="U1" type="float" value="0.25097656"/>
-                    <attribute id="U2" type="float" value="0.37402344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating_Burn"/>
-                    <attribute id="U1" type="float" value="0.37597656"/>
-                    <attribute id="U2" type="float" value="0.49902344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating_Expose"/>
-                    <attribute id="U1" type="float" value="0.50097656"/>
-                    <attribute id="U2" type="float" value="0.62402344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating_Poison"/>
-                    <attribute id="U1" type="float" value="0.62597656"/>
-                    <attribute id="U2" type="float" value="0.74902344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Lacerating_Slow"/>
-                    <attribute id="U1" type="float" value="0.75097656"/>
-                    <attribute id="U2" type="float" value="0.87402344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Moc"/>
-                    <attribute id="U1" type="float" value="0.87597656"/>
-                    <attribute id="U2" type="float" value="0.99902344"/>
-                    <attribute id="V1" type="float" value="0.0009765625"/>
-                    <attribute id="V2" type="float" value="0.12402344"/>
-                </node>
-                <node id="IconUV">
-                    <attribute id="MapKey" type="FixedString" value="AT_Icon_Tempo"/>
-                    <attribute id="U1" type="float" value="0.0009765625"/>
-                    <attribute id="U2" type="float" value="0.12402344"/>
-                    <attribute id="V1" type="float" value="0.12597656"/>
-                    <attribute id="V2" type="float" value="0.24902344"/>
-                </node>
             </children>
         </node>
     </region>

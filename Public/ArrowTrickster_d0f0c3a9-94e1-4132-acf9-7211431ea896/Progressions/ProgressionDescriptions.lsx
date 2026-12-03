@@ -89,14 +89,14 @@
                     <attribute id="UUID" type="guid" value="f0989a0c-ad81-58d4-9502-f4aed12809b7"/>
                 </node>
                 <node id="ProgressionDescription">
-                    <attribute id="Description" type="TranslatedString" handle="hfe5e233dgb112g51a2gba95g65b218180729" version="1"/>
+                    <attribute id="Description" type="TranslatedString" handle="hfe5e233dgb112g51a2gba95g65b218180729" version="2"/>
                     <attribute id="DisplayName" type="TranslatedString" handle="h629e5538gd200g51edgb9a1g1f200ae5f59d" version="1"/>
                     <attribute id="ProgressionTableId" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="SelectorId" type="FixedString" value="AT_PerformanceStyle"/>
                     <attribute id="UUID" type="guid" value="68b790c8-e069-55cb-bf7d-5e0f397f933b"/>
                 </node>
                 <node id="ProgressionDescription">
-                    <attribute id="Description" type="TranslatedString" handle="h9af8f1d0g1e02g5a91gb797ga958aaaddd27" version="1"/>
+                    <attribute id="Description" type="TranslatedString" handle="h9af8f1d0g1e02g5a91gb797ga958aaaddd27" version="2"/>
                     <attribute id="DisplayName" type="TranslatedString" handle="h87c4b56fg7e5bg5692gb4e5g491737c4ec75" version="1"/>
                     <attribute id="ProgressionTableId" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="SelectorId" type="FixedString" value="AT_StageAct"/>

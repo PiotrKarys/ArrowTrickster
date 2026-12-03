@@ -2389,3 +2389,18 @@ Kto: sesja `at-budowa-1-20` (Opus) + 4 subagentów Sonnet równolegle (wyniki sp
 - **Tooltipy:** 43 uchwyty przeredagowane (efekt najpierw, warunki na końcu, „skill” → „ability/zdolność”), `version` +1 w EN/PL i odwołaniach. Liczby i mechanika bez zmian.
 - **Wielki pokaz (sprostowanie):** wymaga Showmana, ale od poz. 9 każda postać ma Tempo i Showmana — wybór A na 3 i 9 to ta sama lista po 1 pasywce, a gra nie pokazuje już posiadanej (wzorzec vanilli: Fighter 1 / Champion 10, ta sama lista FightingStyle). Autor potwierdził (2026-12-03): na 18 obie pasywki, na 9 dostaje się tę niewybraną na 3. Test `S.EXTRA.CHOICE_A_BOTH`.
 - **Do decyzji autora:** nazwy „Show”/„Showman”, „debuff” w EN, „Ranga I/II/III”, „przełącznik”, „dopłata” bez odpowiednika w grze.
+
+## 2026-12-03: ikony autora usunięte, tymczasowo vanilla
+- Decyzja autora: własne ikony (10 PNG w `art/icons/`) wyglądały jak AI slop; kierunek = ikony jak najbliżej vanilli (wzięte lub przerobione z gry).
+- Usunięte: `art/icons/AT_Icon_*.png` (10), wygenerowane DDS `AT_Icon_*` (36), atlas `AT_Icons` pusty (0 ikon).
+- Tymczasowe ikony z gry: Lacerating (kontener, baza, pasywka) `Action_ArcaneArcher_EnfeeblingArrow`; Bleed `Status_Bleeding`; Poison `Status_Poisoned`; Burn `Status_Burning`; Bane `Spell_Enchantment_Bane`; Slow `Spell_Transmutation_Slow`; Expose `statIcons_Exposed`; Moc `PassiveFeature_SavageAttacker`; Tempo `Spell_Transmutation_Haste`; Volley III Żar `Action_Multiattack_Volley`.
+- Zasób `AT_Tricks`: 6 plików `AT_Tricks.DDS` = kopie `SuperiorityDie.DDS` z `Game.pak` (placeholder, poza gitem jak wcześniej).
+- Źródła do przeróbek: `Game.pak` ma per ikonę `GUI/Assets/Tooltips/Icons/<MapKey>.DDS` (380 px), w tym `GenericIcon_DamageType_*` (żywioły).
+- Grafika klasy autora usunięta (`art/ArrowTrickster_*px.png`); 3 pliki `AT_ArrowTrickster.DDS` = kopie `Ranger.DDS` z `Game.pak` (placeholder). Plan przekolorowania: `docs/IKONY_PLAN.md` (Detonator złoto, Zgnilizna ciemniejsza zieleń).
+- Ikona klasy: projekt autora „as pik” wersja 1 (z wirami), decyzja autora 2026-12-03. Źródło `art/AT_ClassIcon_source.png` (1373×1145 RGBA); `art/ArrowTrickster_{300,144,152,112}px.png` = obiekt przycięty do alfy, dłuższy bok 84% płótna (jak `Ranger.DDS`: 0,84), wyśrodkowany; DDS przez `tools/png_to_class_icons.py`. Kierunek tożsamości (pomysł, nie decyzja): może kiedyś rzuty kartami zamiast łuku.
+
+## 2026-12-03: nowe nazwy PL (EN bez zmian)
+- Decyzja autora: zmieniamy tylko polskie nazwy, angielskie zostają. Tabela: `docs/NAZWY_PRZEGLAD.md` (sekcja „Nazwy ostateczne”). Szybka ręka → Przetasowanie: wybór Claude'a na prośbę autora.
+- `polish.xml`: 111 tekstów (nazwy + odwołania w opisach, odmiana i rodzaj poprawione ręcznie), `version` +1 tych uchwytów w EN i PL oraz w `tools/stats_src/*.txt` i `ProgressionDescriptions.lsx`. `check_mod` PASS, offline static PASS (1483).
+- Statusy: Krwawa rana → Krwawienie, Toksyna → Zatrucie, Niedola → Zguba (terminy z gry; uwaga: te same nazwy PL co statusy gry).
+- Brief ikon dla osobnej sesji: `docs/IKONY_DO_ZROBIENIA.md`; narzędzie podglądu `tools/icons/preview_sheet.py`. Sprawdzenie ekranu awansu: `docs/AWANS_PRZEGLAD.md` (ryzyko: poz. 3 z Ukłonem).

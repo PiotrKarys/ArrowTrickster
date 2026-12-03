@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <contentList>
-    <content contentuid="h053a1c2dg3fcfg4780gae4fg7eb0105c97d1" version="1">Last Trick</content>
-    <content contentuid="h054aba8agac23g4983gae5aga35ca511ddb8" version="1">Showman</content>
-    <content contentuid="h05dc10abgb11eg4065ga0ceg745f962fdc51" version="1">Lacerating Arrow: Hobble</content>
-    <content contentuid="h0620ea10g7ed0g4422gbf0fg8b48440337ab" version="1">Cost of the next Umbral Sentinel interception.</content>
-    <content contentuid="h06bb6631gdf78g4482gbdddga908c9effd3e" version="1">Sleight of Hand</content>
-    <content contentuid="h074c73e9g8d03g4ffcgb10egbeeba5158bde" version="2">Takes 1d4 Poison damage at the start of each turn and has &lt;LSTag Tooltip="Disadvantage"&gt;Disadvantage&lt;/LSTag&gt; on &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and &lt;LSTag Tooltip="AbilityCheck"&gt;Ability Checks&lt;/LSTag&gt;. Applying it again raises it to Poisoned II.</content>
+    <content contentuid="h053a1c2dg3fcfg4780gae4fg7eb0105c97d1" version="2">Last Trick</content>
+    <content contentuid="h054aba8agac23g4983gae5aga35ca511ddb8" version="2">Showman</content>
+    <content contentuid="h05dc10abgb11eg4065ga0ceg745f962fdc51" version="2">Lacerating Arrow: Hobble</content>
+    <content contentuid="h0620ea10g7ed0g4422gbf0fg8b48440337ab" version="2">Cost of the next Umbral Sentinel interception.</content>
+    <content contentuid="h06bb6631gdf78g4482gbdddga908c9effd3e" version="2">Sleight of Hand</content>
+    <content contentuid="h074c73e9g8d03g4ffcgb10egbeeba5158bde" version="3">Takes 1d4 Poison damage at the start of each turn and has &lt;LSTag Tooltip="Disadvantage"&gt;Disadvantage&lt;/LSTag&gt; on &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and &lt;LSTag Tooltip="AbilityCheck"&gt;Ability Checks&lt;/LSTag&gt;. Applying it again raises it to Poisoned II.</content>
     <content contentuid="h0833c1f4g1724g49d0g86a1g27cd51f682b8" version="3">After the fourth ability of your Show, each further different ability this turn deals extra damage equal to your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier.</content>
-    <content contentuid="h0a4bfb25g3d66g4022g8720g518d1bab1194" version="1">Sentinel Shot</content>
-    <content contentuid="h0afec3ebg8059g4fbeg85a5g96153d29026d" version="1">Long Show</content>
+    <content contentuid="h0a4bfb25g3d66g4022g8720g518d1bab1194" version="2">Sentinel Shot</content>
+    <content contentuid="h0afec3ebg8059g4fbeg85a5g96153d29026d" version="2">Long Show</content>
     <content contentuid="h0b41fde0g7d58g4474ga52egdcc39d327c04" version="2">+[1] to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt;.</content>
-    <content contentuid="h0d7c3be1gdd1fg4a2fg93e0g6356f39762fd" version="1">Umbral Sentinel interception. Deals no damage.</content>
-    <content contentuid="h0e489476g03f5g4627gb276ga0a1915882ca" version="1">Umbral Step: 3 used</content>
+    <content contentuid="h0d7c3be1gdd1fg4a2fg93e0g6356f39762fd" version="2">Umbral Sentinel interception. Deals no damage.</content>
+    <content contentuid="h0e489476g03f5g4627gb276ga0a1915882ca" version="2">Umbral Step: 3 used</content>
     <content contentuid="h0ec1a7e1gf80dg42b2g87a9ga013a92ea418" version="2">Regain [1] Tricks (your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier, minimum 1). Only in combat. Once per combat.</content>
-    <content contentuid="h0ec82330g9182g41begbb5eg6dc039d86ed5" version="2">Lacerating Arrow</content>
+    <content contentuid="h0ec82330g9182g41begbb5eg6dc039d86ed5" version="3">Lacerating Arrow</content>
     <content contentuid="h0edd40a2gbeafg4b21g956ag056916acb53c" version="1">Trick Mastery II</content>
     <content contentuid="h0f34320dg0021g49d0g8389g78bbf5128ee8" version="1">Ace: Miss Tracker</content>
-    <content contentuid="h100c749bgcb23g49d5g81d4g5c5ec4b71ccc" version="1">Last Trick</content>
-    <content contentuid="h1080aaf6ga6a3g458bga453g238e9e4a5fce" version="1">Vanishing Archer</content>
-    <content contentuid="h10cede57gc912g4846ga774g248e19631876" version="1">Sentinel: spent</content>
+    <content contentuid="h100c749bgcb23g49d5g81d4g5c5ec4b71ccc" version="2">Last Trick</content>
+    <content contentuid="h1080aaf6ga6a3g458bga453g238e9e4a5fce" version="2">Vanishing Archer</content>
+    <content contentuid="h10cede57gc912g4846ga774g248e19631876" version="2">Sentinel: spent</content>
     <content contentuid="h10ecd98dgd15fg4ce5ga9ecgb80f7504b89d" version="1">Show II</content>
-    <content contentuid="h13590466g78a9g44d0gaae9g574a52135357" version="1">Sleight of Hand</content>
-    <content contentuid="h138db3a2gca21g45a3g948dg6da05ce824f7" version="1">Umbral Step: 2 used</content>
+    <content contentuid="h13590466g78a9g44d0gaae9g574a52135357" version="2">Sleight of Hand</content>
+    <content contentuid="h138db3a2gca21g45a3g948dg6da05ce824f7" version="2">Umbral Step: 2 used</content>
     <content contentuid="h13bd1916ga329g4968g9f8eg20f1c7096ff9" version="2">Cannot move this turn, so it cannot stand up.</content>
-    <content contentuid="h1446a4c4g6c84g4a8ag8447gf5f10849dc37" version="1">Poisoned II</content>
+    <content contentuid="h1446a4c4g6c84g4a8ag8447gf5f10849dc37" version="2">Poisoned II</content>
     <content contentuid="h147f12fbgf3a3g4edfga4e6g8c1b72d85fa1" version="1">Trick landed (8)</content>
-    <content contentuid="h1674c9cagfe11g49c2gbc7bg2cbb4c0aa1a2" version="3">You gain &lt;LSTag Type="Spell" Tooltip="AT_Lacerating"&gt;Lacerating Arrow&lt;/LSTag&gt;. It grows stronger at levels 6 and 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_II"&gt;Trick Mastery II&lt;/LSTag&gt; and III).</content>
+    <content contentuid="h1674c9cagfe11g49c2gbc7bg2cbb4c0aa1a2" version="4">You gain &lt;LSTag Type="Spell" Tooltip="AT_Lacerating"&gt;Lacerating Arrow&lt;/LSTag&gt;. It grows stronger at levels 6 and 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_II"&gt;Trick Mastery II&lt;/LSTag&gt; and III).</content>
     <content contentuid="h198d9aaeg5c14g4cf1gb1a5g0a5e4e185d61" version="1">Trick landed (17)</content>
     <content contentuid="h1a547b49gc71bg4adcgab98g9c5fd3685550" version="1">In Shadow</content>
     <content contentuid="h1b8bee71gedc4g4976g9161g574adccd82d3" version="1">Grand Finale: your next Quick Tricks use has no surcharge.</content>
     <content contentuid="h1c2c4102gab67g4944g8b32g9f8529891183" version="1">You are proficient with this type of equipment.</content>
     <content contentuid="h1c5a9001g0f6bg40f4g870fg5183243105a4" version="1">Blood Mist</content>
     <content contentuid="h1de76c6fg6cf3g404dgb1f1g14f22d8cbe1f" version="2">Teleport to an unoccupied space you can see within [1].&lt;br&gt;&lt;br&gt;The first use in a turn costs a &lt;LSTag Type="ActionResource" Tooltip="BonusActionPoint"&gt;bonus action&lt;/LSTag&gt;; the second costs 2 Tricks instead.</content>
-    <content contentuid="h1ed088dcgc754g4674ga251g1a75e0f1bd58" version="3">You gain &lt;LSTag Type="Spell" Tooltip="AT_Volley"&gt;Trick Volley&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep"&gt;Umbral Step&lt;/LSTag&gt;. They grow stronger at levels 6 and 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_II"&gt;Trick Mastery II&lt;/LSTag&gt; and III).</content>
-    <content contentuid="h209fcf63g58e4g4eaag8456g41f6fca6b925" version="1">Umbral Step: 1 used</content>
+    <content contentuid="h1ed088dcgc754g4674ga251g1a75e0f1bd58" version="4">You gain &lt;LSTag Type="Spell" Tooltip="AT_Volley"&gt;Trick Volley&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep"&gt;Umbral Step&lt;/LSTag&gt;. They grow stronger at levels 6 and 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_II"&gt;Trick Mastery II&lt;/LSTag&gt; and III).</content>
+    <content contentuid="h209fcf63g58e4g4eaag8456g41f6fca6b925" version="2">Umbral Step: 1 used</content>
     <content contentuid="h21af917fg4a79g4cf8gbc00g0329e34a18a7" version="1">Grand Show</content>
     <content contentuid="h24b95355g65eag4642g8d72g98af797103e9" version="1">Ignited</content>
     <content contentuid="h24ee7a04g355cg479cga4e0gf33402bf9b6c" version="1">Trick Spent</content>
@@ -44,7 +44,7 @@
     <content contentuid="h2d3e990ag82d2g4484g8b9eg78c427a1d952" version="1">Show Finale</content>
     <content contentuid="h2e4670b8g2f81g4bb7g9ea9gefd86980d7ad" version="1">Trick landed (14)</content>
     <content contentuid="h302e0663gf481g4a17g82fagd8cd22913adb" version="1">Arrow Trickster</content>
-    <content contentuid="h31453051g5b6cg44b5ga077g492a8f550667" version="1">Bleeding</content>
+    <content contentuid="h31453051g5b6cg44b5ga077g492a8f550667" version="2">Bleeding</content>
     <content contentuid="h3450e572g61f1g40b2g8444g7f8a2858da4f" version="2">+1 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt;.</content>
     <content contentuid="h349e1070gc580g44ebg8336g70a12d104c96" version="1">Trick landed (18)</content>
     <content contentuid="h352eb3aeg6cabg47ecgafa9g2b9e053064c8" version="1">Trick landed (13)</content>
@@ -55,57 +55,57 @@
     <content contentuid="h3f442c60g6052g4e90g9e94g768082de02b8" version="3">Your Show grows with each different ability in a row.</content>
     <content contentuid="h40118f5bgbd5dg4d05g930dg38b7abf642bf" version="1">You add your proficiency bonus to saving throws with this ability.</content>
     <content contentuid="h40d1e667g69a9g46b8gbdfcg48a028be8483" version="1">Trick landed (12)</content>
-    <content contentuid="h435b05d5g1074g4810g803bge8b937c8f81f" version="1">Vanishing Archer: you turn invisible.</content>
+    <content contentuid="h435b05d5g1074g4810g803bge8b937c8f81f" version="2">Vanishing Archer: you turn invisible.</content>
     <content contentuid="h4541b3a2gace4g4175g932bg08231f803841" version="2">Subtracts 1d6 from &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throws&lt;/LSTag&gt;.</content>
     <content contentuid="h45925fbbgf525g4c58g84edg98fff59dcef5" version="1">Trick roll request (technical)</content>
-    <content contentuid="h46625e3fg8abdg4649g81bcg40a412636379" version="2">Piercing Shot</content>
-    <content contentuid="h467cfeeega9a8g41cag9ca8gdac0ef0602b4" version="1">Aimed Shot</content>
-    <content contentuid="h4713654dgfbb0g4623ga819gd0dfd0818700" version="3">Regain [1] Tricks (your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier, minimum 1). You and allies within 6m gain +1d4 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; for 2 turns. Your next ability this turn does not count as a repeat for &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Showman&lt;/LSTag&gt;. Only in combat. Once per combat.</content>
+    <content contentuid="h46625e3fg8abdg4649g81bcg40a412636379" version="3">Piercing Shot</content>
+    <content contentuid="h467cfeeega9a8g41cag9ca8gdac0ef0602b4" version="2">Aimed Shot</content>
+    <content contentuid="h4713654dgfbb0g4623ga819gd0dfd0818700" version="4">Regain [1] Tricks (your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier, minimum 1). You and allies within 6m gain +1d4 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; for 2 turns. Your next ability this turn does not count as a repeat for &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Showman&lt;/LSTag&gt;. Only in combat. Once per combat.</content>
     <content contentuid="h47199f3bgf467g45e5g857ag787852dee088" version="1">Ace in the Hole</content>
-    <content contentuid="h47bf9aebg2cd1g4f42ga089g839c6f95f379" version="1">Detonator</content>
+    <content contentuid="h47bf9aebg2cd1g4f42ga089g839c6f95f379" version="2">Detonator</content>
     <content contentuid="h4889e528gc66cg414cg969cg7ed7b614accc" version="1">Hobbled II</content>
-    <content contentuid="h4eb4d20fgfa76g4f87gad66g4ba93d3c1545" version="1">Lacerating Arrow</content>
-    <content contentuid="h5180901agb2c5g40a2g8834g4359d8e3252d" version="4">Using different Arrow Trickster abilities in a row builds your Show. From the second ability on, each different ability adds your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier to its &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;. After the fourth, allies within 6m gain +1 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; until the start of your next turn.&lt;br&gt;&lt;br&gt;Repeating an ability (including another variant of it), making a basic weapon attack or ending your turn resets your Show. &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep"&gt;Umbral Step&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_Sleight"&gt;Sleight of Hand&lt;/LSTag&gt; do not affect it.</content>
-    <content contentuid="h51a5f6a1g0194g474bga8eag77a931638b61" version="2">Umbral Sentinel</content>
-    <content contentuid="h5220fb34g2fd3g4a3ag8eb6geffc3f7c67be" version="1">Shadow Archer</content>
+    <content contentuid="h4eb4d20fgfa76g4f87gad66g4ba93d3c1545" version="2">Lacerating Arrow</content>
+    <content contentuid="h5180901agb2c5g40a2g8834g4359d8e3252d" version="5">Using different Arrow Trickster abilities in a row builds your Show. From the second ability on, each different ability adds your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier to its &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;. After the fourth, allies within 6m gain +1 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; until the start of your next turn.&lt;br&gt;&lt;br&gt;Repeating an ability (including another variant of it), making a basic weapon attack or ending your turn resets your Show. &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep"&gt;Umbral Step&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_Sleight"&gt;Sleight of Hand&lt;/LSTag&gt; do not affect it.</content>
+    <content contentuid="h51a5f6a1g0194g474bga8eag77a931638b61" version="3">Umbral Sentinel</content>
+    <content contentuid="h5220fb34g2fd3g4a3ag8eb6geffc3f7c67be" version="2">Shadow Archer</content>
     <content contentuid="h56d79afdgd62ag4a1bg98e4g58b194f07321" version="1">Show 4+</content>
     <content contentuid="h56f6335cge09ag4aefga502g747d592193d4" version="1">You watch over your allies within [1]: you can intercept an enemy attack on them. Ends with combat.</content>
     <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="2">Regain [1] Tricks (your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier, minimum 1). You and allies within 6m gain +1d4 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; for 2 turns. Only in combat. Once per combat.</content>
-    <content contentuid="h594af372ga262g4cffg9495ge4729f8d6239" version="1">Umbral Step used twice this turn. Rank III: the next one costs 3 Tricks.</content>
-    <content contentuid="h5b2dd869ge3b2g4d1dgb1f9g34172bfa666a" version="1">Umbral Step</content>
+    <content contentuid="h594af372ga262g4cffg9495ge4729f8d6239" version="2">Umbral Step used twice this turn. Rank III: the next one costs 3 Tricks.</content>
+    <content contentuid="h5b2dd869ge3b2g4d1dgb1f9g34172bfa666a" version="2">Umbral Step</content>
     <content contentuid="h5b400f44gb75cg4f4bg9f3fgbdc18df4efff" version="1">Bow Proficiency</content>
     <content contentuid="h5b82d0f3ga1ebg49aag8035g0faea853807f" version="1">Ignited II</content>
-    <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="1">Sentinel: next 4</content>
+    <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="2">Sentinel: next 4</content>
     <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="1">Quick Hands</content>
     <content contentuid="h60dbb5c3g5e35g4f6dg80cag33d1cafbb5e4" version="1">Hobbled</content>
     <content contentuid="h60fe1689gfa34g443bg89c3g0711fd8a9545" version="4">When an enemy damages you, turn &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;Invisible&lt;/LSTag&gt; and teleport 3m away from the attacker. Costs your &lt;LSTag Type="ActionResource" Tooltip="ReactionActionPoint"&gt;reaction&lt;/LSTag&gt; and 1 Trick. Once per combat.</content>
-    <content contentuid="h61f2891dg30d5g4427gab65g1bbf9515d4c5" version="3">At the start of your turn in combat, regain 2 Tricks, or 3 if your previous turn ended with none. You regain nothing if you made a basic weapon attack or an Umbral Sentinel interception during your previous turn.&lt;br&gt;&lt;br&gt;On your first turn in combat, regain 1 Trick.</content>
-    <content contentuid="h62a5e743g9449g4dabga5d8g601de34dbf87" version="1">Teleporting Shot</content>
-    <content contentuid="h62ab8ff0gebf7g4fadg9db0g8c41154aab96" version="1">Shield of Tricks</content>
+    <content contentuid="h61f2891dg30d5g4427gab65g1bbf9515d4c5" version="4">At the start of your turn in combat, regain 2 Tricks, or 3 if your previous turn ended with none. You regain nothing if you made a basic weapon attack or an Umbral Sentinel interception during your previous turn.&lt;br&gt;&lt;br&gt;On your first turn in combat, regain 1 Trick.</content>
+    <content contentuid="h62a5e743g9449g4dabga5d8g601de34dbf87" version="2">Teleporting Shot</content>
+    <content contentuid="h62ab8ff0gebf7g4fadg9db0g8c41154aab96" version="2">Shield of Tricks</content>
     <content contentuid="h62e1f21dg9168g4369gaec3g26b96414cd2d" version="1">Grand Finale</content>
-    <content contentuid="h64790d9ag99fcg48fdg8f78gc84ca228a5ce" version="1">Lacerating Arrow: Bleed</content>
-    <content contentuid="h660b8461gf494g4b8bg97a7g00d218445b0f" version="1">Bleeding II</content>
+    <content contentuid="h64790d9ag99fcg48fdg8f78gc84ca228a5ce" version="2">Lacerating Arrow: Bleed</content>
+    <content contentuid="h660b8461gf494g4b8bg97a7g00d218445b0f" version="2">Bleeding II</content>
     <content contentuid="h6622c265g609bg4506g96c9gcf3bf72f8e55" version="2">Trick roll: a d20. On a 7 or higher, the Trick takes hold.</content>
-    <content contentuid="h6664180cg24e8g4090gb05ega281b774aa43" version="3">Tempo will not restore Tricks at the start of your next turn.</content>
-    <content contentuid="h66b66f9ag9a91g42e6g9265g4b0d5a873c78" version="1">Tempo</content>
+    <content contentuid="h6664180cg24e8g4090gb05ega281b774aa43" version="4">Tempo will not restore Tricks at the start of your next turn.</content>
+    <content contentuid="h66b66f9ag9a91g42e6g9265g4b0d5a873c78" version="2">Tempo</content>
     <content contentuid="h67fb0055g3930g49e1gbfaegf8d0d72af455" version="1">Trick landed (11)</content>
-    <content contentuid="h68b79538g32bdg418fgb76dgf9e380a67fba" version="1">Trick Volley and Umbral Step</content>
-    <content contentuid="h68bfacf9g8992g44eegaba3g9c9953bdd9df" version="1">Umbral Sentinel</content>
+    <content contentuid="h68b79538g32bdg418fgb76dgf9e380a67fba" version="2">Trick Volley and Umbral Step</content>
+    <content contentuid="h68bfacf9g8992g44eegaba3g9c9953bdd9df" version="2">Umbral Sentinel</content>
     <content contentuid="h68dc3814g6dcfg4965gaff4g1ba844ca16ae" version="1">Primed</content>
-    <content contentuid="h6b51ff5cgf646g4637g94b6g84269016d370" version="1">Takes 1d4 Slashing damage at the start of each turn. Applying it again raises it to Bleeding II.</content>
+    <content contentuid="h6b51ff5cgf646g4637g94b6g84269016d370" version="2">Takes 1d4 Slashing damage at the start of each turn. Applying it again raises it to Bleeding II.</content>
     <content contentuid="h6b8ca297g8309g4364g9ea8g8d22f23596eb" version="1">Your maximum Tricks increase by 2.</content>
-    <content contentuid="h6db9ac8cg3fa0g4e68g8e7aga3573ccead15" version="1">Vanishing Archer: attacker</content>
+    <content contentuid="h6db9ac8cg3fa0g4e68g8e7aga3573ccead15" version="2">Vanishing Archer: attacker</content>
     <content contentuid="h6e9541f8g051bg406egba8fgcea636e22274" version="1">Trick failed (6)</content>
     <content contentuid="h71738b37g58b6g443bg9728g276a6b6dec83" version="1">Trick Spent Tracker</content>
     <content contentuid="h731a434fg47f0g49c3gb94cga916ec58129d" version="1">Intercepted</content>
     <content contentuid="h753e2483g19b5g4409g8227ge19195895de8" version="1">Quick Tricks: Surcharge 2</content>
     <content contentuid="h783b7a03g7fe7g4227gb1c9g2542efd773aa" version="1">Refund: Bonus Action</content>
     <content contentuid="h7a97e55cgdbf3g44f1g945egd6c6a7aadac1" version="1">Pinned Down</content>
-    <content contentuid="h7aac7c1ag3903g4de4g874dge90020c2d71d" version="1">Umbral Sentinel</content>
+    <content contentuid="h7aac7c1ag3903g4de4g874dge90020c2d71d" version="2">Umbral Sentinel</content>
     <content contentuid="h7abfaafag457cg45d9g86b3g24f0e0c21d4f" version="3">If you start your turn with no Tricks, your first ability this turn has &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;.</content>
     <content contentuid="h7af54364g3f8cg4c3agae37gbcb385377624" version="2">Quick Tricks: Surcharge 0</content>
-    <content contentuid="h7bdcd621g6743g4252ga172g6509f151b6fa" version="2">Piercing Shot</content>
-    <content contentuid="h7e864097g55bdg4fe5gac4cgfb4df2c23e78" version="1">Refund Ladder</content>
+    <content contentuid="h7bdcd621g6743g4252ga172g6509f151b6fa" version="3">Piercing Shot</content>
+    <content contentuid="h7e864097g55bdg4fe5gac4cgfb4df2c23e78" version="2">Refund Ladder</content>
     <content contentuid="h80bba872g7805g4ea5g9197g5882cc7bb34b" version="1">Quick Tricks: Surcharge 4</content>
     <content contentuid="h871f543eg499cg49b5g8ca4g34d9b6f7979a" version="2">&lt;LSTag Tooltip="MovementSpeed"&gt;Movement Speed&lt;/LSTag&gt; reduced by 6m.</content>
     <content contentuid="h87268a85gfa84g4a0eg87dag3c99c7b89994" version="1">Your agility lets you dodge out of the way of certain spells.&lt;br&gt;&lt;br&gt;When a spell or effect would deal half damage on a successful Dexterity &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throw&lt;/LSTag&gt;, it deals no damage if you succeed, and only half damage if you fail.</content>
@@ -114,107 +114,107 @@
     <content contentuid="h8b8d099cga815g4b79ga316gb06dbf1cdc4e" version="1">Saving Throw Proficiency: Dexterity</content>
     <content contentuid="h8bd64a2cgc09eg49bdgb667gde6b61209aca" version="4">You have &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt; on &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and do not provoke Opportunity Attacks. Ends at the end of the attacker's turn, when you next shoot or use an ability, or when combat ends.</content>
     <content contentuid="h8e080259g0d7eg4124gbe55g1e3f315744f5" version="1">Takes 1d4 Fire damage at the start of each turn. Applying it again raises it to Ignited II.</content>
-    <content contentuid="h8e430897g3e0ag499agb67fg7c558c25ff80" version="1">Lacerating Arrow: Bane</content>
+    <content contentuid="h8e430897g3e0ag499agb67fg7c558c25ff80" version="2">Lacerating Arrow: Bane</content>
     <content contentuid="h8e520982g7e47g4504g9871ga71c7ab27f16" version="1">Light Armour Proficiency</content>
     <content contentuid="h8f3a5ca3g22fbg45ffg918egf712b788e82c" version="2">Your light debuffs last 3 turns instead of 2.</content>
-    <content contentuid="h90f37fc2gf4ebg439bg8438g50b0358bd5ba" version="1">Lacerating Arrow: Ignite</content>
-    <content contentuid="h928c51bcg17bag4fdfg9187gf1e2fa8f7b2c" version="1">Poisoned</content>
+    <content contentuid="h90f37fc2gf4ebg439bg8438g50b0358bd5ba" version="2">Lacerating Arrow: Ignite</content>
+    <content contentuid="h928c51bcg17bag4fdfg9187gf1e2fa8f7b2c" version="2">Poisoned</content>
     <content contentuid="h9777644dg8a1fg4b17g9ea0g49860a24304e" version="1">Trick landed (10)</content>
-    <content contentuid="h9799c3b2gadaag43d5g8b35g6406c0749ba0" version="1">Sentinel: next 4</content>
+    <content contentuid="h9799c3b2gadaag43d5g8b35g6406c0749ba0" version="2">Sentinel: next 4</content>
     <content contentuid="h991ff01fgc65bg43ddga090g3c651ef12cb0" version="2">&lt;LSTag Tooltip="ArmourClass"&gt;Armour Class&lt;/LSTag&gt; reduced by 1.</content>
-    <content contentuid="h99a77682ge16dg4d3cg84b7g340681b95fa7" version="1">The next Umbral Sentinel interception costs this many Tricks.</content>
+    <content contentuid="h99a77682ge16dg4d3cg84b7g340681b95fa7" version="2">The next Umbral Sentinel interception costs this many Tricks.</content>
     <content contentuid="h9b49c662gd986g47beg9522g71516692f024" version="1">Basic Attack Made</content>
     <content contentuid="h9baa73f5gbf72g48b3gbc9fg1d644fc2e59f" version="1">Evasion</content>
     <content contentuid="h9e54ad66ga637g4423gaf3eg2ea6fb4c7e9a" version="1">Archers who never cast a spell. Arrow Tricksters fire a stream of trick shots, spending and regaining a pool of Tricks to keep the volley going.</content>
-    <content contentuid="h9ee7be95g9241g46d0g915bgba85baa7d262" version="1">Umbral Step used once this turn. Rank II: the next one costs 2 Tricks.</content>
+    <content contentuid="h9ee7be95g9241g46d0g915bgba85baa7d262" version="2">Umbral Step used once this turn. Rank II: the next one costs 2 Tricks.</content>
     <content contentuid="h9f8b375fg65bbg4b4egb25bg4b99cb732907" version="2">&lt;LSTag Tooltip="MovementSpeed"&gt;Movement Speed&lt;/LSTag&gt; is halved until the start of your next turn.</content>
-    <content contentuid="ha0048112g3603g47dbg984eg75ddfa84f13d" version="2">Subtracts 1d4 from &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throws&lt;/LSTag&gt;. Applying it again raises it to Bane II.</content>
+    <content contentuid="ha0048112g3603g47dbg984eg75ddfa84f13d" version="3">Subtracts 1d4 from &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throws&lt;/LSTag&gt;. Applying it again raises it to Bane II.</content>
     <content contentuid="ha271a17bg7b68g4df2gaff6g28218d25d9c1" version="1">Grand Finale</content>
     <content contentuid="ha2870e3cg6dffg48eagb3f0g2d7577810fe2" version="1">Resource of the Arrow Trickster. Spent on trick shots. Fully restored on a long rest, half on a short rest.</content>
     <content contentuid="ha5a316e8g1f13g409fgac6dgeaf3c3803c89" version="1">Show: Applause</content>
-    <content contentuid="ha94e2213g15bdg406bga779g5a1f171d8b23" version="1">Bane</content>
-    <content contentuid="hab89af76g79bcg4d9fgbf20g2c4a98ad3256" version="1">Trick Volley</content>
+    <content contentuid="ha94e2213g15bdg406bga779g5a1f171d8b23" version="2">Bane</content>
+    <content contentuid="hab89af76g79bcg4d9fgbf20g2c4a98ad3256" version="2">Trick Volley</content>
     <content contentuid="hab94abc2gf92eg40f9g828dg84279ed7c4bf" version="5">Whenever you spend a Trick in combat, gain [1] &lt;LSTag Tooltip="TemporaryHitPoints"&gt;temporary hit points&lt;/LSTag&gt;, up to [2] per combat. They add to other sources and are lost when combat ends.</content>
-    <content contentuid="hac5b9d17g3eb0g4b8cg9b78gb95a0873aed2" version="1">Trickster's Edge</content>
-    <content contentuid="hac82c0a6g7c4bg45f2g83b0g91162b100223" version="1">Sleight of Hand</content>
-    <content contentuid="haff8f7b1g9109g40b1gac16g3bee516db64f" version="1">Lacerating Arrow: Poison</content>
-    <content contentuid="hb1a97b76ga5e3g45c2gb032gc860895b0d52" version="1">Catch Your Breath</content>
+    <content contentuid="hac5b9d17g3eb0g4b8cg9b78gb95a0873aed2" version="2">Trickster's Edge</content>
+    <content contentuid="hac82c0a6g7c4bg45f2g83b0g91162b100223" version="2">Sleight of Hand</content>
+    <content contentuid="haff8f7b1g9109g40b1gac16g3bee516db64f" version="2">Lacerating Arrow: Poison</content>
+    <content contentuid="hb1a97b76ga5e3g45c2gb032gc860895b0d52" version="2">Catch Your Breath</content>
     <content contentuid="hb2fb3016g6096g4874g9bdcg3237838eb6f0" version="1">Trick failed (4)</content>
     <content contentuid="hb3a9aedcgbea3g4fbbga313g615aa7d13888" version="1">Steady Aim</content>
     <content contentuid="hba199946gf356g40d8ga663g30b1f99287aa" version="1">Quick Tricks</content>
-    <content contentuid="hbb4211e9gd9a8g4d01gb292gd926b8805909" version="1">Aimed Shot</content>
+    <content contentuid="hbb4211e9gd9a8g4d01gb292gd926b8805909" version="2">Aimed Shot</content>
     <content contentuid="hbc21b293g4f97g4c41gb47cg3d420f3be719" version="1">Trick landed (7)</content>
-    <content contentuid="hbec24fd9g58b4g4d01g9099gefae60b4b4f5" version="1">Refund Ladder restored a resource.</content>
+    <content contentuid="hbec24fd9g58b4g4d01g9099gefae60b4b4f5" version="2">Refund Ladder restored a resource.</content>
     <content contentuid="hbee4b46cgd001g47e9g9066g7f3183402bf6" version="2">Teleport to an unoccupied space you can see within [1]. Once per turn.</content>
     <content contentuid="hbeea0776g56b1g461aga36fg8c1d9b3e3256" version="2">Allies within [1] gain +1 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; until the start of your next turn.</content>
-    <content contentuid="hbf2a47e3g5ceag4ebfgb3d6g6817becd70eb" version="1">No more Umbral Sentinel interceptions this combat.</content>
+    <content contentuid="hbf2a47e3g5ceag4ebfgb3d6g6817becd70eb" version="2">No more Umbral Sentinel interceptions this combat.</content>
     <content contentuid="hbfa298a6ga166g4e12g8b9cg79a405334d67" version="1">Crossbow Proficiency</content>
     <content contentuid="hc2dbb406g574cg492bgbbe3g1ce0da6225c9" version="1">Exposed</content>
-    <content contentuid="hc2ec476bgf6bdg4fb0gb473gc651506bc736" version="1">Bane II</content>
+    <content contentuid="hc2ec476bgf6bdg4fb0gb473gc651506bc736" version="2">Bane II</content>
     <content contentuid="hc46395fbg3896g42begae98g3240ab502861" version="3">Your first ability this turn has &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;.</content>
     <content contentuid="hc5bae0b2gd5b4g4421g964bg762f570b6f49" version="1">Trick Pool</content>
     <content contentuid="hc6c94380g3c77g4a1bgb7f2g7975adcdba64" version="1">Ace</content>
     <content contentuid="hc785f24cgc8f5g43eegaa30g98400cafa931" version="1">Vanished</content>
-    <content contentuid="hc83670a0ge0a7g4577g9e02g4b425ef54f43" version="1">Umbral Step used three times this turn. No more uses until your next turn.</content>
+    <content contentuid="hc83670a0ge0a7g4577g9e02g4b425ef54f43" version="2">Umbral Step used three times this turn. No more uses until your next turn.</content>
     <content contentuid="hcb16a4d5g022dg4fb1g9859gadad809e1406" version="1">Tricks</content>
     <content contentuid="hccd2d812g11a2g4094g9fc3g8d1066e86b29" version="1">Larger Trick Pool</content>
     <content contentuid="hd21e3378g1791g40b8g8080g90aefa7c0c99" version="2">Takes 2d4 Poison damage at the start of each turn and has &lt;LSTag Tooltip="Disadvantage"&gt;Disadvantage&lt;/LSTag&gt; on &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; and &lt;LSTag Tooltip="AbilityCheck"&gt;Ability Checks&lt;/LSTag&gt;.</content>
     <content contentuid="hd38b53b5geecdg47f7gae3fg62f84fc4695d" version="1">Trick failed (1)</content>
     <content contentuid="hd3ea83fbg16e8g47e6g8a4fg81353d356fb4" version="1">Trick landed (19)</content>
-    <content contentuid="hd658c988g024fg420eg8d60ge1593bbd385e" version="2">Cannot move until the start of your next turn. &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep"&gt;Umbral Step&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; are unavailable.</content>
+    <content contentuid="hd658c988g024fg420eg8d60ge1593bbd385e" version="3">Cannot move until the start of your next turn. &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep"&gt;Umbral Step&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; are unavailable.</content>
     <content contentuid="hd6a1ee8cg78c5g40cbgb94dgbb0067d8a6af" version="1">Trick failed (3)</content>
-    <content contentuid="hd6bff289gb578g4307gbab8gf3d71337e9f9" version="2">Embers and Bane</content>
-    <content contentuid="hd85c8565g27efg4e8ag92a6gf55c685c155a" version="1">Detonator Strike</content>
-    <content contentuid="hd89f4131g2c05g4358ga61eg034cb3ac1a12" version="1">Umbral Step</content>
+    <content contentuid="hd6bff289gb578g4307gbab8gf3d71337e9f9" version="3">Embers and Bane</content>
+    <content contentuid="hd85c8565g27efg4e8ag92a6gf55c685c155a" version="2">Detonator Strike</content>
+    <content contentuid="hd89f4131g2c05g4358ga61eg034cb3ac1a12" version="2">Umbral Step</content>
     <content contentuid="hdb528253ge160g42edga53dg7b5e8666be07" version="5">When an enemy damages you, you can use your &lt;LSTag Type="ActionResource" Tooltip="ReactionActionPoint"&gt;reaction&lt;/LSTag&gt; and 1 Trick to turn &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;Invisible&lt;/LSTag&gt; and teleport [1] away from the attacker. While invisible, you have &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt; on &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt;. The invisibility ends at the end of the attacker's turn, when you next shoot or use an ability, or when combat ends.&lt;br&gt;&lt;br&gt;Once per combat.</content>
     <content contentuid="hdcbefd80g355bg4b80g893bg90a481988926" version="2">Teleport to an unoccupied space you can see within [1].&lt;br&gt;&lt;br&gt;The first use in a turn costs a &lt;LSTag Type="ActionResource" Tooltip="BonusActionPoint"&gt;bonus action&lt;/LSTag&gt;, the second 2 Tricks, the third 3 Tricks.</content>
     <content contentuid="hde36a281gdf8ag4bebg984egeb829594c574" version="1">Takes 2d4 Slashing damage at the start of each turn.</content>
     <content contentuid="hdf434694gda26g446dga337gcd2aed2f6432" version="1">Trick landed (9)</content>
-    <content contentuid="hdfb0d1d3gbc33g4c1dg8037g5c05d855b9b5" version="2">Sleight of Hand</content>
+    <content contentuid="hdfb0d1d3gbc33g4c1dg8037g5c05d855b9b5" version="3">Sleight of Hand</content>
     <content contentuid="hdfc61fe9gccdag4720ga474g7a90b4182b11" version="1">Trick landed (20)</content>
     <content contentuid="he047e6acge554g456agb922gd01a2f5cc3c1" version="2">A &lt;LSTag Tooltip="ShortRest"&gt;Short Rest&lt;/LSTag&gt; restores half of your Tricks.</content>
     <content contentuid="he2d8fc81g8202g4e91g9746g429b9e44f825" version="1">Measured Step</content>
     <content contentuid="he540210dgf8b0g4d17g917cg72b94f426290" version="1">Show 3</content>
-    <content contentuid="he55666b6g56a2g49fagb6f2gd28ab6c8c7a0" version="1">Aimed Shot</content>
+    <content contentuid="he55666b6g56a2g49fagb6f2gd28ab6c8c7a0" version="2">Aimed Shot</content>
     <content contentuid="he594cee8g7c31g4038g888dg9bc8a9e83976" version="3">Your next different ability adds your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier to its &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;.</content>
     <content contentuid="he68b5905gd202g4b85ga302g6c0d78c2b993" version="1">Takes 2d4 Fire damage at the start of each turn.</content>
-    <content contentuid="he86165d8gcdf9g468fgacfcgaa2856a2e02f" version="1">Umbral Step</content>
+    <content contentuid="he86165d8gcdf9g468fgacfcgaa2856a2e02f" version="2">Umbral Step</content>
     <content contentuid="he9305fcfg906fg46e5gb12cg9b10322e102e" version="1">Show III</content>
     <content contentuid="heab234ddgc10fg4d30g8eebga59233ddad5f" version="1">Trick failed (5)</content>
-    <content contentuid="heba96e3cg1135g41a7g9f81g45c07e1bcae9" version="1">Splitting Shot</content>
+    <content contentuid="heba96e3cg1135g41a7g9f81g45c07e1bcae9" version="2">Splitting Shot</content>
     <content contentuid="hecfd9c11g22dfg4e82gb0d5gd556a215d935" version="1">Your pool of Tricks grows by 1 for every 4 points of your combined Dexterity and Charisma modifiers.</content>
-    <content contentuid="hef0d5c96g5ab1g4cd2ga3c7g83e96bd5b6d9" version="4">You gain &lt;LSTag Type="Spell" Tooltip="AT_Sleight"&gt;Sleight of Hand&lt;/LSTag&gt; (rank I). At level 6 it evolves into rank II and this version leaves your hotbar.</content>
-    <content contentuid="hf1341466g0dd7g446dgbc06g7993f3feb94e" version="1">Sentinel Spent</content>
+    <content contentuid="hef0d5c96g5ab1g4cd2ga3c7g83e96bd5b6d9" version="5">You gain &lt;LSTag Type="Spell" Tooltip="AT_Sleight"&gt;Sleight of Hand&lt;/LSTag&gt; (rank I). At level 6 it evolves into rank II and this version leaves your hotbar.</content>
+    <content contentuid="hf1341466g0dd7g446dgbc06g7993f3feb94e" version="2">Sentinel Spent</content>
     <content contentuid="hf1c7e504ga26bg4398gbb5bgf5a7a6f1f798" version="3">Your next ability hastened by Quick Tricks costs this many extra Tricks. The surcharge grows with each use in a turn (1, 2, 4, 8) and resets at the start of your turn.</content>
     <content contentuid="hf30e6febgf90ag4e08g9850gdda62f4d3971" version="1">Your attacks score a critical hit on a roll of 19 or 20.</content>
     <content contentuid="hf48afc37gc7c1g4ca4gbc89g32e218681e8e" version="1">Refund: Trick</content>
     <content contentuid="hf68caf19gbca8g4e13gabc8ge650af7d59cf" version="3">During your turn, a &lt;LSTag Tooltip="CriticalHit"&gt;Critical Hit&lt;/LSTag&gt; with an Arrow Trickster ability, a kill and your fourth ability in Show each grant one refund per turn. The first refund in a turn restores an &lt;LSTag Tooltip="Action"&gt;action&lt;/LSTag&gt;, the second a &lt;LSTag Type="ActionResource" Tooltip="BonusActionPoint"&gt;bonus action&lt;/LSTag&gt;, the third a Trick. A refund of an action you have not spent is lost.</content>
-    <content contentuid="hf69d3699g254cg474fgb62dgad4e56aed426" version="1">Lacerating Arrow: Expose</content>
+    <content contentuid="hf69d3699g254cg474fgb62dgad4e56aed426" version="2">Lacerating Arrow: Expose</content>
     <content contentuid="hf91b6a78gd314g42b7gbc4cg557264370e65" version="1">Trick Mastery III</content>
     <content contentuid="hfa44064fg9359g4ad1gbd7bgf2be6a5d08ed" version="1">Show 2</content>
-    <content contentuid="hfadcf3bag0f56g4c76g8d95g7670383ac3cf" version="1">Fabled Huntress</content>
+    <content contentuid="hfadcf3bag0f56g4c76g8d95g7670383ac3cf" version="2">Fabled Huntress</content>
     <content contentuid="hfc6b4e3bg428dg43cfga70cg0b416649d5cf" version="1">Trick landed (16)</content>
     <content contentuid="hfc896cf1gb192g48c8gb124g1fea3c9a2781" version="1">Trick landed (15)</content>
     <content contentuid="hfce8bfcbg1a47g4a1cg9345gbaeedc5a769f" version="1">Rot</content>
     <content contentuid="hfeec5a65gcfb8g4c4eg8db7ga79860730617" version="1">Grand Show</content>
     <content contentuid="hff6cf99agd2b9g42ccgabfdg78f21d3873c7" version="1">Trick failed (2)</content>
     <content contentuid="h835a43dag6851g59aegbe0fg448f429a5c7a" version="1">When you kill an enemy that has one of your debuffs, you regain 1 Trick. Once per round.</content>
-    <content contentuid="h3da80630ga9ebg5a35gae3ag79780f339695" version="1">Audience</content>
-    <content contentuid="h8a2dce90ga4d4g5071ga052gbcdbb5a1fe95" version="4">You gain &lt;LSTag Type="Spell" Tooltip="AT_TakeABow"&gt;Take a Bow&lt;/LSTag&gt;: as a bonus action, once per combat, your next ability this turn costs no Tricks, except Detonator. The Quick Tricks surcharge is still paid.</content>
-    <content contentuid="h3d090bf3g8816g5970g9e17g13c1a666bc9d" version="1">At the start of each combat, &lt;LSTag Type="Passive" Tooltip="AT_ShieldOfTricks"&gt;Shield of Tricks&lt;/LSTag&gt; grants you temporary hit points as if you had spent 2 Tricks. Its limit per combat rises to [1].</content>
-    <content contentuid="ha34b3782g0f0cg569bg9b6bg53c8acfcceff" version="1">Curtain Call</content>
-    <content contentuid="h62496e16g0088g561agb014g47a94d7a0bbe" version="2">Your abilities grow stronger. They stay on your hotbar in their new version:&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Lacerating_II"&gt;Lacerating Arrow&lt;/LSTag&gt;: if the target already has another of your debuffs, the new one is applied at level II right away.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Volley_II"&gt;Trick Volley&lt;/LSTag&gt;: full Trickster's Edge instead of half.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Aimed_II"&gt;Aimed Shot&lt;/LSTag&gt;: 3d8 instead of 2d8, no -1 Attack Roll penalty.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Sleight_II"&gt;Sleight of Hand&lt;/LSTag&gt;: you and allies within 6m also gain +1d4 to Attack Rolls for 2 turns.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep_II"&gt;Umbral Step&lt;/LSTag&gt;: range 21m instead of 18m; a second use per turn costs 2 Tricks.</content>
-    <content contentuid="hf10e01c3gb7d6g5ffag8507g4573122b1472" version="2">Your abilities grow stronger again. They stay on your hotbar in their new version:&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Lacerating_III"&gt;Lacerating Arrow&lt;/LSTag&gt;: after the shot, all your debuffs on the target last 1 turn longer.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Volley_III"&gt;Trick Volley&lt;/LSTag&gt;: a third set, Embers and Bane.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Aimed_III"&gt;Aimed Shot&lt;/LSTag&gt;: 4d8 instead of 3d8; your Movement Speed is halved instead of rooting you.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Sleight_III"&gt;Sleight of Hand&lt;/LSTag&gt;: your next ability this turn does not count as a repeat for Showman.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep_III"&gt;Umbral Step&lt;/LSTag&gt;: range 24m; a third use per turn costs 3 Tricks.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Piercing_II"&gt;Piercing Shot&lt;/LSTag&gt;: a creature that fails its save stays down through its next turn.</content>
+    <content contentuid="h3da80630ga9ebg5a35gae3ag79780f339695" version="2">Audience</content>
+    <content contentuid="h8a2dce90ga4d4g5071ga052gbcdbb5a1fe95" version="5">You gain &lt;LSTag Type="Spell" Tooltip="AT_TakeABow"&gt;Take a Bow&lt;/LSTag&gt;: as a bonus action, once per combat, your next ability this turn costs no Tricks, except Detonator. The Quick Tricks surcharge is still paid.</content>
+    <content contentuid="h3d090bf3g8816g5970g9e17g13c1a666bc9d" version="2">At the start of each combat, &lt;LSTag Type="Passive" Tooltip="AT_ShieldOfTricks"&gt;Shield of Tricks&lt;/LSTag&gt; grants you temporary hit points as if you had spent 2 Tricks. Its limit per combat rises to [1].</content>
+    <content contentuid="ha34b3782g0f0cg569bg9b6bg53c8acfcceff" version="2">Curtain Call</content>
+    <content contentuid="h62496e16g0088g561agb014g47a94d7a0bbe" version="3">Your abilities grow stronger. They stay on your hotbar in their new version:&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Lacerating_II"&gt;Lacerating Arrow&lt;/LSTag&gt;: if the target already has another of your debuffs, the new one is applied at level II right away.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Volley_II"&gt;Trick Volley&lt;/LSTag&gt;: full Trickster's Edge instead of half.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Aimed_II"&gt;Aimed Shot&lt;/LSTag&gt;: 3d8 instead of 2d8, no -1 Attack Roll penalty.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Sleight_II"&gt;Sleight of Hand&lt;/LSTag&gt;: you and allies within 6m also gain +1d4 to Attack Rolls for 2 turns.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep_II"&gt;Umbral Step&lt;/LSTag&gt;: range 21m instead of 18m; a second use per turn costs 2 Tricks.</content>
+    <content contentuid="hf10e01c3gb7d6g5ffag8507g4573122b1472" version="3">Your abilities grow stronger again. They stay on your hotbar in their new version:&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Lacerating_III"&gt;Lacerating Arrow&lt;/LSTag&gt;: after the shot, all your debuffs on the target last 1 turn longer.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Volley_III"&gt;Trick Volley&lt;/LSTag&gt;: a third set, Embers and Bane.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Aimed_III"&gt;Aimed Shot&lt;/LSTag&gt;: 4d8 instead of 3d8; your Movement Speed is halved instead of rooting you.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Sleight_III"&gt;Sleight of Hand&lt;/LSTag&gt;: your next ability this turn does not count as a repeat for Showman.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_UmbralStep_III"&gt;Umbral Step&lt;/LSTag&gt;: range 24m; a third use per turn costs 3 Tricks.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Piercing_II"&gt;Piercing Shot&lt;/LSTag&gt;: a creature that fails its save stays down through its next turn.</content>
     <content contentuid="h25c7c972ge654g5fceg9818gfaffc7225c14" version="3">Your Arrow Trickster abilities deal an extra [1] to targets that already have one of your debuffs.&lt;br&gt;&lt;br&gt;&lt;LSTag Type="Status" Tooltip="AT_ACE_MARK"&gt;Ace in the Hole&lt;/LSTag&gt;: when you miss a target with an ability, you have &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt; on your next attack against it. If that attack is an ability that hits a target with one of your debuffs, you regain 1 Trick.</content>
-    <content contentuid="h225789dfg10e7g547bgaa2dg8830641d7764" version="2">You gain &lt;LSTag Type="Spell" Tooltip="AT_Piercing_I"&gt;Piercing Shot&lt;/LSTag&gt;. It grows stronger at level 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_III"&gt;Trick Mastery III&lt;/LSTag&gt;).</content>
-    <content contentuid="h962cc0f1g03d8g5c58ga420gf19154e4f220" version="2">While active, your next ability that costs an &lt;LSTag Tooltip="Action"&gt;action&lt;/LSTag&gt; costs extra Tricks instead. The surcharge grows with each use in a turn: 1, 2, 4, 8, then stays at 8. It resets at the start of your turn and is shown on your portrait.&lt;br&gt;&lt;br&gt;Does not apply to basic attacks or &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt;.</content>
-    <content contentuid="h0e175ebdg9921g57dbg84f6g9d4dc87f45e6" version="2">Toggle. While on, when an enemy within [1] attacks an ally, you can intercept the attack: it is cancelled and your debuffs on the attacker are removed. The first interception in a combat costs 2 Tricks, the second 4; there are no more after that. An interception cancels your next &lt;LSTag Type="Passive" Tooltip="AT_Tempo"&gt;Tempo&lt;/LSTag&gt;. Turns off when combat ends.</content>
-    <content contentuid="h8f0778e3g693cg5ac5ga245g9dc336fd7fd3" version="2">You can see in the dark up to [1], including magical darkness, and darkness cannot blind you.&lt;br&gt;&lt;br&gt;While you are lightly or heavily obscured, your abilities cost 1 Trick less (minimum 1), including Quick Tricks surcharges. Does not apply to &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt; bounces, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Umbral Sentinel&lt;/LSTag&gt; interceptions.</content>
-    <content contentuid="ha9727645ga19dg5204g8324g60953d4a510a" version="2">You gain &lt;LSTag Type="Spell" Tooltip="AT_Aimed"&gt;Aimed Shot&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt;. Aimed Shot grows stronger at levels 6 and 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_II"&gt;Trick Mastery II&lt;/LSTag&gt; and III).</content>
-    <content contentuid="h757aaccbg32d3g58f0gbc92gcf8dbef1d8d3" version="1">Aimed Shot and Splitting Shot</content>
-    <content contentuid="hfe5e233dgb112g51a2gba95g65b218180729" version="1">Choose how you keep the show going: &lt;LSTag Type="Passive" Tooltip="AT_Tempo"&gt;Tempo&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Showman&lt;/LSTag&gt;. At level 9 you gain the other one.</content>
+    <content contentuid="h225789dfg10e7g547bgaa2dg8830641d7764" version="3">You gain &lt;LSTag Type="Spell" Tooltip="AT_Piercing_I"&gt;Piercing Shot&lt;/LSTag&gt;. It grows stronger at level 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_III"&gt;Trick Mastery III&lt;/LSTag&gt;).</content>
+    <content contentuid="h962cc0f1g03d8g5c58ga420gf19154e4f220" version="3">While active, your next ability that costs an &lt;LSTag Tooltip="Action"&gt;action&lt;/LSTag&gt; costs extra Tricks instead. The surcharge grows with each use in a turn: 1, 2, 4, 8, then stays at 8. It resets at the start of your turn and is shown on your portrait.&lt;br&gt;&lt;br&gt;Does not apply to basic attacks or &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt;.</content>
+    <content contentuid="h0e175ebdg9921g57dbg84f6g9d4dc87f45e6" version="3">Toggle. While on, when an enemy within [1] attacks an ally, you can intercept the attack: it is cancelled and your debuffs on the attacker are removed. The first interception in a combat costs 2 Tricks, the second 4; there are no more after that. An interception cancels your next &lt;LSTag Type="Passive" Tooltip="AT_Tempo"&gt;Tempo&lt;/LSTag&gt;. Turns off when combat ends.</content>
+    <content contentuid="h8f0778e3g693cg5ac5ga245g9dc336fd7fd3" version="3">You can see in the dark up to [1], including magical darkness, and darkness cannot blind you.&lt;br&gt;&lt;br&gt;While you are lightly or heavily obscured, your abilities cost 1 Trick less (minimum 1), including Quick Tricks surcharges. Does not apply to &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt; bounces, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Umbral Sentinel&lt;/LSTag&gt; interceptions.</content>
+    <content contentuid="ha9727645ga19dg5204g8324g60953d4a510a" version="3">You gain &lt;LSTag Type="Spell" Tooltip="AT_Aimed"&gt;Aimed Shot&lt;/LSTag&gt; and &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt;. Aimed Shot grows stronger at levels 6 and 11 (&lt;LSTag Type="Passive" Tooltip="AT_Mastery_II"&gt;Trick Mastery II&lt;/LSTag&gt; and III).</content>
+    <content contentuid="h757aaccbg32d3g58f0gbc92gcf8dbef1d8d3" version="2">Aimed Shot and Splitting Shot</content>
+    <content contentuid="hfe5e233dgb112g51a2gba95g65b218180729" version="2">Choose how you keep the show going: &lt;LSTag Type="Passive" Tooltip="AT_Tempo"&gt;Tempo&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Showman&lt;/LSTag&gt;. At level 9 you gain the other one.</content>
     <content contentuid="h629e5538gd200g51edgb9a1g1f200ae5f59d" version="1">Performance Style</content>
-    <content contentuid="h9af8f1d0g1e02g5a91gb797ga958aaaddd27" version="1">Choose one stage act: &lt;LSTag Type="Passive" Tooltip="AT_Curtain"&gt;Curtain Call&lt;/LSTag&gt;, &lt;LSTag Type="Passive" Tooltip="AT_Bow"&gt;Take a Bow&lt;/LSTag&gt;, &lt;LSTag Type="Passive" Tooltip="AT_Audience"&gt;Audience&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_LongShow"&gt;Long Show&lt;/LSTag&gt;. You choose another at level 9 and a third at level 13.</content>
+    <content contentuid="h9af8f1d0g1e02g5a91gb797ga958aaaddd27" version="2">Choose one stage act: &lt;LSTag Type="Passive" Tooltip="AT_Curtain"&gt;Curtain Call&lt;/LSTag&gt;, &lt;LSTag Type="Passive" Tooltip="AT_Bow"&gt;Take a Bow&lt;/LSTag&gt;, &lt;LSTag Type="Passive" Tooltip="AT_Audience"&gt;Audience&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_LongShow"&gt;Long Show&lt;/LSTag&gt;. You choose another at level 9 and a third at level 13.</content>
     <content contentuid="h87c4b56fg7e5bg5692gb4e5g491737c4ec75" version="1">Stage Act</content>
     <content contentuid="hefaf507fgd3fdg5a3dg9dcag36e75a32af18" version="1">Dagger Proficiency</content>
     <content contentuid="h34276a43g48d3g5200gb495ge20c9c14859f" version="1">Simple Weapon Proficiency</content>
@@ -223,36 +223,36 @@
     <content contentuid="ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021" version="1">Fire a heavy shot that deals 1d8 + your level + twice your &lt;LSTag Tooltip="Dexterity"&gt;Dexterity&lt;/LSTag&gt; modifier + 2d8 Piercing damage. You cannot move until the start of your next turn (&lt;LSTag Type="Status" Tooltip="AT_AIMED_ROOTED"&gt;Steady Aim&lt;/LSTag&gt;). -1 to the &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;. Once per turn.</content>
     <content contentuid="hbd2e35e6g6686g5075gaaa7gedeafa84cc9d" version="1">Fire a heavy shot that deals 1d8 + your level + twice your &lt;LSTag Tooltip="Dexterity"&gt;Dexterity&lt;/LSTag&gt; modifier + 3d8 Piercing damage. You cannot move until the start of your next turn (&lt;LSTag Type="Status" Tooltip="AT_AIMED_ROOTED"&gt;Steady Aim&lt;/LSTag&gt;). Once per turn.</content>
     <content contentuid="hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8" version="2">Fire a heavy shot that deals 1d8 + your level + twice your &lt;LSTag Tooltip="Dexterity"&gt;Dexterity&lt;/LSTag&gt; modifier + 4d8 Piercing damage. Your &lt;LSTag Tooltip="MovementSpeed"&gt;Movement Speed&lt;/LSTag&gt; is halved until the start of your next turn. Once per turn.</content>
-    <content contentuid="h02963626g9d44g54c2ga6b6ge51d10e89c13" version="4">Your next ability this turn costs no Tricks, except Detonator. The Quick Tricks surcharge is still paid.&lt;br&gt;&lt;br&gt;Once per combat.</content>
+    <content contentuid="h02963626g9d44g54c2ga6b6ge51d10e89c13" version="5">Your next ability this turn costs no Tricks, except Detonator. The Quick Tricks surcharge is still paid.&lt;br&gt;&lt;br&gt;Once per combat.</content>
     <content contentuid="h6af283c0g3ea1g5718ga2ceg62a721f624c6" version="1">Take a Bow</content>
-    <content contentuid="he9930d28g1fcfg51deg8629ga8e6f1007cec" version="2">Teleport next to a target that has your &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt;, &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; and strike it with your dagger. Always hits and cannot be a &lt;LSTag Tooltip="CriticalHit"&gt;Critical Hit&lt;/LSTag&gt;. Deals [1] for each of your debuffs on the target, plus &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;. Your Bleeding, Poisoned and Ignited deal all their remaining damage at once, then all your debuffs are removed from the target. If the strike kills it, you regain 3 Tricks.&lt;br&gt;&lt;br&gt;Requires a dagger in your main hand. Once per combat. Costs no action.</content>
+    <content contentuid="he9930d28g1fcfg51deg8629ga8e6f1007cec" version="3">Teleport next to a target that has your &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt;, &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; and strike it with your dagger. Always hits and cannot be a &lt;LSTag Tooltip="CriticalHit"&gt;Critical Hit&lt;/LSTag&gt;. Deals [1] for each of your debuffs on the target, plus &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;. Your Bleeding, Poisoned and Ignited deal all their remaining damage at once, then all your debuffs are removed from the target. If the strike kills it, you regain 3 Tricks.&lt;br&gt;&lt;br&gt;Requires a dagger in your main hand. Once per combat. Costs no action.</content>
     <content contentuid="h0f36dc58g8255g5943gb994g6f2ffadf7c3a" version="3">Until the end of your turn, your next 3 uses of &lt;LSTag Type="Passive" Tooltip="AT_QuickTricks"&gt;Quick Tricks&lt;/LSTag&gt; have no surcharge; after that the surcharge goes 1, 4, 8. Repeating an ability does not reset your Show.&lt;br&gt;&lt;br&gt;Once per combat.</content>
-    <content contentuid="h77d73a4ag4f11g5113g83d5g1912de94e1e9" version="1">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_BANE_I"&gt;Bane&lt;/LSTag&gt; for 2 turns.</content>
-    <content contentuid="h2d5dc6e0g97beg5717gae1dgcd9a0aa52807" version="1">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt; for 2 turns.</content>
+    <content contentuid="h77d73a4ag4f11g5113g83d5g1912de94e1e9" version="2">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_BANE_I"&gt;Bane&lt;/LSTag&gt; for 2 turns.</content>
+    <content contentuid="h2d5dc6e0g97beg5717gae1dgcd9a0aa52807" version="2">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt; for 2 turns.</content>
     <content contentuid="hf6db2490g4e4dg5356gb7bdgff17924f592a" version="1">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; for 2 turns.</content>
     <content contentuid="h96eef1a7g3b12g5b06ga8d2g13c57a11c1d4" version="1">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_EXPOSED"&gt;Exposed&lt;/LSTag&gt; for 2 turns.</content>
-    <content contentuid="h7ea823cfgf7d1g5d8agbbfcg4b1174e136da" version="1">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; for 2 turns.</content>
+    <content contentuid="h7ea823cfgf7d1g5d8agbbfcg4b1174e136da" version="2">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; for 2 turns.</content>
     <content contentuid="h4a42fe3bgaa4ag5460g96a7g0ce04ddea6ae" version="1">Deal Piercing damage and apply &lt;LSTag Type="Status" Tooltip="AT_SLOWED_I"&gt;Hobbled&lt;/LSTag&gt; for 2 turns.</content>
     <content contentuid="h799f78cbgcda1g589eg9b65g98ca4f8ce294" version="2">Fire an arrow that deals Piercing damage and applies the chosen debuff for 2 turns. The debuff takes hold on a d20 roll of 7 or higher, rolled with &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;. Applying the same debuff again raises it to level II.</content>
     <content contentuid="hba3edfbbg1a58g53d6g963bg4eda1553ad04" version="2">Fire an arrow that deals Piercing damage and applies the chosen debuff for 2 turns. The debuff takes hold on a d20 roll of 7 or higher, rolled with &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;. Applying the same debuff again raises it to level II.&lt;br&gt;&lt;br&gt;If the target already has another of your debuffs, the new one is applied at level II right away.</content>
     <content contentuid="he84926f0g4862g5759ga9c1g840a45212a55" version="2">Fire an arrow that deals Piercing damage and applies the chosen debuff for 2 turns. The debuff takes hold on a d20 roll of 7 or higher, rolled with &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;. Applying the same debuff again raises it to level II.&lt;br&gt;&lt;br&gt;If the target already has another of your debuffs, the new one is applied at level II right away. After the shot, all your debuffs on the target last 1 turn longer.</content>
-    <content contentuid="hfdb6380eg283eg5789gac53g45822bed9a85" version="2">Fire an arrow through every creature except allies along a 20m line, 2m wide. No &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;: each creature makes a &lt;LSTag Tooltip="Strength"&gt;Strength&lt;/LSTag&gt; &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throw&lt;/LSTag&gt;. All take Piercing damage plus &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;. A creature that fails also gets a random light debuff for 2 turns and is knocked &lt;LSTag Type="Status" Tooltip="AT_PRONE"&gt;Prone&lt;/LSTag&gt;.</content>
-    <content contentuid="h67eed3a0gd157g511bg8e4bgbe6017ee0e32" version="2">Fire an arrow through every creature except allies along a 20m line, 2m wide. No &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;: each creature makes a &lt;LSTag Tooltip="Strength"&gt;Strength&lt;/LSTag&gt; &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throw&lt;/LSTag&gt;. All take Piercing damage plus &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;. A creature that fails also gets a random light debuff for 2 turns and is knocked &lt;LSTag Type="Status" Tooltip="AT_PRONE"&gt;Prone&lt;/LSTag&gt;. It stays down through its next turn (&lt;LSTag Type="Status" Tooltip="AT_PIERCE_PINNED"&gt;Pinned Down&lt;/LSTag&gt;).</content>
-    <content contentuid="ha7c45840gc702g5e47ga090g412607294ca6" version="2">Fire an arrow that deals Piercing damage reduced by 2 (minimum 1) and hobbles the target. On a hit, it bounces to another enemy within [1], up to 5 targets in all. Each bounce makes its own &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt; and, on a hit, costs extra Tricks: 1 for the 2nd target, 2 each for the 3rd and 4th, none for the 5th. The chain ends on a miss or when you cannot pay.&lt;br&gt;&lt;br&gt;Bounces carry one of your debuffs from the first target and deal half &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;.</content>
+    <content contentuid="hfdb6380eg283eg5789gac53g45822bed9a85" version="3">Fire an arrow through every creature except allies along a 20m line, 2m wide. No &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;: each creature makes a &lt;LSTag Tooltip="Strength"&gt;Strength&lt;/LSTag&gt; &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throw&lt;/LSTag&gt;. All take Piercing damage plus &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;. A creature that fails also gets a random light debuff for 2 turns and is knocked &lt;LSTag Type="Status" Tooltip="AT_PRONE"&gt;Prone&lt;/LSTag&gt;.</content>
+    <content contentuid="h67eed3a0gd157g511bg8e4bgbe6017ee0e32" version="3">Fire an arrow through every creature except allies along a 20m line, 2m wide. No &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt;: each creature makes a &lt;LSTag Tooltip="Strength"&gt;Strength&lt;/LSTag&gt; &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throw&lt;/LSTag&gt;. All take Piercing damage plus &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;. A creature that fails also gets a random light debuff for 2 turns and is knocked &lt;LSTag Type="Status" Tooltip="AT_PRONE"&gt;Prone&lt;/LSTag&gt;. It stays down through its next turn (&lt;LSTag Type="Status" Tooltip="AT_PIERCE_PINNED"&gt;Pinned Down&lt;/LSTag&gt;).</content>
+    <content contentuid="ha7c45840gc702g5e47ga090g412607294ca6" version="3">Fire an arrow that deals Piercing damage reduced by 2 (minimum 1) and hobbles the target. On a hit, it bounces to another enemy within [1], up to 5 targets in all. Each bounce makes its own &lt;LSTag Tooltip="AttackRoll"&gt;Attack Roll&lt;/LSTag&gt; and, on a hit, costs extra Tricks: 1 for the 2nd target, 2 each for the 3rd and 4th, none for the 5th. The chain ends on a miss or when you cannot pay.&lt;br&gt;&lt;br&gt;Bounces carry one of your debuffs from the first target and deal half &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt;.</content>
     <content contentuid="h9dad7c0ag3a7fg5143gadfdg6d67f5990d9a" version="2">Shoot a creature within [1] and teleport it to an unoccupied space within [2] of it.&lt;br&gt;&lt;br&gt;An ally makes no roll, regains 1d4 + your &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; modifier hit points and gets back up if it was downed.&lt;br&gt;&lt;br&gt;An enemy takes 1d4 Force damage and makes a &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; &lt;LSTag Tooltip="SavingThrow"&gt;Saving Throw&lt;/LSTag&gt;; it is moved only on a failed save. If this is the first ability you use this turn, the enemy rolls with &lt;LSTag Tooltip="Disadvantage"&gt;Disadvantage&lt;/LSTag&gt;.&lt;br&gt;&lt;br&gt;Once per combat.</content>
-    <content contentuid="h1435c733g0048g5b92gb9fdgc6c90b19c69c" version="2">Rain arrows on a 3m area. Each creature hit, except allies, takes Piercing damage and half &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt; and gets the chosen set of debuffs for 2 turns (choose from two sets). One d20 roll per creature, without &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;: on a 7 or higher the whole set applies.</content>
-    <content contentuid="h19309367gd05ag5944gbaffgde7086d19a7c" version="1">Each creature hit takes Piercing damage and receives &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_SLOWED_I"&gt;Hobbled&lt;/LSTag&gt; for 2 turns.</content>
-    <content contentuid="h733de471ga381g5942g84a2g213a996fbb0c" version="1">Each creature hit takes Piercing damage and receives &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_BANE_I"&gt;Bane&lt;/LSTag&gt; for 2 turns.</content>
-    <content contentuid="h927b3fbcg2684g50dbg8e08gd15958015630" version="1">Each creature hit takes Piercing damage and receives &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_EXPOSED"&gt;Exposed&lt;/LSTag&gt; for 2 turns.</content>
-    <content contentuid="h49c9844dg3fe4g525cgaeffg63c235dc0704" version="2">Rain arrows on a 3m area. Each creature hit, except allies, takes Piercing damage and full &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt; and gets the chosen set of debuffs for 2 turns (choose from two sets). One d20 roll per creature, without &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;: on a 7 or higher the whole set applies.</content>
-    <content contentuid="hfa7ee94dg0d04g5cd2ga0ccg6773a561e437" version="2">Rain arrows on a 3m area. Each creature hit, except allies, takes Piercing damage and full &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt; and gets the chosen set of debuffs for 2 turns (choose from three sets). One d20 roll per creature, without &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;: on a 7 or higher the whole set applies.</content>
+    <content contentuid="h1435c733g0048g5b92gb9fdgc6c90b19c69c" version="3">Rain arrows on a 3m area. Each creature hit, except allies, takes Piercing damage and half &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt; and gets the chosen set of debuffs for 2 turns (choose from two sets). One d20 roll per creature, without &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;: on a 7 or higher the whole set applies.</content>
+    <content contentuid="h19309367gd05ag5944gbaffgde7086d19a7c" version="2">Each creature hit takes Piercing damage and receives &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_SLOWED_I"&gt;Hobbled&lt;/LSTag&gt; for 2 turns.</content>
+    <content contentuid="h733de471ga381g5942g84a2g213a996fbb0c" version="2">Each creature hit takes Piercing damage and receives &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_BANE_I"&gt;Bane&lt;/LSTag&gt; for 2 turns.</content>
+    <content contentuid="h927b3fbcg2684g50dbg8e08gd15958015630" version="2">Each creature hit takes Piercing damage and receives &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_EXPOSED"&gt;Exposed&lt;/LSTag&gt; for 2 turns.</content>
+    <content contentuid="h49c9844dg3fe4g525cgaeffg63c235dc0704" version="3">Rain arrows on a 3m area. Each creature hit, except allies, takes Piercing damage and full &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt; and gets the chosen set of debuffs for 2 turns (choose from two sets). One d20 roll per creature, without &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;: on a 7 or higher the whole set applies.</content>
+    <content contentuid="hfa7ee94dg0d04g5cd2ga0ccg6773a561e437" version="3">Rain arrows on a 3m area. Each creature hit, except allies, takes Piercing damage and full &lt;LSTag Type="Passive" Tooltip="AT_Moc"&gt;Trickster's Edge&lt;/LSTag&gt; and gets the chosen set of debuffs for 2 turns (choose from three sets). One d20 roll per creature, without &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;: on a 7 or higher the whole set applies.</content>
     <content contentuid="h99ffa26cg3326g513cgad66gbd9661147470" version="1">Ace in the Hole: +1 Trick</content>
-    <content contentuid="h665be6f3gac78g5096g9fd3gb46325829742" version="1">Audience: +1 Trick</content>
-    <content contentuid="hd310af42g190ag5abeg881dg15d00e30dd19" version="4">Your next ability this turn costs no Tricks, except Detonator. The Quick Tricks surcharge is still paid.</content>
-    <content contentuid="h047a8b45g9ba2g5e63g9834g11fea565bc6a" version="1">Detonator: +3 Tricks</content>
-    <content contentuid="h2fda4b2ag0058g5575ga7edgb1c63b5205be" version="1">Has &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt;, &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; from an Arrow Trickster. &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; can target it.</content>
+    <content contentuid="h665be6f3gac78g5096g9fd3gb46325829742" version="2">Audience: +1 Trick</content>
+    <content contentuid="hd310af42g190ag5abeg881dg15d00e30dd19" version="5">Your next ability this turn costs no Tricks, except Detonator. The Quick Tricks surcharge is still paid.</content>
+    <content contentuid="h047a8b45g9ba2g5e63g9834g11fea565bc6a" version="2">Detonator: +3 Tricks</content>
+    <content contentuid="h2fda4b2ag0058g5575ga7edgb1c63b5205be" version="2">Has &lt;LSTag Type="Status" Tooltip="AT_BLEEDING_I"&gt;Bleeding&lt;/LSTag&gt;, &lt;LSTag Type="Status" Tooltip="AT_POISONED_I"&gt;Poisoned&lt;/LSTag&gt; and &lt;LSTag Type="Status" Tooltip="AT_BURNING_I"&gt;Ignited&lt;/LSTag&gt; from an Arrow Trickster. &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; can target it.</content>
     <content contentuid="he0b38a51g1666g5c8ag8253g419bf36475c1" version="3">Until the end of your turn, your next 3 uses of Quick Tricks have no surcharge, then 1, 4, 8. Repeating an ability does not reset your Show.</content>
     <content contentuid="h2f2aa1efge072g55b1gb4ceg5bafdf4925ca" version="1">Opening Trick</content>
-    <content contentuid="hf16ae4bagbc68g5a4cg96d1gd0ea3a48f1e7" version="2">Obscured. &lt;LSTag Type="Passive" Tooltip="AT_ShadowArcher"&gt;Shadow Archer&lt;/LSTag&gt;: your abilities cost 1 Trick less (minimum 1), including Quick Tricks surcharges. Does not apply to &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt; bounces, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Umbral Sentinel&lt;/LSTag&gt; interceptions.</content>
-    <content contentuid="hc50f8c83g6fbag5766g9d67g53769b7542e1" version="2">Temporary hit points from Shield of Tricks. They add to other sources and are lost when combat ends.</content>
+    <content contentuid="hf16ae4bagbc68g5a4cg96d1gd0ea3a48f1e7" version="3">Obscured. &lt;LSTag Type="Passive" Tooltip="AT_ShadowArcher"&gt;Shadow Archer&lt;/LSTag&gt;: your abilities cost 1 Trick less (minimum 1), including Quick Tricks surcharges. Does not apply to &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt; bounces, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Umbral Sentinel&lt;/LSTag&gt; interceptions.</content>
+    <content contentuid="hc50f8c83g6fbag5766g9d67g53769b7542e1" version="3">Temporary hit points from Shield of Tricks. They add to other sources and are lost when combat ends.</content>
 </contentList>
