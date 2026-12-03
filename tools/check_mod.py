@@ -475,6 +475,23 @@ LUA_LITERAL_EXCEPTIONS |= {attrs['Name'].get('value') for p, nodes in LSX.items(
 # + SelectorId wyborow (ProgressionDescriptions; rejestr: wybory.*.selector -> Registry.lua)
 LUA_LITERAL_EXCEPTIONS |= {attrs['SelectorId'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
                            if nid == 'ProgressionDescription' and 'SelectorId' in attrs}
+# + nazwy tagow moda (Public/<mod>/Tags: zaczepy opisow skilli na ekranie awansu, 2026-12-03)
+LUA_LITERAL_EXCEPTIONS |= {attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
+                           if nid == 'Tags' and 'Name' in attrs}
+# Tag(AT_...) w Boosts progresji: definicja w Tags i opis ProgressionDescription (ExactMatch) dla kazdego wezla poziomu
+_AT_TAGS = {attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes if nid == 'Tags' and 'Name' in attrs}
+_PD_MATCH = {(attrs.get('ProgressionId', {}).get('value'), attrs['ExactMatch'].get('value')) for p, nodes in LSX.items()
+             for nid, attrs in nodes if nid == 'ProgressionDescription' and 'ExactMatch' in attrs}
+for _p, _nodes in LSX.items():
+    for _nid, _attrs in _nodes:
+        if _nid != 'Progression':
+            continue
+        for _tg in re.findall(r'Tag\((AT_[A-Za-z0-9_]+)\)', _attrs.get('Boosts', {}).get('value', '')):
+            _uid = _attrs.get('UUID', {}).get('value')
+            if _tg not in _AT_TAGS:
+                err(f'Tag({_tg}) w progresji {_uid}: brak definicji w Public/<mod>/Tags')
+            if (_uid, f'Tag({_tg})') not in _PD_MATCH:
+                err(f'Tag({_tg}) w progresji {_uid}: brak ProgressionDescription z ExactMatch')
 # Mechaniki z "-- OWNS: <nazwa>" w Lua -> wykrywacz recznej logiki tej mechaniki w danych (True = jest w danych).
 # Wykrywacze wracaja razem z mechanika (stara wersja: ArrowTrickster_old tools/check_mod.py, OWNS_DATA).
 # ---------------------------------------------------------------- 10a. mechaniki (klasa 1-20, 2026-12-02)

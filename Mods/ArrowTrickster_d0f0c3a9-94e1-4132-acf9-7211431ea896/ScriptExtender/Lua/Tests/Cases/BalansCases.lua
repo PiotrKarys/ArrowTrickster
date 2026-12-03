@@ -117,7 +117,8 @@ end})
 -- Panel awansu (wzorzec Nightbringer): jedna ramka "Akcje" na poziom, rangi 6/11 jako widoczna pasywka z opisem zmian, UnlockSpell w ukrytych AT_Ranks_II/III.
 -- Autor 2026-12-03 (korekta): nowe skille widac przy awansie przez pasywki AT_Info_* (bez Boosts), zdejmowane na nastepnym poziomie;
 -- Mistrzostwo II widoczne 6-10 (zdejmowane na 11), Mistrzostwo III od 11 do konca.
-local INFO = {AT_Info_Lacerating = 1, AT_Info_Volley = 2, AT_Info_UmbralStep = 2, AT_Info_Sleight = 4, AT_Info_Aimed = 5, AT_Info_Split = 5, AT_Info_Piercing = 8}
+-- Poz. 1-2 (proba 2026-12-03): Rozdanie, Salwa, Krok opisane przez Tag + ProgressionDescription, bez AT_Info_*.
+local INFO = {AT_Info_Sleight = 4, AT_Info_Aimed = 5, AT_Info_Split = 5, AT_Info_Piercing = 8}
 T.Add("static", {id = "S.BAL.PANEL", name = "panel awansu: nosniki rang ukryte, Info_* i Mistrzostwo II/III widoczne (autor 2026-12-03)", layer = "BV2", run = function(ctx, done)
     checkField(ctx, "S.BAL.PANEL.L2", "AT_Unlock_L2", "Boosts", {"UnlockSpell(AT_Volley)", "UnlockSpell(AT_UmbralStep)"})
     checkField(ctx, "S.BAL.PANEL.L5", "AT_Unlock_L5", "Boosts", {"UnlockSpell(AT_Aimed)", "UnlockSpell(AT_Split)"})
@@ -154,7 +155,13 @@ T.Add("static", {id = "S.BAL.PANEL", name = "panel awansu: nosniki rang ukryte, 
     local m3a, m3r = where("AT_Mastery_III")
     ctx:Check("S.BAL.PANEL.WHEN.AT_Mastery_III", "Mistrzostwo III: od 11 do konca", m3a == 11 and m3r == nil, "+11 -nil", ("+%s -%s"):format(s(m3a), s(m3r)))
     local multi = (PD.multiclass or {})[1] or {}
-    ctx:Check("S.BAL.PANEL.MULTI.AT_Info_Lacerating", "multiclass poz. 1 ma AT_Info_Lacerating", has(multi.passivesAdded or {}, "AT_Info_Lacerating"), "true", s(has(multi.passivesAdded or {}, "AT_Info_Lacerating")))
+    ctx:Check("S.BAL.PANEL.MULTI.TAG", "multiclass poz. 1 ma Tag(AT_SKILL_LACERATING)", K.contains(multi.boosts or "", "Tag(AT_SKILL_LACERATING)"), "true", s(multi.boosts))
+    for l, tags in pairs({[1] = {"AT_SKILL_LACERATING"}, [2] = {"AT_SKILL_VOLLEY", "AT_SKILL_UMBRALSTEP"}}) do
+        for _, tg in ipairs(tags) do
+            local b = (PD.levels[l] or {}).boosts or ""
+            ctx:Check("S.BAL.PANEL.TAG." .. tg, "poz. " .. l .. ": Boosts ma Tag(" .. tg .. ")", K.contains(b, "Tag(" .. tg .. ")"), "true", s(b))
+        end
+    end
     checkField(ctx, "S.BAL.PANEL.RANK2", "AT_Ranks_II", "Boosts", {"UnlockSpell(AT_Lacerating_II)", "UnlockSpell(AT_Volley_II)", "UnlockSpell(AT_Aimed_II)", "UnlockSpell(AT_Sleight_II)"})
     checkField(ctx, "S.BAL.PANEL.RANK3", "AT_Ranks_III", "Boosts", {"UnlockSpell(AT_Lacerating_III)", "UnlockSpell(AT_Volley_III)", "UnlockSpell(AT_Aimed_III)", "UnlockSpell(AT_Sleight_III)"})
     done()

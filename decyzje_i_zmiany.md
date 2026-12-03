@@ -2532,3 +2532,19 @@ Kto: sesja `at-budowa-1-20` (Opus) + 4 subagentów Sonnet równolegle (wyniki sp
 - **Test autora:** kontenery bez ataku działają (lista wariantów, klik kontenerem nic nie rzuca), Ukłon pokazuje akcję w wyborze. Oba zamknięte.
 - **Bis = Długi pokaz + Ukłon (decyzja autora):** pasywka `AT_LongShow` („Bis”) daje lekkie debuffy 3 tury i `UnlockSpell(AT_TakeABow)`; opis v3: „…trwają 3 tury zamiast 2. Zyskujesz też akcję Ukłon” (szczegóły Ukłonu w ramce akcji wyboru). Usunięta pasywka `AT_Bow` (stats, rejestr, lista wyboru B `a9d677f5`, opis z loca; nazwa Ukłonu zostaje, bo używa jej spell). `Bow.lua`: `M.PASSIVE = "AT_LongShow"`. Testy `C.BOW_QUICK`, `L3.BOW` sprawdzają Bis; nowy `S.BAL.BIS`. Wybór B: 3 opcje (Kurtyna, Oklaski, Bis) na 3/9/13, więc na 13 zostaje jedna pozycja. **Otwarte:** co z wyborem na 13 (pytanie do autora). check_mod PASS, offline static 1545 PASS, build zainstalowany.
 - **Wybór B na 13 (autor):** wariant (a) jako okno z jedną opcją: `SelectPassives` na 13 zostaje, gra pokazuje tylko ostatni niewybrany numer (bez kodu). Odrzucone: Lua `Osi.AddPassive` (ryzyko save/respec, progresja poza danymi) i wszystkie 3 w `PassivesAdded` (podwójne wpisy). `docs/projekt_progresji.md` v4 zaktualizowany (wybór B z 3 opcji, Bis, bez Strzału teleportującego).
+
+## 2026-12-03: przebudowa rang (opcja A) wycofana
+
+Decyzja autora po teście w grze: powrót do ostatniego działającego builda (commit `fb2eb33`). Powody z testu: Szybkie sztuczki i Mignięcie zablokowane na 5 mimo zasobu, opóźnienie przy teleporcie, wątpliwy modyfikator do obrażeń w tooltipie Wymierzonego. Cała przebudowa (dane, Lua, testy, loca, dokumenty, plan) zapisana poza repo w `archiwum_przebudowa_rang/` (`opcjaA_2026-12-03.patch`, `PRZEBUDOWA_RANG_PLAN.md`); nic z niej nie trafiło do commita. Zainstalowany pak = `fb2eb33` (check_mod PASS, offline static PASS 1545).
+
+## 2026-12-03: opisy skilli na ekranie awansu przez Tag (próba, poz. 1-2)
+
+Autor: ukryć pasywki skilli w karcie postaci („Rozdanie” w Cechach charakterystycznych), zostawić je widoczne tylko przy awansie; na razie poziomy 1 i 2.
+- Usunięte `AT_Info_Lacerating`, `AT_Info_Volley`, `AT_Info_UmbralStep` (staty, rejestr, progresja 1-3).
+- Progresja: `Tag(AT_SKILL_LACERATING)` w Boosts poz. 1 (oba węzły), `Tag(AT_SKILL_VOLLEY);Tag(AT_SKILL_UMBRALSTEP)` w Boosts poz. 2. Tagi w `Public/…/Tags/<uuid>.lsx` (kategoria tylko `Code`; wzór MindWeaver), build: krok 2f lsx -> lsf.
+- `ProgressionDescriptions.lsx`: wpisy z `ExactMatch "Tag(...)"` + `ProgressionId` (wzorzec: nasz opis zasobu `ExactMatch "ActionResource(AT_Tricks,2,0)"`; `Tag(...)` w ExactMatch jest w vanilli, ale tam tylko z `Hidden`). Nazwy i opisy = uchwyty spelli; Krok w mroku ma nowy opis h90d46c7a z „18 m”, bo opis z `[1]` wymaga DescriptionParams.
+- check_mod: każdy `Tag(AT_...)` z Boosts progresji musi mieć definicję w Tags i ProgressionDescription dla tego węzła; nazwy tagów na liście wyjątków literałów Lua. Test `S.BAL.PANEL.TAG.*`, `S.BAL.PANEL.MULTI.TAG`.
+- **Ryzyko (do testu w grze):** czy gra pokazuje opis dopasowany do Tag (vanilla ma takie wpisy tylko ukryte), czy wpis ma ikonę, czy tag nie pojawia się w karcie postaci.
+- check_mod PASS, offline static PASS 1512, build zainstalowany.
+- **Próba 4 (2026-12-04, autor):** wpis z Tag dostaje ikonę klasy (ProgressionDescription nie ma pola Icon; `Type` = nazwa klasy/typ boosta). Próba bez wzorca: `PassivePrototype "AT_Lacerating_I"` (ukryta pasywka z `AT_Icon_Lacerating`) na obu wpisach Rozdania, bez `Hidden`. Cofnięcie: przywrócić `archiwum_przebudowa_rang/ProgressionDescriptions_przed_proba4.lsx` (albo usunąć 2 linie `PassivePrototype`) i build.
+- **Wynik próby 4 (autor):** z `PassivePrototype` wpis Rozdania przy awansie znika razem z ikoną (skill działa). Cofnięte do wersji z Tag (ikona klasy), build zainstalowany. Wniosek: `PassivePrototype` ukrywa wpis, zgodnie z vanillą.

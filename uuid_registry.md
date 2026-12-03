@@ -93,6 +93,18 @@ Przeniesione 1:1 ze starej klasy (plan pkt 1a: wlasne UUID zasobow z prefiksem `
 | MultiEffectInfo AT_Pierce_CastEffect (Przebijajacy strzal, poprawka G2; kopia DA 9055902c-42c1-481a-bd31-7cff322374b8) | a59737e7-fe62-4eb3-9029-1a374dbc96b1 |
 
 
+## Opisy skilli na ekranie awansu przez Tag (2026-12-03, próba poz. 1-2)
+Tag bez działania w Boosts progresji + ProgressionDescription z ExactMatch "Tag(...)"; zastępuje pasywki AT_Info_* (widoczne w karcie postaci).
+| UUID | Co | Gdzie | Od |
+|---|---|---|---|
+| 968acd08-885e-43f9-b9f8-4f9f0644cfda | Tag `AT_SKILL_LACERATING` (kategoria Code) | `Public/…/Tags/968acd08-….lsx`, Boosts progresji poz. 1 (oba węzły) | opisy awansu |
+| baf46b72-9083-4460-bd3b-fe42e6298dbf | Tag `AT_SKILL_VOLLEY` | `Public/…/Tags/baf46b72-….lsx`, Boosts poz. 2 | opisy awansu |
+| 4df2e8a6-bc71-4eda-9002-4799ec632216 | Tag `AT_SKILL_UMBRALSTEP` | `Public/…/Tags/4df2e8a6-….lsx`, Boosts poz. 2 | opisy awansu |
+| 0d4ca98c-fea7-4d21-b457-c821e6aeafce | ProgressionDescription Rozdanie, poz. 1 (bad0ef40) | `Public/…/Progressions/ProgressionDescriptions.lsx` | opisy awansu |
+| 99c0f138-4da3-42c4-9619-6a13f9d3e4f6 | ProgressionDescription Rozdanie, poz. 1 multiclass (18c96caf) | jw. | opisy awansu |
+| d7ddf2ef-2cc9-44bb-bacf-ddb878044413 | ProgressionDescription Salwa, poz. 2 (65a71734) | jw. | opisy awansu |
+| 9ac6981c-2c7f-4ce4-862c-380e0442f34d | ProgressionDescription Krok w mroku, poz. 2 (65a71734); opis h90d46c7a (18 m bez parametru) | jw. | opisy awansu |
+
 ## Próba: karta jako pocisk (2026-12-03, do usunięcia po próbie)
 | UUID | Co | Gdzie | Od |
 |---|---|---|---|

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<save>
+    <version major="4" minor="8" revision="0" build="500"/>
+    <region id="Tags">
+        <node id="Tags">
+            <attribute id="UUID" type="guid" value="4df2e8a6-bc71-4eda-9002-4799ec632216"/>
+            <attribute id="Name" type="FixedString" value="AT_SKILL_UMBRALSTEP"/>
+            <attribute id="Icon" type="FixedString" value=""/>
+            <attribute id="Description" type="LSString" value="Arrow Trickster: zaczep opisu skilla na ekranie awansu (bez dzialania)"/>
+            <children>
+                <node id="Categories">
+                    <children>
+                        <node id="Category">
+                            <attribute id="Name" type="LSString" value="Code"/>
+                        </node>
+                    </children>
+                </node>
+                <node id="Properties"/>
+            </children>
+        </node>
+    </region>
+</save>

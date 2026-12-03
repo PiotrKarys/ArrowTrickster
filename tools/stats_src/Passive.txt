@@ -342,28 +342,6 @@ data "Properties" "Highlighted"
 // je na nastepnym poziomie (PassivesRemoved), wiec w karcie postaci sa tylko do kolejnego awansu. Skill nadaje ukryty nosnik.
 // ============================================================
 
-new entry "AT_Info_Lacerating"
-type "PassiveData"
-data "DisplayName" "h4eb4d20fgfa76g4f87gad66g4ba93d3c1545;2"
-data "Description" "h799f78cbgcda1g589eg9b65g98ca4f8ce294;2"
-data "Icon" "AT_Icon_Lacerating"
-data "Properties" "Highlighted"
-
-new entry "AT_Info_Volley"
-type "PassiveData"
-data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;3"
-data "Icon" "AT_Icon_Volley"
-data "Properties" "Highlighted"
-
-new entry "AT_Info_UmbralStep"
-type "PassiveData"
-data "DisplayName" "he86165d8gcdf9g468fgacfcgaa2856a2e02f;2"
-data "Description" "hbee4b46cgd001g47e9g9066g7f3183402bf6;2"
-data "DescriptionParams" "Distance(18)"
-data "Icon" "AT_Icon_UmbralStep"
-data "Properties" "Highlighted"
-
 new entry "AT_Info_Sleight"
 type "PassiveData"
 data "DisplayName" "h13590466g78a9g44d0gaae9g574a52135357;2"

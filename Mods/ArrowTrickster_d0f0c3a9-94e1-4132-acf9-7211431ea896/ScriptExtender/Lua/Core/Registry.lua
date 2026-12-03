@@ -395,10 +395,6 @@ return {
             poziom = 5,
             rola = "informacyjna ekranu awansu (skill AT_Aimed), zdejmowana na poz. 6",
         },
-        AT_Info_Lacerating = {
-            poziom = 1,
-            rola = "informacyjna ekranu awansu (skill AT_Lacerating), zdejmowana na poz. 2",
-        },
         AT_Info_Piercing = {
             poziom = 8,
             rola = "informacyjna ekranu awansu (skill AT_Piercing_I), zdejmowana na poz. 9",
@@ -410,14 +406,6 @@ return {
         AT_Info_Split = {
             poziom = 5,
             rola = "informacyjna ekranu awansu (skill AT_Split), zdejmowana na poz. 6",
-        },
-        AT_Info_UmbralStep = {
-            poziom = 2,
-            rola = "informacyjna ekranu awansu (skill AT_UmbralStep), zdejmowana na poz. 3",
-        },
-        AT_Info_Volley = {
-            poziom = 2,
-            rola = "informacyjna ekranu awansu (skill AT_Volley), zdejmowana na poz. 3",
         },
         AT_Lacerating_I = {
             poziom = 1,

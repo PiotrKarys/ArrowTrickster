@@ -252,4 +252,5 @@
     <content contentuid="hf16ae4bagbc68g5a4cg96d1gd0ea3a48f1e7" version="3">Obscured. &lt;LSTag Type="Passive" Tooltip="AT_ShadowArcher"&gt;Shadow Archer&lt;/LSTag&gt;: your abilities cost 1 Trick less (minimum 1), including Quick Tricks surcharges. Does not apply to &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Splitting Shot&lt;/LSTag&gt; bounces, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Detonator&lt;/LSTag&gt; or &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Umbral Sentinel&lt;/LSTag&gt; interceptions.</content>
     <content contentuid="hc50f8c83g6fbag5766g9d67g53769b7542e1" version="3">Temporary hit points from Master of Ceremonies. They add to other sources and are lost when combat ends.</content>
     <content contentuid="h060e63fag3237g409ag9fefgaa3eb64b8bee" version="1">AT Test Dummy</content>
+    <content contentuid="h90d46c7ag13c3g4c0cg8739g1e43bec0f69a" version="1">Teleport to an unoccupied space you can see within 18 m. Once per turn.</content>
 </contentList>

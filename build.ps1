@@ -80,6 +80,14 @@ Get-ChildItem "$stage\Public\*\RootTemplates\*.lsx" -ErrorAction SilentlyContinu
 }
 if (Get-ChildItem "$stage\Public\*\RootTemplates\*.lsx" -ErrorAction SilentlyContinue) { throw 'W RootTemplates zostal .lsx' }
 
+# 2f. Tags (zaczepy opisow skilli na ekranie awansu, 2026-12-03): <uuid>.lsx -> .lsf (wzor: vanilla Shared/Tags/<uuid>.lsf)
+Get-ChildItem "$stage\Public\*\Tags\*.lsx" -ErrorAction SilentlyContinue | ForEach-Object {
+    & $divine -g bg3 -a convert-resource -s $_.FullName -d ([IO.Path]::ChangeExtension($_.FullName, '.lsf')) -l warn
+    if ($LASTEXITCODE -ne 0) { throw "Tags convert failed: $($_.Name)" }
+    Remove-Item -LiteralPath $_.FullName -Force
+}
+if (Get-ChildItem "$stage\Public\*\Tags\*.lsx" -ErrorAction SilentlyContinue) { throw 'W Tags zostal .lsx' }
+
 # 3. pak
 if (Test-Path $pak) { Remove-Item $pak -Force }
 & $divine -g bg3 -a create-package -s $stage -d $pak -l warn

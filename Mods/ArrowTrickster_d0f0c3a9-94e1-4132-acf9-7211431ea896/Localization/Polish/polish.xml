@@ -252,4 +252,5 @@
     <content contentuid="hf16ae4bagbc68g5a4cg96d1gd0ea3a48f1e7" version="3">Osłonięcie. &lt;LSTag Type="Passive" Tooltip="AT_ShadowArcher"&gt;Zgaszone światło&lt;/LSTag&gt;: twoje zdolności kosztują 1 trik mniej (minimum 1), także dopłaty Szybkich sztuczek. Nie dotyczy odbić &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Serii&lt;/LSTag&gt;, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Prestiżu&lt;/LSTag&gt; ani przechwyceń &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Odwrócenia uwagi&lt;/LSTag&gt;.</content>
     <content contentuid="hc50f8c83g6fbag5766g9d67g53769b7542e1" version="3">Tymczasowe punkty wytrzymałości od Mistrza ceremonii. Sumują się z innymi źródłami i przepadają po walce.</content>
     <content contentuid="h060e63fag3237g409ag9fefgaa3eb64b8bee" version="1">Manekin AT</content>
+    <content contentuid="h90d46c7ag13c3g4c0cg8739g1e43bec0f69a" version="1">Teleportuj się na wolne miejsce w polu widzenia w zasięgu 18 m. Raz na turę.</content>
 </contentList>
