@@ -1,5 +1,5 @@
 -- Symulacja v1.0 w atrapie offline: python -P tools/offline/run_tests.py --level 10 --exec tools/offline/sim_klasa_v1.lua
--- Moc, As w rekawie, Detonator (3 DoT-y, zwrot za zabojstwo), Uklon, Strzal teleportujacy (1. skill), Publicznosc, Kurtyna.
+-- Moc, As w rekawie, Detonator (3 DoT-y, zwrot za zabojstwo), Uklon, Publicznosc, Kurtyna.
 local U = Ext.Require("Core/Util.lua")
 local Power = Ext.Require("Mechanics/Power.lua")
 local Ace = Ext.Require("Mechanics/Ace.lua")
@@ -58,11 +58,9 @@ H.statuses.AT_BOW_FREE = {turns = 1, src = hg}
 DISPATCH("UsingSpell", host, "AT_UmbralStep", "", "", 0)
 DISPATCH("CastedSpell", host, "AT_UmbralStep", "", "", 0)
 check("Uklon: Krok w mroku nie zjada", H.statuses.AT_BOW_FREE ~= nil)
-check("Strzal teleportujacy: znacznik 1. skilla po poczatku tury", H.statuses.AT_FIRST_SKILL ~= nil)
 DISPATCH("UsingSpell", host, "AT_Lacerating_Bleed", "", "", 0)
 DISPATCH("CastedSpell", host, "AT_Lacerating_Bleed", "", "", 0)
 check("Uklon: skill zjada", H.statuses.AT_BOW_FREE == nil)
-check("Strzal teleportujacy: skill zjada znacznik 1. skilla", H.statuses.AT_FIRST_SKILL == nil)
 local st = TC.Get(host)
 check("licznik: 1 skill w turze (Krok w mroku neutralny)", st and st.skills == 1)
 

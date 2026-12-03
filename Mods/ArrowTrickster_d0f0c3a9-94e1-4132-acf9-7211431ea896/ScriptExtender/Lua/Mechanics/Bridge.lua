@@ -54,7 +54,6 @@ M.WHITELIST = {
     at_split  = {files = {LOGF}},
     at_shield = {files = {LOGF}},
     at_step   = {files = {LOGF}},
-    at_tele   = {files = {LOGF}},
     at_bow    = {files = {LOGF}},
     at_audience = {files = {LOGF}},
     at_sentinel = {files = {"AT_TurnLog.json", LOGF}},
@@ -64,6 +63,10 @@ M.WHITELIST = {
     at_lasttrick = {files = {LOGF}},
     at_finale = {files = {"AT_TurnLog.json", LOGF}},
     at_shadow = {files = {LOGF}},
+    at_clog   = {files = {LOGF}},
+    at_res    = {files = {LOGF}},                      -- Tests/Diag.lua (zasob postaci do testow recznych)
+    at_snap   = {files = {LOGF}},                      -- Tests/Diag.lua (migawka postaci)
+    at_diag   = {files = {LOGF}},                      -- Tests/Diag.lua (przelacznik diagnostyki)                      -- Tests/CombatLog.lua (dziennik walki)
     at_watch  = {files = {"AT_WatchLog.json", LOGF}},   -- Tests/Watch.lua (diagnostyka zdarzen, stara klasa)
 }
 
@@ -216,7 +219,10 @@ local function execute(c)
     end
 end
 
+-- Odrzucone id tez trafia do wykonanych (2026-12-03: at_probe odrzucone 12-02 jako spoza listy, wykonane dzien pozniej
+-- po dopisaniu at_probe do listy, bo plik komend zostal). Wyjatek: "powtorka id" juz jest na liscie.
 local function reject(c, why)
+    if why ~= "powtorka id" and type(c.id) == "string" then markDone(c.id) end
     st.rejected = st.rejected + 1
     Log.Warn("bridge: odrzucona", c.id, c.cmd, why)
     writeResult(c, why == "powtorka id" and "odrzucona" or "blad", {error = why, t_start = now(), t_end = now(), output = {}})

@@ -229,6 +229,11 @@ local function finalize(rec, why)
     end
     e.ap = action("ap", exp.ap)
     e.bap = action("bap", exp.bap)
+    -- U3: rzuty z runnera (UseSpell, SetResource) nie sa prawdziwa sciezka kosztu -> bez werdyktu
+    if T.IsRunning and T.IsRunning() then
+        e.test = true
+        for _, k in ipairs({"tricks", "ap", "bap"}) do if e[k] then e[k].verdict = "n/d (test)" end end
+    end
     -- Skoki Rozszczepionego: statusy AT_ na celach innych niz pierwszy
     if rec.spell == "AT_Split" then
         local first = rec.targets[1] and rec.targets[1].target

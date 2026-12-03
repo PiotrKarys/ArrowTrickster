@@ -12,11 +12,13 @@ C.RESOURCE_UUID = "8b7ef601-893c-4877-b3aa-6682e55f0cbe"
 C.RESOURCE_NAME = "AT_Tricks"
 
 C.TEMPLATES = {
-    -- WPN_Longbow (ekwipunek startowy od P1): UnpackedData/Shared/Public/Shared/Stats/Generated/Data/Weapon.txt:285 data "RootTemplate"
-    LONGBOW = "86e3d864-309c-4c17-ba38-877ce487d481",
+    -- WPN_Shortbow (ekwipunek startowy od 2026-12-03, decyzja autora): UnpackedData/Shared/Public/Shared/Stats/Generated/Data/Weapon.txt:424 data "RootTemplate"
+    SHORTBOW = "c5403c1d-f372-43e1-927a-9189e9e3545d",
     -- Manekin testow: Humans_Female_Teaser, Stats "Commoner" (zwykly czlowiek, bez odpornosci)
     -- UnpackedData/Shared/Public/Shared/RootTemplates/_merged.lsf (po konwersji do lsx: GameObjects MapKey, linia 638836)
-    DUMMY = "dc0bfbbe-1c25-49d0-8959-0796073be777",
+    -- AT_TestDummy (Public/.../RootTemplates/ad225e96-3099-467c-af80-cc7388b36adf.lsx): dziecko Humans_Female_Teaser (dc0bfbbe-..., bez DisplayName =
+    -- puste nazwy w dzienniku walki) z nazwa "Manekin AT" (wzor: vanilla Tadpole Supreme, Shared RootTemplates/_merged).
+    DUMMY = "ad225e96-3099-467c-af80-cc7388b36adf",
 }
 
 -- Zasoby vanilli (testy live: koszt akcji). UnpackedData/Shared/Public/Shared/ActionResourceDefinitions/ActionResourceDefinitions.lsx

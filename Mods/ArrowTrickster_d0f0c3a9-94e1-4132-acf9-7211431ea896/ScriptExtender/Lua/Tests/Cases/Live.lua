@@ -21,7 +21,6 @@ local DET = Ext.Require("Mechanics/Detonator.lua")
 local SEN = Ext.Require("Mechanics/Sentinel.lua")
 local PIE = Ext.Require("Mechanics/Piercing.lua")
 local Bow = Ext.Require("Mechanics/Bow.lua")
-local Tele = Ext.Require("Mechanics/Teleporting.lua")
 local SH = Ext.Require("Mechanics/Shield.lua")
 local Ladder = Ext.Require("Mechanics/Ladder.lua")
 local Audience = Ext.Require("Mechanics/Audience.lua")
@@ -285,7 +284,7 @@ T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej
 T.Add("live", {id = "L3.BOW", name = "Uklon: AT_BOW_FREE, pierwszy skill bez Trickow, znacznik znika po skillu", layer = "L3", needsAT = true,
     minLevel = T.Lvl("AT_TakeABow"), timeout = 30000,
     run = function(ctx, done)
-        if not U.HasPassive(ctx.char, "AT_Bow") then
+        if not U.HasPassive(ctx.char, "AT_LongShow") then   -- Bis daje Uklon (autor 2026-12-03)
             ctx:Skip("L3.BOW", "Uklon", "postac nie ma Uklonu (wybor B)")
             return done()
         end
@@ -307,31 +306,6 @@ T.Add("live", {id = "L3.BOW", name = "Uklon: AT_BOW_FREE, pierwszy skill bez Tri
                         ("%s, uzycia %d -> %d"):format(yn(still), used0, used1))
                     ctx:Unforce()
                     done()
-                end)
-            end)
-        end)
-    end})
-
--- ---------------------------------------------------------------- Strzal teleportujacy (poz. 3): znacznik 1. skilla w turze
--- AT_FIRST_SKILL (utrudnienie rzutu celu na Cha, gdy Strzal jest 1. skillem tury): na poczatku tury w walce, znika po skillu.
--- Sam Strzal (cel + punkt docelowy) wymaga drugiego celu, ktorego Osi.UseSpell nie przyjmuje: sprawdza autor w grze.
-T.Add("live", {id = "L3.FIRST_SKILL", name = "Strzal teleportujacy: znacznik 1. skilla na poczatku tury, znika po skillu", layer = "L3",
-    needsAT = true, minLevel = T.Lvl(Tele.SPELL), timeout = 30000 + 90000,
-    run = function(ctx, done)
-        ctx:Dummies(1, function(l, why)
-            if not l then ctx:Skip("L3.FIRST_SKILL", "znacznik 1. skilla", why) return done() end
-            local d = l[1]
-            ctx:NextTurn(function(ok, why2)
-                if not ok then ctx:Skip("L3.FIRST_SKILL", "znacznik 1. skilla", why2) return done() end
-                ctx:Poll(3000, function() return U.HasStatus(ctx.char, Tele.FIRST) end, function(has)
-                    ctx:Check("L3.FIRST_SKILL.ON_TURN", "poczatek tury w walce: " .. Tele.FIRST, has, "jest", yn(has))
-                    ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
-                    ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
-                        local still = U.HasStatus(ctx.char, Tele.FIRST)
-                        ctx:Check("L3.FIRST_SKILL.CONSUMED", "pierwszy skill zdejmuje znacznik", not still, "brak", yn(still))
-                        ctx:Unforce()
-                        done()
-                    end)
                 end)
             end)
         end)
@@ -588,7 +562,7 @@ T.Add("live", {id = "L4.SENTINEL", name = "Straznik mroku: koszt 2 -> 4 (nadwyzk
                         local spent = U.HasStatus(ctx.char, SEN.SPENT)
                         ctx:Check("L4.SENTINEL.SPENT", "wyczerpany po " .. steps .. " przechwyceniach", spent, "jest", yn(spent))
                         local cancel = (Tempo.Load(g) or {}).cancel == true
-                        ctx:Check("L4.SENTINEL.TEMPO", "Tempo na nastepna ture skasowane", cancel, "true", s(cancel))
+                        ctx:Check("L4.SENTINEL.TEMPO", "Tempo NIE skasowane (autor 2026-12-03)", cancel == (tempo0 == true), s(tempo0 == true), s(cancel))
                         SEN.Reset(ctx.char, "po tescie")
                         U.Osi("RemoveStatus", ctx.char, SEN.SPENT)
                         if not tempo0 then

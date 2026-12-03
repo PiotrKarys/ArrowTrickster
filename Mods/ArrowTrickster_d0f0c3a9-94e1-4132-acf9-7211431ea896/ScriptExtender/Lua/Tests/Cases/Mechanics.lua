@@ -14,7 +14,6 @@ local QT = Ext.Require("Mechanics/QuickTricks.lua")
 local Showman = Ext.Require("Mechanics/Showman.lua")
 local Sentinel = Ext.Require("Mechanics/Sentinel.lua")
 local Deto = Ext.Require("Mechanics/Detonator.lua")
-local Tele = Ext.Require("Mechanics/Teleporting.lua")
 local Bow = Ext.Require("Mechanics/Bow.lua")
 local Audience = Ext.Require("Mechanics/Audience.lua")
 local LastTrick = Ext.Require("Mechanics/LastTrick.lua")
@@ -48,7 +47,7 @@ T.AddSync("static", {id = "S.MECH.CLASSIFY", name = "licznik tury: klasyfikacja 
     local cases = {
         {"AT_Lacerating_Bleed", "skill", "LACERATING"}, {"AT_Lacerating_II", "skill", "LACERATING"}, {"AT_Volley_Rot", "skill", "VOLLEY"},
         {"AT_Aimed_III", "skill", "AIMED"}, {"AT_Split", "skill", "SPLIT"}, {"AT_Piercing_I", "skill", "PIERCING"},
-        {"AT_Teleporting", "skill", "TELEPORTING"}, {"AT_Detonator", "skill", "DETONATOR"},
+        {"AT_Detonator", "skill", "DETONATOR"},
         {"AT_Sleight", "neutral", nil}, {"AT_UmbralStep_II", "neutral", nil}, {"AT_TakeABow", "neutral", nil}, {"AT_GrandFinale", "neutral", nil},
         {"AT_Split_Hop3", "internal", nil}, {"AT_Detonator_Strike", "internal", nil}, {"Projectile_MainHandAttack", "other", nil},
     }
@@ -103,14 +102,13 @@ T.AddSync("state", {id = "ST.TURN.FINALE_REPEAT", name = "Wielki final: powtorka
 end})
 
 -- ---------------------------------------------------------------- state: Tempo (v4) i R6
-T.AddSync("state", {id = "ST.TEMPO.GAIN", name = "Tempo: +3 / +2, 1. tura +1, atak 0, Straznik 0", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.TEMPO.GAIN", name = "Tempo: +3 / +2, 1. tura +1, atak 0", layer = "L3", check = function()
     local a = Tempo.Gain(0, false, false, 5)
     local b = Tempo.Gain(2, false, false, 5)
     local c = Tempo.Gain(0, true, true, 5)
     local d = Tempo.Gain(0, true, false, 5)
-    local e = Tempo.Gain(0, false, false, 5, {cancelled = true})
-    local str = table.concat({a, b, c, d, e}, ",")
-    return str == "3,2,1,0,0" and "PASS" or "FAIL", "3,2,1,0,0", str
+    local str = table.concat({a, b, c, d}, ",")
+    return str == "3,2,1,0" and "PASS" or "FAIL", "3,2,1,0", str
 end})
 
 T.AddSync("state", {id = "ST.TEMPO.R6", name = "Tempo R6: EnteredCombat po TurnStarted nie zeruje stanu", layer = "L3", check = function()
@@ -183,11 +181,11 @@ T.AddSync("state", {id = "ST.SHIELD.PLAN", name = "Tarcza: nadanie i limit (Plan
     return ok and "PASS" or "FAIL", "+8, +4 (limit 12)", ("+%s, +%s, nadane %s"):format(s(r1.add), s(r2.add), s(r2.st.granted))
 end})
 
-T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga): 2, potem 4, potem wyczerpany; kasuje Tempo", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga): 2, potem 4, potem wyczerpany; bez Tempa", layer = "L3", check = function()
     local p1 = Sentinel.Plan(1, 0)
     local p2 = Sentinel.Plan(1, 1)
     local ok = p1.cost == 2 and p1.extra == 0 and p1.next == 4 and p1.nextStatus == "AT_SENTINEL_NEXT_4" and p2.cost == 4 and p2.extra == 2
-        and p2.spent == true and p1.cancelTempo == true
+        and p2.spent == true and p1.cancelTempo == nil
     return ok and "PASS" or "FAIL", "2 -> 4 -> wyczerpany", ("%s/%s -> %s/%s spent %s"):format(s(p1.cost), s(p1.next), s(p2.cost), s(p2.extra), s(p2.spent))
 end})
 
@@ -213,10 +211,10 @@ T.AddSync("state", {id = "ST.DETO.PLAN", name = "Detonator: 2k10 za debuff bez l
     return ok and "PASS" or "FAIL", "D10_4, ponad 7 = over, zwrot tylko cel w oknie", s(p4.dmg) .. " " .. s(p9.over) .. " " .. s(k1) .. s(k2) .. s(k3)
 end})
 
--- ---------------------------------------------------------------- state: poz. 3 (wybory, Strzal teleportujacy, Uklon, Publicznosc)
-T.AddSync("state", {id = "ST.TELE.FIRST", name = "Strzal teleportujacy: 1. skill zjada skill, nie neutralny", layer = "L3", check = function()
-    local a = Tele.ConsumesFirst(TC.Classify("AT_Lacerating_Bleed"))
-    local b = Tele.ConsumesFirst(TC.Classify("AT_UmbralStep"))
+-- ---------------------------------------------------------------- state: poz. 3 (wybory, Uklon, Publicznosc)
+T.AddSync("state", {id = "ST.BOW.CONSUMES", name = "Uklon: zjada skill, nie neutralny", layer = "L3", check = function()
+    local a = Bow.Consumes(TC.Classify("AT_Lacerating_Bleed"))
+    local b = Bow.Consumes(TC.Classify("AT_UmbralStep"))
     local c = Bow.Consumes(TC.Classify("AT_TakeABow"))
     local d = Bow.Consumes(TC.Classify("AT_Detonator"))   -- A4: Detonator nie zuzywa Uklonu
     return (a and not b and not c and not d) and "PASS" or "FAIL", "true,false,false,false", s(a) .. "," .. s(b) .. "," .. s(c) .. "," .. s(d)
@@ -245,7 +243,7 @@ T.AddSync("state", {id = "ST.SYNC.EXPECTED", name = "progresja: oczekiwane pasyw
     local e20 = Sync.Expected(nil, 20, false)
     local ok = e1.passives.AT_Lacerating_I and e1.passives.AT_Moc and e1.passives.AT_Evasion and not e6.passives.AT_Lacerating_I
         and e6.passives.AT_Ranks_II and not e20.passives.AT_Ranks_II and e20.passives.AT_Ranks_III and e20.passives.AT_GrandShow
-        and e20.spells.AT_GrandFinale and e20.spells.AT_Detonator and e20.spells.AT_Teleporting and e20.poolFromLevel == 8
+        and e20.spells.AT_GrandFinale and e20.spells.AT_Detonator and e20.poolFromLevel == 8
     return ok and "PASS" or "FAIL", "rangi I do 5, II 6-10, III od 11; pula 8", "pula " .. s(e20.poolFromLevel)
 end})
 

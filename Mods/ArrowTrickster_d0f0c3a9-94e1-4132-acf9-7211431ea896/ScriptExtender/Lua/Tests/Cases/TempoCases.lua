@@ -54,8 +54,7 @@ local GAIN_CASES = {
     {"FIRST",             0, false, true,  1,  nil, 1},
     {"FIRST_MANY",        6, false, true,  1,  nil, 1},
     {"FIRST_IGNORES_ATTACK", 0, true, true, 1, nil, 1},
-    {"SENTINEL",          0, false, false, 1,  {cancelled = true}, 0},
-    {"SENTINEL_FIRST",    0, false, true,  1,  {cancelled = true}, 0},
+    {"STALE_CANCEL",      0, false, false, 1,  {cancelled = true}, 3},   -- Straznik nie kasuje Tempa (autor 2026-12-03)
     {"HIGH_LEVEL_SAME",   0, false, false, 20, nil, 3},
 }
 
@@ -111,12 +110,11 @@ T.Add("state", {id = "ST.TEMPO2.SEQ", name = "Tempo: sekwencja tur (Evaluate, be
     ctx:Check("ST.TEMPO2.SEQ.MISSED_END_NEW_ROUND", "brak TurnEnded, nowa runda: +3 z biezacych 0", (not r.skip) and r.gain == 3 and r.tricksSrc == "now",
         "+3 (now)", r.skip and "skip" or ("+%d (%s)"):format(r.gain, r.tricksSrc))
     st = r.st
-    -- Straznik (punkt zaczepienia): kasuje najblizsze Tempo, potem znow normalnie
+    -- Straznik mroku nie kasuje Tempa (autor 2026-12-03): kolejne tury normalnie
     endTurn(0)
-    st.cancel = true
-    turn("T7_SENTINEL", 0, false, "C#7", 0, 0)
+    turn("T7_AFTER_ZERO", 0, false, "C#7", 3, 3)
     endTurn(0)
-    turn("T8_AFTER_SENTINEL", 0, false, "C#8", 3, 3)
+    turn("T8_NEXT", 0, false, "C#8", 3, 3)
     -- DETECT = osiris: decyduje flaga z Lua, status ignorowany
     Tempo.DETECT = "osiris"
     endTurn(1)
@@ -125,8 +123,8 @@ T.Add("state", {id = "ST.TEMPO2.SEQ", name = "Tempo: sekwencja tur (Evaluate, be
     endTurn(1)
     turn("T10_OSIRIS_STATUS_IGNORED", 1, true, "C#10", 2, 3)
     Tempo.DETECT = saved
-    ctx:Check("ST.TEMPO2.SEQ.STATE_RESET", "po turze: first/cancel/atkOsi wyzerowane", st.first == false and st.cancel == false and st.atkOsi == false,
-        "false/false/false", ("%s/%s/%s"):format(s(st.first), s(st.cancel), s(st.atkOsi)))
+    ctx:Check("ST.TEMPO2.SEQ.STATE_RESET", "po turze: first/atkOsi wyzerowane", st.first == false and st.atkOsi == false,
+        "false/false", ("%s/%s"):format(s(st.first), s(st.atkOsi)))
     done()
 end})
 
@@ -217,13 +215,6 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
             end, function(l)
                 ctx:Check("L1.TEMPO.ATTACK", "zwykly atak: brak Tempo, znacznik zdjety", l.gain == 0 and not U.HasStatus(ctx.char, Tempo.MARK),
                     "+0, znacznik brak", ("+%s (%s), znacznik %s"):format(s(l.gain), s(l.reason), s(U.HasStatus(ctx.char, Tempo.MARK))))
-            end),
-            step("L1.TEMPO.SENTINEL_HOOK", "M.CancelNext: 0", function()
-                U.SetResource(ctx.char, 0)
-                Tempo.CancelNext(ctx.char, "test")
-            end, function(l)
-                ctx:Check("L1.TEMPO.SENTINEL_HOOK", "CancelNext: brak Tempo", l.gain == 0 and l.cancelled, "+0 (sentinel)",
-                    ("+%s (%s)"):format(s(l.gain), s(l.reason)))
             end),
             step("L1.TEMPO.MAX", "pelna pula: bez przekroczenia", function()
                 U.SetResource(ctx.char, max)

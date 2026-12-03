@@ -106,13 +106,17 @@ data "TooltipStatusApply" "ApplyStatus(AT_EXPOSED,100,2)"
 // Projectile_ChromaticOrb (Shared Spell_Projectile.txt:739-762): bez IsAttack, bez WeaponTypes, TooltipAttackSave, PreviewCursor,
 // RequirementConditions; bez SpellRoll/SpellSuccess. VERIFY (proba R5 nie przetestowana w grze): klik kontenera tylko otwiera liste.
 
+// U5 (2026-12-03): proba bez IsLinkedSpellContainer rozbila kontener (warianty osobno na pasku) -> flaga wraca.
+// Kontener bez ataku (autor 2026-12-03): klik przed wyborem wariantu nie moze strzelic samym kontenerem (dawniej pusty pocisk
+// jak zwykly atak). Cel niemozliwy, bez funktorow; koszt zostaje (widoczny na pasku). VERIFY w grze: lista wariantow sie otwiera,
+// klik w ziemie nic nie rzuca.
 new entry "AT_Lacerating"
 type "SpellData"
 data "SpellType" "Projectile"
 data "ContainerSpells" "AT_Lacerating_Bleed;AT_Lacerating_Poison;AT_Lacerating_Burn;AT_Lacerating_Bane;AT_Lacerating_Slow;AT_Lacerating_Expose"
 data "TargetFloor" "-1"
 data "TargetRadius" "RangedMainWeaponRange"
-data "TargetConditions" "not Self() and not Dead()"
+data "TargetConditions" "Self() and not Self()"
 data "ProjectileCount" "1"
 data "Icon" "AT_Icon_Lacerating"
 data "DisplayName" "h4eb4d20fgfa76g4f87gad66g4ba93d3c1545;2"

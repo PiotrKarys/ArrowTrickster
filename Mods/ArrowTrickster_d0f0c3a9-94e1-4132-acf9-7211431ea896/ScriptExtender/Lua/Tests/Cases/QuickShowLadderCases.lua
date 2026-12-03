@@ -212,7 +212,7 @@ T.Add("state", {id = "ST.SHOW2", name = "Showman: statusy dla stanu licznika, pl
     -- przebieg tury z licznikiem: premia od 2. skilla, powtorka zdejmuje, koniec tury = stan startowy
     local st = TC.StartTurn({combat = "C", round = 1}, {combat = "C", round = 1, t = 1})
     local seq = {}
-    for _, sp in ipairs({"AT_Lacerating_Bleed", "AT_Aimed", "AT_Lacerating_Poison", "AT_Teleporting"}) do
+    for _, sp in ipairs({"AT_Lacerating_Bleed", "AT_Aimed", "AT_Lacerating_Poison", "AT_Piercing_I"}) do
         st = TC.OnUse(st, TC.Classify(sp))
         seq[#seq + 1] = w(st, true)
     end
@@ -301,7 +301,7 @@ T.Add("state", {id = "ST.LADDER2", name = "drabinka: przebieg tury (czyste)", la
     local gate = {passive = true}
     -- tura: 4 rozne skille (pending4), krytyk, zabojstwo
     local st = TC.StartTurn({combat = "C", round = 1}, {combat = "C", round = 1, t = 1})
-    for _, sp in ipairs({"AT_Lacerating_Bleed", "AT_Aimed", "AT_Teleporting", "AT_Split"}) do st = TC.OnUse(st, TC.Classify(sp)) end
+    for _, sp in ipairs({"AT_Lacerating_Bleed", "AT_Aimed", "AT_Piercing_I", "AT_Split"}) do st = TC.OnUse(st, TC.Classify(sp)) end
     ctx:Check("ST.LADDER2.PENDING4", "4. skill: czeka na CastedSpell", st.pending4 == true, "true", s(st.pending4))
     local out = {}
     local r

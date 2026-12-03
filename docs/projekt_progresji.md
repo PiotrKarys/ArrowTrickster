@@ -149,7 +149,7 @@ Uwagi: poz. 3 ma 4 wpisy (najcięższy); poz. 9 tylko pula. Otwarte do P1: koś�
 - **Strzał teleportujący: poz. 3** (poz. 1 za szybko), **zasięg celowania 9 m**, przeniesienie maks. 6 m, **bez rang**; reszta jak wariant A (v3).
 - **Dwa wybory naraz na 3** (wzorzec łowcy: `SelectPassives` Ulubiony wróg + Naturalny badacz w jednym wierszu, Shared `Progressions.lsx:761`; powtórka z tej samej listy na kolejnych poziomach, SharedDev `Progressions.lsx:1861/1871/1904/1942`):
   - **Wybór A: Tempo albo Showman**; druga opcja na 9. Ewentualny brak Tricków (gracz z Showmanem bez Tempa na 3–8) rozwiązujemy po przeliczeniu modelem, np. większą pulą na wczesnych poziomach (autor).
-  - **Wybór B: Kurtyna / Ukłon / Publiczność / Długi pokaz**: na 3 jedna z 4, na 9 jedna z 3 pozostałych, **na 13 (tylko z UnlockLevelCurve) jedna z 2 ostatnich** (potwierdzone przez autora 2026-12-02); jedna zostaje niewybrana. Ukłon: akcja bonusowa, raz na walkę, następny skill w tej turze bez kosztu Tricków (współdzieli akcję bonusową z Szybką ręką i Krokiem w mroku).
+  - **Wybór B: Kurtyna / Publiczność (Oklaski) / Bis**: na 3 jedna z 3, na 9 jedna z 2 pozostałych, **na 13 (tylko z UnlockLevelCurve) okno z ostatnią opcją** (autor 2026-12-03: Ukłon połączony z Długim pokazem w pasywkę Bis, na 13 wariant (a) jako okno z jedną opcją; wcześniej 4 opcje i jedna niewybrana). Ukłon: akcja bonusowa, raz na walkę, następny skill w tej turze bez kosztu Tricków (współdzieli akcję bonusową z Szybką ręką i Krokiem w mroku).
 - **Stała kość skilli:** 1k8 + mod Zr + premia z mapy poziomów `AT_SkillBonus` +1 / +2 / +3 od poz. 5 / 9 / 12 (odpowiednik zaklęcia łuku z modelu, balans bez zmian). Salwa i Przebijający strzał 1k6, Rozszczepiony 1k8 − 2, Wymierzony 1k8 + poziom + 2× Zr + kości celowania. Lepszy łuk daje trafienie i zwykły atak.
 
 ### Progresja przyjęta (wersja 4)
@@ -157,7 +157,7 @@ Uwagi: poz. 3 ma 4 wpisy (najcięższy); poz. 9 tylko pula. Otwarte do P1: koś�
 |---|---|
 | 1 | Triki (z Trikiem z ataku), Rozdzierająca strzała, Atut sztukmistrza (z Asem w rękawie), Odskok |
 | 2 | Akcje: Salwa (3 m) + Krok w mroku |
-| 3 | Tarcza ze sztuczek, Strzał teleportujący, **wybór A (Tempo / Showman)**, **wybór B (Kurtyna / Ukłon / Publiczność / Długi pokaz)** |
+| 3 | Tarcza ze sztuczek, **wybór A (Tempo / Showman)**, **wybór B (Kurtyna / Oklaski / Bis = Długi pokaz + akcja Ukłon)** (Strzał teleportujący usunięty 2026-12-03) |
 | 4 | feat, Szybkie sztuczki, Szybka ręka |
 | 5 | Akcje: Wymierzony + Rozszczepiony strzał, Większa pula trików |
 | 6 | Mistrzostwo trików II |
@@ -167,7 +167,7 @@ Uwagi: poz. 3 ma 4 wpisy (najcięższy); poz. 9 tylko pula. Otwarte do P1: koś�
 | 10 | Detonator, Strażnik mroku |
 | 11 | Mistrzostwo trików III |
 | 12 | feat, Baśniowa łowczyni |
-| 13 | **trzecia opcja B** (UnlockLevelCurve) |
+| 13 | **trzecia (ostatnia) opcja B**, okno z jedną pozycją (UnlockLevelCurve) |
 | 14 | Znikający łucznik |
 | 15 | — |
 | 16 | feat |

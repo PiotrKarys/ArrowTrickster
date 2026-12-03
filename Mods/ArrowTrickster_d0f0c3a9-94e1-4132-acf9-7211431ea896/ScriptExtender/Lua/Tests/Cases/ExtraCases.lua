@@ -18,7 +18,6 @@ local QT = Ext.Require("Mechanics/QuickTricks.lua")
 local Showman = Ext.Require("Mechanics/Showman.lua")
 local Sentinel = Ext.Require("Mechanics/Sentinel.lua")
 local Deto = Ext.Require("Mechanics/Detonator.lua")
-local Tele = Ext.Require("Mechanics/Teleporting.lua")
 local Bow = Ext.Require("Mechanics/Bow.lua")
 local Audience = Ext.Require("Mechanics/Audience.lua")
 local LastTrick = Ext.Require("Mechanics/LastTrick.lua")
@@ -158,30 +157,24 @@ T.Add("state", {id = "ST.EXTRA.LASTTRICK", name = "Ostatni trik / 1. skill / Uko
     }
     for _, c in ipairs(cc) do
         eq(ctx, I .. "CONSUMES." .. c[1], "Consumes(" .. c[1] .. ")", LastTrick.Consumes(c[2]), c[3])
-        eq(ctx, I .. "TELE." .. c[1], "Teleporting.ConsumesFirst(" .. c[1] .. ") = jak Ostatni trik", Tele.ConsumesFirst(c[2]), c[3])
     end
-    -- GrantFirst: tylko prawdziwe true
-    eq(ctx, I .. "GF.TRUE", "GrantFirst(true)", Tele.GrantFirst(true), true)
-    eq(ctx, I .. "GF.FALSE", "GrantFirst(false)", Tele.GrantFirst(false), false)
-    eq(ctx, I .. "GF.NIL", "GrantFirst(nil)", Tele.GrantFirst(nil), false)
-    eq(ctx, I .. "GF.NUM", "GrantFirst(1)", Tele.GrantFirst(1), false)
     -- D11: neutralne (Krok, Szybka reka, Ukon, Wielki final) i wewnetrzne nie zjadaja; skille z grupa tak
     for _, n in ipairs({"AT_UmbralStep", "AT_UmbralStep_II", "AT_UmbralStep_III", "AT_Sleight", "AT_Sleight_III", "AT_TakeABow", "AT_GrandFinale",
         "AT_Split_Hop", "AT_Split_Hop5", "AT_Detonator_Strike", "AT_Sentinel_Shot", "AT_Vanish_Step"}) do
         eq(ctx, I .. "NEUTRAL." .. n, n .. " nie zjada ulatwienia ani 1. skilla", LastTrick.Consumes(TC.Classify(n)), false)
     end
     for _, n in ipairs({"AT_Lacerating", "AT_Lacerating_Bleed", "AT_Lacerating_III_Slow", "AT_Volley", "AT_Volley_III_Rot", "AT_Aimed", "AT_Aimed_III",
-        "AT_Split", "AT_Piercing_I", "AT_Piercing_II", "AT_Detonator", "AT_Teleporting"}) do
+        "AT_Split", "AT_Piercing_I", "AT_Piercing_II", "AT_Detonator"}) do
         eq(ctx, I .. "SKILL." .. n, n .. " zjada ulatwienie i 1. skill", LastTrick.Consumes(TC.Classify(n)), true)
     end
-    -- przekroj calego rejestru: LastTrick = Teleporting = (skill z grupa Showmana), bez wyjatkow
+    -- przekroj calego rejestru: LastTrick = (skill z grupa Showmana), bez wyjatkow
     local diff = {}
     for _, n in ipairs(allSpellNames()) do
         local cls = TC.Classify(n)
-        local a, b = LastTrick.Consumes(cls), Tele.ConsumesFirst(cls)
+        local a = LastTrick.Consumes(cls)
         local sp = R.spells[n] or T.Spell(n)
         local want = sp ~= nil and sp.grupa_showmana ~= nil and not sp.neutralny_show and not sp.wewnetrzny
-        if a ~= b or a ~= want then diff[#diff + 1] = n end
+        if a ~= want then diff[#diff + 1] = n end
     end
     ctx:Check(I .. "REGISTRY", "kazdy spell rejestru: zjada <=> skill z grupa Showmana (nie neutralny/wewnetrzny)", #diff == 0, "brak", table.concat(diff, ","))
     -- nieznany spell (np. zwykly atak) nie zjada
@@ -199,7 +192,6 @@ T.Add("state", {id = "ST.EXTRA.BOW", name = "Ukon (A4): zjada skill z lista TRIC
     eq(ctx, I .. "NEUTRAL", "neutralny", Bow.Consumes({kind = "neutral", group = "X", root = "AT_Lacerating"}), false)
     eq(ctx, I .. "NOROOT", "skill z grupa bez rootu na liscie", Bow.Consumes({kind = "skill", group = "X", root = "AT_" .. "Nope"}), false)
     eq(ctx, I .. "DETO", "A4: Detonator nie zuzywa Ukonu", Bow.Consumes(TC.Classify("AT_Detonator")), false)
-    eq(ctx, I .. "TELE", "Strzal teleportujacy (1 Trick) zuzywa", Bow.Consumes(TC.Classify("AT_Teleporting")), true)
     eq(ctx, I .. "AIMED", "Wymierzony zuzywa", Bow.Consumes(TC.Classify("AT_Aimed_II")), true)
     eq(ctx, I .. "VARIANT", "wariant Rozdzierajacej zuzywa", Bow.Consumes(TC.Classify("AT_Lacerating_II_Burn")), true)
     eq(ctx, I .. "SPLITHOP", "skok Rozszczepionego (wewnetrzny) nie zuzywa", Bow.Consumes(TC.Classify("AT_Split_Hop3")), false)
@@ -499,9 +491,9 @@ end})
 T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Evaluate, tryb wykrywania ataku (brzegi)", layer = "L1", run = function(ctx, done)
     local I = "ST.EXTRA.TEMPO."
     local function g(...) local gain, why = Tempo.Gain(...) return s(gain) .. "/" .. s(why) end
-    -- kolejnosc: Straznik > pierwsza tura > zwykly atak > tabela
-    eq(ctx, I .. "G.SENTINEL", "Straznik przed pierwsza tura", g(0, false, true, 5, {cancelled = true}), "0/sentinel")
-    eq(ctx, I .. "G.SENTINEL2", "Straznik przed zwyklym atakiem", g(0, true, false, 5, {cancelled = true}), "0/sentinel")
+    -- kolejnosc: pierwsza tura > zwykly atak > tabela (Straznik mroku nie kasuje Tempa, autor 2026-12-03)
+    eq(ctx, I .. "G.NO_CANCEL_API", "brak Tempo.CancelNext (Straznik bez wplywu na Tempo)", s(Tempo.CancelNext), "nil")
+    eq(ctx, I .. "G.STALE_OPTS", "stary argument {cancelled = true} ignorowany", g(0, false, false, 5, {cancelled = true}), "3/zero")
     eq(ctx, I .. "G.FIRST", "pierwsza tura: +1 mimo ataku", g(0, true, true, 5), "1/first")
     eq(ctx, I .. "G.FIRST2", "pierwsza tura: +1 mimo 0 Trickow", g(0, false, true, 5), "1/first")
     eq(ctx, I .. "G.ATTACK", "atak w poprzedniej turze: 0", g(0, true, false, 5), "0/attack")
@@ -512,8 +504,6 @@ T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Ev
     eq(ctx, I .. "G.NEG", "Tricki ujemne = 0: +3", g(-2, false, false, 5), "3/zero")
     eq(ctx, I .. "G.STR", "Tricki jako napis \"2\"", g("2", false, false, 5), "2/some")
     eq(ctx, I .. "G.TEXT", "Tricki jako napis \"x\" = 0", g("x", false, false, 5), "3/zero")
-    eq(ctx, I .. "G.OPTS_NIL", "opts nil nie rzuca bledu", g(1, false, false, 5, nil), "2/some")
-    eq(ctx, I .. "G.CANCEL_FALSE", "cancelled = false nie blokuje", g(1, false, false, 5, {cancelled = false}), "2/some")
     -- poziom nie wplywa na wynik (v4: bez rang Tempa)
     local same = true
     for lv = 1, 20 do if g(0, false, false, lv) ~= "3/zero" or g(2, false, false, lv) ~= "2/some" then same = false end end
@@ -560,15 +550,14 @@ T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Ev
     local e6 = Tempo.Evaluate({inTurn = false, lastKey = "c#2", tricksEnd = 0}, now)
     eq(ctx, I .. "E.AFTER_END", "po TurnEnded ta sama runda: liczony", e6.skip, false)
     -- nowy stan: znaczniki zuzyte, klucz zapisany, reszta zachowana
-    local keep = Tempo.Evaluate({combat = "c", first = true, cancel = true, atkOsi = true, tricksEnd = 4, inTurn = false}, now).st
-    ctx:Check(I .. "E.STATE", "znaczniki first/cancel/atkOsi/tricksEnd zuzyte, inTurn, lastKey, combat zachowane",
-        keep.first == false and keep.cancel == false and keep.atkOsi == false and keep.tricksEnd == nil and keep.inTurn == true and keep.lastKey == "c#2" and keep.combat == "c",
-        "tak", ("%s/%s/%s/%s/%s/%s/%s"):format(s(keep.first), s(keep.cancel), s(keep.atkOsi), s(keep.tricksEnd), s(keep.inTurn), s(keep.lastKey), s(keep.combat)))
+    local keep = Tempo.Evaluate({combat = "c", first = true, atkOsi = true, tricksEnd = 4, inTurn = false}, now).st
+    ctx:Check(I .. "E.STATE", "znaczniki first/atkOsi/tricksEnd zuzyte, inTurn, lastKey, combat zachowane",
+        keep.first == false and keep.atkOsi == false and keep.tricksEnd == nil and keep.inTurn == true and keep.lastKey == "c#2" and keep.combat == "c",
+        "tak", ("%s/%s/%s/%s/%s/%s"):format(s(keep.first), s(keep.atkOsi), s(keep.tricksEnd), s(keep.inTurn), s(keep.lastKey), s(keep.combat)))
     local orig = {combat = "c", first = true}
     Tempo.Evaluate(orig, now)
     ctx:Check(I .. "E.NOMUTATE", "Evaluate nie zmienia wejsciowego stanu", orig.first == true and orig.inTurn == nil, "bez zmian", s(orig.first) .. "/" .. s(orig.inTurn))
-    -- Straznik (cancel) i pierwsza tura w Evaluate
-    eq(ctx, I .. "E.CANCEL", "cancel w stanie: 0 / sentinel", s(Tempo.Evaluate({cancel = true, tricksEnd = 0}, now).gain) .. "/" .. Tempo.Evaluate({cancel = true, tricksEnd = 0}, now).reason, "0/sentinel")
+    -- pierwsza tura w Evaluate
     local ef = Tempo.Evaluate({first = true, tricksEnd = 0}, now)
     eq(ctx, I .. "E.FIRST", "first w stanie: +1", s(ef.gain) .. "/" .. s(ef.newAmount), "1/3")
     -- przepelnienie: pula pelna -> brak zmiany
@@ -613,11 +602,11 @@ T.Add("state", {id = "ST.EXTRA.SENTINEL", name = "Straznik mroku (A1): Plan dla 
     eq(ctx, I .. "RANK2", "ranga 2 (nie istnieje) = tabela rangi 1", pl(2, 0), "2/0/1/4/false")
     eq(ctx, I .. "RANK_NIL", "ranga nil = tabela rangi 1", pl(nil, 1), "4/2/2/nil/true")
     eq(ctx, I .. "RANK_STR", "ranga \"1\" (napis) = tabela rangi 1", pl("1", 0), "2/0/1/4/false")
-    -- wlasnosci dla 0..6 uzyc: koszt nie maleje, nie przekracza 4, po 1. uzyciu wyczerpany, Tempo zawsze kasowane
+    -- wlasnosci dla 0..6 uzyc: koszt nie maleje, nie przekracza 4, po 1. uzyciu wyczerpany, bez pola cancelTempo
     local prev, bad = 0, {}
     for u = 0, 6 do
         local p = Sentinel.Plan(1, u)
-        if p.cost < prev or p.cost > 4 or p.cancelTempo ~= true or (u >= 1) ~= p.spent or p.extra ~= math.max(0, p.cost - 2) then bad[#bad + 1] = u end
+        if p.cost < prev or p.cost > 4 or p.cancelTempo ~= nil or (u >= 1) ~= p.spent or p.extra ~= math.max(0, p.cost - 2) then bad[#bad + 1] = u end
         prev = p.cost
     end
     ctx:Check(I .. "PROPS", "0..6 uzyc: koszt rosnacy do 4, wyczerpany od 2., Tempo kasowane zawsze", #bad == 0, "brak", table.concat(bad, ","))
@@ -1395,15 +1384,15 @@ T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgo
     local aimed = setOf(function(sp) return sp.raz_na_ture end)
     if aimed ~= "AT_Aimed,AT_Aimed_II,AT_Aimed_III" then fail("raz_na_ture", "tylko Wymierzony (3 rangi), jest: " .. aimed) end
     local once = setOf(function(sp) return sp.raz_na_walke end)
-    if once ~= "AT_Detonator,AT_GrandFinale,AT_Sleight,AT_Sleight_II,AT_Sleight_III,AT_TakeABow,AT_Teleporting" then
-        fail("raz_na_walke", "Detonator, Wielki final, Szybka reka x3, Ukon, Strzal teleportujacy; jest: " .. once)
+    if once ~= "AT_Detonator,AT_GrandFinale,AT_Sleight,AT_Sleight_II,AT_Sleight_III,AT_TakeABow" then
+        fail("raz_na_walke", "Detonator, Wielki final, Szybka reka x3, Ukon; jest: " .. once)
     end
     local nobow = setOf(function(sp) return sp.bez_uklonu end)
     if nobow ~= "AT_Detonator" then fail("bez_uklonu", "tylko Detonator (A4), jest: " .. nobow) end
     local half = setOf(function(sp) return sp.moc == "polowa" end)
     if half ~= "AT_Volley" then fail("moc polowa", "tylko Salwa rangi I, jest: " .. half) end
     local noPower = setOf(function(sp) return sp.moc == nil and sp.grupa_showmana ~= nil end)
-    if noPower ~= "AT_Detonator,AT_Teleporting" then fail("skille bez Mocy w danych", "Detonator (Moc z Lua) i Strzal teleportujacy (A7), jest: " .. noPower) end
+    if noPower ~= "AT_Detonator" then fail("skille bez Mocy w danych", "Detonator (Moc z Lua), jest: " .. noPower) end
     return #bad == 0 and "PASS" or "FAIL", "flagi spojne z kosztem i decyzjami", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
@@ -1463,8 +1452,8 @@ T.AddSync("static", {id = "S.EXTRA.REG.GROUPS", name = "rejestr: grupy Showmana 
     end
     table.sort(groups)
     local g = table.concat(groups, ",")
-    if g ~= "AIMED,DETONATOR,LACERATING,PIERCING,SPLIT,TELEPORTING,VOLLEY" then bad[#bad + 1] = "grupy: " .. g end
-    return #bad == 0 and "PASS" or "FAIL", "7 grup, po jednej na lancuch rang", #bad == 0 and "ok" or table.concat(bad, " | ")
+    if g ~= "AIMED,DETONATOR,LACERATING,PIERCING,SPLIT,VOLLEY" then bad[#bad + 1] = "grupy: " .. g end
+    return #bad == 0 and "PASS" or "FAIL", "6 grup, po jednej na lancuch rang", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
 T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUICK, TRICKS...) = flagi spelli; wszystkie nazwy z list istnieja", layer = "DATA", check = function()
@@ -1620,7 +1609,7 @@ T.Add("static", {id = "S.EXTRA.STATS.PASSIVES", name = "pasywki z rejestru: istn
         if Ext.Stats.Get(n) ~= nil then
             local props = passiveProps(n)
             local hidden = props ~= nil and s(props):find("IsHidden", 1, true) ~= nil
-            if p.wybor then
+            if p.wybor then   -- AT_Bow znowu widoczny (autor 2026-12-03: wybor ma pokazywac akcje Uklon, wzorzec vanilla OneWithShadows)
                 ctx:Check(I .. "CHOICE_VISIBLE." .. n, n .. ": wybor ma byc widoczny w panelu", props ~= nil and not hidden, "bez IsHidden", s(props))
             end
             if props ~= nil and not hidden then
@@ -1677,7 +1666,7 @@ end})
 T.Add("static", {id = "S.EXTRA.STATS.LUA_REFS", name = "statusy i spelle, do ktorych odwoluje sie Lua mechanik (stale M.*), istnieja w danych", layer = "DATA", run = function(ctx, done)
     local I = "S.EXTRA.STATS.LUA_REFS."
     local refs = {
-        {"Audience.REFUND", Audience.REFUND}, {"LastTrick.STATUS", LastTrick.STATUS}, {"Tele.FIRST", Tele.FIRST}, {"Tele.RESIST", Tele.RESIST}, {"Tele.SPELL", Tele.SPELL},
+        {"Audience.REFUND", Audience.REFUND}, {"LastTrick.STATUS", LastTrick.STATUS}, 
         {"Bow.STATUS", Bow.STATUS}, {"Power.DMG.full", Power.DMG.full}, {"Power.DMG.half", Power.DMG.half}, {"Ace.EV", Ace.EV}, {"Ace.REFUND", Ace.REFUND},
         {"Showman.ARMED", Showman.ARMED}, {"Showman.FINALE", Showman.FINALE}, {"Showman.GRAND", Showman.GRAND}, {"Sentinel.STANCE", Sentinel.STANCE},
         {"Sentinel.HIT", Sentinel.HIT}, {"Sentinel.SPENT", Sentinel.SPENT}, {"Sentinel.SHOT", Sentinel.SHOT}, {"Vanish.FROM", Vanish.FROM}, {"Vanish.VANISHED", Vanish.VANISHED},

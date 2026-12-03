@@ -121,12 +121,8 @@ do
     check("Tempo: zwykly atak w poprzedniej turze = 0", tricks(A) == 0, tricks(A))
     check("Tempo: znacznik ataku zdjety po turze", A.statuses.AT_TEMPO_ATTACKED == nil)
     setTricks(A, 0); DISPATCH("TurnEnded", A.g)
-    Tempo.CancelNext(A.g, "sim")
     DISPATCH("CombatRoundStarted", cmb, 3); DISPATCH("TurnStarted", A.g)
-    check("Tempo: Straznik mroku kasuje najblizsze Tempo", tricks(A) == 0, tricks(A))
-    setTricks(A, 0); DISPATCH("TurnEnded", A.g)
-    DISPATCH("CombatRoundStarted", cmb, 4); DISPATCH("TurnStarted", A.g)
-    check("Tempo: po skasowaniu kolejna tura wraca do +3", tricks(A) == 3, tricks(A))
+    check("Tempo: tura bez ataku po 0 Trickach = +3 (Straznik nie kasuje, autor 2026-12-03)", tricks(A) == 3, tricks(A))
     -- przyciecie do maksimum
     local B = mkAT({"AT_Tempo"}, 19, 20, cmb)
     DISPATCH("EnteredCombat", B.g, cmb); DISPATCH("TurnStarted", B.g)

@@ -442,16 +442,6 @@ def i_umbral_step(m):  # Migniecie: karta-duch -> karta, luk przeskoku
         circle(m, x, y, r)
 
 
-def i_teleporting(m):  # Asysta: karta przenosi sojusznika, leczenie
-    figure(m, 95, 270, 90)
-    figure(m, 285, 270, 90)
-    erase_poly(m, [(50, 240), (140, 240), (140, 260), (50, 260)])
-    arc(m, 190, 210, 115, 200, 340, LW * .65, ry=120)
-    card(m, 190, 95, 64, 92, 0, "diamond", LW * .8, corner=False)
-    arrowhead(m, 296, 160, 70, 26)
-    line(m, [(330, 112), (330, 168)], LW); line(m, [(302, 140), (358, 140)], LW)
-
-
 def i_vanish(m):  # Wyparowanie: karta rozwiewa sie w dym
     card(m, 170, 230, 116, 164, -6, "spade", LW * 1.05, dashed=True)
     smoke(m, 225, 150, 120, phase=0)
@@ -1257,9 +1247,8 @@ add("Pinned", i_pinned_nails)
 add("Sleight", i_sleight); add("Sleight_R2", i_sleight, rank=2); add("Sleight_R3", i_sleight, rank=3)
 add("Sentinel", i_sentinel_a); add("SentinelSpent", i_sentinel_spent)
 # UmbralStep: vanilla Action_Monk_ShadowStep (uwaga autora); rangi = ta ikona + kwadracik
-# runda 9: Migniecie = Shadow Step w turkusie z karta (dawny Teleporting); Teleporting - propozycje A/B/C
+# runda 9: Migniecie = Shadow Step w turkusie z karta (dawny Teleporting)
 add("UmbralStep", c_teleporting); add("UmbralStep_R2", c_teleporting, rank=2); add("UmbralStep_R3", c_teleporting, rank=3)
-add("Teleporting", i_umbral_step)
 add("Vanish", i_vanish3, "granat")
 add("TakeABow", c_bow, "pokaz")
 add("GrandFinale", i_grand_finale, "pokaz")

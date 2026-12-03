@@ -328,6 +328,25 @@ function U.Position(guid)
     return nil
 end
 
+-- Postacie w promieniu od punktu: lista {g, x, y, z}. VERIFY jak Splitting.NearbyEnemies:
+-- Ext.Entity.GetAllEntitiesWithComponent("ServerCharacter"), entity.Uuid.EntityUuid. nil = API niedostepne.
+function U.CharactersNear(cx, cy, cz, radius)
+    if cx == nil then return nil end
+    local ok, list = pcall(function() return Ext.Entity.GetAllEntitiesWithComponent("ServerCharacter") end)
+    if not ok or type(list) ~= "table" then return nil end
+    local out = {}
+    for _, e in pairs(list) do
+        local okg, g = pcall(function() return e.Uuid.EntityUuid end)
+        if okg and g then
+            local x, y, z = U.Position(g)
+            if x and math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2 + (z - cz) ^ 2) <= radius then
+                out[#out + 1] = {g = g, x = x, y = y, z = z}
+            end
+        end
+    end
+    return out
+end
+
 -- Osi.GetDistanceTo(a, b) -> dystans (Gustav Act1a_FOR_Courier.txt:58); zapas: z pozycji
 function U.Distance(a, b)
     local ok, d = U.Osi("GetDistanceTo", a, b)
@@ -358,7 +377,8 @@ end
 function U.ArmorClass(guid)
     local e = U.Entity(guid)
     if e == nil then return nil end
-    for _, path in ipairs({{"Armor", "ArmorClass"}, {"Stats", "ArmorClass"}}) do
+    -- U1 (2026-12-03): Armor.ArmorClass / Stats.ArmorClass w grze nil. VERIFY: ResistancesComponent.AC (BG3SE)
+    for _, path in ipairs({{"Armor", "ArmorClass"}, {"Resistances", "AC"}, {"Stats", "ArmorClass"}}) do
         local ok, v = pcall(function() return e[path[1]][path[2]] end)
         if ok and type(v) == "number" then return v, path[1] .. "." .. path[2] end
     end

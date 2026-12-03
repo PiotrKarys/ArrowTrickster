@@ -1,6 +1,6 @@
 -- OWNS: Bow
--- Uklon (wybor B, v4): akcja dodatkowa, raz na walke, nastepny skill w tej turze bez kosztu Trickow.
--- Dane: spell AT_TakeABow (UnlockSpell w pasywce AT_Bow) naklada na siebie AT_BOW_FREE (1 tura, TickType EndTurn); status trzyma
+-- Uklon (akcja z pasywki Bis, wybor B; autor 2026-12-03): akcja dodatkowa, raz na walke, nastepny skill w tej turze bez kosztu Trickow.
+-- Dane: spell AT_TakeABow (UnlockSpell w pasywce AT_LongShow = Bis) naklada na siebie AT_BOW_FREE (1 tura, TickType EndTurn); status trzyma
 --   warianty kosztu 0 (AT_BOW_FREE bez Szybkich sztuczek; z nimi AT_QUICK_BOW_N: sama doplata N, decyzja autora 2026-12-02;
 --   Status_BOOST.txt). Koszt i blokada w danych.
 -- Tu: zdjecie AT_BOW_FREE po pierwszym skillu (CastedSpell skilla z grupa Showmana: licznik tury SkillDone; sam Uklon jest neutralny),
@@ -15,6 +15,7 @@ local TC = Ext.Require("Mechanics/TurnCounter.lua")
 
 local M = {}
 
+M.PASSIVE = "AT_LongShow"   -- Bis: daje akcje Uklon (UnlockSpell)
 M.STATUS = "AT_BOW_FREE"
 
 local FREE = U.SetOf((R.lists or {}).TRICKS)   -- te same spelle co warianty kosztu 0 w danych (AT_BOW_FREE)
@@ -41,7 +42,7 @@ Events.On("LeftCombat", function(char) if TC.IsAT(char) then drop(char, "koniec 
 
 Events.Command("at_bow", function()
     local h = U.Host()
-    Log.Info("uklon: status", h and U.HasStatus(h, M.STATUS), "pasywka", h and U.HasPassive(h, "AT_Bow"), "liczniki", M.Stats())
+    Log.Info("uklon: status", h and U.HasStatus(h, M.STATUS), "pasywka", h and U.HasPassive(h, M.PASSIVE), "liczniki", M.Stats())
 end)
 
 return M

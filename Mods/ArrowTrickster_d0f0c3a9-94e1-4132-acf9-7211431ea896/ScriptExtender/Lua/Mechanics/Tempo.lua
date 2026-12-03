@@ -4,7 +4,7 @@
 --   AT_WeaponTrick    ukryty hak OnAttack zwyklego ataku (od poz. 1): AT_TEMPO_ATTACKED (atak, takze pudlo) i AT_BASIC_HIT (trafienie),
 --   AT_TEMPO_ATTACKED status-znacznik "zwykly atak od poczatku poprzedniej tury" (nakladaja dane, zdejmuje Lua).
 -- Regula (v4, bez rang): na poczatku tury w walce, jesli w poprzedniej turze nie bylo zwyklego ataku: +3 gdy poprzednia tura
---   skonczyla sie z 0 Trickow, +2 gdy z 1 lub wiecej. Pierwsza tura walki: +1. Kasuja: zwykly atak i Straznik mroku (M.CancelNext).
+--   skonczyla sie z 0 Trickow, +2 gdy z 1 lub wiecej. Pierwsza tura walki: +1. Kasuje: zwykly atak (Straznik mroku nie kasuje, autor 2026-12-03).
 --   Tempo II i Przeplyw usuniete (decyzje autora 2026-12-01).
 -- Zwykly atak = +1 Trick (BV2 B17): w walce, raz na runde walki, tylko przy trafieniu, od poz. 1 (hak AT_WeaponTrick, znacznik
 --   AT_BASIC_HIT). Atak (takze pudlo) nadal kasuje Tempo, gdy postac je ma. Poza walka bez zwrotu. Nigdy ponad maksimum puli.
@@ -37,11 +37,9 @@ M.BASIC_HIT = "AT_BASIC_HIT"   -- znacznik trafienia zwyklym atakiem (dane: hak 
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state bez gry)
 -- Zwrot Tempo. Wejscie: tricksAtEnd (Tricki na koncu poprzedniej tury), attacked (zwykly atak od poczatku poprzedniej tury),
--- firstTurn (pierwsza tura postaci w tej walce), level (poziom AT, diagnostyka), opts = {cancelled = Straznik mroku}.
--- Wyjscie: gain (ile dodac przed przycieciem do maksimum), reason. Kolejnosc: Straznik > pierwsza tura > zwykly atak > tabela.
-function M.Gain(tricksAtEnd, attacked, firstTurn, level, opts)
-    opts = opts or {}
-    if opts.cancelled then return 0, "sentinel" end
+-- firstTurn (pierwsza tura postaci w tej walce), level (poziom AT, diagnostyka).
+-- Wyjscie: gain (ile dodac przed przycieciem do maksimum), reason. Kolejnosc: pierwsza tura > zwykly atak > tabela.
+function M.Gain(tricksAtEnd, attacked, firstTurn, level)
     if firstTurn then return M.FIRST_TURN_GAIN, "first" end
     if attacked then return 0, "attack" end
     if (tonumber(tricksAtEnd) or 0) <= 0 then return M.GAIN.zero, "zero" end
@@ -57,7 +55,7 @@ function M.Clamp(amount, gain, max)
 end
 
 -- Jeden krok poczatku tury na stanie postaci (bez I/O).
--- st  = {combat, first, tricksEnd, cancel, atkOsi, inTurn, lastKey} (z ModVars),
+-- st  = {combat, first, tricksEnd, atkOsi, inTurn, lastKey} (z ModVars),
 -- now = {amount, max, level, roundKey, atkStatus}.
 -- Wynik: {skip, reason, gain, newAmount, tricksEnd, tricksSrc, attacked, st = nowy stan}.
 function M.Evaluate(st, now)
@@ -70,10 +68,10 @@ function M.Evaluate(st, now)
     if tricksEnd == nil then tricksEnd, src = now.amount, "now" end   -- brak TurnEnded (wczytanie save'a, pominiete zdarzenie)
     local attacked
     if M.DETECT == "osiris" then attacked = st.atkOsi == true else attacked = now.atkStatus == true end
-    local gain, reason = M.Gain(tricksEnd, attacked, st.first == true, now.level, {cancelled = st.cancel == true})
+    local gain, reason = M.Gain(tricksEnd, attacked, st.first == true, now.level)
     local nst = {}
     for k, v in pairs(st) do nst[k] = v end
-    nst.first, nst.cancel, nst.atkOsi, nst.tricksEnd = false, false, false, nil
+    nst.first, nst.atkOsi, nst.tricksEnd = false, false, nil
     nst.inTurn, nst.lastKey = true, now.roundKey
     return {skip = false, reason = reason, gain = gain, newAmount = M.Clamp(now.amount, gain, now.max),
             tricksEnd = tricksEnd, tricksSrc = src, attacked = attacked, st = nst}
@@ -86,7 +84,7 @@ end
 
 -- ---------------------------------------------------------------- stan postaci (ModVars AT_State, klucze plaskie)
 -- Klucz: AT_Tempo<Pole>_<uuid> (prefiks AT_ dodaje U.PVSet). Wartosci proste (liczby, napisy, bool).
-local FIELDS = {"combat", "first", "tricksEnd", "cancel", "atkOsi", "inTurn", "lastKey"}
+local FIELDS = {"combat", "first", "tricksEnd", "atkOsi", "inTurn", "lastKey"}
 
 local function pvKey(g, field) return "Tempo_" .. field .. "_" .. g end
 
@@ -119,7 +117,7 @@ local function combatOf(char, st)
 end
 
 -- ---------------------------------------------------------------- diagnostyka (testy live, !at_tempo)
-local stats = {turns = 0, granted = 0, dup = 0, noResource = 0, atkStatus = 0, atkOsi = 0, mismatch = 0, cancel = 0}
+local stats = {turns = 0, granted = 0, dup = 0, noResource = 0, atkStatus = 0, atkOsi = 0, mismatch = 0}
 local last = {}     -- uuid -> ostatni wynik (kopia do testow)
 
 function M.Stats()
@@ -139,16 +137,6 @@ end
 -- Wolana po wyplacie (nie przy duplikacie). Ostatni trik (pakiet 5 build 6, D5) czyta `before`.
 local subs = {}
 function M.Subscribe(fn) subs[#subs + 1] = fn end
--- Straznik mroku (Mechanics/Sentinel.lua): po przechwyceniu wola M.CancelNext(char). Kasuje najblizsze Tempo
--- (nastepny poczatek tury postaci).
-function M.CancelNext(char, why)
-    local g = U.Guid(char)
-    if g == nil then return false end
-    U.PVSet(pvKey(g, "cancel"), true)
-    stats.cancel = stats.cancel + 1
-    Log.Info("tempo: skasowane na nastepna ture", g, why or "")
-    return true
-end
 
 -- ---------------------------------------------------------------- dziennik do pliku (konsola SE nie zapisuje sie sama)
 -- AT_TempoLog.json obok AT_TestReport.json: ostatnie 200 zdarzen Tempo, zapis po kazdym (maly plik).
@@ -216,7 +204,7 @@ local function onTurnStarted(char)
     if atkStatus then U.Osi("RemoveStatus", char, M.MARK) end
     M.Save(g, res.st)
     last[g] = {gain = res.gain, reason = res.reason, before = amount, after = res.newAmount, max = max,
-               tricksEnd = res.tricksEnd, tricksSrc = res.tricksSrc, first = st.first == true, cancelled = st.cancel == true,
+               tricksEnd = res.tricksEnd, tricksSrc = res.tricksSrc, first = st.first == true,
                atkStatus = atkStatus, atkOsi = st.atkOsi == true, roundKey = now.roundKey, t = Ext.Utils.MonotonicTime()}
     J("turn", {g = g, roundKey = now.roundKey, gain = res.gain, reason = res.reason, before = amount, after = res.newAmount,
                max = max, tricksEnd = res.tricksEnd, tricksSrc = res.tricksSrc, first = st.first == true,
@@ -326,12 +314,11 @@ local function onBasicAttack(caster, status)
 end
 Events.On("StatusApplied", function(obj, status) onBasicAttack(obj, status) end)
 
--- ---------------------------------------------------------------- konsola: !at_tempo [cancel]
+-- ---------------------------------------------------------------- konsola: !at_tempo
 Events.Command("at_tempo", function(arg)
     local char = U.Host()
     if char == nil then return Log.Warn("tempo: brak postaci gospodarza") end
     local g = U.Guid(char)
-    if arg == "cancel" then M.CancelNext(char, "konsola") end
     local amount, max = U.GetResource(char)
     Log.Info("tempo: postac", g, "AT", U.GetClassLevel(char), "pasywka", U.HasPassive(char, M.PASSIVE), "walka", U.InCombat(char),
         "Tricki", tostring(amount) .. "/" .. tostring(max), "znacznik", U.HasStatus(char, M.MARK), "DETECT", M.DETECT)

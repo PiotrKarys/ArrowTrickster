@@ -128,7 +128,7 @@ def future(deb, left):
 
 SK = {}  # kod -> (nazwa, poziom odblokowania)
 SK.update({'L': ('Lacerating', 1), 'V': ('Salwa', 2), 'E': ('Echo', 4), 'A': ('Aimed', 5), 'S': ('Splitting', 5),
-           'P': ('Piercing', 8), 'T': ('Teleporting', 9), 'D': ('Detonator', 11)})
+           'P': ('Piercing', 8), 'D': ('Detonator', 11)})
 
 
 def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0, opts=None):
@@ -166,7 +166,7 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
     rp = opts.get('rp')         # kara Rozpedu: ('disc', f) = 2. przyspieszony skill w turze x f; ('all', f) = kazdy przyspieszony od 16 x f
     sk = dict(SK)
     if V4:
-        del sk['E']; sk['T'] = ('Teleporting', 3); sk['D'] = ('Detonator', 10)
+        del sk['E']; sk['D'] = ('Detonator', 10)
     avail = [k for k, (n, lv) in sk.items() if L >= lv and k not in no]
     if opts.get('basic'):       # zwykly atak lukiem: akcja, 0 Trickow, bez Mocy, neutralny dla Show
         avail.append('W')
@@ -183,14 +183,12 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
     def skill(k, st, slot):
         """Zwraca (dmg_teraz, nowy_stan) albo None. st: dict."""
         acts, qn, tr, chain, clen, show4, rungs, once, deb, echo, gf, ba, adv1, sleightbuf, zused, gfused, nsk, gshow, bowact, bowused = st
-        if k in ('A', 'D', 'T') and k in once:
-            return None
-        if k == 'T' and p.get('tele_used'):
+        if k in ('A', 'D') and k in once:
             return None
         if V4:
-            cost = {'L': 1, 'V': 2, 'A': opts.get('aimed_cost', 2), 'S': 1, 'P': 2, 'T': 1, 'D': 3, 'W': 0}[k]
+            cost = {'L': 1, 'V': 2, 'A': opts.get('aimed_cost', 2), 'S': 1, 'P': 2, 'D': 3, 'W': 0}[k]
         else:
-            cost = {'L': opts.get('lac_cost', 1), 'V': 1, 'E': 1, 'A': 2, 'S': opts.get('split_cost', 0), 'P': 2, 'T': 2, 'D': opts.get('deto_cost', 0), 'W': 0}[k]
+            cost = {'L': opts.get('lac_cost', 1), 'V': 1, 'E': 1, 'A': 2, 'S': opts.get('split_cost', 0), 'P': 2, 'D': opts.get('deto_cost', 0), 'W': 0}[k]
         if k == 'W' and slot != 'act':
             return None
         if slot == 'act' and k in opts.get('free_act', ()):   # wariant: skill za 0 Trickow, gdy uzyty za akcje
@@ -253,7 +251,7 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
         dmg = 0
         deb2 = deb
         echo2 = echo
-        once2 = once | ({k} if k in ('A', 'D', 'T') else set())
+        once2 = once | ({k} if k in ('A', 'D') else set())
         hbonus = sleightbuf
         adv = adv1
         dmg0, tr0, deb0, echo0 = dmg, tr2, deb2, echo2
@@ -318,8 +316,6 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
                 fam = next((f for f in DOT if f in absent), absent[0])
                 deb2 = apply(deb2, fam, pf * len(absent) / 6, p, 0)
             deb2 = apply(deb2, 'prone', pf, p, 0)
-        elif k == 'T':
-            dmg = 2.5 if V4 else 0      # v4: 1k4 od mocy zawsze, bez Mocy
         elif k == 'D':
             die, lim = p['deto']
             die += opts.get('deto_die', 0)
@@ -475,8 +471,6 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
         used_w = 'W' in seq
         if opts.get('deto_combat') and 'X' in seq:
             p['deto'] = None
-        if V4 and ('T' in seq or 't' in seq):     # Strzal teleportujacy: raz na walke
-            p['tele_used'] = True
         # tura celu: tiki
         tk, deb = tick(deb)
         total += imm + dmg + tk
@@ -638,7 +632,7 @@ def skill_report(levels):
     (+Cha, 2.+ inny skill ciagu) i bez. Odniesienie: srednia z 4 tur najlepszej topki vanilli (top4) i 'tura 1 akcji' = top4 / liczba atakow.
     Kolumny: dmg/uzycie | dmg na Trick (koszt w Trikach) | % sredniej tury top4. DoT (tiki) i debuffy pominiete poza Detonatorem."""
     rows = []
-    print('poz | top4/tura | ' + ' | '.join(['Rozdz.(1T)', 'Salwa(2T)', 'Wymierz.(2T)', 'Rozszcz.(1T)', 'Przebij.(2T)', 'Teleport(1T)', 'Detonator(3T)', 'Zwykly atak']))
+    print('poz | top4/tura | ' + ' | '.join(['Rozdz.(1T)', 'Salwa(2T)', 'Wymierz.(2T)', 'Rozszcz.(1T)', 'Przebij.(2T)', 'Detonator(3T)', 'Zwykly atak']))
     for L in levels:
         p = params(L)
         q = 1.0; moc = 2.5 * (1 if L < 5 else 2 if L < 9 else 3)
@@ -659,7 +653,6 @@ def skill_report(levels):
             out['S' + name] = ev(h, c, 4.5 - 2 + md, max(1, dex + pb))   # max(1, 1k8-2+Zr+premia) ~ srednia bez zaokraglenia
             out['W' + name] = ev(h, c, 4.5, dex + pb)
         pierce = 3.5 + dex + pb + moc
-        tele = 2.5
         dc = 8 + p['prof'] + cha
         tp = top4(L)
         det = (2 * 5.5 * (3 + 0) + 3 * 2.5 * 2 + moc) if L >= 10 else None   # 3 DoT-y: 2k10 za debuff x3 + reszta tikow (2 tury) + Moc
@@ -673,7 +666,6 @@ def skill_report(levels):
         cells.append(cell(out['As'], 2) if L >= 5 else None)
         cells.append(cell(out['Ss'], 1) if L >= 5 else None)
         cells.append(cell(pierce, 2) if L >= 8 else None)
-        cells.append(cell(tele, 1) if L >= 3 else None)
         cells.append(cell(det, 3) if det else None)
         cells.append(cell(W, 0))
         print(f'{L:3d} | {tp:5.1f}     | ' + ' | '.join(c or '   -   ' for c in cells))

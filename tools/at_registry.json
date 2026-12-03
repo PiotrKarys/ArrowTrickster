@@ -28,7 +28,6 @@
     {"name": "AT_UmbralStep", "poziom": 2, "warianty": [], "koszt": "BonusActionPoint:1", "neutralny_show": true},
     {"name": "AT_UmbralStep_II", "poziom": 6, "ranga": 2, "zastepuje": "AT_UmbralStep", "warianty": [], "koszt": "BonusActionPoint:1", "neutralny_show": true},
     {"name": "AT_UmbralStep_III", "poziom": 11, "ranga": 3, "zastepuje": "AT_UmbralStep_II", "warianty": [], "koszt": "BonusActionPoint:1", "neutralny_show": true},
-    {"name": "AT_Teleporting", "poziom": 3, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:1", "grupa_showmana": "TELEPORTING", "kosztuje_akcje": true, "raz_na_walke": true, "zadaje_obrazenia": true, "moc": null},
     {"name": "AT_TakeABow", "poziom": 3, "wybor": "B", "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_walke": true, "neutralny_show": true},
     {"name": "AT_Sleight", "poziom": 4, "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_walke": true, "neutralny_show": true},
     {"name": "AT_Sleight_II", "poziom": 6, "ranga": 2, "zastepuje": "AT_Sleight", "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_walke": true, "neutralny_show": true},
@@ -58,31 +57,37 @@
     {"name": "AT_TricksPool", "poziom": 1, "rola": "pula z modow (Zr + Cha) / 4"},
     {"name": "AT_TricksShortRest", "poziom": 1, "rola": "krotki odpoczynek 50%"},
     {"name": "AT_TrickSpent_Track", "poziom": 1, "rola": "ukryty hak wydania Tricka -> AT_TRICK_SPENT (zapas wykrycia Tarczy)"},
-    {"name": "AT_Lacerating_I", "poziom": 1, "rola": "widoczna, UnlockSpell(AT_Lacerating); zdejmowana na 6"},
+    {"name": "AT_Lacerating_I", "poziom": 1, "rola": "ukryta (decyzja autora 2026-12-03), UnlockSpell(AT_Lacerating); zdejmowana na 6"},
     {"name": "AT_Moc", "poziom": 1, "rola": "Atut sztukmistrza (widoczna): Moc + As w rekawie; Moc: Mechanics/Power.lua, As: Mechanics/Ace.lua"},
     {"name": "AT_Ace", "poziom": 1, "rola": "ukryty hak As w rekawie: trafienie oznaczonego celu -> AT_ACE_EV (zwrot w Lua)"},
     {"name": "AT_Ace_Miss", "poziom": 1, "rola": "ukryty hak As w rekawie: pudlo skillem -> AT_ACE_MARK na celu"},
     {"name": "AT_Evasion", "poziom": 1, "rola": "Odskok (1:1 z vanilli)"},
-    {"name": "AT_Unlock_L2", "poziom": 2, "rola": "widoczna ramka Akcje: UnlockSpell Salwy i Kroku w mroku; zdejmowana na 6"},
+    {"name": "AT_Unlock_L2", "poziom": 2, "rola": "ukryta (2026-12-03) ramka Akcje: UnlockSpell Salwy i Kroku w mroku; zdejmowana na 6"},
     {"name": "AT_ShieldOfTricks", "poziom": 3, "rola": "Tarcza ze sztuczek: znacznik + UI (Mechanics/Shield.lua)"},
     {"name": "AT_Tempo", "poziom": 3, "wybor": "A", "rola": "Tempo (wybor A): znacznik + UI (Mechanics/Tempo.lua)"},
     {"name": "AT_Showman", "poziom": 3, "wybor": "A", "rola": "Showman (wybor A): znacznik + UI (Mechanics/TurnCounter.lua + Showman.lua)"},
     {"name": "AT_Curtain", "poziom": 3, "wybor": "B", "rola": "Kurtyna (wybor B): Tarcza na start walki + limit 4x (Mechanics/Shield.lua)"},
-    {"name": "AT_Bow", "poziom": 3, "wybor": "B", "rola": "Uklon (wybor B): UnlockSpell(AT_TakeABow); darmowy skill: Mechanics/Bow.lua"},
     {"name": "AT_Audience", "poziom": 3, "wybor": "B", "rola": "Publicznosc (wybor B): zabojstwo celu z moim debuffem +1 Trick, raz na runde (Mechanics/Audience.lua)"},
-    {"name": "AT_LongShow", "poziom": 3, "wybor": "B", "rola": "Dlugi pokaz (wybor B): lekkie debuffy 3 tury (Mechanics/LongShow.lua + DebuffRoll)"},
+    {"name": "AT_LongShow", "poziom": 3, "wybor": "B", "rola": "Bis (wybor B, autor 2026-12-03 = Dlugi pokaz + Uklon): lekkie debuffy 3 tury (Mechanics/LongShow.lua + DebuffRoll) i UnlockSpell(AT_TakeABow) (Mechanics/Bow.lua)"},
     {"name": "AT_QuickTricks", "poziom": 4, "rola": "przelacznik Szybkich sztuczek (doplata: Mechanics/QuickTricks.lua)"},
-    {"name": "AT_Sleight_I", "poziom": 4, "rola": "widoczna, UnlockSpell(AT_Sleight); zdejmowana na 6"},
-    {"name": "AT_Unlock_L5", "poziom": 5, "rola": "widoczna ramka Akcje: UnlockSpell Wymierzonego i Rozszczepionego + kara -1 Wymierzonego; zdejmowana na 6"},
+    {"name": "AT_Sleight_I", "poziom": 4, "rola": "ukryta (2026-12-03), UnlockSpell(AT_Sleight); zdejmowana na 6"},
+    {"name": "AT_Unlock_L5", "poziom": 5, "rola": "ukryta (2026-12-03) ramka Akcje: UnlockSpell Wymierzonego i Rozszczepionego + kara -1 Wymierzonego; zdejmowana na 6"},
     {"name": "AT_Split_Track", "poziom": 5, "rola": "ukryty hak OnAttack lancucha Splittinga -> AT_SPLIT_EV_* (Mechanics/Splitting.lua)"},
-    {"name": "AT_Mastery_II", "poziom": 6, "rola": "widoczna: opis rangi II (bez Boosts); zdejmowana na 11"},
+    {"name": "AT_Info_Lacerating", "poziom": 1, "rola": "informacyjna ekranu awansu (skill AT_Lacerating), zdejmowana na poz. 2"},
+    {"name": "AT_Info_Volley", "poziom": 2, "rola": "informacyjna ekranu awansu (skill AT_Volley), zdejmowana na poz. 3"},
+    {"name": "AT_Info_UmbralStep", "poziom": 2, "rola": "informacyjna ekranu awansu (skill AT_UmbralStep), zdejmowana na poz. 3"},
+    {"name": "AT_Info_Sleight", "poziom": 4, "rola": "informacyjna ekranu awansu (skill AT_Sleight), zdejmowana na poz. 5"},
+    {"name": "AT_Info_Aimed", "poziom": 5, "rola": "informacyjna ekranu awansu (skill AT_Aimed), zdejmowana na poz. 6"},
+    {"name": "AT_Info_Split", "poziom": 5, "rola": "informacyjna ekranu awansu (skill AT_Split), zdejmowana na poz. 6"},
+    {"name": "AT_Info_Piercing", "poziom": 8, "rola": "informacyjna ekranu awansu (skill AT_Piercing_I), zdejmowana na poz. 9"},
+    {"name": "AT_Mastery_II", "poziom": 6, "rola": "widoczna przy awansie: opis rangi II (bez Boosts); zdejmowana na 11 (autor: II znika, gdy wchodzi III)"},
     {"name": "AT_Ranks_II", "poziom": 6, "rola": "ukryta: UnlockSpell spelli rangi II (+ Rozszczepiony); zdejmowana na 11"},
     {"name": "AT_ShadowArcher", "poziom": 7, "rola": "widzenie + znacznik AT_IN_SHADOW (znizka w danych)"},
-    {"name": "AT_PiercingRank_I", "poziom": 8, "rola": "widoczna, UnlockSpell(AT_Piercing_I); zdejmowana na 11"},
+    {"name": "AT_PiercingRank_I", "poziom": 8, "rola": "ukryta (2026-12-03), UnlockSpell(AT_Piercing_I); zdejmowana na 11"},
     {"name": "AT_Ladder", "poziom": 8, "rola": "Drabinka zwrotow: znacznik + UI (Mechanics/Ladder.lua)"},
     {"name": "AT_Ladder_Track", "poziom": 8, "rola": "ukryty hak krytyka skilla -> AT_LADDER_EV_CRIT"},
     {"name": "AT_Sentinel", "poziom": 10, "rola": "Straznik mroku (jedna ranga): przelacznik postawy (Mechanics/Sentinel.lua)"},
-    {"name": "AT_Mastery_III", "poziom": 11, "rola": "widoczna: opis rangi III (bez Boosts)"},
+    {"name": "AT_Mastery_III", "poziom": 11, "rola": "widoczna przy awansie: opis rangi III (bez Boosts); zostaje do konca (autor 2026-12-03)"},
     {"name": "AT_Ranks_III", "poziom": 11, "rola": "ukryta: UnlockSpell spelli rangi III (+ Rozszczepiony)"},
     {"name": "AT_FabledHuntress", "poziom": 12, "rola": "krytyk od 19 (kazdy atak)"},
     {"name": "AT_VanishingArcher", "poziom": 14, "rola": "UnlockInterrupt(AT_Interrupt_Vanish); teleport: Mechanics/Vanish.lua"},
@@ -92,7 +97,7 @@
   "wybory": {
     "_opis": "Wybory w panelu awansu (SelectPassives z jednej listy na kolejnych poziomach; gra nie pokazuje juz wybranych; wzorzec lowcy Shared Progressions.lsx:761, SharedDev :1861). UUID list: uuid_registry.md.",
     "A": {"selector": "AT_PerformanceStyle", "pasywki": ["AT_Tempo", "AT_Showman"], "poziomy": [3, 9]},
-    "B": {"selector": "AT_StageAct", "pasywki": ["AT_Curtain", "AT_Bow", "AT_Audience", "AT_LongShow"], "poziomy": [3, 9, 13]}
+    "B": {"selector": "AT_StageAct", "pasywki": ["AT_Curtain", "AT_Audience", "AT_LongShow"], "poziomy": [3, 9, 13]}
   },
   "statuses": [
     {"name": "AT_BLEEDING_I", "moj_debuff": true}, {"name": "AT_BLEEDING_II", "moj_debuff": true},
@@ -105,7 +110,7 @@
     {"name": "AT_MOC_EV"}, {"name": "AT_MOC_HALF_EV"}, {"name": "AT_MOC_DMG"}, {"name": "AT_MOC_HALF_DMG"},
     {"name": "AT_ACE_MARK"}, {"name": "AT_ACE_EV"},
     {"name": "AT_TEMPO_ATTACKED"}, {"name": "AT_BASIC_HIT"}, {"name": "AT_TRICK_SPENT"},
-    {"name": "AT_BOW_FREE"}, {"name": "AT_FIRST_SKILL"}, {"name": "AT_DETONABLE"}
+    {"name": "AT_BOW_FREE"}, {"name": "AT_DETONABLE"}
   ],
   "rodziny_debuffow": [
     {"id": "BLEEDING", "I": "AT_BLEEDING_I", "II": "AT_BLEEDING_II", "split_priorytet": 1, "dot": {"typ": "Slashing", "kosc_I": 1, "kosc_II": 2}},
@@ -128,7 +133,7 @@
     "ONCE_PER_TURN": {"opis": "raz na ture (runner testow)", "flaga": "raz_na_ture"}
   },
   "probe": {
-    "_opis": "Proby techniczne (!at_probe give). Proba R5 (kontener) usunieta 2026-12-02: kontenery klasy wg wariantu C (vanilla Projectile_ChromaticOrb, bez IsAttack), VERIFY w grze.",
-    "spells": []
+    "_opis": "Proby techniczne (!at_probe give). Proba R5 (kontener) usunieta 2026-12-02: kontenery klasy wg wariantu C (vanilla Projectile_ChromaticOrb, bez IsAttack), VERIFY w grze. Proba karty jako pocisku (2026-12-03): AT_Probe_CardShot (karta 1:1), AT_Probe_CardShotBig (Scale 3), tools/stats_src/AT_PROBE_Card.txt.",
+    "spells": ["AT_Probe_CardShot", "AT_Probe_CardShotBig"]
   }
 }

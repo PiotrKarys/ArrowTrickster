@@ -4,7 +4,7 @@
 
 // ============================================================
 // Straznik mroku (poz. 10, jedna ranga; parametry do decyzji autora: dawna ranga I = 2 przechwycenia w walce za 2 i 4 Tricki,
-// kasuje Tempo). Postawa = przelacznik AT_Sentinel (Passive.txt) -> AT_SENTINEL_STANCE (UnlockInterrupt). Koszt w danych 2, blokada
+// bez wplywu na Tempo). Postawa = przelacznik AT_Sentinel (Passive.txt) -> AT_SENTINEL_STANCE (UnlockInterrupt). Koszt w danych 2, blokada
 // drugiego progu (4) w danych: AT_SENTINEL_NEXT_4 + HasActionResource; wyczerpanie AT_SENTINEL_SPENT. Nadwyzke i reszte robi
 // Mechanics/Sentinel.lua (OWNS: Sentinel). InterruptWhileInvisible (pulapka silnika). R10 (reakcja tylko z bliska): VERIFY w grze.
 // ============================================================

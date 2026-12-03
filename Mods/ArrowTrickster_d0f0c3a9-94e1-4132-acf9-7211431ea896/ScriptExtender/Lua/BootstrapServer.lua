@@ -21,7 +21,6 @@ Ext.Require("Mechanics/QuickTricks.lua")         -- Szybkie sztuczki 1/2/4/8 (OW
 Ext.Require("Mechanics/Showman.lua")             -- Showman, Wielki pokaz (OWNS: Showman)
 Ext.Require("Mechanics/Ladder.lua")              -- drabinka zwrotow (OWNS: Ladder)
 Ext.Require("Mechanics/UmbralStep.lua")          -- licznik Kroku w mroku (OWNS: UmbralStep)
-Ext.Require("Mechanics/Teleporting.lua")         -- Strzal teleportujacy: 1. skill, cofniecie (OWNS: Teleporting)
 Ext.Require("Mechanics/Bow.lua")                 -- Uklon (OWNS: Bow)
 Ext.Require("Mechanics/Audience.lua")            -- Publicznosc (OWNS: Audience)
 Ext.Require("Mechanics/Sentinel.lua")            -- Straznik mroku (OWNS: Sentinel)
@@ -50,7 +49,9 @@ Ext.Require("Tests/Cases/BalansCases.lua")
 Ext.Require("Tests/Cases/Live.lua")         -- live: kluczowe mechaniki v1.0 na manekinach (Moc, As, Salwa, Szybkie 1/2/4, Detonator...)
 Ext.Require("Tests/Cases/Combo.lua")        -- combo: As + Wymierzony, Szybkie sztuczki x skill, Uklon + Szybkie
 Ext.Require("Tests/Cases/LiveMore.lua")     -- live/combo: Publicznosc, Dlugi pokaz, Showman, drabinka, Wielki final...
+Ext.Require("Tests/CombatLog.lua")      -- !at_clog: dziennik walki (obrazenia, HP, statusy, Tricki) do AT_ScriptLog
 Ext.Require("Tests/Watch.lua")          -- !at_watch: dziennik prawdziwych rzutow (koszt, akcja, cooldown)
+Ext.Require("Tests/Diag.lua")           -- !at_diag (clog + watch + migawki, auto po wczytaniu), !at_snap
 Ext.Require("Tests/Cases/WatchCases.lua")   -- state: wyrocznia kosztu !at_watch wg warstw z danych
 Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
 Ext.Require("Tests/Spawn.lua")

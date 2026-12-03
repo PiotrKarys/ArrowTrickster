@@ -36,6 +36,7 @@ function T.SetCostProbe(def) costProbe = def end
 T.TIERS = {"static", "state", "live", "combo"}
 local cases = {static = {}, state = {}, live = {}, combo = {}}
 local running = false
+function T.IsRunning() return running end   -- Watch: rzuty z testow bez werdyktu kosztu (U3)
 
 local COMBAT_START_MS = 8000     -- czekanie na IsInCombat po EnterCombat
 local MY_TURN_MS = 45000         -- czekanie na ture postaci
@@ -296,8 +297,27 @@ function Ctx:Dummies(n, cb)
     self:Wait(1500, function()
         for _, d in ipairs(self.dummies) do U.Osi("SetHitpointsPercentage", d, 100.0) end   -- Gustav Act1_DEN_Apprentice.txt:283
         if #self.dummies < n then return cb(nil, "Osi.CreateAt nie utworzyl manekina (template " .. C.TEMPLATES.DUMMY .. ")") end
+        -- U17 (2026-12-03): manekin na polce / daleko od reszty = test strefy i skokow niemiarodajny -> SKIP zamiast FAIL
+        local bad = self:LayoutProblem(n)
+        if bad then return cb(nil, "teren: " .. bad .. " (przestaw postac na plaski, otwarty teren)") end
         cb(self.dummies)
     end)
+end
+
+Ctx.LAYOUT_MAX_DY = 1.5   -- m roznicy wysokosci manekina wzgledem postaci
+Ctx.LAYOUT_MAX_D1 = 7.0   -- m od 1. manekina (uklad co 2,5 m: m3 = 5 m; skok Rozszczepionego 9 m)
+function Ctx:LayoutProblem(n)
+    local _, cy = U.Position(self.char)
+    for i = 1, math.min(n, #self.dummies) do
+        local d = self.dummies[i]
+        local _, y = U.Position(d)
+        if cy and y and math.abs(y - cy) > Ctx.LAYOUT_MAX_DY then
+            return ("m%d %.1f m wyzej/nizej od postaci"):format(i, y - cy)
+        end
+        local d1 = i > 1 and U.Distance(self.dummies[1], d) or 0
+        if d1 and d1 > Ctx.LAYOUT_MAX_D1 then return ("m%d %.1f m od m1"):format(i, d1) end
+    end
+    return nil
 end
 
 -- Pozycje i odleglosci manekinow (diagnostyka Splittinga). Zwraca opis i max dystans od 1. manekina.
@@ -653,6 +673,12 @@ local function runQueue(ctx, queue, i, tiers)
         if finished then return end
         finished = true
         ctx.reportToken = -1
+        -- U2/U19: przypadek moze zostawic Tricki poza zakresem (UseSpell pobiera koszt bez blokady, SetResource(40) w L4.SENTINEL)
+        pcall(function()
+            local a, m = U.GetResource(ctx.char)
+            if a and a < 0 then U.SetResource(ctx.char, 0)
+            elseif a and m and a > m then U.SetResource(ctx.char, m) end
+        end)
         Ext.Timer.WaitFor(100, function() runQueue(ctx, queue, i + 1, tiers) end)
     end
     ctx.doneFn = done

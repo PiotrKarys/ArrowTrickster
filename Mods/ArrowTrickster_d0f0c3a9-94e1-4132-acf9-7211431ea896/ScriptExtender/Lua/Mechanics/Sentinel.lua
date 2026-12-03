@@ -1,19 +1,18 @@
 -- OWNS: Sentinel
 -- Straznik mroku (poz. 10 wg progresji v4, JEDNA ranga, R15). Parametry rangi = DO DECYZJI AUTORA; wdrozona najprostsza interpretacja:
--- dawna ranga I (poz. 7 w BV2): 2 przechwycenia w walce za 2 i 4 Tricki, kazde kasuje nastepne Tempo.
+-- dawna ranga I (poz. 7 w BV2): 2 przechwycenia w walce za 2 i 4 Tricki. Bez wplywu na Tempo (autor 2026-12-03).
 -- Postawa = pasywka-przelacznik AT_Sentinel (ToggleOn naklada AT_SENTINEL_STANCE), Lua wylacza przelacznik po kazdej walce
 -- (Osi.TogglePassive) i po wczytaniu save'a poza walka. Przerwanie AT_Interrupt_Sentinel (koszt 2 w danych, bez reakcji; blokada
 -- drugiego progu: AT_SENTINEL_NEXT_4 + HasActionResource; wyczerpanie: AT_SENTINEL_SPENT), oprawa AT_Sentinel_Shot, znacznik
 -- AT_SENTINEL_HIT (na atakujacym, zrodlo = obserwator).
 -- Tu: po przechwyceniu zdjecie moich debuffow z atakujacego, licznik w walce, nadwyzka kosztu ponad 2 (D8), prog nastepnego
--- (status + napis), wyczerpanie, Tempo.CancelNext. Stan (combat, uses, roundUses) w ModVars AT_State.
+-- (status + napis), wyczerpanie. Stan (combat, uses, roundUses) w ModVars AT_State.
 -- R10 (stara klasa: reakcja tylko z bliska, niespojnie): bez zmian w danych, VERIFY w grze (docs/AUDYT_DO_ZROBIENIA.md).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
-local Tempo = Ext.Require("Mechanics/Tempo.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 
 local M = {}
@@ -34,15 +33,14 @@ M.TEXT_SEC = 6.0
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state)
 -- rank 1|2, usesBefore = przechwycenia przed tym w tej walce. Wynik:
--- {cost, extra (ponad koszt z danych), uses, next (koszt nastepnego albo nil), spent, nextStatus, text, cancelTempo}
+-- {cost, extra (ponad koszt z danych), uses, next (koszt nastepnego albo nil), spent, nextStatus, text}
 function M.Plan(rank, usesBefore)
     local list = M.COSTS[rank] or M.COSTS[1]
     local uses = (tonumber(usesBefore) or 0) + 1
     local cost = list[math.min(uses, #list)]
     local nxt = list[uses + 1]
     if M.UNLIMITED[rank] then nxt = list[math.min(uses + 1, #list)] end
-    local p = {cost = cost, extra = math.max(0, cost - M.DATA_COST), uses = uses, next = nxt, spent = nxt == nil,
-               cancelTempo = true}
+    local p = {cost = cost, extra = math.max(0, cost - M.DATA_COST), uses = uses, next = nxt, spent = nxt == nil}
     if nxt then
         p.nextStatus = M.NEXT[nxt]            -- prog 2 nie potrzebuje statusu (koszt w danych)
         p.text = M.TEXT[nxt]
@@ -59,7 +57,7 @@ function M.Fresh(saved, combat)
 end
 
 -- ---------------------------------------------------------------- gra
-local stats = {toggles = 0, intercepts = 0, extra = 0, debuffsRemoved = 0, tempoCancel = 0, ignored = 0}
+local stats = {toggles = 0, intercepts = 0, extra = 0, debuffsRemoved = 0, ignored = 0}
 local last = {}
 function M.Stats()
     local o = {}
@@ -146,10 +144,6 @@ function M.OnIntercept(char, attacker, why)
         if not Events.After(DR.STAGGER_MS or 350, show) then show() end
     end
     local removed = attacker and removeMine(attacker, char) or {}
-    if p.cancelTempo then
-        Tempo.CancelNext(char, "Umbral Sentinel")
-        stats.tempoCancel = stats.tempoCancel + 1
-    end
     last[g] = {why = why, rank = rank, plan = p, attacker = attacker and U.Guid(attacker), removed = removed}
     TC.Journal("sentinel_intercept", g, {why = why, rank = rank, uses = p.uses, cost = p.cost, extra = p.extra,
         next = p.next, spent = p.spent, removed = table.concat(removed, ","), attacker = attacker and U.Guid(attacker)})
@@ -210,7 +204,7 @@ Events.On("LevelGameplayStarted", function()
 end)
 
 -- ---------------------------------------------------------------- konsola: !at_sentinel [stance|sim|reset]
--- sim = przechwycenie bez atakujacego (koszt, prog, napis, Tempo) do proby bez walki z prawdziwym atakiem.
+-- sim = przechwycenie bez atakujacego (koszt, prog, napis) do proby bez walki z prawdziwym atakiem.
 Events.Command("at_sentinel", function(arg)
     local char = U.Host()
     if char == nil then return Log.Warn("sentinel: brak postaci gospodarza") end

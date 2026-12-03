@@ -1,7 +1,9 @@
 new equipment "EQP_CC_AT_ArrowTrickster"
 add initialweaponset "Ranged"
 add equipmentgroup
-add equipment entry "WPN_Longbow"
+add equipment entry "WPN_Shortbow"
+add equipmentgroup
+add equipment entry "WPN_Shortbow"
 add equipmentgroup
 add equipment entry "WPN_Dagger"
 add equipmentgroup

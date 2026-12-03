@@ -105,7 +105,7 @@ local function containerOf(name)
     return nil
 end
 
-local QUICK_SKIP = {AT_Teleporting = true}
+local QUICK_SKIP = {}
 for _, name in ipairs((R.lists or {}).QUICK or {}) do
     local reg = R.spells[name]
     if not (reg and #(reg.warianty or {}) > 0) and not QUICK_SKIP[name] then
@@ -162,7 +162,7 @@ end
 T.Add("combo", {id = "C.BOW_QUICK", name = "Uklon + Szybkie sztuczki: sama doplata, bez akcji (AT_QUICK_BOW_N)", layer = "L3",
     needsAT = true, minLevel = math.max(T.Lvl("AT_TakeABow"), T.Lvl(QT.PASSIVE)), timeout = 30000 + 90000,
     run = function(ctx, done)
-        if not U.HasPassive(ctx.char, "AT_Bow") then
+        if not U.HasPassive(ctx.char, "AT_LongShow") then   -- Bis daje Uklon (autor 2026-12-03)
             ctx:Skip("C.BOW_QUICK", "Uklon + Szybkie", "postac nie ma Uklonu (wybor B)")
             return done()
         end

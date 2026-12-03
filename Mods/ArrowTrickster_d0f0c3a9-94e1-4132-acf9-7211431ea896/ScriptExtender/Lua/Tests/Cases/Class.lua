@@ -5,6 +5,7 @@ local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local P = Ext.Require("Core/ProgressionData.lua")
 local T = Ext.Require("Tests/TestRunner.lua")
+local Sync = Ext.Require("Mechanics/QoL_ProgressionSync.lua")   -- przy ladowaniu (Ext.Require w trakcie gry = blad SE)
 
 local function s(v) return tostring(v) end
 
@@ -152,8 +153,9 @@ T.Add("static", {id = "S.CLASS.COOLDOWN", name = "Cooldown: raz na ture / raz na
     done()
 end})
 
--- R5 (wariant C): kontenery bez IsAttack.
-T.Add("static", {id = "S.CLASS.CONTAINERS", name = "kontenery: IsLinkedSpellContainer bez IsAttack (R5, wariant C)", layer = "DATA", run = function(ctx, done)
+-- R5 (wariant C): kontenery bez IsAttack. U5 (2026-12-03): bez IsLinkedSpellContainer, bo ten przycisk ponawia ostatni wariant
+-- (wzorzec kontenera zawsze otwierajacego liste: GustavDev Spell_Target.txt Target_MAG_SpiritualWeapon, Shout_MAG_Shapeshift).
+T.Add("static", {id = "S.CLASS.CONTAINERS", name = "kontenery: IsLinkedSpellContainer bez IsAttack (R5; U5: bez flagi kontener sie rozpada)", layer = "DATA", run = function(ctx, done)
     for name, sp in pairs(R.spells) do
         if #(sp.warianty or {}) > 0 then
             local v, ok = field(name, "SpellFlags")
@@ -187,7 +189,6 @@ end})
 
 -- Gospodarz: pasywki i spelle z progresji na jego poziomie (suchy przebieg !at_sync).
 T.Add("static", {id = "S.CLASS.HOST_SYNC", name = "gospodarz: pasywki/spelle zgodne z progresja (at_sync)", layer = "DATA", needsAT = true, run = function(ctx, done)
-    local Sync = Ext.Require("Mechanics/QoL_ProgressionSync.lua")
     local d = Sync.Diff(ctx.char)
     ctx:Check("S.CLASS.HOST_SYNC.MISSING", "brak pasywek/spelli (poz. " .. s(d.level) .. ")", #d.missingPassives == 0 and #d.missingSpells == 0,
         "0", table.concat(d.missingPassives, ",") .. " | " .. table.concat(d.missingSpells, ","))

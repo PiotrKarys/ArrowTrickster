@@ -79,7 +79,7 @@ T.Add("state", {id = "ST.TURN2.START", name = "licznik: poczatek tury, duplikat,
     -- nowa runda po koncu poprzedniej tury: reset raz, uzycie w nowej turze liczone od zera
     local prev = {combat = C1, round = 1, inTurn = false, show = 3, chain = "A,B,C", quick = 2, skills = 3}
     local e1 = TC.StartTurn(prev, {combat = C1, round = 2, t = 5000})
-    local e2 = TC.OnUse(e1, TC.Classify("AT_Teleporting"))
+    local e2 = TC.OnUse(e1, TC.Classify("AT_Piercing_I"))
     local e3, w3 = TC.StartTurn(e2, {combat = C1, round = 2, t = 5200})
     ctx:Check("ST.TURN2.START.USE_THEN_TURN", "uzycie po starcie tury, potem duplikat: stan nowej tury zostaje",
         w3 == "dup" and e3.show == 1 and e3.quick == 0 and e3.skills == 1, "dup, show 1, skills 1", s(w3) .. ", show " .. s(e3.show) .. ", skills " .. s(e3.skills))
@@ -112,7 +112,7 @@ T.Add("state", {id = "ST.TURN2.SHOWSEQ", name = "licznik: decyzja Showmana w cia
         {"L_VARIANT_REPEAT", "AT_Lacerating_Poison", "reset", 0, false},
         {"V_NEW_CHAIN_1", "AT_Volley_BloodMist", "add", 1, false},
         {"L_AFTER_RESET", "AT_Lacerating_Slow", "add", 2, true},
-        {"T3_TELEPORT", "AT_Teleporting", "add", 3, true},
+        {"T3_PIERCING", "AT_Piercing_I", "add", 3, true},
         {"S4_FINALE", "AT_Split", "add", 4, true},
         {"A5_ARMED", "AT_Aimed", "add", 5, true},
     }
@@ -273,7 +273,7 @@ T.AddSync("state", {id = "ST.TURN2.SLEIGHT_III", name = "Szybka reka III: powtor
     local flag = st.freeRepeat == true
     local st2, r2 = TC.OnUse(st, TC.Classify("AT_Aimed"))      -- powtorka -> jak nowy: Show 2, premia
     local st3, r3 = TC.OnUse(st2, TC.Classify("AT_Aimed"))     -- znacznik zuzyty -> reset
-    local st4 = TC.OnUse(TC.OnUse(st, TC.Classify("AT_Teleporting")), TC.Classify("AT_Aimed"))   -- znacznik zuzywa inny skill
+    local st4 = TC.OnUse(TC.OnUse(st, TC.Classify("AT_Piercing_I")), TC.Classify("AT_Aimed"))   -- znacznik zuzywa inny skill
     local ok = flag and r2.action == "add" and st2.show == 2 and st2.armed == true and st2.freeRepeat == false
         and r3.action == "reset" and st4.show == 0
     return ok and "PASS" or "FAIL", "flaga/add 2/reset/zuzycie",

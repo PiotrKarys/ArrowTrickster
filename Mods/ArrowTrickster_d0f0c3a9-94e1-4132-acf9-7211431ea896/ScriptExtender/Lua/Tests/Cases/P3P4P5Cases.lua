@@ -20,7 +20,6 @@ local LS = Ext.Require("Mechanics/LongShow.lua")
 local LT = Ext.Require("Mechanics/LastTrick.lua")
 local GF = Ext.Require("Mechanics/GrandFinale.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
-local Tele = Ext.Require("Mechanics/Teleporting.lua")
 local Bow = Ext.Require("Mechanics/Bow.lua")
 local Power = Ext.Require("Mechanics/Power.lua")
 local Ace = Ext.Require("Mechanics/Ace.lua")
@@ -52,10 +51,10 @@ T.Add("static", {id = "S.P3N.SHADOW_DISCOUNT", name = "G6/G7b: znizka w cieniu (
     local ids = {}
     for _, n in ipairs(t2) do ids[#ids + 1] = "SpellId('" .. n .. "')" end
     ctx:Check("S.P3N.SHADOW_DISCOUNT.LIST", "QUICK_T2 niepusta i zawiera Aimed, Salwe, Piercing (koszt 2)", K.has(t2, "AT_Aimed") and K.has(t2, "AT_Volley") and K.has(t2, "AT_Piercing_I")
-        and not K.has(t2, "AT_Lacerating_Bleed") and not K.has(t2, "AT_Teleporting"), "tak", table.concat(t2, ","))
+        and not K.has(t2, "AT_Lacerating_Bleed"), "tak", table.concat(t2, ","))
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.BOOST", "AT_IN_SHADOW", "Boosts",
         {"IF(not HasStatus('AT_QUICK_ON',context.Source)", "ModifyUseCosts(Replace,AT_Tricks,1,0,AT_Tricks)", "SpellId('AT_Aimed')",
-         "SpellId('AT_Aimed_II')", "SpellId('AT_Aimed_III')", "SpellId('AT_Piercing_I')", "SpellId('AT_Piercing_II')"}, {"SpellId('AT_Teleporting')"})
+         "SpellId('AT_Aimed_II')", "SpellId('AT_Aimed_III')", "SpellId('AT_Piercing_I')", "SpellId('AT_Piercing_II')"})
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1", "AT_STEP_USED_1", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,2,0)"})
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1S", "AT_STEP_SHADOW_1", "Boosts", {"IF(HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,1,0)"})
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_2", "AT_STEP_USED_2", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,3,0)"})
@@ -66,7 +65,7 @@ end})
 
 -- ================================================================ Krok w mroku I/II/III (poz. 2)
 T.Add("static", {id = "S.P3N.STEP", name = "Krok w mroku (rangi, koszt, blokady, progi, poz. 2)", layer = "P3", run = function(ctx, done)
-    local ranks = {{"AT_UmbralStep", "18", "AT_STEP_USED_1"}, {"AT_UmbralStep_II", "21", "AT_STEP_USED_2"}, {"AT_UmbralStep_III", "24", "AT_STEP_USED_3"}}
+    local ranks = {{"AT_UmbralStep", "18", "AT_STEP_USED_1"}, {"AT_UmbralStep_II", "18", "AT_STEP_USED_2"}, {"AT_UmbralStep_III", "18", "AT_STEP_USED_3"}}
     for _, r in ipairs(ranks) do
         local tr = field(r[1], "TargetRadius")
         ctx:Check("S.P3N.STEP.RANGE." .. r[1], r[1] .. " zasieg " .. r[2], s(tr) == r[2], r[2], s(tr))
@@ -104,38 +103,14 @@ T.Add("state", {id = "ST.P3N.STEP", name = "Krok w mroku: licznik uzyc w turze (
     done()
 end})
 
--- ================================================================ Strzal teleportujacy (poz. 3, raz na walke, 1 Trick)
-T.Add("static", {id = "S.P3N.TELEPORT", name = "Strzal teleportujacy (v4): 1 Trick, raz na walke, poz. 3, cele, AT_FIRST_SKILL", layer = "P3", run = function(ctx, done)
-    local n = Tele.SPELL
-    eqField(ctx, "S.P3N.TELEPORT.COST", n, "UseCosts", "ActionPoint:1;AT_Tricks:1")
-    eqField(ctx, "S.P3N.TELEPORT.COOLDOWN", n, "Cooldown", "OncePerCombat")
-    eqField(ctx, "S.P3N.TELEPORT.SELF", n, "TeleportSelf", "No")
-    checkField(ctx, "S.P3N.TELEPORT.TARGET", n, "OriginTargetConditions", {"not Self()", "Enemy()", "Ally()"})
-    checkField(ctx, "S.P3N.TELEPORT.ROLL", n, "OriginSpellRoll", {"SavingThrow(Ability.Charisma", "AT_FIRST_SKILL"})
-    checkField(ctx, "S.P3N.TELEPORT.FAIL", n, "OriginSpellFail", {"AT_TELE_RESIST"})
-    K.exists(ctx, "S.P3N.TELEPORT.FIRST", Tele.FIRST)
-    K.exists(ctx, "S.P3N.TELEPORT.RESIST", Tele.RESIST)
-    ctx:Check("S.P3N.TELEPORT.PROG", "poz. 3: AddSpells z AT_Teleporting (nie 9)", K.spellAt(3, n) and not K.spellAt(9, n), n, table.concat((PD.levels[3] or {}).spells or {}, ","))
-    local cls = TC.Classify(n)
-    ctx:Check("S.P3N.TELEPORT.SHOW", "buduje Show (skill, grupa TELEPORTING)", cls.kind == "skill" and cls.group == "TELEPORTING", "skill/TELEPORTING", s(cls.kind) .. "/" .. s(cls.group))
-    local reg = R.spells[n] or {}
-    ctx:Check("S.P3N.TELEPORT.REGISTRY", "rejestr: poz. 3, koszt 1 Trick, raz na walke", reg.poziom == 3 and reg.koszt_trikow == 1 and reg.raz_na_walke == true, "3/1/true",
-        s(reg.poziom) .. "/" .. s(reg.koszt_trikow) .. "/" .. s(reg.raz_na_walke))
-    ctx:Check("S.P3N.TELEPORT.NOT_QUICK", "poza Szybkimi sztuczkami? (skill za akcje: jest na QUICK)", K.has(R.lists.QUICK, n), "jest", "brak")
-    done()
-end})
-
-T.Add("state", {id = "ST.P3N.TELEPORT", name = "Strzal teleportujacy i Ukton: 1. skill w turze, neutralne nie zjadaja (czyste)", layer = "P3", run = function(ctx, done)
-    -- {spell, zjada 1. skill, zjada Uklon (domyslnie jak 1. skill)}; Detonator: 1. skill tak, Uklon nie (A4)
-    for _, c in ipairs({{"AT_Lacerating_Bleed", true}, {"AT_Aimed_II", true}, {"AT_Piercing_I", true}, {"AT_Detonator", true, false}, {"AT_Split", true},
+T.Add("state", {id = "ST.P3N.BOW", name = "Uklon: skill zjada, neutralne nie (czyste)", layer = "P3", run = function(ctx, done)
+    -- {spell, zjada Uklon}; Detonator nie zjada Uklonu (A4)
+    for _, c in ipairs({{"AT_Lacerating_Bleed", true}, {"AT_Aimed_II", true}, {"AT_Piercing_I", true}, {"AT_Detonator", false}, {"AT_Split", true},
                         {"AT_UmbralStep", false}, {"AT_Sleight", false}, {"AT_TakeABow", false}, {"AT_Split_Hop", false}, {"AT_GrandFinale", false}}) do
         local cls = TC.Classify(c[1])
-        ctx:Check("ST.P3N.TELEPORT.FIRST." .. c[1], c[1] .. " zjada 1. skill", Tele.ConsumesFirst(cls) == c[2], s(c[2]), s(Tele.ConsumesFirst(cls)))
-        local bow = c[3]
-        if bow == nil then bow = c[2] end
+        local bow = c[2]
         ctx:Check("ST.P3N.BOW.CONSUMES." .. c[1], c[1] .. " zjada Uklon", Bow.Consumes(cls) == bow, s(bow), s(Bow.Consumes(cls)))
     end
-    ctx:Check("ST.P3N.TELEPORT.GRANT", "AT_FIRST_SKILL tylko w walce", Tele.GrantFirst(true) and not Tele.GrantFirst(false), "true,false", "?")
     done()
 end})
 
@@ -170,14 +145,14 @@ T.Add("static", {id = "S.P3N.SENTINEL", name = "Straznik mroku (v4): postawa-prz
     done()
 end})
 
-T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt 2, potem 4, potem wyczerpany; zawsze kasuje Tempo; strzal nie zeruje Show", layer = "P3", run = function(ctx, done)
+T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt 2, potem 4, potem wyczerpany; nie kasuje Tempa (autor 2026-12-03); strzal nie zeruje Show", layer = "P3", run = function(ctx, done)
     local function plan(before)
         local p = SEN.Plan(1, before)
-        return table.concat({p.cost, p.extra, s(p.next), s(p.spent), s(p.nextStatus), s(p.text), s(p.cancelTempo)}, "/")
+        return table.concat({p.cost, p.extra, s(p.next), s(p.spent), s(p.nextStatus), s(p.text)}, "/")
     end
     local cases = {
-        {"FIRST", 0, "2/0/4/false/AT_SENTINEL_NEXT_4/AT_SENTINEL_TXT_4/true"},
-        {"SECOND", 1, "4/2/nil/true/nil/AT_SENTINEL_TXT_SPENT/true"},
+        {"FIRST", 0, "2/0/4/false/AT_SENTINEL_NEXT_4/AT_SENTINEL_TXT_4"},
+        {"SECOND", 1, "4/2/nil/true/nil/AT_SENTINEL_TXT_SPENT"},
     }
     for _, c in ipairs(cases) do
         local got = plan(c[2])
@@ -391,7 +366,8 @@ end})
 
 -- ================================================================ Cele obszarowek (F2/G1): Salwa i Przebijajacy
 T.Add("static", {id = "S.P4N.TARGETS", name = "F2/G1: cele Salwy (bez sojusznikow i mebli, ziemia), strefa 3 m, 2 Tricki", layer = "P4", run = function(ctx, done)
-    for _, n in ipairs({"AT_Volley_Base", "AT_Volley", "AT_Volley_BloodMist", "AT_Volley_II_Rot", "AT_Volley_III_EmbersBane"}) do
+    -- kontener AT_Volley bez celu (S.BAL.CONTAINER, autor 2026-12-03)
+    for _, n in ipairs({"AT_Volley_Base", "AT_Volley_BloodMist", "AT_Volley_II_Rot", "AT_Volley_III_EmbersBane"}) do
         local tc = s(field(n, "TargetConditions"))
         ctx:Check("S.P4N.TARGETS." .. n, n .. ".TargetConditions", contains(tc, "not Ally()") and contains(tc, "not Item()") and not contains(tc, "Character()"),
             "not Ally() and not Item() (bez Character(): ziemia)", tc)
@@ -549,7 +525,7 @@ T.Add("static", {id = "S.P5N.PROG", name = "progresja 13-20 (v4), featy 4/8/12/1
     for _, p in ipairs({"AT_Ranks_II", "AT_Mastery_II", "AT_Lacerating_I", "AT_Unlock_L2", "AT_Unlock_L5", "AT_Sleight_I", "AT_PiercingRank_I"}) do
         if exp.passives[p] then miss[#miss + 1] = "nadmiar " .. p end
     end
-    for _, sp in ipairs({"AT_GrandFinale", "AT_Detonator", "AT_Teleporting"}) do
+    for _, sp in ipairs({"AT_GrandFinale", "AT_Detonator"}) do
         if not exp.spells[sp] then miss[#miss + 1] = sp end
     end
     ctx:Check("S.P5N.PROG.LEVEL20", "awans do 20: komplet, bez rang zastapionych", #miss == 0, "komplet", #miss == 0 and "komplet" or table.concat(miss, ","))

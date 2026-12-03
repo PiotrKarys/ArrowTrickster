@@ -56,7 +56,7 @@ T.Add("state", {id = "ST.WATCH", name = "!at_watch: oczekiwany koszt wg warstw z
         local got, layer = exp(c[2], c[3])
         ctx:Check("ST.WATCH." .. c[1], c[2] .. " (" .. tostring(layer) .. ")", got == c[4], c[4], got)
     end
-    local cd = {AT_Aimed = "OncePerTurn", AT_Detonator = "OncePerCombat", AT_Teleporting = "OncePerCombat",
+    local cd = {AT_Aimed = "OncePerTurn", AT_Detonator = "OncePerCombat",
         AT_Interrupt_Vanish = "OncePerCombat", AT_Lacerating_Bleed = "brak"}
     for spell, want in pairs(cd) do
         local got = W.CooldownOf(spell) or "brak"

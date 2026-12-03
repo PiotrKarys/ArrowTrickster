@@ -52,13 +52,14 @@ data "TooltipStatusApply" "ApplyStatus(AT_POISONED_I,100,2);ApplyStatus(AT_EXPOS
 // Kontener (wariant C proby R5, jak AT_Lacerating): bez WeaponTypes, RequirementConditions, TooltipAttackSave, PreviewCursor.
 // Wzorzec: vanilla Target_EnhanceAbility (Shared Spell_Target.txt:1622-1641). VERIFY w grze: klik tylko otwiera liste.
 
+// U5 (2026-12-03): proba bez IsLinkedSpellContainer rozbila kontener (warianty osobno na pasku) -> flaga wraca.
 new entry "AT_Volley"
 type "SpellData"
 data "SpellType" "Target"
 data "ContainerSpells" "AT_Volley_BloodMist;AT_Volley_Rot"
 data "TargetRadius" "RangedMainWeaponRange"
-data "SpellProperties" "GROUND:ExecuteWeaponFunctors(MainHand)"
-data "TargetConditions" "not Self() and not Ally() and not Item() and not Dead()"
+data "SpellProperties" ""
+data "TargetConditions" "Self() and not Self()"
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
 data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;3"
@@ -156,27 +157,28 @@ data "CastEffect" "8dcf9b62-7935-40bd-86aa-499a12b388ff"
 data "PositionEffect" "ead9f36d-5087-47f9-adf1-3d6f406213ef"
 data "Sheathing" "Sheathed"
 
+// Autor 2026-12-03: zasieg wszystkich rang = Mglisty krok (Target_MistyStep TargetRadius 18, Shared Spell_Target.txt:5649).
 new entry "AT_UmbralStep_II"
 type "SpellData"
 data "SpellType" "Target"
 using "AT_UmbralStep"
 data "Icon" "AT_Icon_UmbralStep_R2"
-data "TargetRadius" "21"
+data "TargetRadius" "18"
 data "RequirementConditions" "not HasStatus('AT_AIMED_ROOTED',context.Source) and not HasStatus('AT_STEP_USED_2',context.Source) and not HasStatus('AT_STEP_USED_3',context.Source)"
 data "DisplayName" "h5b2dd869ge3b2g4d1dgb1f9g34172bfa666a;2"
 data "Description" "h1de76c6fg6cf3g404dgb1f1g14f22d8cbe1f;2"
-data "DescriptionParams" "Distance(21)"
+data "DescriptionParams" "Distance(18)"
 
 new entry "AT_UmbralStep_III"
 type "SpellData"
 data "SpellType" "Target"
 using "AT_UmbralStep_II"
 data "Icon" "AT_Icon_UmbralStep_R3"
-data "TargetRadius" "24"
+data "TargetRadius" "18"
 data "RequirementConditions" "not HasStatus('AT_AIMED_ROOTED',context.Source) and not HasStatus('AT_STEP_USED_3',context.Source)"
 data "DisplayName" "hd89f4131g2c05g4358ga61eg034cb3ac1a12;2"
 data "Description" "hdcbefd80g355bg4b80g893bg90a481988926;2"
-data "DescriptionParams" "Distance(24)"
+data "DescriptionParams" "Distance(18)"
 
 // Oprawa przechwycenia Straznika mroku: ruch strzalu z luku w atakujacego, BEZ obrazen (nie jest zwyklym atakiem: rejestr zwykle_ataki).
 // Rzuca ja przerwanie AT_Interrupt_Sentinel (UseSpell(OBSERVER_SOURCE,...), wzorzec DA Interrupt.txt:19). Efekty: vanilla GustavX

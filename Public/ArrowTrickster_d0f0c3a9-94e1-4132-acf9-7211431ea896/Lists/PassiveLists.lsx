@@ -11,7 +11,7 @@
                 </node>
                 <node id="PassiveList">
                     <attribute id="Name" type="FixedString" value="AT Arrow Trickster Choice B (Stage Act)"/>
-                    <attribute id="Passives" type="LSString" value="AT_Curtain,AT_Bow,AT_Audience,AT_LongShow"/>
+                    <attribute id="Passives" type="LSString" value="AT_Curtain,AT_Audience,AT_LongShow"/>
                     <attribute id="UUID" type="guid" value="a9d677f5-0eb0-554a-8f20-99debc6c263f"/>
                 </node>
             </children>

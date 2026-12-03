@@ -22,7 +22,6 @@ return {
         B = {
             pasywki = {
                 "AT_Curtain",
-                "AT_Bow",
                 "AT_Audience",
                 "AT_LongShow",
             },
@@ -206,7 +205,6 @@ return {
             "AT_Piercing_I",
             "AT_Piercing_II",
             "AT_Split",
-            "AT_Teleporting",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_II",
@@ -251,7 +249,6 @@ return {
             "AT_Piercing_I",
             "AT_Piercing_II",
             "AT_Split",
-            "AT_Teleporting",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_II",
@@ -286,7 +283,6 @@ return {
             "AT_Lacerating_Poison",
             "AT_Lacerating_Slow",
             "AT_Split",
-            "AT_Teleporting",
         },
         QUICK_T2 = {
             "AT_Aimed",
@@ -333,7 +329,6 @@ return {
             "AT_Piercing_I",
             "AT_Piercing_II",
             "AT_Split",
-            "AT_Teleporting",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_II",
@@ -379,11 +374,6 @@ return {
             rola = "Publicznosc (wybor B): zabojstwo celu z moim debuffem +1 Trick, raz na runde (Mechanics/Audience.lua)",
             wybor = "B",
         },
-        AT_Bow = {
-            poziom = 3,
-            rola = "Uklon (wybor B): UnlockSpell(AT_TakeABow); darmowy skill: Mechanics/Bow.lua",
-            wybor = "B",
-        },
         AT_Curtain = {
             poziom = 3,
             rola = "Kurtyna (wybor B): Tarcza na start walki + limit 4x (Mechanics/Shield.lua)",
@@ -401,9 +391,37 @@ return {
             poziom = 18,
             rola = "Wielki pokaz: znacznik + UI (Mechanics/Showman.lua)",
         },
+        AT_Info_Aimed = {
+            poziom = 5,
+            rola = "informacyjna ekranu awansu (skill AT_Aimed), zdejmowana na poz. 6",
+        },
+        AT_Info_Lacerating = {
+            poziom = 1,
+            rola = "informacyjna ekranu awansu (skill AT_Lacerating), zdejmowana na poz. 2",
+        },
+        AT_Info_Piercing = {
+            poziom = 8,
+            rola = "informacyjna ekranu awansu (skill AT_Piercing_I), zdejmowana na poz. 9",
+        },
+        AT_Info_Sleight = {
+            poziom = 4,
+            rola = "informacyjna ekranu awansu (skill AT_Sleight), zdejmowana na poz. 5",
+        },
+        AT_Info_Split = {
+            poziom = 5,
+            rola = "informacyjna ekranu awansu (skill AT_Split), zdejmowana na poz. 6",
+        },
+        AT_Info_UmbralStep = {
+            poziom = 2,
+            rola = "informacyjna ekranu awansu (skill AT_UmbralStep), zdejmowana na poz. 3",
+        },
+        AT_Info_Volley = {
+            poziom = 2,
+            rola = "informacyjna ekranu awansu (skill AT_Volley), zdejmowana na poz. 3",
+        },
         AT_Lacerating_I = {
             poziom = 1,
-            rola = "widoczna, UnlockSpell(AT_Lacerating); zdejmowana na 6",
+            rola = "ukryta (decyzja autora 2026-12-03), UnlockSpell(AT_Lacerating); zdejmowana na 6",
         },
         AT_Ladder = {
             poziom = 8,
@@ -419,16 +437,16 @@ return {
         },
         AT_LongShow = {
             poziom = 3,
-            rola = "Dlugi pokaz (wybor B): lekkie debuffy 3 tury (Mechanics/LongShow.lua + DebuffRoll)",
+            rola = "Bis (wybor B, autor 2026-12-03 = Dlugi pokaz + Uklon): lekkie debuffy 3 tury (Mechanics/LongShow.lua + DebuffRoll) i UnlockSpell(AT_TakeABow) (Mechanics/Bow.lua)",
             wybor = "B",
         },
         AT_Mastery_II = {
             poziom = 6,
-            rola = "widoczna: opis rangi II (bez Boosts); zdejmowana na 11",
+            rola = "widoczna przy awansie: opis rangi II (bez Boosts); zdejmowana na 11 (autor: II znika, gdy wchodzi III)",
         },
         AT_Mastery_III = {
             poziom = 11,
-            rola = "widoczna: opis rangi III (bez Boosts)",
+            rola = "widoczna przy awansie: opis rangi III (bez Boosts); zostaje do konca (autor 2026-12-03)",
         },
         AT_Moc = {
             poziom = 1,
@@ -436,7 +454,7 @@ return {
         },
         AT_PiercingRank_I = {
             poziom = 8,
-            rola = "widoczna, UnlockSpell(AT_Piercing_I); zdejmowana na 11",
+            rola = "ukryta (2026-12-03), UnlockSpell(AT_Piercing_I); zdejmowana na 11",
         },
         AT_QuickTricks = {
             poziom = 4,
@@ -469,7 +487,7 @@ return {
         },
         AT_Sleight_I = {
             poziom = 4,
-            rola = "widoczna, UnlockSpell(AT_Sleight); zdejmowana na 6",
+            rola = "ukryta (2026-12-03), UnlockSpell(AT_Sleight); zdejmowana na 6",
         },
         AT_Split_Track = {
             poziom = 5,
@@ -494,11 +512,11 @@ return {
         },
         AT_Unlock_L2 = {
             poziom = 2,
-            rola = "widoczna ramka Akcje: UnlockSpell Salwy i Kroku w mroku; zdejmowana na 6",
+            rola = "ukryta (2026-12-03) ramka Akcje: UnlockSpell Salwy i Kroku w mroku; zdejmowana na 6",
         },
         AT_Unlock_L5 = {
             poziom = 5,
-            rola = "widoczna ramka Akcje: UnlockSpell Wymierzonego i Rozszczepionego + kara -1 Wymierzonego; zdejmowana na 6",
+            rola = "ukryta (2026-12-03) ramka Akcje: UnlockSpell Wymierzonego i Rozszczepionego + kara -1 Wymierzonego; zdejmowana na 6",
         },
         AT_VanishingArcher = {
             poziom = 14,
@@ -510,7 +528,10 @@ return {
         },
     },
     probe = {
-        spells = {},
+        spells = {
+            "AT_Probe_CardShot",
+            "AT_Probe_CardShotBig",
+        },
     },
     schema = 2,
     spells = {
@@ -749,17 +770,6 @@ return {
             warianty = {},
             wybor = "B",
         },
-        AT_Teleporting = {
-            grupa_showmana = "TELEPORTING",
-            koszt = "ActionPoint:1;AT_Tricks:1",
-            koszt_trikow = 1,
-            kosztuje_akcje = true,
-            moc = nil,
-            poziom = 3,
-            raz_na_walke = true,
-            warianty = {},
-            zadaje_obrazenia = true,
-        },
         AT_UmbralStep = {
             koszt = "BonusActionPoint:1",
             koszt_trikow = 0,
@@ -867,7 +877,6 @@ return {
         AT_EXPOSED = {
             moj_debuff = true,
         },
-        AT_FIRST_SKILL = {},
         AT_MOC_DMG = {},
         AT_MOC_EV = {},
         AT_MOC_HALF_DMG = {},

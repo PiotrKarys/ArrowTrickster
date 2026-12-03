@@ -325,7 +325,9 @@ T.Add("live", {id = "L2.SPLIT2", name = "Splitting: lancuch, obrazenia skokow, d
             return function(nxt)
                 for _, d in ipairs(ds) do ctx:CleanDummy(d) end
                 ctx:PrepTricks()
-                U.SetResource(ctx.char, type(tricks) == "function" and tricks() or tricks)
+                -- U11 (2026-12-03): przy cost=runner Ctx:Cast odejmuje koszt bazowy przed rzutem; "tricks" = pula na doplaty po nim
+                local base = ctx.costPath == "runner" and T.SpellTricks(S.SPELL) or 0
+                U.SetResource(ctx.char, (type(tricks) == "function" and tricks() or tricks) + base)
                 ctx:ForceHit()
                 if prep then prep() end
                 if DR and DR.ForceRolls then DR.ForceRolls({20, 20, 20, 20, 20, 20, 20, 20, 20, 20}) end

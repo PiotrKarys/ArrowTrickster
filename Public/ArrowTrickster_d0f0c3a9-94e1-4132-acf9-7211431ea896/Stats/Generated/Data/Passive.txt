@@ -54,7 +54,7 @@ type "PassiveData"
 data "DisplayName" "h0ec82330g9182g41begbb5eg6dc039d86ed5;3"
 data "Description" "h1674c9cagfe11g49c2gbc7bg2cbb4c0aa1a2;4"
 data "Icon" "AT_Icon_Lacerating"
-data "Properties" "Highlighted"
+data "Properties" "IsHidden"
 data "Boosts" "UnlockSpell(AT_Lacerating)"
 
 // Atut sztukmistrza: znacznik + opis (Moc 1k4/2k4/3k4 z AT_Moc; As w rekawie). Logika: Mechanics/Power.lua, Mechanics/Ace.lua.
@@ -107,7 +107,7 @@ type "PassiveData"
 data "DisplayName" "h68b79538g32bdg418fgb76dgf9e380a67fba;2"
 data "Description" "h1ed088dcgc754g4674ga251g1a75e0f1bd58;4"
 data "Icon" "AT_Icon_Volley"
-data "Properties" "Highlighted"
+data "Properties" "IsHidden"
 data "Boosts" "UnlockSpell(AT_Volley);UnlockSpell(AT_UmbralStep)"
 
 // ============================================================
@@ -116,12 +116,13 @@ data "Boosts" "UnlockSpell(AT_Volley);UnlockSpell(AT_UmbralStep)"
 // ============================================================
 
 // Tarcza: DescriptionParams wzorce GustavDev Status_BOOST.txt:9345 (max(1,...)), Shared Passive.txt:579 (suma modow).
+// T6 (2026-12-03): goly 3*ClassLevel w opisie pokazywal formule; GainTemporaryHitPoints(...) jak SharedDev Status_BOOST.txt (ClassLevel(Barbarian)*2).
 
 new entry "AT_ShieldOfTricks"
 type "PassiveData"
 data "DisplayName" "h62ab8ff0gebf7g4fadg9db0g8c41154aab96;2"
 data "Description" "hab94abc2gf92eg40f9g828dg84279ed7c4bf;5"
-data "DescriptionParams" "max(1,DexterityModifier+CharismaModifier);3*ClassLevel(AT_ArrowTrickster)"
+data "DescriptionParams" "GainTemporaryHitPoints(max(1,DexterityModifier+CharismaModifier));GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*3)"
 data "Icon" "AT_Icon_ShieldOfTricks"
 data "Properties" "Highlighted"
 
@@ -143,17 +144,9 @@ new entry "AT_Curtain"
 type "PassiveData"
 data "DisplayName" "ha34b3782g0f0cg569bg9b6bg53c8acfcceff;2"
 data "Description" "h3d090bf3g8816g5970g9e17g13c1a666bc9d;2"
-data "DescriptionParams" "4*ClassLevel(AT_ArrowTrickster)"
+data "DescriptionParams" "GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*4)"
 data "Icon" "AT_Icon_Curtain"
 data "Properties" "Highlighted"
-
-new entry "AT_Bow"
-type "PassiveData"
-data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
-data "Description" "h8a2dce90ga4d4g5071ga052gbcdbb5a1fe95;5"
-data "Icon" "AT_Icon_TakeABow"
-data "Properties" "Highlighted"
-data "Boosts" "UnlockSpell(AT_TakeABow)"
 
 new entry "AT_Audience"
 type "PassiveData"
@@ -162,12 +155,15 @@ data "Description" "h835a43dag6851g59aegbe0fg448f429a5c7a;1"
 data "Icon" "AT_Icon_Audience"
 data "Properties" "Highlighted"
 
+// Bis (wybor B) = dawny Dlugi pokaz + Uklon (autor 2026-12-03): lekkie debuffy 3 tury (Lua) i akcja Uklon (UnlockSpell; opis
+// Uklonu w ramce akcji wyboru, wzorzec vanilla OneWithShadows: widoczna pasywka z UnlockSpell).
 new entry "AT_LongShow"
 type "PassiveData"
 data "DisplayName" "h0afec3ebg8059g4fbeg85a5g96153d29026d;2"
-data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;2"
+data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;3"
 data "Icon" "AT_Icon_LongShow"
 data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_TakeABow)"
 
 // ============================================================
 // Poz. 4: Szybkie sztuczki (przelacznik bez rang; doplata 1/2/4/8 w turze: status progu z Lua, Mechanics/QuickTricks.lua) i Szybka reka.
@@ -188,7 +184,7 @@ data "Properties" "IsToggled;ToggledDefaultAddToHotbar;Highlighted"
 data "ToggleOnFunctors" "ApplyStatus(SELF,AT_QUICK_ON,100,-1)"
 data "ToggleOffFunctors" "RemoveStatus(SELF,AT_QUICK_ON,100,-1)"
 data "StatsFunctorContext" "OnCast"
-data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Piercing_I') or SpellId('AT_Piercing_II') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot')"
+data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Expose') or SpellId('AT_Lacerating_II') or SpellId('AT_Lacerating_III') or SpellId('AT_Lacerating_III_Bane') or SpellId('AT_Lacerating_III_Bleed') or SpellId('AT_Lacerating_III_Burn') or SpellId('AT_Lacerating_III_Expose') or SpellId('AT_Lacerating_III_Poison') or SpellId('AT_Lacerating_III_Slow') or SpellId('AT_Lacerating_II_Bane') or SpellId('AT_Lacerating_II_Bleed') or SpellId('AT_Lacerating_II_Burn') or SpellId('AT_Lacerating_II_Expose') or SpellId('AT_Lacerating_II_Poison') or SpellId('AT_Lacerating_II_Slow') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Slow') or SpellId('AT_Piercing_I') or SpellId('AT_Piercing_II') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_II') or SpellId('AT_Volley_III') or SpellId('AT_Volley_III_BloodMist') or SpellId('AT_Volley_III_EmbersBane') or SpellId('AT_Volley_III_Rot') or SpellId('AT_Volley_II_BloodMist') or SpellId('AT_Volley_II_Rot') or SpellId('AT_Volley_Rot')"
 data "StatsFunctors" "ApplyStatus(SELF,AT_QUICK_EV,100,0)"
 data "ToggleOnEffect" "VFX_Spells_Cast_Sorcerer_Metamagic_Quickened_HeadFX_01:Dummy_HeadFX"
 data "ToggleOffContext" "OnCastResolved"
@@ -199,7 +195,7 @@ type "PassiveData"
 data "DisplayName" "hdfb0d1d3gbc33g4c1dg8037g5c05d855b9b5;3"
 data "Description" "hef0d5c96g5ab1g4cd2ga3c7g83e96bd5b6d9;5"
 data "Icon" "AT_Icon_Sleight"
-data "Properties" "Highlighted"
+data "Properties" "IsHidden"
 data "Boosts" "UnlockSpell(AT_Sleight)"
 
 // Poz. 5: jedna ramka "Akcje" (R7): Wymierzony + Rozszczepiony; kara -1 Wymierzonego rangi I (wzorzec SharedDev Passive.txt:2280
@@ -210,7 +206,7 @@ type "PassiveData"
 data "DisplayName" "h757aaccbg32d3g58f0gbc92gcf8dbef1d8d3;2"
 data "Description" "ha9727645ga19dg5204g8324g60953d4a510a;3"
 data "Icon" "AT_Icon_Split"
-data "Properties" "Highlighted"
+data "Properties" "IsHidden"
 data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Split);IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,-1)"
 
 // Hak lancucha Splittinga (OnAttack kazdego pocisku): HIT / CRIT / MISS na cel, przy pudle AT_SPLIT_STOP na strzelcu (bramka spawnu).
@@ -260,7 +256,7 @@ type "PassiveData"
 data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;3"
 data "Description" "h225789dfg10e7g547bgaa2dg8830641d7764;3"
 data "Icon" "AT_Icon_Piercing"
-data "Properties" "Highlighted"
+data "Properties" "IsHidden"
 data "Boosts" "UnlockSpell(AT_Piercing_I)"
 
 new entry "AT_Ladder"
@@ -339,4 +335,62 @@ type "PassiveData"
 data "DisplayName" "hfeec5a65gcfb8g4c4eg8db7ga79860730617;1"
 data "Description" "h0833c1f4g1724g49d0g86a1g27cd51f682b8;3"
 data "Icon" "AT_Icon_GrandShow"
+data "Properties" "Highlighted"
+
+// ============================================================
+// Pasywki informacyjne ekranu awansu (autor 2026-12-03, uklad jak w old: "nowa umiejetnosc" widoczna przy awansie).
+// Bez Boosts i bez dzialania: nazwa, opis i ikona skilla (te same uchwyty co spell). Dochodza na poziomie skilla, progresja zdejmuje
+// je na nastepnym poziomie (PassivesRemoved), wiec w karcie postaci sa tylko do kolejnego awansu. Skill nadaje ukryty nosnik.
+// ============================================================
+
+new entry "AT_Info_Lacerating"
+type "PassiveData"
+data "DisplayName" "h4eb4d20fgfa76g4f87gad66g4ba93d3c1545;2"
+data "Description" "h799f78cbgcda1g589eg9b65g98ca4f8ce294;2"
+data "Icon" "AT_Icon_Lacerating"
+data "Properties" "Highlighted"
+
+new entry "AT_Info_Volley"
+type "PassiveData"
+data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;3"
+data "Icon" "AT_Icon_Volley"
+data "Properties" "Highlighted"
+
+new entry "AT_Info_UmbralStep"
+type "PassiveData"
+data "DisplayName" "he86165d8gcdf9g468fgacfcgaa2856a2e02f;2"
+data "Description" "hbee4b46cgd001g47e9g9066g7f3183402bf6;2"
+data "DescriptionParams" "Distance(18)"
+data "Icon" "AT_Icon_UmbralStep"
+data "Properties" "Highlighted"
+
+new entry "AT_Info_Sleight"
+type "PassiveData"
+data "DisplayName" "h13590466g78a9g44d0gaae9g574a52135357;2"
+data "Description" "h0ec1a7e1gf80dg42b2g87a9ga013a92ea418;2"
+data "DescriptionParams" "max(1,CharismaModifier)"
+data "Icon" "AT_Icon_Sleight"
+data "Properties" "Highlighted"
+
+new entry "AT_Info_Aimed"
+type "PassiveData"
+data "DisplayName" "h467cfeeega9a8g41cag9ca8gdac0ef0602b4;2"
+data "Description" "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021;1"
+data "Icon" "AT_Icon_Aimed"
+data "Properties" "Highlighted"
+
+new entry "AT_Info_Split"
+type "PassiveData"
+data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"
+data "Description" "ha7c45840gc702g5e47ga090g412607294ca6;3"
+data "DescriptionParams" "Distance(9)"
+data "Icon" "AT_Icon_Split"
+data "Properties" "Highlighted"
+
+new entry "AT_Info_Piercing"
+type "PassiveData"
+data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;3"
+data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;3"
+data "Icon" "AT_Icon_Piercing"
 data "Properties" "Highlighted"

@@ -24,7 +24,6 @@ Wszystkie UUID nowe (decyzja autora D1, 2026-12-01). Stary rejestr: repo `ArrowT
 UUID deterministyczne ze skryptu rusztowania (uuid5); wszystkie nowe.
 | UUID | Co | Gdzie | Od |
 |---|---|---|---|
-| 1427e7c6-58fb-5d90-8486-25be0061602c | SpellList "AT Arrow Trickster L3 Teleporting Shot" (AddSpells poz. 3: AT_Teleporting) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 9c2258d5-419f-594b-8da8-c371853cb83d | SpellList "AT Arrow Trickster L10 Detonator" (AddSpells poz. 10: AT_Detonator) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 8b37b036-f768-5a78-a943-914d5457953f | SpellList "AT Arrow Trickster L20 Grand Finale" (AddSpells poz. 20: AT_GrandFinale) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 9bc7cdb2-1dd5-5365-89c7-63875f0d39e1 | PassiveList "AT Arrow Trickster Choice A (Performance Style)" (SelectPassives: AT_Tempo,AT_Showman) | `Public/…/Lists/PassiveLists.lsx` | poz. 1-20 |
@@ -93,3 +92,10 @@ Przeniesione 1:1 ze starej klasy (plan pkt 1a: wlasne UUID zasobow z prefiksem `
 | MultiEffectInfo AT_Pierce_PrepareEffect (Przebijajacy strzal, poprawka G2; kopia DA b4521ea2-287e-472d-9d81-af57f6d0e890) | cd8aef7b-9f65-4cf3-a074-0f6413df2212 |
 | MultiEffectInfo AT_Pierce_CastEffect (Przebijajacy strzal, poprawka G2; kopia DA 9055902c-42c1-481a-bd31-7cff322374b8) | a59737e7-fe62-4eb3-9029-1a374dbc96b1 |
 
+
+## Próba: karta jako pocisk (2026-12-03, do usunięcia po próbie)
+| UUID | Co | Gdzie | Od |
+|---|---|---|---|
+| 1d62a4ba-f511-468b-9e35-7ec34c895bcc | pocisk (RootTemplate projectile) `AT_Probe_Projectile_Card`, model vanilli DEC_GEN_Cards_A, Scale 1 | `Public/…/RootTemplates/1d62a4ba-….lsx`, `AT_Probe_CardShot` Trajectories | próba karty |
+| 7421b3ba-e073-40ce-9922-ea398fd980de | pocisk `AT_Probe_Projectile_CardBig`, ten sam model, Scale 3 | `Public/…/RootTemplates/7421b3ba-….lsx`, `AT_Probe_CardShotBig` Trajectories | próba karty |
+| ad225e96-3099-467c-af80-cc7388b36adf | postać (RootTemplate character) `AT_TestDummy` „Manekin AT”, dziecko vanilli `Humans_Female_Teaser` (dc0bfbbe-…, Stats Commoner) z `DisplayName` | `Public/…/RootTemplates/ad225e96-3099-467c-af80-cc7388b36adf.lsx`, `Core/Constants.lua` `C.TEMPLATES.DUMMY` | manekin testów |

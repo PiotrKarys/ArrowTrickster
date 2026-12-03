@@ -2470,3 +2470,65 @@ Kto: sesja `at-budowa-1-20` (Opus) + 4 subagentów Sonnet równolegle (wyniki sp
   Arkusz: `docs/ikony_arkusz/14_rytm_oklaski.png`.
 - Teksty: propozycja wariantów w `docs/TEKSTY_KARTY_PROPOZYCJA.md` (rekomendacja: 5A łuk zostaje, karta w opisie klasy i zasobu; 3A; 4B). Loca bez zmian do decyzji autora.
 - **Decyzja autora (2026-12-03):** Rytm = wariant B (koło tury z kartami), Oklaski = wariant B (zakapturzona publiczność z kartą). Teksty zostają bez zmian (punkty 3–5 zamknięte bez zmian w loca). Warianty podglądowe usunięte z tabeli generatora.
+
+## 2026-12-03: brak łuku na starcie (nowa klasa)
+
+- Test autora: sztylet jest, łuku brak. Przyczyna: w nowym `EQP_CC_AT_ArrowTrickster` `WPN_Longbow` był jedną grupą na początku listy, a pierwsza grupa przepada (znana pułapka, wpisy z 2026-11-25 wyżej).
+- Zmiana: `WPN_Longbow` ×2 jako dwie pierwsze grupy (to samo obejście co w starej klasie, wzór MW `Equipment.txt:107-112`). Założenie do slotu robi `QoL_AutoEquip.lua`.
+- Do sprawdzenia w grze: nowa postać ma jeden długi łuk, założony w slocie dystansowym.
+- Na prośbę autora zapas: trzeci `WPN_Longbow` jako osobna grupa po sztylecie (późniejsze grupy dochodzą pewnie). Możliwe 2 łuki na starcie: jeden w slocie, drugi w plecaku.
+
+## 2026-12-03: dziennik walki `!at_clog`
+- Nowy `Tests/CombatLog.lua` (diagnostyka, bez OWNS): na prośbę autora loguje do konsoli i `AT_ScriptLog.txt` linie `clog`: rzuty drużyny z Trickami, `AttackedBy` (kwota, typ, atakujący), zmiany HP/temp HP i Tricków (próbkowanie 300 ms; łapie też DoT ze statusów), statusy (`AT_*` i od/na śledzonych), zabójstwa, tury, walki.
+- `AttackedBy = 7` wrócił do `Core/Events.lua` (Gustav `Act1a_FOR_Courier.txt:54`). `at_clog` na białej liście mostu.
+- VERIFY: `Osi.GetDisplayName` + `ResolveTranslatedString` dla nazw (inaczej nazwa z GUID).
+
+## 2026-12-03: diagnostyka dla agenta `!at_diag`, `!at_snap`
+- Nowy `Tests/Diag.lua`: `!at_diag on` (flaga `DiagAuto` w ModVars; po wczytaniu save'a sama włącza `at_clog` + `at_watch`), `!at_snap [opis]` (migawka postaci AT: poziomy, HP, KP, Zr/Cha, Tricki, broń w slotach, pasywki/spelle/statusy AT z turami, różnica od poprzedniej migawki). Automatycznie przy włączonej diagnostyce: kreator, wczytanie, awans (+ `at_sync`), respec, start/koniec walki.
+- `CombatLog`: trafienie podaje ostatni skill atakującego.
+- VERIFY: slot `Melee Offhand Weapon`; `GetLevel` w SE. Wzorce API Osiris w nagłówku pliku.
+
+## 2026-12-03: manekin z nazwą
+- Zgłoszenie autora: manekiny mają puste nazwy w dzienniku walki i dużo pustych linii (w zwykłych walkach tego nie ma). Przyczyna: vanillowy `Humans_Female_Teaser` (dc0bfbbe-…) nie ma `DisplayName` (sprawdzone w Shared `_merged.lsf` po konwersji).
+- Nowy szablon `AT_TestDummy` (ad225e96-…, dziecko tamtego, sam `DisplayName`; wzór vanilla „Tadpole Supreme”), uchwyt EN „AT Test Dummy” / PL „Manekin AT”, `C.TEMPLATES.DUMMY` na nowy UUID. `check_mod`: DUMMY z naszego szablonu sprawdzany (rejestr UUID, `DisplayName`) zamiast WARN.
+- Do sprawdzenia w grze: nazwa w dzienniku; czy puste linie znikły (hipoteza: to wpisy z pustą nazwą).
+
+## 2026-12-03: most wykonał zaległą komendę
+- Po `!at_bridge on` most wykonał `at_probe give` z 2026-12-02 01:10 (id `20261202-011031-203073b6`), który zostal w `AT_Cmd.json`. Wtedy odrzucony (spoza listy), ale odrzucone id nie trafialo do wykonanych; po dopisaniu `at_probe` do listy wykonal sie. Postac dostala `AT_Probe_CardShot`, `AT_Probe_CardShotBig`; zdjete przez most `at_probe remove` (2/2).
+- Poprawka (`Mechanics/Bridge.lua`): `reject` zapisuje id do wykonanych (poza "powtorka id"). check_mod PASS, offline static PASS. Do builda przy wylaczonej grze.
+
+## 2026-12-03: krótki łuk, ukryte nośniki rang (decyzje autora)
+- Test nowej gry: z układem longbow ×2 + zapasowy longbow po sztylecie dochodziły 2 łuki (potwierdza: przepada tylko pierwsza grupa). **Decyzja autora: jeden łuk, krótki.** `EQP_CC_AT_ArrowTrickster`: `WPN_Shortbow` ×2 jako dwie pierwsze grupy (sprawdzony układ z testu 2025-11-25 22:49: jeden łuk), bez zapasowego. `C.TEMPLATES.LONGBOW` → `SHORTBOW` (`c5403c1d-…`, Shared `Weapon.txt:424`), `QoL_AutoEquip` szuka krótkiego łuku. CLAUDE.md zaktualizowany.
+- **Decyzja autora: nośniki rang niewidoczne w pasywkach postaci.** `IsHidden` zamiast `Highlighted`: `AT_Lacerating_I` („Rozdanie”), `AT_Unlock_L2`, `AT_Sleight_I`, `AT_Unlock_L5`, `AT_PiercingRank_I`. Widoczne zostają opisy rang Mistrzostwo II/III. Test `S.BAL.PANEL` przepisany (nośniki ukryte). **Ryzyko:** ekran awansu na 1, 2, 4, 5, 8 może nie pokazywać tych skilli (pasywka ukryta); do sprawdzenia w grze, ewentualnie osobny opis w panelu.
+- `S.CLASS.HOST_SYNC` FAIL w grze: `Ext.Require` wewnątrz funkcji testu. Przeniesione na górę pliku; `check_mod` ma nową regułę (wcięte `Ext.Require` = FAIL).
+- Migawka: `KP nil` (`U.ArmorClass` nie czyta KP w grze) — do poprawy.
+
+## 2026-12-03: nazwy wyboru A i Tarczy (decyzja autora, T3/T4)
+- `AT_Tempo` = „Tempo” (było „Rytm”), `AT_Showman` = „Rytm” (było „Mistrz ceremonii”), `AT_ShieldOfTricks` = „Mistrz ceremonii” (było „Dym i lustra”), widoczna w pasywkach (nie ukrywamy). EN: Tempo / Rhythm / Master of Ceremonies.
+- Opis wyboru A: wstęp RPG „Jak podtrzymujesz występ? Rytmem albo tempem.”, bez wzmianki o poziomie 9 (T2, T5).
+- Zbiorcze poprawki po teście 2026-12-03 (lista i stan: `docs/TEST_2026-12-03_UWAGI.md`): kontenery bez `IsLinkedSpellContainer` (U5, ryzyko: VERIFY w grze), teleport z zapasem pozycji przy `UsingSpell` (U7), `!at_res` (U9), poprawki runnera (U2, U3, U11, U17, U19), `GainTemporaryHitPoints` w opisach (T6), `Resistances.AC` (U1).
+
+## 2026-12-03: usunięty Strzał teleportujący (decyzja autora)
+- Rzutu wroga przed teleportem nie da się zrobić w danych (typ Teleportation zawsze przenosi), więc autor: „usuwamy całkowicie teleport, i tak jest za dużo skilli”. Usunięte: `AT_Teleporting`, `AT_TELE_RESIST`, `AT_FIRST_SKILL`, lista `1427e7c6` (poz. 3), `Mechanics/Teleporting.lua`, `at_tele`, testy, ikona, model balansu. Poz. 3 bez nowego skilla (Tarcza + wybory A i B). Zostały nieużywane MEI `AT_Mark_*`/`AT_Door_*` (bez wpływu).
+- Rozszczepiony: autor zostawia obecny model (skoki silnika, dopłaty po łańcuchu; tak samo w wersji old). Porażki testów na poz. 14/20 = teren (U17).
+- 2026-12-03 (autor): w pasywkach widoczne tylko efekty bierne, nie skille do rzucenia. Ukryte także `AT_Mastery_II/III` (opis rang) i `AT_Bow` (Ukłon). Ryzyko Ukłonu: w vanilli brak ukrytej pasywki w `SelectPassives`; jeśli zniknie z wyboru na poz. 3, cofamy.
+- 2026-12-03 (test autora, poz. 20): kontenery bez `IsLinkedSpellContainer` rozpadły się na osobne skille → flaga wraca (U5 otwarte). Mignięcie: zasięg 18 m na każdej randze (jak Mglisty krok). Strażnik mroku nie kasuje Tempa (decyzja autora). Wyparowanie: 1 Trick to koszt reakcji z danych (U15 zamknięte). Pula 9 na poz. 20 = jak w old (2+2+2+2 + mod).
+- Animacje i efekty wszystkich spelli są 1:1 jak w wersji old (porównanie skryptem 56 spelli).
+
+## 2026-12-03: ekran awansu, pasywki informacyjne (decyzja autora)
+- Autor: „Tak, ale tylko przy awansie”. Nowe skille widać na ekranie awansu przez widoczne pasywki `AT_Info_*` (`Highlighted`, bez Boosts; nazwa, opis i ikona = uchwyty spella). Dodawane na poziomie skilla, zdejmowane na następnym (`PassivesRemoved`): `AT_Info_Lacerating` 1→2 (oba węzły poz. 1, też multiclass), `AT_Info_Volley` i `AT_Info_UmbralStep` 2→3, `AT_Info_Sleight` 4→5, `AT_Info_Aimed` i `AT_Info_Split` 5→6, `AT_Info_Piercing` 8→9. Nośniki rang (`AT_Unlock_*`, `AT_*_I`, `AT_Ranks_*`) zostają ukryte.
+- Korekta autora: `AT_Mastery_II` i `AT_Mastery_III` znowu widoczne. Mistrzostwo II od 6, zdejmowane na 11 (gdy wchodzi III); Mistrzostwo III od 11 do końca („widać, dlaczego skille mają poziomy”). Cofa ukrycie Mastery z wpisu „usunięty Strzał teleportujący”.
+- Test `S.BAL.PANEL` przepisany: Info_* i Mastery widoczne, bez Boosts, poziomy dodania/zdjęcia z progresji, Info_Lacerating w multiclass. check_mod PASS, offline static 1529 PASS (2 SKIP), build zainstalowany.
+- **Ryzyko:** pasywka zdjęta przez `PassivesRemoved` na następnym poziomie może mignąć w panelu awansu jako „usunięta”; do sprawdzenia w grze.
+- **Test autora zaraz po buildzie:** skille na ekranie awansu widać jako pasywki, nie jako akcje („to się nie klei”). Przyczyna: ramkę „Akcje” rysuje tylko `AddSpells` albo widoczna pasywka z `UnlockSpell`; nośniki są ukryte, a `AddSpells` dla rang odpada (`Osi.RemoveSpell` nie trzyma). Warianty: widoczne nośniki rang I zamiast `AT_Info_*` albo wzorzec Nightbringera (jeden spell na skill, R2). **Autor: duży problem, osobny czat, na razie odłożone.** `AT_Info_*` zostają w buildzie.
+- **Animacje (autor):** zaakceptowane wszystkie propozycje A z `docs/ANIMACJE_PROPOZYCJE.md`. Kod po decyzji o ekranie awansu (przy przebudowie spelli zrobić razem).
+- **Ekran awansu i rangi (autor):** opcja A, czyli jeden spell na skill (`AddSpells` raz) i jedna widoczna pasywka Mistrzostwo II (6) / III (11), wzmocnienia przez `HasPassive` w danych, `UnlockSpellVariant` kosztów i Lua. Najpierw próba na jednym skillu, potem pełna przebudowa razem z animacjami. Start po zamknięciu otwartych tematów.
+- **Strażnik mroku bez Tempa (sprzątanie):** usunięte `cancelTempo` z planu przechwycenia, `Tempo.CancelNext`, `opts.cancelled` w `Tempo.Gain`, pole stanu `cancel`, `!at_tempo cancel`, licznik `tempoCancel`, komentarze w `Interrupt.txt`. Testy: zamiast „Strażnik kasuje” sprawdzają brak `CancelNext` i brak pola `cancelTempo`. check_mod PASS, offline static 1529 PASS, state 1142 PASS / 1 FAIL (`ST.DUMMY.SPAWN`: offline nie ma `Osi.CreateAt`, warstwa SE). Build zainstalowany. Symulacja `sim_klasa_v1_brzegowe.lua` poprawiona (FAIL 0), `sim_klasa_v1` FAIL 0. Wzmianki w historycznych docs bez zmian.
+- Stan uwag z testu (autor): T1 zrobione, U21 działa, U10/U12/U16 przy następnym teście.
+- **Test autora (build ze sprzątaniem Strażnika):** Mignięcie 18 m OK, Strażnik OK, Mistrzostwa widoczne, KP w migawce OK. Dwa błędy:
+  - **Kontenery:** klik w Rozdanie/Salwę przed wyborem wariantu zaczynał celowanie samym kontenerem, który strzelał jak zwykły atak (Salwa: `GROUND:ExecuteWeaponFunctors(MainHand)`, Rozdanie: pusty pocisk; tak samo w starej klasie). Autor: „kontener bez ataku”. `AT_Lacerating` i `AT_Volley` (rangi II/III dziedziczą): `TargetConditions "Self() and not Self()"` (cel niemożliwy), Salwa bez `SpellProperties`; koszt na pasku zostaje. **Ryzyko (VERIFY w grze):** vanilla nie ma wzorca warunku „nigdy” (kontenery vanilli dziedziczą pierwszy wariant, np. Shared `Spell_Projectile.txt:440`); sprawdzić, czy lista wariantów się otwiera i czy klik w ziemię nic nie rzuca ani nie pobiera kosztu. Test `S.BAL.CONTAINER`.
+  - **Ukłon:** wybór „Numer sceniczny” nie pokazywał akcji, bo `AT_Bow` była ukryta. Autor: widoczna (`Highlighted`, wzorzec vanilla inwokacji `OneWithShadows`, Shared `Passive.txt`). Wyjątek od zasady „w pasywkach tylko efekty bierne”.
+  - check_mod PASS, offline static 1550 PASS, build zainstalowany.
+- **Test autora:** kontenery bez ataku działają (lista wariantów, klik kontenerem nic nie rzuca), Ukłon pokazuje akcję w wyborze. Oba zamknięte.
+- **Bis = Długi pokaz + Ukłon (decyzja autora):** pasywka `AT_LongShow` („Bis”) daje lekkie debuffy 3 tury i `UnlockSpell(AT_TakeABow)`; opis v3: „…trwają 3 tury zamiast 2. Zyskujesz też akcję Ukłon” (szczegóły Ukłonu w ramce akcji wyboru). Usunięta pasywka `AT_Bow` (stats, rejestr, lista wyboru B `a9d677f5`, opis z loca; nazwa Ukłonu zostaje, bo używa jej spell). `Bow.lua`: `M.PASSIVE = "AT_LongShow"`. Testy `C.BOW_QUICK`, `L3.BOW` sprawdzają Bis; nowy `S.BAL.BIS`. Wybór B: 3 opcje (Kurtyna, Oklaski, Bis) na 3/9/13, więc na 13 zostaje jedna pozycja. **Otwarte:** co z wyborem na 13 (pytanie do autora). check_mod PASS, offline static 1545 PASS, build zainstalowany.
+- **Wybór B na 13 (autor):** wariant (a) jako okno z jedną opcją: `SelectPassives` na 13 zostaje, gra pokazuje tylko ostatni niewybrany numer (bez kodu). Odrzucone: Lua `Osi.AddPassive` (ryzyko save/respec, progresja poza danymi) i wszystkie 3 w `PassivesAdded` (podwójne wpisy). `docs/projekt_progresji.md` v4 zaktualizowany (wybór B z 3 opcji, Bis, bez Strzału teleportującego).

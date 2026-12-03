@@ -1,6 +1,6 @@
 -- OWNS: QoL_AutoEquip
 -- Po kreatorze i po respecu: postac AT bez broni w slocie dystansowym zaklada luk z ekwipunku
--- (template WPN_Longbow z ekwipunku startowego). Raz na postac (flaga AT_AutoEquip_<guid> w ModVars AT_State).
+-- (template WPN_Shortbow z ekwipunku startowego). Raz na postac (flaga AT_AutoEquip_<guid> w ModVars AT_State).
 -- Dane: initialweaponset "Ranged" w Equipment.txt zostaje (to UI/definicja, nie logika).
 local C = Ext.Require("Core/Constants.lua")
 local Log = Ext.Require("Core/Log.lua")
@@ -20,7 +20,7 @@ end
 
 -- VERIFY: Osi.GetItemByTemplateInInventory(template, char) -> guid albo nil
 local function findBow(char)
-    local ok, item = U.Osi("GetItemByTemplateInInventory", C.TEMPLATES.LONGBOW, char)
+    local ok, item = U.Osi("GetItemByTemplateInInventory", C.TEMPLATES.SHORTBOW, char)
     if ok and item ~= nil and item ~= "" then return item end
     return nil
 end
@@ -40,7 +40,7 @@ function M.Try(char, reason)
     end
     local bow = findBow(char)
     if bow == nil then
-        Log.Info("AutoEquip:", char, "brak luku", C.TEMPLATES.LONGBOW, "w ekwipunku (", reason, ")")
+        Log.Info("AutoEquip:", char, "brak luku", C.TEMPLATES.SHORTBOW, "w ekwipunku (", reason, ")")
         return "brak luku"
     end
     local ok, err = U.Osi("Equip", char, bow)   -- VERIFY: Osi.Equip(char, item)

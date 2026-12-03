@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<save>
+	<version major="4" minor="0" revision="9" build="0" lslib_meta="v1,bswap_guids,lsf_adjacency" />
+	<region id="Templates">
+		<node id="Templates">
+			<children>
+				<node id="GameObjects">
+					<attribute id="DisplayName" type="TranslatedString" handle="h060e63fag3237g409ag9fefgaa3eb64b8bee" version="1" />
+					<attribute id="LevelName" type="FixedString" value="" />
+					<attribute id="MapKey" type="FixedString" value="ad225e96-3099-467c-af80-cc7388b36adf" />
+					<attribute id="Name" type="LSString" value="AT_TestDummy" />
+					<attribute id="ParentTemplateId" type="FixedString" value="dc0bfbbe-1c25-49d0-8959-0796073be777" />
+					<attribute id="Type" type="FixedString" value="character" />
+					<children>
+						<node id="LocomotionParams" />
+					</children>
+				</node>
+			</children>
+		</node>
+	</region>
+</save>

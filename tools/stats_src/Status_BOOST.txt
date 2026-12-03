@@ -1321,25 +1321,6 @@ data "StackType" "Overwrite"
 data "OnApplyFunctors" "RestoreResource(AT_Tricks,3,0)"
 data "StatusPropertyFlags" "DisablePortraitIndicator;IgnoreResting"
 
-// Strzal teleportujacy (Mechanics/Teleporting.lua): AT_FIRST_SKILL na strzelcu od poczatku tury do pierwszego skilla (utrudnienie
-// rzutu wroga w OriginSpellRoll); AT_TELE_RESIST na wrogu po udanym rzucie (Lua cofa teleport).
-
-new entry "AT_FIRST_SKILL"
-type "StatusData"
-data "StatusType" "BOOST"
-data "DisplayName" "h2f2aa1efge072g55b1gb4ceg5bafdf4925ca;1"
-data "StackId" "AT_FIRST_SKILL"
-data "StackType" "Overwrite"
-data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-
-new entry "AT_TELE_RESIST"
-type "StatusData"
-data "StatusType" "BOOST"
-data "DisplayName" "h62a5e743g9449g4dabga5d8g601de34dbf87;2"
-data "StackId" "AT_TELE_RESIST"
-data "StackType" "Overwrite"
-data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-
 // Publicznosc (wybor B): zwrot 1 Tricka za zabojstwo celu z moim debuffem, raz na runde (Mechanics/Audience.lua, OWNS: Audience).
 
 new entry "AT_AUDIENCE_REFUND"

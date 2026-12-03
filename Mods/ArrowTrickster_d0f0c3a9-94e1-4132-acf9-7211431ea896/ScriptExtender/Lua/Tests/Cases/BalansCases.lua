@@ -3,6 +3,7 @@
 -- (AT_Unlock_L2 / AT_Unlock_L5, Mistrzostwo II/III, ukryte AT_Ranks_II/III). Pominiete: Tempo w rangach, Echo, Rozped, +1 akcji, rangi
 -- Detonatora i Straznika, Sentinel III (usuniete w v4). static: dane; state: funkcje czyste.
 local PD = Ext.Require("Core/ProgressionData.lua")
+local R = Ext.Require("Core/Registry.lua")
 local T = Ext.Require("Tests/TestRunner.lua")
 local K = Ext.Require("Tests/CaseUtil.lua")
 local Tempo = Ext.Require("Mechanics/Tempo.lua")
@@ -114,17 +115,70 @@ T.Add("state", {id = "ST.BAL.B18", name = "B18: Salwa: jeden k20 bez ulatwienia 
 end})
 
 -- Panel awansu (wzorzec Nightbringer): jedna ramka "Akcje" na poziom, rangi 6/11 jako widoczna pasywka z opisem zmian, UnlockSpell w ukrytych AT_Ranks_II/III.
-T.Add("static", {id = "S.BAL.PANEL", name = "panel awansu: AT_Unlock_L2/L5, Mistrzostwo II/III, ukryte AT_Ranks_II/III", layer = "BV2", run = function(ctx, done)
+-- Autor 2026-12-03 (korekta): nowe skille widac przy awansie przez pasywki AT_Info_* (bez Boosts), zdejmowane na nastepnym poziomie;
+-- Mistrzostwo II widoczne 6-10 (zdejmowane na 11), Mistrzostwo III od 11 do konca.
+local INFO = {AT_Info_Lacerating = 1, AT_Info_Volley = 2, AT_Info_UmbralStep = 2, AT_Info_Sleight = 4, AT_Info_Aimed = 5, AT_Info_Split = 5, AT_Info_Piercing = 8}
+T.Add("static", {id = "S.BAL.PANEL", name = "panel awansu: nosniki rang ukryte, Info_* i Mistrzostwo II/III widoczne (autor 2026-12-03)", layer = "BV2", run = function(ctx, done)
     checkField(ctx, "S.BAL.PANEL.L2", "AT_Unlock_L2", "Boosts", {"UnlockSpell(AT_Volley)", "UnlockSpell(AT_UmbralStep)"})
     checkField(ctx, "S.BAL.PANEL.L5", "AT_Unlock_L5", "Boosts", {"UnlockSpell(AT_Aimed)", "UnlockSpell(AT_Split)"})
     checkField(ctx, "S.BAL.PANEL.SLEIGHT", "AT_Sleight_I", "Boosts", {"UnlockSpell(AT_Sleight)"})
     checkField(ctx, "S.BAL.PANEL.LAC", "AT_Lacerating_I", "Boosts", {"UnlockSpell(AT_Lacerating)"})
-    for _, n in ipairs({"AT_Ranks_II", "AT_Ranks_III"}) do checkField(ctx, "S.BAL.PANEL.HIDDEN." .. n, n, "Properties", {"IsHidden"}, {"Highlighted"}) end
-    for _, n in ipairs({"AT_Unlock_L2", "AT_Unlock_L5", "AT_Mastery_II", "AT_Mastery_III", "AT_Sleight_I", "AT_Lacerating_I"}) do
-        checkField(ctx, "S.BAL.PANEL.VISIBLE." .. n, n, "Properties", {"Highlighted"})
+    -- Nosniki rang ukryte w karcie postaci (decyzja autora 2026-12-03): AT_Ranks_II/III oraz AT_Lacerating_I, AT_Unlock_L2,
+    -- AT_Sleight_I, AT_Unlock_L5, AT_PiercingRank_I. Widoczne zostaja opisy rang Mistrzostwo II/III.
+    for _, n in ipairs({"AT_Ranks_II", "AT_Ranks_III", "AT_Lacerating_I", "AT_Unlock_L2", "AT_Sleight_I", "AT_Unlock_L5", "AT_PiercingRank_I"}) do
+        checkField(ctx, "S.BAL.PANEL.HIDDEN." .. n, n, "Properties", {"IsHidden"}, {"Highlighted"})
     end
+    for _, n in ipairs({"AT_Mastery_II", "AT_Mastery_III"}) do
+        checkField(ctx, "S.BAL.PANEL.VISIBLE." .. n, n, "Properties", {"Highlighted"}, {"IsHidden"})
+        ctx:Check("S.BAL.PANEL.NOBOOST." .. n, n .. ": bez Boosts (tylko opis)", K.empty((K.field(n, "Boosts"))), "puste", s((K.field(n, "Boosts"))))
+    end
+    -- kiedy widoczne: poziom dodania i zdjecia w progresji (bez multiclass)
+    local function where(name)
+        local add, rem = nil, nil
+        for l = 1, 20 do
+            local row = PD.levels[l] or {}
+            if add == nil and has(row.passivesAdded or {}, name) then add = l end
+            if rem == nil and has(row.passivesRemoved or {}, name) then rem = l end
+        end
+        return add, rem
+    end
+    for n, lvl in pairs(INFO) do
+        checkField(ctx, "S.BAL.PANEL.VISIBLE." .. n, n, "Properties", {"Highlighted"}, {"IsHidden"})
+        ctx:Check("S.BAL.PANEL.NOBOOST." .. n, n .. ": bez Boosts (tylko opis)", K.empty((K.field(n, "Boosts"))), "puste", s((K.field(n, "Boosts"))))
+        local a, r = where(n)
+        ctx:Check("S.BAL.PANEL.WHEN." .. n, n .. ": dodana na skillu, zdjeta na nastepnym", a == lvl and r == lvl + 1,
+            ("+%d -%d"):format(lvl, lvl + 1), ("+%s -%s"):format(s(a), s(r)))
+    end
+    local m2a, m2r = where("AT_Mastery_II")
+    ctx:Check("S.BAL.PANEL.WHEN.AT_Mastery_II", "Mistrzostwo II: 6-10", m2a == 6 and m2r == 11, "+6 -11", ("+%s -%s"):format(s(m2a), s(m2r)))
+    local m3a, m3r = where("AT_Mastery_III")
+    ctx:Check("S.BAL.PANEL.WHEN.AT_Mastery_III", "Mistrzostwo III: od 11 do konca", m3a == 11 and m3r == nil, "+11 -nil", ("+%s -%s"):format(s(m3a), s(m3r)))
+    local multi = (PD.multiclass or {})[1] or {}
+    ctx:Check("S.BAL.PANEL.MULTI.AT_Info_Lacerating", "multiclass poz. 1 ma AT_Info_Lacerating", has(multi.passivesAdded or {}, "AT_Info_Lacerating"), "true", s(has(multi.passivesAdded or {}, "AT_Info_Lacerating")))
     checkField(ctx, "S.BAL.PANEL.RANK2", "AT_Ranks_II", "Boosts", {"UnlockSpell(AT_Lacerating_II)", "UnlockSpell(AT_Volley_II)", "UnlockSpell(AT_Aimed_II)", "UnlockSpell(AT_Sleight_II)"})
     checkField(ctx, "S.BAL.PANEL.RANK3", "AT_Ranks_III", "Boosts", {"UnlockSpell(AT_Lacerating_III)", "UnlockSpell(AT_Volley_III)", "UnlockSpell(AT_Aimed_III)", "UnlockSpell(AT_Sleight_III)"})
+    done()
+end})
+
+-- Kontenery bez ataku (autor 2026-12-03): klik przed wyborem wariantu nie strzela samym kontenerem (rangi II/III dziedzicza).
+T.Add("static", {id = "S.BAL.CONTAINER", name = "kontenery Rozdania i Salwy bez ataku (cel niemozliwy, bez funktorow)", layer = "BV2", run = function(ctx, done)
+    for _, n in ipairs({"AT_Lacerating", "AT_Lacerating_II", "AT_Lacerating_III", "AT_Volley", "AT_Volley_II", "AT_Volley_III"}) do
+        checkField(ctx, "S.BAL.CONTAINER.TARGET." .. n, n, "TargetConditions", {"Self() and not Self()"})
+        local props = K.field(n, "SpellProperties")
+        ctx:Check("S.BAL.CONTAINER.NOATTACK." .. n, n .. ": bez ExecuteWeaponFunctors", not K.contains(props, "ExecuteWeaponFunctors"), "brak", s(props))
+        checkField(ctx, "S.BAL.CONTAINER.LINKED." .. n, n, "SpellFlags", {"IsLinkedSpellContainer"})
+    end
+    done()
+end})
+
+-- Bis = Dlugi pokaz + Uklon (autor 2026-12-03): jedna pasywka wyboru B daje lekkie debuffy 3 tury i akcje Uklon.
+T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez osobnego Uklonu", layer = "BV2", run = function(ctx, done)
+    checkField(ctx, "S.BAL.BIS.UNLOCK", "AT_LongShow", "Boosts", {"UnlockSpell(AT_TakeABow)"})
+    checkField(ctx, "S.BAL.BIS.VISIBLE", "AT_LongShow", "Properties", {"Highlighted"}, {"IsHidden"})
+    local old = "AT_" .. "Bow"   -- usunieta pasywka (nazwa skladana: check_mod nie zna jej w Stats)
+    ctx:Check("S.BAL.BIS.NO_BOW", "brak pasywki " .. old, Ext.Stats.Get(old) == nil, "brak", Ext.Stats.Get(old) and "jest" or "brak")
+    local b = table.concat((R.choices.B or {}).pasywki or {}, ",")
+    ctx:Check("S.BAL.BIS.CHOICE_B", "wybor B: 3 pasywki", b == "AT_Curtain,AT_Audience,AT_LongShow", "AT_Curtain,AT_Audience,AT_LongShow", b)
     done()
 end})
 

@@ -615,7 +615,6 @@ OWNS_DATA = {
                                   for n in ENTRIES if n.startswith('AT_Piercing') for k in ('SpellSuccess', 'SpellFail')),
     'LastTrick': _owns_simple('AT_LAST_TRICK'),
     'LongShow': lambda: _any_data(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r'),\d+,(?:[3-9]|\d\d)\)'),
-    'Teleporting': lambda: _applies('AT_FIRST_SKILL') or 'Teleport' in (resolved('AT_TELE_RESIST', 'OnApplyFunctors') or ''),
     'Bow': lambda: _any_data(r'RemoveStatus\((?:SELF,)?AT_BOW_FREE\)'),
     'Audience': lambda: _applies('AT_AUDIENCE_REFUND') or _any_data(r"HasPassive\('AT_Audience'"),
 }
@@ -625,7 +624,7 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 # Statusy pomocnicze (zdarzenia, znaczniki, warianty kosztu bez UI): pulapka silnika ze starej klasy - bez DisableCombatlog
 # pusty wpis w dzienniku, znaczniki takze bez napisu nad glowa i ikony na portrecie (CLAUDE.md, koniec checklisty).
 HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|QUICK_ON|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
-                              r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|FIRST_SKILL|TELE_RESIST|'
+                              r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
                               r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
 QUICK_N = (1, 2, 4, 8)
 Q_ON = "HasStatus('AT_QUICK_ON',context.Source)"
@@ -895,6 +894,10 @@ else:
     for path in lua_files:
         rel = os.path.relpath(path, ROOT)
         src = open(path, encoding='utf-8').read()
+        # Ext.Require tylko przy ladowaniu pliku: wciete wywolanie = wewnatrz funkcji (blad SE w grze, test 2026-12-03)
+        for i, line in enumerate(src.splitlines(), 1):
+            if re.match(r'^\s+[^-\s].*\bExt\.Require\(', line):
+                err(f'{rel}:{i}: Ext.Require wewnatrz funkcji (dozwolone tylko przy ladowaniu pliku)')
         if any(ord(c) > 127 for c in src):
             warn(f'Lua: znak spoza ASCII: {rel}')
         for m in re.finditer(r'Ext\.Require\("([^"]+)"\)', src):
@@ -980,7 +983,7 @@ else:
     const = os.path.join(LUA_DIR, 'Core', 'Constants.lua')
     if os.path.isfile(const):
         vanilla_src = {
-            'LONGBOW': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'Stats', 'Generated', 'Data', 'Weapon.txt'),
+            'SHORTBOW': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'Stats', 'Generated', 'Data', 'Weapon.txt'),
             'ActionPoint': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'ActionResourceDefinitions', 'ActionResourceDefinitions.lsx'),
             'BonusActionPoint': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'ActionResourceDefinitions', 'ActionResourceDefinitions.lsx'),
         }
@@ -992,6 +995,13 @@ else:
                 if os.path.isfile(p) and u not in open(p, encoding='utf-8', errors='ignore').read():
                     err(f'Constants.lua: {key} {u} nie wystepuje w {os.path.relpath(p, VANILLA)}')
             elif key == 'DUMMY':
+                own = os.path.join(PUB_DIR, 'RootTemplates', u + '.lsx')
+                if own and os.path.isfile(own):
+                    if u not in registry:
+                        err(f'Constants.lua: DUMMY {u} nie ma w uuid_registry.md')
+                    elif 'id="DisplayName"' not in open(own, encoding='utf-8').read():
+                        err(f'Constants.lua: DUMMY {u}: szablon bez DisplayName (puste nazwy w dzienniku walki)')
+                    continue
                 warn(f'Constants.lua: DUMMY {u} (RootTemplates _merged.lsf, binarny) - bez automatycznej kontroli')
             elif u not in registry:
                 err(f'Constants.lua: {key} {u} nie ma w uuid_registry.md')

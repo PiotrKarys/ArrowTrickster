@@ -12,7 +12,7 @@ Kontekst dla Claude Code. Klasa budowana od zera od 2026-12-02 (decyzja autora 2
 
 ## O projekcie
 - Klasa „Arrow Trickster”: łucznik bez czarowania, zasób **Tricks** (`AT_Tricks`). Filar: spam skilli i odnawianie zasobu; debuffy jako dodatek. Bez podklas, łuki i kusze, 1–20 (13–20 przez UnlockLevelCurve).
-- Szkielet na **łotrze** (tag klasy łotra, tożsamość łotra w dialogach). Ekwipunek: długi łuk + sztylet (zestaw jak łowca).
+- Szkielet na **łotrze** (tag klasy łotra, tożsamość łotra w dialogach). Ekwipunek: krótki łuk + sztylet (decyzja autora 2026-12-03; w `Equipment.txt` łuk 2× na początku, bo pierwsza grupa przepada).
 - Wszystkie decyzje projektowe podejmuje autor (Piotrek). Claude doradza i implementuje. Luźny pomysł autora to nie decyzja: warianty i pytanie, potem kod.
 
 ## Twarde zasady
