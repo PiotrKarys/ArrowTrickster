@@ -49,7 +49,9 @@ Ext.Require("Tests/Cases/P3P4P5Cases.lua")
 Ext.Require("Tests/Cases/BalansCases.lua")
 Ext.Require("Tests/Cases/Live.lua")         -- live: kluczowe mechaniki v1.0 na manekinach (Moc, As, Salwa, Szybkie 1/2/4, Detonator...)
 Ext.Require("Tests/Cases/Combo.lua")        -- combo: As + Wymierzony, Szybkie sztuczki x skill, Uklon + Szybkie
+Ext.Require("Tests/Cases/LiveMore.lua")     -- live/combo: Publicznosc, Dlugi pokaz, Showman, drabinka, Wielki final...
 Ext.Require("Tests/Watch.lua")          -- !at_watch: dziennik prawdziwych rzutow (koszt, akcja, cooldown)
 Ext.Require("Tests/Cases/WatchCases.lua")   -- state: wyrocznia kosztu !at_watch wg warstw z danych
+Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
 Ext.Require("Tests/Spawn.lua")
 Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)

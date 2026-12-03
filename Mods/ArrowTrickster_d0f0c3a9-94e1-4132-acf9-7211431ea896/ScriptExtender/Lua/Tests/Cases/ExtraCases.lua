@@ -1,0 +1,1840 @@
+-- Dodatkowe testy bez gry (tier state i static): przypadki brzegowe funkcji czystych mechanik (nil, 0, max, przepelnienie, kolejnosc
+-- warstw) i spojnosc danych z rejestrem. Zgodne z decyzjami (decyzje_i_zmiany.md, docs/AUDYT_DO_ZROBIENIA.md pkt 2: A1-A15).
+-- Nie dubluje Mechanics.lua / *Cases.lua: tam sa scenariusze glowne, tu granice i niezmienniki (wlasnosci).
+local C = Ext.Require("Core/Constants.lua")
+local R = Ext.Require("Core/Registry.lua")
+local PD = Ext.Require("Core/ProgressionData.lua")
+local T = Ext.Require("Tests/TestRunner.lua")
+local K = Ext.Require("Tests/CaseUtil.lua")
+local U = Ext.Require("Core/Util.lua")
+local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local Tempo = Ext.Require("Mechanics/Tempo.lua")
+local DR = Ext.Require("Mechanics/DebuffRoll.lua")
+local Power = Ext.Require("Mechanics/Power.lua")
+local Ace = Ext.Require("Mechanics/Ace.lua")
+local Split = Ext.Require("Mechanics/Splitting.lua")
+local Shield = Ext.Require("Mechanics/Shield.lua")
+local QT = Ext.Require("Mechanics/QuickTricks.lua")
+local Showman = Ext.Require("Mechanics/Showman.lua")
+local Sentinel = Ext.Require("Mechanics/Sentinel.lua")
+local Deto = Ext.Require("Mechanics/Detonator.lua")
+local Tele = Ext.Require("Mechanics/Teleporting.lua")
+local Bow = Ext.Require("Mechanics/Bow.lua")
+local Audience = Ext.Require("Mechanics/Audience.lua")
+local LastTrick = Ext.Require("Mechanics/LastTrick.lua")
+local LongShow = Ext.Require("Mechanics/LongShow.lua")
+local Piercing = Ext.Require("Mechanics/Piercing.lua")
+local Vanish = Ext.Require("Mechanics/Vanish.lua")
+local Step = Ext.Require("Mechanics/UmbralStep.lua")
+
+local s = K.s
+
+-- rowne (tostring) + komunikat
+local function eq(ctx, id, name, got, want)
+    return ctx:Check(id, name, s(got) == s(want), s(want), s(got))
+end
+
+local function sortedKeys(set)
+    local o = {}
+    for k in pairs(set) do o[#o + 1] = k end
+    table.sort(o)
+    return o
+end
+
+-- spell rejestru + jego warianty (nazwy)
+local function allSpellNames()
+    local out = {}
+    for name, sp in pairs(R.spells) do
+        out[#out + 1] = name
+        for _, v in ipairs(sp.warianty or {}) do out[#out + 1] = v end
+    end
+    table.sort(out)
+    return out
+end
+
+-- ================================================================ Publicznosc (A5), Dlugi pokaz, Ostatni trik
+T.Add("state", {id = "ST.EXTRA.AUDIENCE", name = "Publicznosc: kolejnosc powodow, nil, klucz rundy (brzegi)", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.AUDIENCE."
+    -- nieznany wrog (nil) = przyjmij; brak klucza rundy (poza walka) = bez limitu
+    eq(ctx, I .. "ENEMY_NIL", "enemy nil: zwrot (nieznane = przyjmij)", Audience.Decide(true, true, nil, nil, "c#1"), true)
+    eq(ctx, I .. "KEY_NIL", "key nil: bez limitu rundy", Audience.Decide(true, true, true, "c#1", nil), true)
+    eq(ctx, I .. "BOTH_NIL", "lastKey i key nil", Audience.Decide(true, true, true, nil, nil), true)
+    -- ostra regula pasywki i debuffa (tylko prawdziwe true)
+    eq(ctx, I .. "PASSIVE_NIL", "passive nil: brak zwrotu", Audience.Decide(nil, true, true, nil, "c#1"), false)
+    eq(ctx, I .. "PASSIVE_STR", "passive \"true\" (napis): brak zwrotu", Audience.Decide("true", true, true, nil, "c#1"), false)
+    eq(ctx, I .. "MINE_NIL", "mine nil: brak zwrotu", Audience.Decide(true, nil, true, nil, "c#1"), false)
+    eq(ctx, I .. "MINE_NUM", "mine 1 (liczba): brak zwrotu", Audience.Decide(true, 1, true, nil, "c#1"), false)
+    -- kolejnosc powodow: pasywka > wrog > moj debuff > ta sama runda
+    local _, r1 = Audience.Decide(false, false, false, "c#1", "c#1")
+    local _, r2 = Audience.Decide(true, false, false, "c#1", "c#1")
+    local _, r3 = Audience.Decide(true, false, true, "c#1", "c#1")
+    local _, r4 = Audience.Decide(true, true, true, "c#1", "c#1")
+    local _, r5 = Audience.Decide(true, true, true, nil, "c#1")
+    eq(ctx, I .. "WHY.1", "powod 1: brak pasywki", r1, "brak pasywki")
+    eq(ctx, I .. "WHY.2", "powod 2: nie wrog", r2, "nie wrog")
+    eq(ctx, I .. "WHY.3", "powod 3: ofiara bez mojego debuffa", r3, "ofiara bez mojego debuffa")
+    eq(ctx, I .. "WHY.4", "powod 4: juz w tej rundzie", r4, "juz w tej rundzie")
+    eq(ctx, I .. "WHY.5", "powod 5: ok", r5, "ok")
+    -- nowa runda i nowa walka odblokowuja zwrot
+    eq(ctx, I .. "NEXT_ROUND", "kolejna runda tej samej walki", Audience.Decide(true, true, true, "c#1", "c#2"), true)
+    eq(ctx, I .. "NEXT_COMBAT", "ta sama liczba rundy w innej walce", Audience.Decide(true, true, true, "c#1", "d#1"), true)
+    -- RoundKey
+    eq(ctx, I .. "RK.NIL", "RoundKey(nil)", Audience.RoundKey(nil), nil)
+    eq(ctx, I .. "RK.NOCOMBAT", "RoundKey bez walki", Audience.RoundKey({round = 3}), nil)
+    eq(ctx, I .. "RK.NOROUND", "RoundKey z nieznana runda", Audience.RoundKey({combat = "c"}), "c#?")
+    eq(ctx, I .. "RK.ZERO", "RoundKey runda 0", Audience.RoundKey({combat = "c", round = 0}), "c#0")
+    eq(ctx, I .. "RK.NUM", "RoundKey z numerycznym GUID walki", Audience.RoundKey({combat = 5, round = 3}), "5#3")
+    ctx:Check(I .. "RK.DIFF", "rozne rundy = rozne klucze",
+        Audience.RoundKey({combat = "c", round = 1}) ~= Audience.RoundKey({combat = "c", round = 2}), "rozne", "rowne")
+    -- dane: "moj debuff" Publicznosci = rejestr (12), okno zapasowe dodatnie, wybor B
+    eq(ctx, I .. "MINE.COUNT", "zbior MINE = rejestr moj_debuff", #sortedKeys(Audience.MINE), #R.myDebuffs)
+    ctx:Check(I .. "MINE.PRONE", "przewrocenie jest moim debuffem", Audience.MINE["AT_PRONE"] == true, "tak", s(Audience.MINE["AT_PRONE"]))
+    ctx:Check(I .. "GRACE", "okno zapasowe zdjecia debuffa > 0 i <= 5 s", Audience.GRACE_MS > 0 and Audience.GRACE_MS <= 5000, "0 < ms <= 5000", s(Audience.GRACE_MS))
+    eq(ctx, I .. "CHOICE", "Publicznosc to wybor B", (R.passives[Audience.PASSIVE] or {}).wybor, "B")
+    done()
+end})
+
+T.Add("state", {id = "ST.EXTRA.LONGSHOW", name = "Dlugi pokaz: plan przedluzenia (brzegi), idempotencja, lekkie debuffy", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.LONGSHOW."
+    local cases = {{0, nil}, {-1, nil}, {-100, nil}, {1, 3}, {2, 3}, {"2", 3}, {2.9, 3}, {3, nil}, {3.0, nil}, {4, nil}, {100, nil},
+        {"abc", nil}, {"", nil}}
+    for _, c in ipairs(cases) do
+        eq(ctx, I .. "PLAN." .. s(c[1]), "Plan(" .. s(c[1]) .. ")", LongShow.Plan(c[1]), c[2])
+    end
+    eq(ctx, I .. "PLAN.NIL", "Plan(nil) = nieczytelne: bez zmian", LongShow.Plan(nil), nil)
+    -- po przedluzeniu kolejne sprawdzenie nic nie zmienia (koniec petli StatusApplied)
+    local bad = {}
+    for t = -2, 12 do
+        local n = LongShow.Plan(t)
+        local after = n or t
+        if LongShow.Plan(after) ~= nil then bad[#bad + 1] = t end
+    end
+    ctx:Check(I .. "IDEMPOTENT", "Plan(Plan(t)) = bez zmian dla t = -2..12", #bad == 0, "brak", table.concat(bad, ","))
+    -- plan nigdy nie skraca
+    local shorten = {}
+    for t = 1, 12 do
+        local n = LongShow.Plan(t)
+        if n ~= nil and n <= t then shorten[#shorten + 1] = t end
+    end
+    ctx:Check(I .. "NEVER_SHORTEN", "przedluzenie tylko w gore", #shorten == 0, "brak", table.concat(shorten, ","))
+    -- stale: 3 tury, dluzsze niz zwykle lekkie debuffy (2), jedna wartosc w obu mechanikach
+    eq(ctx, I .. "TURNS", "Dlugi pokaz = 3 tury", LongShow.TURNS, 3)
+    ctx:Check(I .. "LONGER", "dluzej niz zwykly lekki debuff", LongShow.TURNS > DR.TURNS, "> " .. s(DR.TURNS), s(LongShow.TURNS))
+    eq(ctx, I .. "SPT", "sekundy na ture = DebuffRoll", LongShow.SEC_PER_TURN, DR.SEC_PER_TURN)
+    eq(ctx, I .. "PASSIVE", "pasywka zgodna z DebuffRoll.LONG_SHOW_PASSIVE", LongShow.PASSIVE, DR.LONG_SHOW_PASSIVE)
+    eq(ctx, I .. "CHOICE", "Dlugi pokaz to wybor B", (R.passives[LongShow.PASSIVE] or {}).wybor, "B")
+    -- lekkie debuffy = moje debuffy bez ciezkiego (AT_PRONE): 6 rodzin I + 5 II (Odsloniecie bez II)
+    local n, notMine, heavy = 0, {}, nil
+    for st in pairs(LongShow.LIGHT) do
+        n = n + 1
+        if not K.has(R.myDebuffs, st) then notMine[#notMine + 1] = st end
+    end
+    heavy = LongShow.LIGHT["AT_PRONE"]
+    eq(ctx, I .. "LIGHT.COUNT", "lekkich debuffow: 6 x I + 5 x II", n, 11)
+    ctx:Check(I .. "LIGHT.SUBSET", "kazdy lekki jest na liscie moich debuffow", #notMine == 0, "brak", table.concat(notMine, ","))
+    ctx:Check(I .. "LIGHT.HEAVY", "przewrocenie nie jest lekkie (nie 3 tury)", heavy == nil, "nil", s(heavy))
+    local missing = {}
+    for _, st in ipairs(R.myDebuffs) do
+        if st ~= "AT_PRONE" and not LongShow.LIGHT[st] then missing[#missing + 1] = st end
+    end
+    ctx:Check(I .. "LIGHT.ALL", "kazdy moj debuff poza przewroceniem jest lekki", #missing == 0, "brak", table.concat(missing, ","))
+    done()
+end})
+
+T.Add("state", {id = "ST.EXTRA.LASTTRICK", name = "Ostatni trik / 1. skill / Ukon: kto zjada skill (D11), brzegi", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.LASTTRICK."
+    -- Grant: tylko prawdziwe true i Tricki <= 0 liczba
+    local g = {
+        {"ZERO", true, 0, true}, {"ZERO_F", true, 0.0, true}, {"ZERO_STR", true, "0", true}, {"NEG", true, -1, true},
+        {"ONE", true, 1, false}, {"HALF", true, 0.5, false}, {"NIL", true, nil, false}, {"TEXT", true, "x", false},
+        {"NOPASS", false, 0, false}, {"PASS_NIL", nil, 0, false}, {"PASS_STR", "true", 0, false}, {"PASS_NUM", 1, 0, false},
+    }
+    for _, c in ipairs(g) do eq(ctx, I .. "GRANT." .. c[1], "Grant(" .. s(c[2]) .. ", " .. s(c[3]) .. ")", LastTrick.Grant(c[2], c[3]), c[4]) end
+    -- Consumes: tylko kind=skill z grupa
+    local cc = {
+        {"NIL", nil, false}, {"EMPTY", {}, false}, {"NOGROUP", {kind = "skill"}, false},
+        {"NEUTRAL", {kind = "neutral", group = "X"}, false}, {"INTERNAL", {kind = "internal", group = "X"}, false},
+        {"OTHER", {kind = "other", group = "X"}, false}, {"SKILL", {kind = "skill", group = "X"}, true},
+    }
+    for _, c in ipairs(cc) do
+        eq(ctx, I .. "CONSUMES." .. c[1], "Consumes(" .. c[1] .. ")", LastTrick.Consumes(c[2]), c[3])
+        eq(ctx, I .. "TELE." .. c[1], "Teleporting.ConsumesFirst(" .. c[1] .. ") = jak Ostatni trik", Tele.ConsumesFirst(c[2]), c[3])
+    end
+    -- GrantFirst: tylko prawdziwe true
+    eq(ctx, I .. "GF.TRUE", "GrantFirst(true)", Tele.GrantFirst(true), true)
+    eq(ctx, I .. "GF.FALSE", "GrantFirst(false)", Tele.GrantFirst(false), false)
+    eq(ctx, I .. "GF.NIL", "GrantFirst(nil)", Tele.GrantFirst(nil), false)
+    eq(ctx, I .. "GF.NUM", "GrantFirst(1)", Tele.GrantFirst(1), false)
+    -- D11: neutralne (Krok, Szybka reka, Ukon, Wielki final) i wewnetrzne nie zjadaja; skille z grupa tak
+    for _, n in ipairs({"AT_UmbralStep", "AT_UmbralStep_II", "AT_UmbralStep_III", "AT_Sleight", "AT_Sleight_III", "AT_TakeABow", "AT_GrandFinale",
+        "AT_Split_Hop", "AT_Split_Hop5", "AT_Detonator_Strike", "AT_Sentinel_Shot", "AT_Vanish_Step"}) do
+        eq(ctx, I .. "NEUTRAL." .. n, n .. " nie zjada ulatwienia ani 1. skilla", LastTrick.Consumes(TC.Classify(n)), false)
+    end
+    for _, n in ipairs({"AT_Lacerating", "AT_Lacerating_Bleed", "AT_Lacerating_III_Slow", "AT_Volley", "AT_Volley_III_Rot", "AT_Aimed", "AT_Aimed_III",
+        "AT_Split", "AT_Piercing_I", "AT_Piercing_II", "AT_Detonator", "AT_Teleporting"}) do
+        eq(ctx, I .. "SKILL." .. n, n .. " zjada ulatwienie i 1. skill", LastTrick.Consumes(TC.Classify(n)), true)
+    end
+    -- przekroj calego rejestru: LastTrick = Teleporting = (skill z grupa Showmana), bez wyjatkow
+    local diff = {}
+    for _, n in ipairs(allSpellNames()) do
+        local cls = TC.Classify(n)
+        local a, b = LastTrick.Consumes(cls), Tele.ConsumesFirst(cls)
+        local sp = R.spells[n] or T.Spell(n)
+        local want = sp ~= nil and sp.grupa_showmana ~= nil and not sp.neutralny_show and not sp.wewnetrzny
+        if a ~= b or a ~= want then diff[#diff + 1] = n end
+    end
+    ctx:Check(I .. "REGISTRY", "kazdy spell rejestru: zjada <=> skill z grupa Showmana (nie neutralny/wewnetrzny)", #diff == 0, "brak", table.concat(diff, ","))
+    -- nieznany spell (np. zwykly atak) nie zjada
+    eq(ctx, I .. "BASIC", "zwykly atak nie zjada ulatwienia", LastTrick.Consumes(TC.Classify("Projectile_MainHandAttack")), false)
+    eq(ctx, I .. "UNKNOWN", "spell spoza rejestru", LastTrick.Consumes(TC.Classify("Target_Zzz")), false)
+    eq(ctx, I .. "NILSPELL", "Classify(nil) nie rzuca bledu", TC.Classify(nil).kind, "other")
+    done()
+end})
+
+-- ================================================================ Ukon (A4): spojnosc listy TRICKS z flagami i Bow.Consumes
+T.Add("state", {id = "ST.EXTRA.BOW", name = "Ukon (A4): zjada skill z lista TRICKS, Detonator i neutralne nie", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.BOW."
+    eq(ctx, I .. "NIL", "Consumes(nil)", Bow.Consumes(nil), false)
+    eq(ctx, I .. "NOGROUP", "kind skill bez grupy", Bow.Consumes({kind = "skill", root = "AT_Lacerating"}), false)
+    eq(ctx, I .. "NEUTRAL", "neutralny", Bow.Consumes({kind = "neutral", group = "X", root = "AT_Lacerating"}), false)
+    eq(ctx, I .. "NOROOT", "skill z grupa bez rootu na liscie", Bow.Consumes({kind = "skill", group = "X", root = "AT_" .. "Nope"}), false)
+    eq(ctx, I .. "DETO", "A4: Detonator nie zuzywa Ukonu", Bow.Consumes(TC.Classify("AT_Detonator")), false)
+    eq(ctx, I .. "TELE", "Strzal teleportujacy (1 Trick) zuzywa", Bow.Consumes(TC.Classify("AT_Teleporting")), true)
+    eq(ctx, I .. "AIMED", "Wymierzony zuzywa", Bow.Consumes(TC.Classify("AT_Aimed_II")), true)
+    eq(ctx, I .. "VARIANT", "wariant Rozdzierajacej zuzywa", Bow.Consumes(TC.Classify("AT_Lacerating_II_Burn")), true)
+    eq(ctx, I .. "SPLITHOP", "skok Rozszczepionego (wewnetrzny) nie zuzywa", Bow.Consumes(TC.Classify("AT_Split_Hop3")), false)
+    -- kazdy spell rejestru: zuzywa <=> skill z kosztem 1-3 Trickow, bez bez_uklonu
+    local diff = {}
+    for _, n in ipairs(allSpellNames()) do
+        local sp = R.spells[n] or T.Spell(n)
+        local cls = TC.Classify(n)
+        local tr = tonumber(sp.koszt_trikow) or 0
+        local want = cls.kind == "skill" and cls.group ~= nil and tr >= 1 and tr <= 3 and not sp.bez_uklonu
+        if Bow.Consumes(cls) ~= (want == true) then diff[#diff + 1] = n end
+    end
+    ctx:Check(I .. "REGISTRY", "zuzycie Ukonu = flagi rejestru (koszt 1-3, bez bez_uklonu)", #diff == 0, "brak", table.concat(diff, ","))
+    -- Ukon nie obejmuje spelli bez kosztu w Trikach (zaden skill z kosztem 0 nie moze byc na liscie TRICKS)
+    local zero = {}
+    for _, n in ipairs((R.lists or {}).TRICKS or {}) do
+        local sp = R.spells[n] or T.Spell(n)
+        if (tonumber(sp.koszt_trikow) or 0) == 0 then zero[#zero + 1] = n end
+    end
+    ctx:Check(I .. "TRICKS0", "lista TRICKS bez skilli za 0 Trickow", #zero == 0, "brak", table.concat(zero, ","))
+    local inList = K.has(R.lists.TRICKS, "AT_Detonator")
+    ctx:Check(I .. "TRICKS_DETO", "Detonator poza lista TRICKS (A4)", not inList, "poza", inList and "jest" or "poza")
+    done()
+end})
+
+-- ================================================================ Showman: Want / Overhead / Plan
+T.Add("state", {id = "ST.EXTRA.SHOWMAN", name = "Showman: Want/Overhead/Plan (brzegi, zbieznosc planu)", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.SHOWMAN."
+    local none = Showman.Want(nil, true, true)
+    ctx:Check(I .. "WANT.NIL", "Want(nil): nic", not none.armed and none.level == nil and not none.grand, "pusty", s(none.level))
+    local out = Showman.Want({inTurn = false, show = 4, armed = true, grand = true}, true, true)
+    ctx:Check(I .. "WANT.OUTTURN", "poza tura: nic (reset po koncu tury)", not out.armed and out.level == nil and not out.grand, "pusty", s(out.level))
+    local lv = {{0, nil}, {1, "AT_SHOW_1"}, {2, "AT_SHOW_2"}, {3, "AT_SHOW_3"}, {4, "AT_SHOW_4"}, {5, "AT_SHOW_4"}, {99, "AT_SHOW_4"},
+        {-1, nil}, {"3", "AT_SHOW_3"}, {"x", nil}}
+    for _, c in ipairs(lv) do
+        eq(ctx, I .. "LEVEL." .. s(c[1]), "show = " .. s(c[1]), Showman.Want({inTurn = true, show = c[1]}, true, false).level, c[2])
+    end
+    eq(ctx, I .. "LEVEL.NILSHOW", "show nil", Showman.Want({inTurn = true}, true, false).level, nil)
+    -- bez pasywki Showman nic (takze Wielki pokaz: wymaga Showmana)
+    local np = Showman.Want({inTurn = true, show = 5, armed = true, grand = true}, false, true)
+    ctx:Check(I .. "WANT.NOPASSIVE", "bez Showmana: brak premii, wskaznika i Wielkiego pokazu", not np.armed and np.level == nil and not np.grand, "pusty", s(np.level))
+    local np2 = Showman.Want({inTurn = true, show = 5, armed = true, grand = true}, nil, true)
+    ctx:Check(I .. "WANT.PASSIVE_NIL", "passive nil = brak", not np2.armed and np2.level == nil, "pusty", s(np2.level))
+    -- armed i grand wymagaja prawdziwego true w stanie; grand dodatkowo pasywki Wielki pokaz
+    eq(ctx, I .. "ARMED.STR", "st.armed napis != true", Showman.Want({inTurn = true, show = 2, armed = "yes"}, true, false).armed, false)
+    eq(ctx, I .. "ARMED.TRUE", "st.armed true", Showman.Want({inTurn = true, show = 2, armed = true}, true, false).armed, true)
+    eq(ctx, I .. "GRAND.NOPASS", "grand w stanie bez pasywki Wielki pokaz", Showman.Want({inTurn = true, show = 5, grand = true}, true, false).grand, false)
+    eq(ctx, I .. "GRAND.STR", "pasywka Wielki pokaz jako napis", Showman.Want({inTurn = true, show = 5, grand = true}, true, "true").grand, false)
+    eq(ctx, I .. "GRAND.NOSTATE", "pasywka bez grand w stanie", Showman.Want({inTurn = true, show = 5, grand = false}, true, true).grand, false)
+    eq(ctx, I .. "GRAND.OK", "pasywka + grand w stanie", Showman.Want({inTurn = true, show = 5, grand = true}, true, true).grand, true)
+    -- Overhead: napis tylko przy wzroscie wskaznika do 2/3/4
+    local H = function(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return t end
+    local ov = {
+        {"UP2", H(), "AT_SHOW_2", "AT_SHOW_TXT_2"}, {"UP3", H("AT_SHOW_2"), "AT_SHOW_3", "AT_SHOW_TXT_3"}, {"UP4", H("AT_SHOW_3"), "AT_SHOW_4", "AT_SHOW_TXT_4"},
+        {"SKIP", H("AT_SHOW_1"), "AT_SHOW_3", "AT_SHOW_TXT_3"}, {"FIRST", H(), "AT_SHOW_1", nil}, {"SAME", H("AT_SHOW_3"), "AT_SHOW_3", nil},
+        {"DOWN", H("AT_SHOW_4"), "AT_SHOW_2", nil}, {"CAP5", H("AT_SHOW_4"), "AT_SHOW_4", nil},
+    }
+    for _, c in ipairs(ov) do
+        eq(ctx, I .. "TXT." .. c[1], "Overhead " .. c[1], Showman.Overhead(c[2], {level = c[3]}), c[4])
+    end
+    eq(ctx, I .. "TXT.NOWANT", "Overhead(want nil)", Showman.Overhead({}, nil), nil)
+    eq(ctx, I .. "TXT.NOLEVEL", "Overhead(bez level)", Showman.Overhead({}, {armed = true}), nil)
+    -- Plan: dopasowanie do Want jest idempotentne (drugi przebieg = pusty plan), dla kazdego stanu licznika
+    local bad = {}
+    local function apply(have, ops)
+        local h = {}
+        for k, v in pairs(have) do h[k] = v end
+        for _, op in ipairs(ops) do h[op[2]] = op[1] == "apply" or nil end
+        return h
+    end
+    for show = 0, 6 do
+        for _, armed in ipairs({false, true}) do
+            for _, grand in ipairs({false, true}) do
+                for _, inTurn in ipairs({false, true}) do
+                    local want = Showman.Want({inTurn = inTurn, show = show, armed = armed, grand = grand}, true, true)
+                    -- start: wszystkie mozliwe statusy naraz (najgorszy balagan) i stan pusty
+                    local mess = {AT_SHOW_ARMED = true, AT_SHOW_GRAND = true}
+                    for _, n in ipairs(Showman.LEVELS) do mess[n] = true end
+                    for _, start in ipairs({{}, mess}) do
+                        local h1 = apply(start, Showman.Plan(start, want))
+                        local again = Showman.Plan(h1, want)
+                        local cnt = 0
+                        for k in pairs(h1) do if k:find("^AT_SHOW_[1-4]$") then cnt = cnt + 1 end end
+                        if #again ~= 0 or cnt > 1 then bad[#bad + 1] = ("%d/%s/%s/%s"):format(show, s(armed), s(grand), s(inTurn)) end
+                    end
+                end
+            end
+        end
+    end
+    ctx:Check(I .. "PLAN.IDEMPOTENT", "Plan: po zastosowaniu drugi plan pusty, najwyzej jeden wskaznik", #bad == 0, "brak", table.concat(bad, " "))
+    eq(ctx, I .. "PLAN.EMPTY", "Plan(stan zgodny) = pusty",
+        #Showman.Plan({AT_SHOW_2 = true, AT_SHOW_ARMED = true}, {level = "AT_SHOW_2", armed = true, grand = false}), 0)
+    local ops = Showman.Plan({AT_SHOW_1 = true}, {level = "AT_SHOW_2", armed = true, grand = false})
+    eq(ctx, I .. "PLAN.SWAP", "wskaznik 1 -> 2: zdejmij 1, naloz 2, naloz premie",
+        ops[1][1] .. ops[1][2] .. "," .. ops[2][1] .. ops[2][2] .. "," .. ops[3][1] .. ops[3][2],
+        "removeAT_SHOW_1,applyAT_SHOW_2,applyAT_SHOW_ARMED")
+    -- stale: 4 poziomy wskaznika, tekst tylko dla 2..4
+    eq(ctx, I .. "LEVELS", "cztery poziomy wskaznika", #Showman.LEVELS, 4)
+    ctx:Check(I .. "TEXTS", "napisy tylko dla Show 2/3/4", Showman.TEXTS[1] == nil and Showman.TEXTS[2] ~= nil and Showman.TEXTS[3] ~= nil and Showman.TEXTS[4] ~= nil,
+        "nil,t,t,t", s(Showman.TEXTS[1]) .. "," .. s(Showman.TEXTS[2]))
+    eq(ctx, I .. "FINALE", "prog finalu licznika = 4 (aura po 4. skillu)", TC.SHOW_FINALE, #Showman.LEVELS)
+    done()
+end})
+
+-- ================================================================ Przebijajacy strzal, Znikajacy lucznik, Krok w mroku
+T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodziny i rangi (granice r, rownomiernosc, tylko lekkie)", layer = "P4", run = function(ctx, done)
+    local I = "ST.EXTRA.PIERCING."
+    local fams = Piercing.FAMS
+    local n = #fams
+    eq(ctx, I .. "N", "rodzin do losowania = rejestr (6)", n, #R.debuffFamilies)
+    local none = function() return false end
+    local function pick(r, has) local st, f = Piercing.Pick(r, has or none) return st, f end
+    eq(ctx, I .. "R0", "r = 0: pierwsza rodzina (I)", pick(0), fams[1].I)
+    eq(ctx, I .. "R_LAST", "r = 0.999999: ostatnia rodzina", pick(0.999999), fams[n].I)
+    eq(ctx, I .. "R1", "r = 1 (poza zakresem): nie wychodzi poza liste", pick(1), fams[n].I)
+    eq(ctx, I .. "R_NIL", "r nil = jak 0", pick(nil), fams[1].I)
+    eq(ctx, I .. "R_STR", "r jako napis \"0\"", pick("0"), fams[1].I)
+    eq(ctx, I .. "R_MID", "r = 0.5: srodkowa rodzina", pick(0.5), fams[math.floor(0.5 * n) + 1].I)
+    -- rownomiernosc: 600 rownych probek = po 100 na rodzine
+    local cnt = {}
+    for i = 0, 599 do
+        local _, f = pick((i + 0.5) / 600)
+        cnt[f.id] = (cnt[f.id] or 0) + 1
+    end
+    local uneven = {}
+    for _, f in ipairs(fams) do if cnt[f.id] ~= 100 then uneven[#uneven + 1] = f.id .. "=" .. s(cnt[f.id]) end end
+    ctx:Check(I .. "UNIFORM", "600 probek: po 100 na rodzine", #uneven == 0, "100 kazda", table.concat(uneven, ","))
+    -- ranga: cel z I albo II tej rodziny -> II (Odsloniecie bez II zawsze I)
+    local bad = {}
+    for _, f in ipairs(fams) do
+        local r = (math.floor((fams[1] == f and 0 or 0)) + 0)
+        local idx = 0
+        for i, g in ipairs(fams) do if g == f then idx = i end end
+        r = (idx - 0.5) / n
+        local withI = pick(r, function(x) return x == f.I end)
+        local withII = pick(r, function(x) return f.II ~= nil and x == f.II end)
+        local withBoth = pick(r, function() return true end)
+        local want = f.II or f.I
+        if withI ~= want or withII ~= want or withBoth ~= want then bad[#bad + 1] = f.id end
+        local clean = pick(r)
+        if clean ~= f.I then bad[#bad + 1] = f.id .. "/czysty" end
+    end
+    ctx:Check(I .. "RANK", "cel z I lub II -> II; czysty -> I; Odsloniecie zawsze I", #bad == 0, "brak", table.concat(bad, ","))
+    -- cel z debuffem INNEJ rodziny nie zmienia rangi
+    local f1 = fams[1]
+    eq(ctx, I .. "OTHER", "debuff innej rodziny nie daje II", pick(0, function(x) return x == fams[2].I end), f1.I)
+    -- tylko lekkie debuffy (nigdy AT_PRONE), kazdy na liscie moich
+    local heavy, notMine = {}, {}
+    for i = 0, 99 do
+        local st = pick(i / 100, i % 2 == 0 and none or function() return true end)
+        if st == "AT_PRONE" then heavy[#heavy + 1] = st end
+        if not K.has(R.myDebuffs, st) then notMine[#notMine + 1] = st end
+    end
+    ctx:Check(I .. "LIGHT", "nigdy ciezki debuff (AT_PRONE)", #heavy == 0, "brak", table.concat(heavy, ","))
+    ctx:Check(I .. "MINE", "wynik zawsze na liscie moich debuffow", #notMine == 0, "brak", table.concat(notMine, ","))
+    eq(ctx, I .. "TURNS", "2 tury jak zwykle lekkie debuffy", Piercing.TURNS, DR.TURNS)
+    local light = {}
+    for i = 0, n - 1 do light[#light + 1] = pick((i + 0.5) / n) end
+    local allLight = true
+    for _, st in ipairs(light) do if not LongShow.LIGHT[st] then allLight = false end end
+    ctx:Check(I .. "ALL_LIGHT", "kazdy wynik czystego celu jest lekkim debuffem", allLight, "tak", table.concat(light, ","))
+    done()
+end})
+
+T.Add("state", {id = "ST.EXTRA.VANISH", name = "Znikajacy lucznik: punkt teleportu (geometria, brzegi, kolejnosc prob)", layer = "P3", run = function(ctx, done)
+    local I = "ST.EXTRA.VANISH."
+    local function r2(x) return ("%g"):format(math.floor(x * 100 + 0.5) / 100) end
+    local function dest(...) local x, y, z = Vanish.Dest(...) return {r2(x), r2(y), r2(z)} end
+    local function str(t) return t[1] .. "," .. t[2] .. "," .. t[3] end
+    eq(ctx, I .. "AXIS", "atakujacy 3 m na -X: cel 3 m dalej", str(dest(10, 2, 5, 7, 2, 5, 3)), "13,2,5")
+    eq(ctx, I .. "SAME", "atakujacy w tym samym miejscu: +X", str(dest(10, 2, 5, 10, 2, 5, 3)), "13,2,5")
+    eq(ctx, I .. "TINY", "atakujacy < 1 cm: +X", str(dest(10, 2, 5, 10.005, 2, 5, 3)), "13,2,5")
+    eq(ctx, I .. "DIAG", "przekatna 3-4-5", str(dest(3, 1, 4, 0, 0, 0, 3)), "4.8,1,6.4")
+    eq(ctx, I .. "Z", "atakujacy na -Z", str(dest(0, 0, 10, 0, 0, 6, 3)), "0,0,13")
+    eq(ctx, I .. "DIST0", "dist 0 = pozycja postaci", str(dest(4, 1, 2, 1, 1, 1, 0)), "4,1,2")
+    eq(ctx, I .. "NEG", "dist ujemny = w strone atakujacego", str(dest(10, 0, 0, 7, 0, 0, -3)), "7,0,0")
+    eq(ctx, I .. "ANGLE0", "angle 0 = bez obrotu", str(dest(10, 0, 0, 7, 0, 0, 3, 0)), "13,0,0")
+    eq(ctx, I .. "ANGLE_NIL", "angle nil = bez obrotu", str(dest(10, 0, 0, 7, 0, 0, 3, nil)), "13,0,0")
+    eq(ctx, I .. "ANGLE90", "obrot +90 st. = w bok", str(dest(10, 0, 0, 7, 0, 0, 3, math.pi / 2)), "10,0,3")
+    eq(ctx, I .. "ANGLE-90", "obrot -90 st. = w drugi bok", str(dest(10, 0, 0, 7, 0, 0, 3, -math.pi / 2)), "10,0,-3")
+    eq(ctx, I .. "ANGLE360", "obrot 360 st. = bez obrotu", str(dest(10, 0, 0, 7, 0, 0, 3, 2 * math.pi)), "13,0,0")
+    -- wlasnosci na siatce pozycji: dystans poziomy = dist, wysokosc bez zmian, dalej od atakujacego o dist (angle 0)
+    local bad = {}
+    local pts = {{-20, 3, 7}, {0, 0, 0}, {1.5, -2, 9}, {100, 10, -50}, {-7.25, 0.5, 3.1}}
+    for _, c in ipairs(pts) do
+        for _, a in ipairs({{0, 0, 0}, {5, 1, 5}, {-3, 0, 8}, {c[1] + 0.5, c[2], c[3] - 0.7}}) do
+            for _, ang in ipairs(Vanish.ANGLES) do
+                local x, y, z = Vanish.Dest(c[1], c[2], c[3], a[1], a[2], a[3], Vanish.DIST, ang)
+                local d = math.sqrt((x - c[1]) ^ 2 + (z - c[3]) ^ 2)
+                if math.abs(d - Vanish.DIST) > 1e-6 or y ~= c[2] then bad[#bad + 1] = ("%s/%s/%s"):format(s(c[1]), s(a[1]), s(ang)) end
+            end
+            local x, _, z = Vanish.Dest(c[1], c[2], c[3], a[1], a[2], a[3], Vanish.DIST, 0)
+            local before = math.sqrt((c[1] - a[1]) ^ 2 + (c[3] - a[3]) ^ 2)
+            local after = math.sqrt((x - a[1]) ^ 2 + (z - a[3]) ^ 2)
+            if before >= 0.01 and math.abs(after - before - Vanish.DIST) > 1e-6 then bad[#bad + 1] = "dalej/" .. s(c[1]) .. "/" .. s(a[1]) end
+        end
+    end
+    ctx:Check(I .. "PROPS", "dystans 3 m w poziomie, wysokosc bez zmian, 3 m dalej od atakujacego", #bad == 0, "brak", table.concat(bad, " "))
+    -- stale
+    eq(ctx, I .. "DIST", "3 m od atakujacego (decyzja: poz. 14)", Vanish.DIST, 3.0)
+    eq(ctx, I .. "ANGLES.N", "5 prob", #Vanish.ANGLES, 5)
+    eq(ctx, I .. "ANGLES.FIRST", "pierwsza proba wprost od atakujacego", Vanish.ANGLES[1], 0)
+    local within, uniq, seen = true, true, {}
+    for _, a in ipairs(Vanish.ANGLES) do
+        if math.abs(a) > math.pi / 2 + 1e-9 then within = false end
+        if seen[a] then uniq = false end
+        seen[a] = true
+    end
+    ctx:Check(I .. "ANGLES.RANGE", "proby w przod i w bok (|kat| <= 90 st.), bez powtorek", within and uniq, "tak", s(within) .. "/" .. s(uniq))
+    ctx:Check(I .. "SEARCH", "promien FindValidPosition < odleglosc teleportu", Vanish.SEARCH > 0 and Vanish.SEARCH < Vanish.DIST, "0 < r < 3", s(Vanish.SEARCH))
+    done()
+end})
+
+T.Add("state", {id = "ST.EXTRA.STEP", name = "Krok w mroku: licznik uzyc (najwyzszy prog, nasycenie, tabela statusow)", layer = "P3", run = function(ctx, done)
+    local I = "ST.EXTRA.STEP."
+    local U1, U2, U3 = Step.USED[1], Step.USED[2], Step.USED[3]
+    eq(ctx, I .. "N", "trzy progi statusu", #Step.USED, 3)
+    eq(ctx, I .. "C0", "Count({}) = 0", Step.Count({}), 0)
+    eq(ctx, I .. "C1", "Count({_1}) = 1", Step.Count({[U1] = true}), 1)
+    eq(ctx, I .. "C2", "Count({_2}) = 2 (bez _1)", Step.Count({[U2] = true}), 2)
+    eq(ctx, I .. "C3", "Count({_3}) = 3", Step.Count({[U3] = true}), 3)
+    eq(ctx, I .. "CMAX", "Count({_1,_3}) = najwyzszy = 3", Step.Count({[U1] = true, [U3] = true}), 3)
+    eq(ctx, I .. "CALL", "Count(wszystkie) = 3", Step.Count({[U1] = true, [U2] = true, [U3] = true}), 3)
+    eq(ctx, I .. "CFALSE", "Count({_3 = false}) = 0 (false to brak)", Step.Count({[U3] = false}), 0)
+    eq(ctx, I .. "CFOREIGN", "Count ignoruje obce statusy", Step.Count({AT_TEMPO_ATTACKED = true, AT_BOW_FREE = true}), 0)
+    -- After: nasycenie na 3, nil/0/napis
+    eq(ctx, I .. "A_NIL", "After(nil) = pierwszy prog", Step.After(nil), U1)
+    eq(ctx, I .. "A0", "After(0)", Step.After(0), U1)
+    eq(ctx, I .. "A1", "After(1)", Step.After(1), U2)
+    eq(ctx, I .. "A2", "After(2)", Step.After(2), U3)
+    eq(ctx, I .. "A3", "After(3) = nasycenie", Step.After(3), U3)
+    eq(ctx, I .. "A99", "After(99) = nasycenie", Step.After(99), U3)
+    eq(ctx, I .. "A_STR", "After(\"1\") (napis liczbowy)", Step.After("1"), U2)
+    -- sekwencja: Count(po nalozeniu) = min(n+1, 3)
+    local have, got = {}, {}
+    for use = 1, 6 do
+        local n = Step.Count(have)
+        local st = Step.After(n)
+        have = {[st] = true}      -- wspolny StackId: nowy prog zastepuje poprzedni
+        got[#got + 1] = Step.Count(have)
+    end
+    eq(ctx, I .. "SEQ", "6 uzyc: prog 1,2,3,3,3,3", table.concat(got, ","), "1,2,3,3,3,3")
+    -- spelle licznika = trzy rangi z rejestru, wszystkie neutralne dla Showmana
+    local names = sortedKeys(Step.SPELLS)
+    eq(ctx, I .. "SPELLS", "licznik obejmuje 3 rangi", table.concat(names, ","), "AT_UmbralStep,AT_UmbralStep_II,AT_UmbralStep_III")
+    local notNeutral = {}
+    for _, n in ipairs(names) do
+        if not (R.spells[n] and R.spells[n].neutralny_show) then notNeutral[#notNeutral + 1] = n end
+    end
+    ctx:Check(I .. "NEUTRAL", "kazda ranga Kroku jest neutralna dla Showmana (D11)", #notNeutral == 0, "brak", table.concat(notNeutral, ","))
+    done()
+end})
+
+-- ================================================================ Moc, As w rekawie (D8, A8)
+T.Add("state", {id = "ST.EXTRA.POWER", name = "Moc / As: kolejnosc powodow, ostre true, mapa zdarzen", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.POWER."
+    local d, why = Power.Decide(nil, true, true)
+    eq(ctx, I .. "KIND_NIL", "rodzaj nil: nic", d, nil)
+    eq(ctx, I .. "KIND_NIL.WHY", "rodzaj nil: powod", why, "nieznany rodzaj")
+    eq(ctx, I .. "KIND_BAD", "rodzaj \"quarter\": nic", Power.Decide("quarter", true, true), nil)
+    eq(ctx, I .. "KIND_FIRST", "powod rodzaju przed pasywka", select(2, Power.Decide("zzz", false, false)), "nieznany rodzaj")
+    eq(ctx, I .. "PASS_FIRST", "powod pasywki przed debuffem", select(2, Power.Decide("full", false, false)), "brak pasywki")
+    eq(ctx, I .. "MINE", "powod: cel bez debuffa", select(2, Power.Decide("half", true, false)), "cel bez mojego debuffa")
+    eq(ctx, I .. "OK", "powod: ok", select(2, Power.Decide("half", true, true)), "ok")
+    eq(ctx, I .. "PASS_NIL", "passive nil", Power.Decide("full", nil, true), nil)
+    eq(ctx, I .. "PASS_STR", "passive \"true\" (napis)", Power.Decide("full", "true", true), nil)
+    eq(ctx, I .. "MINE_NIL", "mine nil", Power.Decide("full", true, nil), nil)
+    eq(ctx, I .. "MINE_NUM", "mine 1 (liczba)", Power.Decide("full", true, 1), nil)
+    -- mapa zdarzen z danych: dwa zdarzenia, dwa rodzaje, dwa osobne statusy obrazen
+    eq(ctx, I .. "EV.FULL", "AT_MOC_EV = pelna", Power.EV[Power.EV_FULL or "AT_MOC_EV"], "full")
+    eq(ctx, I .. "EV.HALF", "AT_MOC_HALF_EV = polowa", Power.EV["AT_MOC_HALF_EV"], "half")
+    eq(ctx, I .. "EV.N", "dokladnie 2 zdarzenia Mocy", #sortedKeys(Power.EV), 2)
+    eq(ctx, I .. "DMG.N", "dokladnie 2 statusy obrazen Mocy", #sortedKeys(Power.DMG), 2)
+    ctx:Check(I .. "DMG.DISTINCT", "pelna i polowa to rozne statusy", Power.DMG.full ~= Power.DMG.half, "rozne", s(Power.DMG.full))
+    eq(ctx, I .. "SEC", "status obrazen bez czasu (tylko OnApplyFunctors)", Power.STATUS_SEC, 0.0)
+    -- jedna pasywka dla Mocy i Asa (Atut sztukmistrza)
+    eq(ctx, I .. "PASSIVE", "Moc i As: ta sama pasywka AT_Moc", Power.PASSIVE, Ace.PASSIVE)
+    ctx:Check(I .. "PASSIVE.REG", "AT_Moc w rejestrze od poz. 1", (R.passives[Power.PASSIVE] or {}).poziom == 1, "1", s((R.passives[Power.PASSIVE] or {}).poziom))
+    -- As: kolejnosc powodow i ostre true
+    local a1, w1 = Ace.Decide(nil, true)
+    local a2, w2 = Ace.Decide(false, false)
+    local a3, w3 = Ace.Decide(true, nil)
+    local a4, w4 = Ace.Decide(true, true)
+    eq(ctx, I .. "ACE.PASS_NIL", "As: passive nil", a1, false)
+    eq(ctx, I .. "ACE.W1", "As: powod pasywki", w1, "brak pasywki")
+    eq(ctx, I .. "ACE.W2", "As: pasywka przed debuffem", w2, "brak pasywki")
+    eq(ctx, I .. "ACE.MINE_NIL", "As: mine nil", a3, false)
+    eq(ctx, I .. "ACE.W3", "As: powod debuffa", w3, "cel bez mojego debuffa")
+    eq(ctx, I .. "ACE.OK", "As: ok", w4, "ok")
+    eq(ctx, I .. "ACE.TRUE", "As: pasywka + debuff", a4, true)
+    eq(ctx, I .. "ACE.STR", "As: passive \"true\" (napis)", Ace.Decide("true", true), false)
+    eq(ctx, I .. "ACE.REFUND0", "zwrot Asa bez czasu", Ace.REFUND_SEC, 0.0)
+    done()
+end})
+
+-- ================================================================ Tempo (v4): brzegi Gain / Clamp / Evaluate
+T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Evaluate, tryb wykrywania ataku (brzegi)", layer = "L1", run = function(ctx, done)
+    local I = "ST.EXTRA.TEMPO."
+    local function g(...) local gain, why = Tempo.Gain(...) return s(gain) .. "/" .. s(why) end
+    -- kolejnosc: Straznik > pierwsza tura > zwykly atak > tabela
+    eq(ctx, I .. "G.SENTINEL", "Straznik przed pierwsza tura", g(0, false, true, 5, {cancelled = true}), "0/sentinel")
+    eq(ctx, I .. "G.SENTINEL2", "Straznik przed zwyklym atakiem", g(0, true, false, 5, {cancelled = true}), "0/sentinel")
+    eq(ctx, I .. "G.FIRST", "pierwsza tura: +1 mimo ataku", g(0, true, true, 5), "1/first")
+    eq(ctx, I .. "G.FIRST2", "pierwsza tura: +1 mimo 0 Trickow", g(0, false, true, 5), "1/first")
+    eq(ctx, I .. "G.ATTACK", "atak w poprzedniej turze: 0", g(0, true, false, 5), "0/attack")
+    eq(ctx, I .. "G.ZERO", "0 Trickow na koncu tury: +3", g(0, false, false, 5), "3/zero")
+    eq(ctx, I .. "G.SOME1", "1 Trick na koncu tury: +2", g(1, false, false, 5), "2/some")
+    eq(ctx, I .. "G.SOME8", "8 Trickow na koncu tury: +2", g(8, false, false, 5), "2/some")
+    eq(ctx, I .. "G.NIL", "Tricki nil = 0: +3", g(nil, false, false, nil), "3/zero")
+    eq(ctx, I .. "G.NEG", "Tricki ujemne = 0: +3", g(-2, false, false, 5), "3/zero")
+    eq(ctx, I .. "G.STR", "Tricki jako napis \"2\"", g("2", false, false, 5), "2/some")
+    eq(ctx, I .. "G.TEXT", "Tricki jako napis \"x\" = 0", g("x", false, false, 5), "3/zero")
+    eq(ctx, I .. "G.OPTS_NIL", "opts nil nie rzuca bledu", g(1, false, false, 5, nil), "2/some")
+    eq(ctx, I .. "G.CANCEL_FALSE", "cancelled = false nie blokuje", g(1, false, false, 5, {cancelled = false}), "2/some")
+    -- poziom nie wplywa na wynik (v4: bez rang Tempa)
+    local same = true
+    for lv = 1, 20 do if g(0, false, false, lv) ~= "3/zero" or g(2, false, false, lv) ~= "2/some" then same = false end end
+    ctx:Check(I .. "G.LEVEL", "wynik niezalezny od poziomu 1-20", same, "tak", s(same))
+    -- Clamp
+    local cl = {
+        {"UNDER", 7, 3, 8, 8}, {"EXACT", 5, 3, 8, 8}, {"ATMAX", 8, 3, 8, 8}, {"ABOVE", 9, 3, 8, 9}, {"AMOUNT_NIL", nil, 3, 8, 3},
+        {"GAIN_NEG", 2, -5, 8, 2}, {"GAIN_NIL", 2, nil, 8, 2}, {"MAX_NIL", 2, 3, nil, 5}, {"MAX0", 0, 3, 0, 0}, {"GAIN0", 4, 0, 8, 4},
+        {"STR", "6", "3", 8, 8}, {"SMALL", 0, 1, 8, 1},
+    }
+    for _, c in ipairs(cl) do eq(ctx, I .. "CLAMP." .. c[1], "Clamp(" .. s(c[2]) .. ", " .. s(c[3]) .. ", " .. s(c[4]) .. ")", Tempo.Clamp(c[2], c[3], c[4]), c[5]) end
+    -- nigdy ponad maksimum i nigdy ponizej stanu (gain >= 0), pelna siatka
+    local viol = {}
+    for amount = 0, 10 do
+        for gain = 0, 3 do
+            for max = 2, 8, 2 do
+                local v = Tempo.Clamp(amount, gain, max)
+                if v < amount or (amount <= max and v > max) or v > amount + gain then viol[#viol + 1] = ("%d+%d/%d=%d"):format(amount, gain, max, v) end
+            end
+        end
+    end
+    ctx:Check(I .. "CLAMP.GRID", "siatka 0..10 x 0..3 x max: nie ponizej stanu, nie ponad max, nie ponad stan+zwrot", #viol == 0, "brak", table.concat(viol, " "))
+    -- BasicRefund: tylko prawdziwe true i znany klucz rundy
+    eq(ctx, I .. "B.OK", "BasicRefund(walka, brak, c#1)", Tempo.BasicRefund(true, nil, "c#1"), true)
+    eq(ctx, I .. "B.SAME", "ta sama runda", Tempo.BasicRefund(true, "c#1", "c#1"), false)
+    eq(ctx, I .. "B.NEXT", "kolejna runda", Tempo.BasicRefund(true, "c#1", "c#2"), true)
+    eq(ctx, I .. "B.NOCOMBAT", "poza walka", Tempo.BasicRefund(false, nil, "c#1"), false)
+    eq(ctx, I .. "B.COMBAT_STR", "inCombat napis \"true\"", Tempo.BasicRefund("true", nil, "c#1"), false)
+    eq(ctx, I .. "B.COMBAT_NIL", "inCombat nil", Tempo.BasicRefund(nil, nil, "c#1"), false)
+    eq(ctx, I .. "B.KEY_NIL", "klucz rundy nil", Tempo.BasicRefund(true, nil, nil), false)
+    -- Evaluate
+    local now = {amount = 2, max = 8, level = 5, roundKey = "c#2", atkStatus = false}
+    local e1 = Tempo.Evaluate({inTurn = false, lastKey = "c#1", tricksEnd = 0}, now)
+    eq(ctx, I .. "E.NORMAL", "0 Trickow na koncu: +3, nowa wartosc 5", s(e1.gain) .. "/" .. s(e1.newAmount) .. "/" .. s(e1.tricksSrc), "3/5/end")
+    local e2 = Tempo.Evaluate({}, now)
+    eq(ctx, I .. "E.NOST", "stan pusty: tricksEnd z biezacego zasobu (2 -> some)", s(e2.gain) .. "/" .. s(e2.tricksSrc), "2/now")
+    local e3 = Tempo.Evaluate(nil, now)
+    eq(ctx, I .. "E.NIL", "st nil nie rzuca bledu", s(e3.skip) .. "/" .. s(e3.gain), "false/2")
+    local e4 = Tempo.Evaluate({inTurn = true, lastKey = "c#2", tricksEnd = 0}, now)
+    ctx:Check(I .. "E.DUP", "duplikat TurnStarted (ta sama runda w trakcie tury): pominiety, stan bez zmian", e4.skip == true and e4.reason == "dup" and e4.gain == nil,
+        "skip/dup/bez zwrotu", s(e4.skip) .. "/" .. s(e4.reason) .. "/" .. s(e4.gain))
+    local e5 = Tempo.Evaluate({inTurn = true, lastKey = "c#1", tricksEnd = 0}, now)
+    eq(ctx, I .. "E.NEXTROUND", "inTurn z poprzedniej rundy (brak TurnEnded): liczony", e5.skip, false)
+    local e6 = Tempo.Evaluate({inTurn = false, lastKey = "c#2", tricksEnd = 0}, now)
+    eq(ctx, I .. "E.AFTER_END", "po TurnEnded ta sama runda: liczony", e6.skip, false)
+    -- nowy stan: znaczniki zuzyte, klucz zapisany, reszta zachowana
+    local keep = Tempo.Evaluate({combat = "c", first = true, cancel = true, atkOsi = true, tricksEnd = 4, inTurn = false}, now).st
+    ctx:Check(I .. "E.STATE", "znaczniki first/cancel/atkOsi/tricksEnd zuzyte, inTurn, lastKey, combat zachowane",
+        keep.first == false and keep.cancel == false and keep.atkOsi == false and keep.tricksEnd == nil and keep.inTurn == true and keep.lastKey == "c#2" and keep.combat == "c",
+        "tak", ("%s/%s/%s/%s/%s/%s/%s"):format(s(keep.first), s(keep.cancel), s(keep.atkOsi), s(keep.tricksEnd), s(keep.inTurn), s(keep.lastKey), s(keep.combat)))
+    local orig = {combat = "c", first = true}
+    Tempo.Evaluate(orig, now)
+    ctx:Check(I .. "E.NOMUTATE", "Evaluate nie zmienia wejsciowego stanu", orig.first == true and orig.inTurn == nil, "bez zmian", s(orig.first) .. "/" .. s(orig.inTurn))
+    -- Straznik (cancel) i pierwsza tura w Evaluate
+    eq(ctx, I .. "E.CANCEL", "cancel w stanie: 0 / sentinel", s(Tempo.Evaluate({cancel = true, tricksEnd = 0}, now).gain) .. "/" .. Tempo.Evaluate({cancel = true, tricksEnd = 0}, now).reason, "0/sentinel")
+    local ef = Tempo.Evaluate({first = true, tricksEnd = 0}, now)
+    eq(ctx, I .. "E.FIRST", "first w stanie: +1", s(ef.gain) .. "/" .. s(ef.newAmount), "1/3")
+    -- przepelnienie: pula pelna -> brak zmiany
+    local ef2 = Tempo.Evaluate({tricksEnd = 0}, {amount = 8, max = 8, level = 5, roundKey = "c#3", atkStatus = false})
+    eq(ctx, I .. "E.FULL", "pula pelna: zwrot +3 nie przekracza maksimum", ef2.newAmount, 8)
+    local ef3 = Tempo.Evaluate({tricksEnd = 0}, {amount = 6, max = 8, level = 5, roundKey = "c#3", atkStatus = false})
+    eq(ctx, I .. "E.PARTIAL", "6/8 + 3 -> 8", ef3.newAmount, 8)
+    -- tryb wykrywania ataku: status (domyslnie) vs osiris
+    eq(ctx, I .. "DETECT.DEFAULT", "domyslnie wykrywanie przez status znacznika", Tempo.DETECT, "status")
+    local atk = Tempo.Evaluate({tricksEnd = 0, atkOsi = true}, {amount = 2, max = 8, roundKey = "c#9", atkStatus = false})
+    eq(ctx, I .. "DETECT.STATUS_IGNORES_OSI", "tryb status: atkOsi ignorowany", atk.attacked, false)
+    local atk2 = Tempo.Evaluate({tricksEnd = 0}, {amount = 2, max = 8, roundKey = "c#9", atkStatus = true})
+    eq(ctx, I .. "DETECT.STATUS", "tryb status: znacznik = atak, zwrot 0", s(atk2.attacked) .. "/" .. s(atk2.gain), "true/0")
+    local old = Tempo.DETECT
+    Tempo.DETECT = "osiris"
+    local ok, res = pcall(function()
+        local a = Tempo.Evaluate({tricksEnd = 0, atkOsi = true}, {amount = 2, max = 8, roundKey = "c#9", atkStatus = false})
+        local b = Tempo.Evaluate({tricksEnd = 0, atkOsi = false}, {amount = 2, max = 8, roundKey = "c#9", atkStatus = true})
+        return s(a.attacked) .. "/" .. s(a.gain) .. "," .. s(b.attacked) .. "/" .. s(b.gain)
+    end)
+    Tempo.DETECT = old
+    eq(ctx, I .. "DETECT.OSIRIS", "tryb osiris: liczy sie atkOsi, nie status", ok and res or ("blad: " .. s(res)), "true/0,false/3")
+    eq(ctx, I .. "DETECT.RESTORED", "tryb przywrocony", Tempo.DETECT, old)
+    -- tabela zwrotow = decyzja v4
+    eq(ctx, I .. "TABLE", "tabela v4: pierwsza tura 1, po 0 Trickow 3, po 1+ 2", s(Tempo.FIRST_TURN_GAIN) .. "/" .. s(Tempo.GAIN.zero) .. "/" .. s(Tempo.GAIN.some), "1/3/2")
+    eq(ctx, I .. "BASIC", "zwykly atak +1 Trick", Tempo.BASIC_GAIN, 1)
+    done()
+end})
+
+-- ================================================================ Straznik mroku (A1)
+T.Add("state", {id = "ST.EXTRA.SENTINEL", name = "Straznik mroku (A1): Plan dla dowolnej liczby uzyc, Fresh, spojnosc z danymi", layer = "P3", run = function(ctx, done)
+    local I = "ST.EXTRA.SENTINEL."
+    local function pl(rank, uses)
+        local p = Sentinel.Plan(rank, uses)
+        return ("%s/%s/%s/%s/%s"):format(s(p.cost), s(p.extra), s(p.uses), s(p.next), s(p.spent))
+    end
+    eq(ctx, I .. "U0", "1. przechwycenie: koszt 2, bez nadwyzki, nastepne 4", pl(1, 0), "2/0/1/4/false")
+    eq(ctx, I .. "U1", "2. przechwycenie: koszt 4, nadwyzka 2, wyczerpany", pl(1, 1), "4/2/2/nil/true")
+    eq(ctx, I .. "U_NIL", "usesBefore nil = 0", pl(1, nil), "2/0/1/4/false")
+    eq(ctx, I .. "U_STR", "usesBefore \"1\" (napis)", pl(1, "1"), "4/2/2/nil/true")
+    eq(ctx, I .. "U_TEXT", "usesBefore \"x\" = 0", pl(1, "x"), "2/0/1/4/false")
+    eq(ctx, I .. "RANK2", "ranga 2 (nie istnieje) = tabela rangi 1", pl(2, 0), "2/0/1/4/false")
+    eq(ctx, I .. "RANK_NIL", "ranga nil = tabela rangi 1", pl(nil, 1), "4/2/2/nil/true")
+    eq(ctx, I .. "RANK_STR", "ranga \"1\" (napis) = tabela rangi 1", pl("1", 0), "2/0/1/4/false")
+    -- wlasnosci dla 0..6 uzyc: koszt nie maleje, nie przekracza 4, po 1. uzyciu wyczerpany, Tempo zawsze kasowane
+    local prev, bad = 0, {}
+    for u = 0, 6 do
+        local p = Sentinel.Plan(1, u)
+        if p.cost < prev or p.cost > 4 or p.cancelTempo ~= true or (u >= 1) ~= p.spent or p.extra ~= math.max(0, p.cost - 2) then bad[#bad + 1] = u end
+        prev = p.cost
+    end
+    ctx:Check(I .. "PROPS", "0..6 uzyc: koszt rosnacy do 4, wyczerpany od 2., Tempo kasowane zawsze", #bad == 0, "brak", table.concat(bad, ","))
+    local p1, p2 = Sentinel.Plan(1, 0), Sentinel.Plan(1, 1)
+    eq(ctx, I .. "STATUS.NEXT", "po 1. uzyciu status progu 4", p1.nextStatus, "AT_SENTINEL_NEXT_4")
+    eq(ctx, I .. "STATUS.NONE", "po 2. uzyciu brak statusu progu", p2.nextStatus, nil)
+    eq(ctx, I .. "TEXT1", "po 1. uzyciu napis progu 4", p1.text, "AT_SENTINEL_TXT_4")
+    eq(ctx, I .. "TEXT2", "po 2. uzyciu napis wyczerpania", p2.text, Sentinel.TEXT_SPENT)
+    -- spojnosc z danymi: koszt bazowy = UseCosts przerwania z rejestru, pierwszy prog = koszt danych
+    local it = (R.interrupts or {}).AT_Interrupt_Sentinel
+    eq(ctx, I .. "DATA_COST", "DATA_COST = koszt przerwania w rejestrze", Sentinel.DATA_COST, T.TrickCost(it and it.koszt))
+    eq(ctx, I .. "FIRST_IS_DATA", "1. prog tabeli = koszt z danych (bez nadwyzki)", Sentinel.COSTS[1][1], Sentinel.DATA_COST)
+    eq(ctx, I .. "TWO", "dokladnie 2 przechwycenia (A1)", #Sentinel.COSTS[1], 2)
+    eq(ctx, I .. "NO_ROUND_LIMIT", "bez limitu na runde (A1)", Sentinel.PER_ROUND, false)
+    -- kazdy prog ponad koszt danych ma status i napis
+    local miss = {}
+    for _, c in ipairs(Sentinel.COSTS[1]) do
+        if c > Sentinel.DATA_COST and (Sentinel.NEXT[c] == nil or Sentinel.TEXT[c] == nil) then miss[#miss + 1] = c end
+    end
+    ctx:Check(I .. "NEXT_DEFINED", "prog ponad koszt danych ma status i napis", #miss == 0, "brak", table.concat(miss, ","))
+    -- Fresh
+    local f = Sentinel.Fresh(nil, "c1")
+    eq(ctx, I .. "F.NIL", "brak zapisu: od zera", ("%s/%s/%s"):format(s(f.combat), s(f.uses), s(f.roundUses)), "c1/0/0")
+    local f2 = Sentinel.Fresh("junk", "c1")
+    eq(ctx, I .. "F.JUNK", "zapis nie-tabela: od zera", s(f2.uses), "0")
+    local f3 = Sentinel.Fresh({combat = "c1", uses = 2, roundUses = 1}, "c1")
+    eq(ctx, I .. "F.KEEP", "ta sama walka: zachowane", ("%s/%s/%s"):format(s(f3.combat), s(f3.uses), s(f3.roundUses)), "c1/2/1")
+    local f4 = Sentinel.Fresh({combat = "c1", uses = 2, roundUses = 1}, "c2")
+    eq(ctx, I .. "F.NEWCOMBAT", "inna walka: od zera", ("%s/%s/%s"):format(s(f4.combat), s(f4.uses), s(f4.roundUses)), "c2/0/0")
+    local f5 = Sentinel.Fresh({combat = "c1", uses = "2", roundUses = "x"}, "c1")
+    eq(ctx, I .. "F.STR", "uses napis liczbowy -> liczba, napis nieliczbowy -> 0", ("%s/%s"):format(s(f5.uses), s(f5.roundUses)), "2/0")
+    local saved = {combat = "c1", uses = 1, roundUses = 0}
+    local f6 = Sentinel.Fresh(saved, "c1")
+    f6.uses = 99
+    eq(ctx, I .. "F.COPY", "Fresh zwraca kopie (zapis nietkniety)", saved.uses, 1)
+    done()
+end})
+
+-- ================================================================ Detonator (A11, R12): brzegi
+T.Add("state", {id = "ST.EXTRA.DETO", name = "Detonator: liczenie grup, gotowosc, plan ciosu i tikow, okno zabojstwa (brzegi)", layer = "P4", run = function(ctx, done)
+    local I = "ST.EXTRA.DETO."
+    local function hasSet(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return function(x) return t[x] == true end end
+    local nGroups = #Deto.GROUPS
+    eq(ctx, I .. "GROUPS", "grup = 6 rodzin + przewrocenie", nGroups, #R.debuffFamilies + 1)
+    eq(ctx, I .. "DOTGROUPS", "rodzin DoT = 3 (Krwawa rana, Toksyna, Rozzarzenie)", #Deto.DOT_GROUPS, 3)
+    eq(ctx, I .. "MINE.N", "zbior MINE = moje debuffy z rejestru", #sortedKeys(Deto.MINE), #R.myDebuffs)
+    eq(ctx, I .. "MIN_DOTS", "wymagane 3 rozne DoT-y (R12)", Deto.MIN_DOTS, 3)
+    eq(ctx, I .. "COUNT.NONE", "Count: pusty cel", Deto.Count(hasSet()), 0)
+    eq(ctx, I .. "COUNT.ALL", "Count: wszystko naraz = liczba grup (I i II jednej rodziny = 1)", Deto.Count(function() return true end), nGroups)
+    eq(ctx, I .. "COUNT.I_II", "Count: I i II tej samej rodziny = 1", Deto.Count(hasSet("AT_BLEEDING_I", "AT_BLEEDING_II")), 1)
+    eq(ctx, I .. "COUNT.PRONE", "Count: przewrocenie liczy sie jako 1", Deto.Count(hasSet("AT_PRONE")), 1)
+    eq(ctx, I .. "COUNT.FOREIGN", "Count: obcy status nie liczy sie", Deto.Count(hasSet("AT_TEMPO_ATTACKED", "SLOWED")), 0)
+    eq(ctx, I .. "COUNT.EXPOSED", "Count: Odsloniecie (bez II) = 1", Deto.Count(hasSet("AT_EXPOSED")), 1)
+    eq(ctx, I .. "COUNT.DOT_ONLY", "Count(DOT_GROUPS): tylko DoT-y", Deto.Count(hasSet("AT_BLEEDING_I", "AT_PRONE", "AT_EXPOSED"), Deto.DOT_GROUPS), 1)
+    eq(ctx, I .. "COUNT.EMPTYGROUPS", "Count(pusta lista grup)", Deto.Count(function() return true end, {}), 0)
+    -- gotowosc: 3 rozne DoT-y; I/II dowolnie; reszta debuffow nie pomaga
+    eq(ctx, I .. "READY.2DOT", "2 DoT-y + wszystko inne: nie gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_II", "AT_PRONE", "AT_EXPOSED", "AT_BANE_I", "AT_SLOWED_I")), false)
+    eq(ctx, I .. "READY.3DOT_I", "3 DoT-y poziomu I: gotowy", Deto.Ready(hasSet("AT_BLEEDING_I", "AT_POISONED_I", "AT_BURNING_I")), true)
+    eq(ctx, I .. "READY.3DOT_II", "3 DoT-y poziomu II: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_II", "AT_BURNING_II")), true)
+    eq(ctx, I .. "READY.MIX", "mieszane I/II: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_I", "AT_BURNING_II")), true)
+    eq(ctx, I .. "READY.DUP", "dwie rangi jednej rodziny to 1 DoT", Deto.Ready(hasSet("AT_BLEEDING_I", "AT_BLEEDING_II", "AT_POISONED_I")), false)
+    eq(ctx, I .. "READY.EMPTY", "pusty cel: nie gotowy", Deto.Ready(hasSet()), false)
+    -- zdarzenie rozpoznawalne z kazdej kombinacji 3 z 3 rodzin x {I, II}
+    local bad = {}
+    for mask = 0, 7 do
+        local picks = {}
+        for i, g in ipairs(Deto.DOT_GROUPS) do picks[#picks + 1] = g[(mask >> (i - 1)) % 2 + 1] or g[1] end
+        if not Deto.Ready(hasSet(table.unpack(picks))) then bad[#bad + 1] = table.concat(picks, "+") end
+    end
+    ctx:Check(I .. "READY.GRID", "8 kombinacji I/II trzech rodzin DoT: zawsze gotowy", #bad == 0, "brak", table.concat(bad, " | "))
+    -- plan ciosu: bez limitu (BV2 B6), brzegi
+    eq(ctx, I .. "HIT.NOLIMIT", "limit ciosu wylaczony", Deto.LIMIT, nil)
+    local h0, hneg, hnil, hstr, h1, h7, h8, h50 = Deto.PlanHit(0), Deto.PlanHit(-3), Deto.PlanHit(nil), Deto.PlanHit("4"), Deto.PlanHit(1), Deto.PlanHit(#Deto.DMG), Deto.PlanHit(#Deto.DMG + 1), Deto.PlanHit(50)
+    eq(ctx, I .. "HIT.0", "0 debuffow: bez obrazen", s(h0.count) .. "/" .. s(h0.dmg) .. "/" .. s(h0.over), "0/nil/false")
+    eq(ctx, I .. "HIT.NEG", "ujemna liczba = 0", s(hneg.count) .. "/" .. s(hneg.dmg), "0/nil")
+    eq(ctx, I .. "HIT.NIL", "nil = 0", s(hnil.count) .. "/" .. s(hnil.dmg), "0/nil")
+    eq(ctx, I .. "HIT.STR", "napis \"4\" = 4", s(hstr.count) .. "/" .. s(hstr.dmg), "4/AT_DETO_D10_4")
+    eq(ctx, I .. "HIT.1", "1 debuff = 2k10 (status _1)", h1.dmg, "AT_DETO_D10_1")
+    eq(ctx, I .. "HIT.MAXOK", "maksimum statusow: bez 'over'", s(h7.dmg) .. "/" .. s(h7.over), "AT_DETO_D10_7/false")
+    eq(ctx, I .. "HIT.OVER", "maksimum + 1: ostatni status i znacznik over", s(h8.dmg) .. "/" .. s(h8.over) .. "/" .. s(h8.count), "AT_DETO_D10_7/true/8")
+    eq(ctx, I .. "HIT.50", "50 debuffow: nadal ostatni status, count bez limitu", s(h50.dmg) .. "/" .. s(h50.count), "AT_DETO_D10_7/50")
+    ctx:Check(I .. "HIT.COVERS", "statusow obrazen >= liczba grup (over niemozliwe z obecnych debuffow)", #Deto.DMG >= nGroups, ">= " .. nGroups, s(#Deto.DMG))
+    local mono = true
+    for n = 1, #Deto.DMG do if Deto.PlanHit(n).dmg ~= "AT_" .. "DETO_D10_" .. n then mono = false end end
+    ctx:Check(I .. "HIT.NAMES", "status obrazen _k dla k debuffow (1..7)", mono, "tak", s(mono))
+    -- okno zwrotu za zabojstwo (3 Tricki)
+    local rec = {target = "x", t = 1000}
+    eq(ctx, I .. "KILL.EDGE", "zabojstwo dokladnie na koncu okna: zwrot", Deto.KillRefund(rec, "x", 1000 + Deto.KILL_MS), true)
+    eq(ctx, I .. "KILL.LATE", "1 ms po oknie: brak", Deto.KillRefund(rec, "x", 1000 + Deto.KILL_MS + 1), false)
+    eq(ctx, I .. "KILL.SAME", "w tej samej chwili", Deto.KillRefund(rec, "x", 1000), true)
+    eq(ctx, I .. "KILL.OTHER", "inny cel w oknie: brak", Deto.KillRefund(rec, "y", 1500), false)
+    eq(ctx, I .. "KILL.NOREC", "brak ciosu (rec nil): brak", Deto.KillRefund(nil, "x", 1500), false)
+    eq(ctx, I .. "KILL.WINDOW", "okno zabojstwa = 3 s", Deto.KILL_MS, 3000)
+    -- odczyt tur (dwie drogi) i plan tikow
+    local pt = {
+        {"BOTH_NIL", nil, nil, nil, "brak odczytu"}, {"BOTH_NEG", -1, -1, nil, "brak odczytu"}, {"ONLY_ENT", nil, 3, 3, "tylko Ext.Entity"},
+        {"ONLY_OSI", 2, nil, 2, "tylko Osiris"}, {"OSI_NEG", -1, 4, 4, "tylko Ext.Entity"}, {"ENT_NEG", 4, -1, 4, "tylko Osiris"},
+        {"SAME0", 0, 0, 0, "zgodne"}, {"SAME", 2, 2, 2, "zgodne"}, {"DIFF_LOW_OSI", 2, 3, 2, "rozbieznosc"}, {"DIFF_LOW_ENT", 3, 2, 2, "rozbieznosc"},
+        {"ZERO_VS", 0, 4, 0, "rozbieznosc"}, {"STR", "2", "2", 2, "zgodne"},
+    }
+    for _, c in ipairs(pt) do
+        local t, note = Deto.PickTurns(c[2], c[3])
+        ctx:Check(I .. "TURNS." .. c[1], "PickTurns(" .. s(c[2]) .. ", " .. s(c[3]) .. ")", t == c[4] and tostring(note):find(c[5], 1, true) ~= nil,
+            s(c[4]) .. " / " .. c[5], s(t) .. " / " .. s(note))
+    end
+    eq(ctx, I .. "TICKS.NIL", "PlanTicks(nil) = pusty", #Deto.PlanTicks(nil), 0)
+    eq(ctx, I .. "TICKS.EMPTY", "PlanTicks({}) = pusty", #Deto.PlanTicks({}), 0)
+    eq(ctx, I .. "TICKS.ZERO", "0 tur: pominiety", #Deto.PlanTicks({{"AT_BLEEDING_I", 0}}), 0)
+    eq(ctx, I .. "TICKS.NEG", "ujemne tury: pominiete", #Deto.PlanTicks({{"AT_POISONED_I", -2}}), 0)
+    eq(ctx, I .. "TICKS.FOREIGN", "status spoza DoT: pominiety", #Deto.PlanTicks({{"AT_SLOWED_I", 3}, {"AT_PRONE", 2}, {"AT_EXPOSED", 2}}), 0)
+    local t1 = Deto.PlanTicks({{"AT_BLEEDING_I", 8}})[1]
+    eq(ctx, I .. "TICKS.EDGE8", "I x 8 tur = 8 kosci, bez przyciecia", s(t1.status) .. "/" .. s(t1.dice) .. "/" .. s(t1.capped), "AT_DETO_TICK_BLEED_8/8/false")
+    local t2 = Deto.PlanTicks({{"AT_BLEEDING_I", 9}})[1]
+    eq(ctx, I .. "TICKS.CAP_I", "I x 9 tur = przyciete do 8", s(t2.status) .. "/" .. s(t2.capped), "AT_DETO_TICK_BLEED_8/true")
+    local t3 = Deto.PlanTicks({{"AT_BURNING_II", 4}})[1]
+    eq(ctx, I .. "TICKS.II_MAX", "II x 4 tury = 8 kosci", s(t3.status) .. "/" .. s(t3.capped), "AT_DETO_TICK_BURN_8/false")
+    local t4 = Deto.PlanTicks({{"AT_POISONED_II", 5}})[1]
+    eq(ctx, I .. "TICKS.CAP_II", "II x 5 tur = 10 kosci -> 8, przyciete", s(t4.dice) .. "/" .. s(t4.capped) .. "/" .. s(t4.turns), "8/true/5")
+    local t5 = Deto.PlanTicks({{"AT_POISONED_II", "3"}})[1]
+    eq(ctx, I .. "TICKS.STR", "tury jako napis \"3\"", s(t5.status), "AT_DETO_TICK_POISON_6")
+    -- sortowanie i rozne rodziny
+    local plan = Deto.PlanTicks({{"AT_POISONED_I", 1}, {"AT_BLEEDING_I", 2}, {"AT_BURNING_I", 3}})
+    local names = {}
+    for _, p in ipairs(plan) do names[#names + 1] = p.status end
+    eq(ctx, I .. "TICKS.SORT", "wynik posortowany po statusie", table.concat(names, ","), "AT_DETO_TICK_BLEED_2,AT_DETO_TICK_BURN_3,AT_DETO_TICK_POISON_1")
+    -- TICK_OFFSET: zmiana przesuwa liczbe tur (przywracana)
+    local oldOff = Deto.TICK_OFFSET
+    Deto.TICK_OFFSET = 1
+    local okOff, resOff = pcall(function() return Deto.PlanTicks({{"AT_BLEEDING_I", 0}, {"AT_BURNING_I", 1}}) end)
+    Deto.TICK_OFFSET = oldOff
+    eq(ctx, I .. "TICKS.OFFSET", "TICK_OFFSET = 1: 0 tur -> 1 kosc (BLEED_1), 1 tura -> 2 kosci (BURN_2)", okOff and (#resOff .. ":" .. resOff[1].dice .. "," .. resOff[2].dice) or "blad", "2:1,2")
+    eq(ctx, I .. "TICKS.OFFSET_RESTORED", "TICK_OFFSET przywrocony", Deto.TICK_OFFSET, oldOff)
+    -- tabela DoT = rejestr (kosci i typ obrazen)
+    local bad = {}
+    for _, f in ipairs(R.debuffFamilies) do
+        if f.dot then
+            local a, b = Deto.DOTS[f.I], Deto.DOTS[f.II]
+            if a == nil or b == nil or a.dice ~= f.dot.kosc_I or b.dice ~= f.dot.kosc_II or a.type ~= f.dot.typ or b.type ~= f.dot.typ or a.fam ~= b.fam then
+                bad[#bad + 1] = f.id
+            end
+        else
+            if Deto.DOTS[f.I] ~= nil or (f.II and Deto.DOTS[f.II] ~= nil) then bad[#bad + 1] = f.id .. "(nie-DoT)" end
+        end
+    end
+    ctx:Check(I .. "DOTS.REGISTRY", "tabela DOTS = rodziny DoT z rejestru (kosci, typ)", #bad == 0, "brak", table.concat(bad, ","))
+    eq(ctx, I .. "DOTS.N", "6 statusow DoT (3 rodziny x I/II)", #sortedKeys(Deto.DOTS), 6)
+    eq(ctx, I .. "TICKSTATUS", "TickStatus(BURN, 3)", Deto.TickStatus("BURN", 3), "AT_DETO_TICK_BURN_3")
+    done()
+end})
+
+-- ================================================================ Rozszczepiony: doplaty, bramki, przeniesienie debuffa
+T.Add("state", {id = "ST.EXTRA.SPLIT", name = "Rozszczepiony: doplaty 0/1/2/2/0, progi, nasycenie, przeniesienie debuffa (brzegi)", layer = "L2", run = function(ctx, done)
+    local I = "ST.EXTRA.SPLIT."
+    eq(ctx, I .. "COSTS", "doplaty za cele 1..5 = 0,1,2,2,0", table.concat(Split.COSTS, ","), "0,1,2,2,0")
+    eq(ctx, I .. "MAX", "maksimum 5 celow", Split.MAX_TARGETS, 5)
+    local hc = {{0, 0}, {1, 0}, {2, 1}, {3, 2}, {4, 2}, {5, 0}, {6, 0}, {100, 0}, {nil, 0}, {-1, 0}}
+    for _, c in ipairs(hc) do eq(ctx, I .. "HOP." .. s(c[1]), "HopCost(" .. s(c[1]) .. ")", Split.HopCost(c[1]), c[2]) end
+    local cum = {{nil, 0}, {-3, 0}, {0, 0}, {1, 0}, {2, 1}, {3, 3}, {4, 5}, {5, 5}, {6, 5}, {100, 5}}
+    for _, c in ipairs(cum) do eq(ctx, I .. "CUM." .. s(c[1]), "CumCost(" .. s(c[1]) .. ")", Split.CumCost(c[1]), c[2]) end
+    local sum = 0
+    for _, c in ipairs(Split.COSTS) do sum = sum + c end
+    eq(ctx, I .. "SUM", "suma doplat = CumCost(5) = 5", Split.CumCost(5), sum)
+    -- bramki w danych: 4 progi, rosnace (nie malejace), pierwszy = doplata za cel 2
+    local gts = Split.Gates()
+    local mono, tgt = true, {}
+    for i, g in ipairs(gts) do
+        tgt[#tgt + 1] = g.target .. ":" .. g.need
+        if i > 1 and g.need < gts[i - 1].need then mono = false end
+    end
+    eq(ctx, I .. "GATES", "progi dla celow 2..5", table.concat(tgt, ","), "2:1,3:3,4:5,5:5")
+    ctx:Check(I .. "GATES.MONO", "progi nie malejace", mono, "tak", s(mono))
+    -- CanContinue
+    local cc = {{1, 1, true}, {1, 0, false}, {1, nil, false}, {1, "1", true}, {2, 2, false}, {2, 3, true}, {3, 4, false}, {3, 5, true}, {4, 4, false},
+        {4, 5, true}, {5, 99, false}, {6, 99, false}, {0, 1, true}}
+    for _, c in ipairs(cc) do
+        local ok, why = Split.CanContinue(c[1], c[2])
+        eq(ctx, I .. ("CAN.%s.%s"):format(s(c[1]), s(c[2])), ("CanContinue(%s, %s)"):format(s(c[1]), s(c[2])), ok, c[3])
+    end
+    eq(ctx, I .. "WHY.MAX", "5 celow: powod max", select(2, Split.CanContinue(5, 50)), "max")
+    eq(ctx, I .. "WHY.TRICKS", "brak Trickow: powod no_tricks", select(2, Split.CanContinue(1, 0)), "no_tricks")
+    eq(ctx, I .. "WHY.OK", "ok: brak powodu", select(2, Split.CanContinue(1, 5)), nil)
+    -- MaxTargetsFor: nie maleje z pula, w [1, 5]
+    local prev, bad = 1, {}
+    for t = 0, 12 do
+        local m = Split.MaxTargetsFor(t)
+        if m < prev or m < 1 or m > 5 then bad[#bad + 1] = t end
+        prev = m
+    end
+    ctx:Check(I .. "MAXFOR.MONO", "MaxTargetsFor(0..12): nie maleje, w [1,5]", #bad == 0, "brak", table.concat(bad, ","))
+    eq(ctx, I .. "MAXFOR.NIL", "MaxTargetsFor(nil) = 1", Split.MaxTargetsFor(nil), 1)
+    eq(ctx, I .. "MAXFOR.NEG", "MaxTargetsFor(-5) = 1", Split.MaxTargetsFor(-5), 1)
+    eq(ctx, I .. "MAXFOR.POOL", "pula 8 (poz. 17+) = 5 celow", Split.MaxTargetsFor(8), 5)
+    eq(ctx, I .. "MAXFOR.POOL2", "pula 2 (poz. 1-4) = 2 cele (doplata 1; 3. cel wymaga 3)", Split.MaxTargetsFor(2), 2)
+    -- przeniesienie debuffa z 1. celu: priorytet BLEEDING > POISONED > BURNING > BANE > EXPOSED, Okulawienie nigdy
+    local function carry(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return Split.CarryFamily(R.debuffFamilies, function(x) return t[x] == true end) end
+    eq(ctx, I .. "CARRY.NONE", "cel bez debuffow", carry(), nil)
+    eq(ctx, I .. "CARRY.SLOW", "samo Okulawienie nie jest przenoszone", carry("AT_SLOWED_I", "AT_SLOWED_II"), nil)
+    eq(ctx, I .. "CARRY.PRONE", "przewrocenie nie jest przenoszone", carry("AT_PRONE"), nil)
+    eq(ctx, I .. "CARRY.II_ONLY", "tylko II tej rodziny", carry("AT_POISONED_II"), "POISONED")
+    eq(ctx, I .. "CARRY.PRIO12", "Krwawa rana > Toksyna", carry("AT_POISONED_I", "AT_BLEEDING_II"), "BLEEDING")
+    eq(ctx, I .. "CARRY.PRIO23", "Toksyna > Rozzarzenie", carry("AT_BURNING_I", "AT_POISONED_I"), "POISONED")
+    eq(ctx, I .. "CARRY.PRIO_ALL", "wszystko naraz: Krwawa rana", carry("AT_BANE_I", "AT_EXPOSED", "AT_BURNING_I", "AT_POISONED_I", "AT_BLEEDING_I", "AT_SLOWED_I"), "BLEEDING")
+    eq(ctx, I .. "CARRY.EXPOSED", "Odsloniecie jest przenoszone (najnizszy priorytet)", carry("AT_EXPOSED", "AT_SLOWED_I"), "EXPOSED")
+    eq(ctx, I .. "CARRY.NILFAMS", "fams nil", Split.CarryFamily(nil, function() return true end), nil)
+    -- pakiet rzutu
+    eq(ctx, I .. "PACK.1", "cel 1: tylko Okulawienie", table.concat(Split.PackFor(1, "BLEEDING"), ","), "SLOWED")
+    eq(ctx, I .. "PACK.0", "indeks 0: tylko Okulawienie", table.concat(Split.PackFor(0, "BLEEDING"), ","), "SLOWED")
+    eq(ctx, I .. "PACK.2", "skok: przeniesiony debuff + Okulawienie", table.concat(Split.PackFor(2, "BLEEDING"), ","), "BLEEDING,SLOWED")
+    eq(ctx, I .. "PACK.2NIL", "skok bez przenoszenia: Okulawienie", table.concat(Split.PackFor(2, nil), ","), "SLOWED")
+    eq(ctx, I .. "PACK.5", "5. cel", table.concat(Split.PackFor(5, "POISONED"), ","), "POISONED,SLOWED")
+    ctx:Check(I .. "PACK.FAM", "Okulawienie = istniejaca rodzina rejestru", DR.FAMS[Split.SLOW] ~= nil, "tak", s(DR.FAMS[Split.SLOW]))
+    -- statusy obrazen skoku; tryb off
+    eq(ctx, I .. "HOPDMG.HIT", "skok bez krytyka", table.concat(Split.HopStatuses(false), ","), "AT_SPLIT_DMG")
+    eq(ctx, I .. "HOPDMG.CRIT", "skok z krytykiem", table.concat(Split.HopStatuses(true), ","), "AT_SPLIT_DMG_CRIT")
+    eq(ctx, I .. "HOPDMG.NIL", "crit nil = bez krytyka", table.concat(Split.HopStatuses(nil), ","), "AT_SPLIT_DMG")
+    local oldMode = Split.DMG_MODE
+    Split.DMG_MODE = "off"
+    local okOff, off = pcall(function() return #Split.HopStatuses(true) + #Split.HopStatuses(false) end)
+    Split.DMG_MODE = oldMode
+    eq(ctx, I .. "HOPDMG.OFF", "tryb off: brak statusow", okOff and off or "blad", 0)
+    eq(ctx, I .. "HOPDMG.RESTORED", "tryb przywrocony", Split.DMG_MODE, oldMode)
+    -- skoki: kazdy skok na cele 2..5 = osobny spell, razem z HOP_SPELLS w rejestrze jako wewnetrzne
+    eq(ctx, I .. "HOPS.N", "skokow na cele 2..5 = 4", #Split.HOP_SPELLS, Split.MAX_TARGETS - 1)
+    local notInternal = {}
+    for _, h in ipairs(Split.HOP_SPELLS) do
+        if not (R.spells[h] and R.spells[h].wewnetrzny) then notInternal[#notInternal + 1] = h end
+    end
+    ctx:Check(I .. "HOPS.INTERNAL", "skoki sa spellami wewnetrznymi (nie budujacymi Show)", #notInternal == 0, "brak", table.concat(notInternal, ","))
+    eq(ctx, I .. "HOPS.CLASS", "skok klasyfikowany jako wewnetrzny", TC.Classify("AT_Split_Hop4").kind, "internal")
+    -- debuffy Okulawienia w Remaining: wlasnosci (granica promienia)
+    local P = {0, 0, 0}
+    local left = Split.Remaining(P, {{g = "in", x = 9, y = 0, z = 0, enemy = true}, {g = "out", x = 9.01, y = 0, z = 0, enemy = true}}, {}, Split.HOP_RADIUS)
+    eq(ctx, I .. "REM.RADIUS", "wrog na granicy promienia 9 m: jest, 9.01 m: brak", #left .. ":" .. (left[1] and left[1].g or "-"), "1:in")
+    local left2 = Split.Remaining(P, {{g = "self", x = 0, y = 0, z = 0, enemy = true}, {g = "dead", x = 1, y = 0, z = 0, enemy = true, dead = true},
+        {g = "ally", x = 1, y = 0, z = 0, enemy = false}, {g = "nopos", enemy = true}}, {})
+    eq(ctx, I .. "REM.FILTER", "pomija: sam cel, martwych, sojusznikow, bez pozycji", #left2, 0)
+    local left3 = Split.Remaining(P, nil, nil)
+    eq(ctx, I .. "REM.NILS", "cands nil / visited nil", #left3, 0)
+    done()
+end})
+
+-- ================================================================ Tarcza ze sztuczek: brzegi i niezmienniki
+T.Add("state", {id = "ST.EXTRA.SHIELD", name = "Tarcza: PerTrick/Cap/DetectSpent/Reconcile/Plan/EndPlan (brzegi) i niezmienniki limitu", layer = "L2", run = function(ctx, done)
+    local I = "ST.EXTRA.SHIELD."
+    local pt = {{nil, nil, 1}, {0, 0, 1}, {-3, 1, 1}, {3, 2, 5}, {"2", "1", 3}, {1, 0, 1}, {-1, 2, 1}, {5, -2, 3}}
+    for _, c in ipairs(pt) do eq(ctx, I .. ("PER.%s.%s"):format(s(c[1]), s(c[2])), ("PerTrick(%s, %s)"):format(s(c[1]), s(c[2])), Shield.PerTrick(c[1], c[2]), c[3]) end
+    local cp = {{nil, false, 0}, {-1, false, 0}, {0, false, 0}, {1, false, 3}, {20, false, 60}, {"10", false, 30}, {1, true, 4}, {20, true, 80}, {nil, true, 0}, {0, true, 0}}
+    for _, c in ipairs(cp) do eq(ctx, I .. ("CAP.%s.%s"):format(s(c[1]), s(c[2])), ("Cap(%s, %s)"):format(s(c[1]), s(c[2])), Shield.Cap(c[1], c[2]), c[3]) end
+    eq(ctx, I .. "CAP.RATIO", "limit: 3 x poziom, Kurtyna 4 x poziom (A3)", Shield.CAP_PER_LEVEL .. "/" .. Shield.CURTAIN_CAP_PER_LEVEL, "3/4")
+    eq(ctx, I .. "CURTAIN.TRICKS", "Kurtyna: Tarcza jak za 2 Tricki (A3)", Shield.CURTAIN_TRICKS, 2)
+    -- DetectSpent
+    local ds = {
+        {"NIL_PREV", nil, 8, 5, 8, 0}, {"NIL_NOW", 5, 8, nil, 8, 0}, {"SAME", 5, 8, 5, 8, 0}, {"GAIN", 5, 8, 6, 8, 0}, {"SPEND", 5, 8, 3, 8, 2},
+        {"ZERO", 8, 8, 0, 8, 8}, {"MAX_DROP", 8, 8, 5, 6, 1}, {"MAX_DROP_ALL", 8, 8, 5, 3, 0}, {"NO_MAX", 5, nil, 3, nil, 2},
+        {"MAX_UP", 4, 6, 3, 8, 1}, {"FRACTION", 5, 8, 3.4, 8, 2},
+    }
+    for _, c in ipairs(ds) do eq(ctx, I .. "SPENT." .. c[1], c[1] .. ": DetectSpent", Shield.DetectSpent(c[2], c[3], c[4], c[5]), c[6]) end
+    -- Reconcile (polityki), brzegi
+    local rc = {
+        {"NIL", nil, nil, 5, nil, 0}, {"CLAMP", 5, nil, 3, nil, 3}, {"INCREASE", 5, 10, 12, "shield_last", 5}, {"ALL_ABSORBED_LAST", 5, 10, 0, "shield_last", 0},
+        {"OTHER_FIRST", 3, 10, 8, "shield_last", 3}, {"SHIELD_FIRST", 3, 10, 8, "shield_first", 1}, {"SHIELD_FIRST_OVER", 5, 10, 0, "shield_first", 0},
+        {"POLICY_ALL", 3, 10, 8, "all", 3}, {"NEG_CUR", 5, 10, -4, "shield_last", 0}, {"NEG_MINE", -2, 10, 10, "shield_last", 0},
+        {"NO_LAST", 4, nil, 4, "shield_last", 4},
+    }
+    for _, c in ipairs(rc) do eq(ctx, I .. "REC." .. c[1], c[1] .. ": Reconcile", Shield.Reconcile(c[2], c[3], c[4], c[5]), c[6]) end
+    -- Plan
+    local base = {temp = 0, maxTemp = 0, per = 4, cap = 12, backend = "health"}
+    local function mk(over) local t = {} for k, v in pairs(base) do t[k] = v end for k, v in pairs(over or {}) do t[k] = v end return t end
+    local p0 = Shield.Plan({}, 0, mk())
+    eq(ctx, I .. "PLAN.0", "wydano 0: bez zmian", p0.reason .. "/" .. p0.add, "none/0")
+    eq(ctx, I .. "PLAN.NEG", "wydano ujemnie: bez zmian", Shield.Plan({}, -4, mk()).reason, "none")
+    eq(ctx, I .. "PLAN.NIL", "wydano nil: bez zmian", Shield.Plan({}, nil, mk()).reason, "none")
+    eq(ctx, I .. "PLAN.STNIL", "stan nil: dziala", Shield.Plan(nil, 1, mk()).add, 4)
+    local p1 = Shield.Plan({}, 1, mk())
+    eq(ctx, I .. "PLAN.1", "1 Trick: +4, pula i max rosna", s(p1.add) .. "/" .. s(p1.newTemp) .. "/" .. s(p1.newMax), "4/4/4")
+    local p3 = Shield.Plan({}, 5, mk())
+    eq(ctx, I .. "PLAN.CAPPED_PARTIAL", "5 Trickow za 4 przy limicie 12: tylko 12", s(p3.add) .. "/" .. s(p3.st.granted) .. "/" .. s(p3.reason), "12/12/applied")
+    local full = Shield.Plan({granted = 12, mine = 12, lastTemp = 12, maxAdd = 12}, 1, mk({temp = 12, maxTemp = 12}))
+    eq(ctx, I .. "PLAN.FULL", "limit wyczerpany: capped, bez dodania", full.reason .. "/" .. full.add .. "/" .. full.newTemp, "capped/0/12")
+    local over = Shield.Plan({granted = 20, mine = 0, lastTemp = 0, maxAdd = 0}, 1, mk())
+    eq(ctx, I .. "PLAN.OVERGRANT", "nadane ponad limit (limit spadl): capped", over.reason .. "/" .. over.add, "capped/0")
+    eq(ctx, I .. "PLAN.CAP_NIL", "brak limitu (cap nil) = 0 miejsca", Shield.Plan({}, 1, mk({cap = false})).reason, "capped")
+    -- obrazenia nie zwalniaja limitu: granted tylko rosnie
+    local a = Shield.Plan({}, 3, mk())                                  -- +12
+    local b = Shield.Plan(a.st, 1, mk({temp = 0, maxTemp = a.newMax}))   -- cala Tarcza zniszczona; nadal limit
+    eq(ctx, I .. "PLAN.DAMAGE_KEEPS_CAP", "po zniszczeniu Tarczy limit nie wraca", b.reason .. "/" .. b.add .. "/" .. b.st.granted, "capped/0/12")
+    -- cudze temp HP: Tarcza dokladaja sie, nie zastepuje
+    local c = Shield.Plan({}, 1, mk({temp = 10, maxTemp = 10}))
+    eq(ctx, I .. "PLAN.FOREIGN", "cudze 10 temp HP + 4: pula 14, w Tarczy 4", s(c.newTemp) .. "/" .. s(c.st.mine) .. "/" .. s(c.newMax), "14/4/14")
+    -- koniec walki
+    local e1 = Shield.EndPlan(nil, {temp = 7, maxTemp = 7})
+    eq(ctx, I .. "END.NILST", "EndPlan(st nil): nic nie usuwa", e1.removed .. "/" .. e1.newTemp, "0/7")
+    local e2 = Shield.EndPlan({mine = 4, lastTemp = 14, maxAdd = 4}, {temp = 14, maxTemp = 14, policy = "shield_last"})
+    eq(ctx, I .. "END.LAST", "zdejmuje tylko Tarcze: 14 -> 10, max 10", e2.removed .. "/" .. e2.newTemp .. "/" .. e2.newMax, "4/10/10")
+    local e3 = Shield.EndPlan({mine = 4, lastTemp = 14, maxAdd = 4}, {temp = 14, maxTemp = 14, policy = "all"})
+    eq(ctx, I .. "END.ALL", "polityka all: zdejmuje cala pule", e3.removed .. "/" .. e3.newTemp .. "/" .. e3.newMax, "14/0/10")
+    local e4 = Shield.EndPlan({mine = 9, lastTemp = 9, maxAdd = 9}, {temp = 3, maxTemp = 9, policy = "shield_last"})
+    ctx:Check(I .. "END.OVER", "Tarcza wiekszej niz pula (obrazenia): zdejmowane <= pula", e4.removed <= 3 and e4.newTemp >= 0 and e4.newMax >= e4.newTemp,
+        "removed<=3, newTemp>=0, max>=temp", s(e4.removed) .. "/" .. s(e4.newTemp) .. "/" .. s(e4.newMax))
+    eq(ctx, I .. "END.POLICY", "polityka wdrozona = shield_last", Shield.END_POLICY, "shield_last")
+    -- niezmienniki dla sekwencji: wydatki i obrazenia z generatora liczb pseudolosowych (deterministyczny LCG)
+    local seed = 12345
+    local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648 return seed % n end
+    local viol = {}
+    for run = 1, 20 do
+        local st, temp, maxTemp = {}, rnd(6), 0
+        local cap, per = Shield.Cap(1 + rnd(5), run % 2 == 0), 1 + rnd(7)
+        maxTemp = temp
+        local prevGranted = 0
+        for step = 1, 25 do
+            if rnd(3) == 0 then temp = math.max(0, temp - rnd(9)) end      -- obrazenia
+            if rnd(7) == 0 then temp = temp + rnd(5) maxTemp = math.max(maxTemp, temp) end   -- cudze temp HP (podnosza tez max)
+            local res = Shield.Plan(st, rnd(4), {temp = temp, maxTemp = maxTemp, per = per, cap = cap, backend = "health"})
+            st, temp, maxTemp = res.st, res.newTemp, res.newMax
+            if st.granted > cap or st.granted < prevGranted or temp < 0 or st.mine > temp or st.mine < 0 or maxTemp < temp then
+                viol[#viol + 1] = ("run%d/step%d granted=%s cap=%s mine=%s temp=%s"):format(run, step, s(st.granted), s(cap), s(st.mine), s(temp))
+                break
+            end
+            prevGranted = st.granted
+        end
+        local e = Shield.EndPlan(st, {temp = temp, maxTemp = maxTemp, policy = "shield_last"})
+        if e.newTemp < 0 or e.removed < 0 or e.removed > temp or e.newMax < e.newTemp then viol[#viol + 1] = "end" .. run end
+    end
+    ctx:Check(I .. "INVARIANTS", "20 sekwencji x 25 krokow: nadane <= limit, nie maleje, Tarcza <= pula, pula >= 0", #viol == 0, "brak", table.concat(viol, " | "))
+    done()
+end})
+
+-- ================================================================ Rzut k20 lekkich debuffow (brzegi, zuzycie RNG, pakiety)
+T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG, rodzaje elementow, pakiety i stale", layer = "L2", run = function(ctx, done)
+    local I = "ST.EXTRA.DROLL."
+    local calls
+    local function counter(v) calls = 0 return function() calls = calls + 1 return v end end
+    -- stale (decyzje: sukces od 7, k20, 2 tury)
+    eq(ctx, I .. "DC", "sukces od 7", DR.DC, 7)
+    eq(ctx, I .. "DIE", "kosc k20", DR.DIE, 20)
+    eq(ctx, I .. "TURNS", "lekkie debuffy 2 tury", DR.TURNS, 2)
+    -- Roll: liczba wywolan RNG i granice
+    local r1 = DR.Roll({rng = counter(10)})
+    eq(ctx, I .. "ROLL.ADV_CALLS", "z ulatwieniem: 2 wywolania RNG", calls, 2)
+    eq(ctx, I .. "ROLL.ADV_B", "z ulatwieniem: oba k20 zapisane", s(r1.a) .. "/" .. s(r1.b) .. "/" .. s(r1.kept), "10/10/10")
+    local r2 = DR.Roll({rng = counter(10), advantage = false})
+    eq(ctx, I .. "ROLL.NOADV_CALLS", "bez ulatwienia: 1 wywolanie RNG", calls, 1)
+    eq(ctx, I .. "ROLL.NOADV_B", "bez ulatwienia: brak drugiego k20", s(r2.b) .. "/" .. s(r2.kept), "nil/10")
+    local r3 = DR.Roll({rng = function(lo, hi) return hi end, dc = 1})
+    eq(ctx, I .. "ROLL.RANGE", "RNG dostaje zakres 1..20", s(r3.a), 20)
+    local lo
+    DR.Roll({rng = function(a, b) lo = a .. "-" .. b return 1 end})
+    eq(ctx, I .. "ROLL.ARGS", "argumenty RNG", lo, "1-20")
+    eq(ctx, I .. "ROLL.DC1", "dc 1: zawsze sukces", DR.Roll({rng = counter(1), dc = 1}).ok, true)
+    eq(ctx, I .. "ROLL.DC21", "dc 21: nigdy sukces (nawet 20)", DR.Roll({rng = counter(20), dc = 21}).ok, false)
+    eq(ctx, I .. "ROLL.DC_EDGE", "kept == dc: sukces", DR.Roll({rng = counter(7), advantage = false}).ok, true)
+    eq(ctx, I .. "ROLL.DC_BELOW", "kept == dc - 1: porazka", DR.Roll({rng = counter(6), advantage = false}).ok, false)
+    local seq = {3, 18}
+    local i = 0
+    local r4 = DR.Roll({rng = function() i = i + 1 return seq[i] end})
+    eq(ctx, I .. "ROLL.KEEP_MAX", "ulatwienie bierze wyzszy (3, 18 -> 18)", r4.kept, 18)
+    seq, i = {18, 3}, 0
+    local r5 = DR.Roll({rng = function() i = i + 1 return seq[i] end})
+    eq(ctx, I .. "ROLL.KEEP_MAX2", "ulatwienie bierze wyzszy (18, 3 -> 18)", r5.kept, 18)
+    eq(ctx, I .. "ROLL.NIL_OPTS", "Roll() bez opcji (wymuszone k20)", (function()
+        DR.ForceRolls({20, 1})
+        local r = DR.Roll()
+        local left = DR.ForcedLeft()
+        DR.ForceRolls(nil)
+        return s(r.kept) .. "/" .. s(left)
+    end)(), "20/0")
+    -- wymuszone k20: przycinanie i kolejnosc (kolejka do zdjecia)
+    DR.ForceRolls({0, 99, 7.9})
+    eq(ctx, I .. "FORCE.LEFT", "ForceRolls: 3 w kolejce", DR.ForcedLeft(), 3)
+    local fa, fb, fc = DR.Roll({advantage = false}).a, DR.Roll({advantage = false}).a, DR.Roll({advantage = false}).a
+    DR.ForceRolls(nil)
+    eq(ctx, I .. "FORCE.CLAMP", "ForceRolls przycina do 1..20 i obcina ulamki (0, 99, 7.9 -> 1, 20, 7)", fa .. "," .. fb .. "," .. fc, "1,20,7")
+    eq(ctx, I .. "FORCE.CLEARED", "ForceRolls(nil) czysci kolejke", DR.ForcedLeft(), 0)
+    -- ShowStatus / Describe
+    local ss = {{true, 7, "AT_DROLL_OK_07"}, {true, 20, "AT_DROLL_OK_20"}, {false, 1, "AT_DROLL_FAIL_01"}, {false, 6, "AT_DROLL_FAIL_06"}, {true, 10, "AT_DROLL_OK_10"}}
+    for _, c in ipairs(ss) do eq(ctx, I .. "SHOW." .. c[3], "ShowStatus(" .. s(c[1]) .. ", " .. c[2] .. ")", DR.ShowStatus({ok = c[1], kept = c[2]}), c[3]) end
+    eq(ctx, I .. "DESC.NIL", "Describe(nil)", DR.Describe(nil), "bez rzutu")
+    eq(ctx, I .. "DESC.ADV", "Describe z ulatwieniem", DR.Describe({a = 3, b = 18, kept = 18, dc = 7, ok = true}), "2 x k20: 3 / 18 -> 18 vs 7: sukces")
+    eq(ctx, I .. "DESC.ONE", "Describe bez ulatwienia", DR.Describe({a = 5, kept = 5, dc = 7, ok = false}), "k20: 5 vs 7: porazka")
+    -- Decide: zuzycie RNG i rodzaje
+    local F = DR.FAMS
+    local function dec(ids, has, opts) return DR.Decide(F, ids, has, opts) end
+    local function kinds(res) local k = {} for _, it in ipairs(res.items) do k[#k + 1] = it.id .. ":" .. it.kind end return table.concat(k, ",") end
+    local d0 = dec({}, {}, {rng = counter(20)})
+    eq(ctx, I .. "D.EMPTY", "pusta lista: bez rzutu i bez RNG", s(d0.rolled) .. "/" .. calls .. "/" .. #d0.apply, "false/0/0")
+    local d1 = dec({"NOPE"}, {}, {rng = counter(20)})
+    eq(ctx, I .. "D.UNKNOWN", "nieznana rodzina: pominieta, bez RNG", s(d1.rolled) .. "/" .. calls .. "/" .. #d1.items, "false/0/0")
+    local d2 = dec({"BLEEDING"}, {}, {rng = counter(20)})
+    eq(ctx, I .. "D.ONE", "1 rodzina: 1 rzut (2 wywolania RNG)", s(d2.rolled) .. "/" .. calls, "true/2")
+    local d3 = dec({"BLEEDING", "SLOWED"}, {}, {rng = counter(20)})
+    eq(ctx, I .. "D.PACK", "zestaw 2 rodzin: nadal 1 rzut", s(d3.rolled) .. "/" .. calls .. "/" .. #d3.apply, "true/2/2")
+    local d4 = dec({"BLEEDING", "SLOWED"}, {}, {rng = counter(20), advantage = false})
+    eq(ctx, I .. "D.PACK_NOADV", "zestaw bez ulatwienia: 1 wywolanie RNG", s(d4.rolled) .. "/" .. calls, "true/1")
+    local d5 = dec({"EXPOSED"}, {EXPOSED = {I = true}}, {rng = counter(1)})
+    eq(ctx, I .. "D.FREE_ONLY", "odswiezenie Odslonienia: bez rzutu, bez RNG, zostaje", s(d5.rolled) .. "/" .. calls .. "/" .. table.concat(d5.apply, ","), "false/0/AT_EXPOSED")
+    eq(ctx, I .. "D.FREE_ROLL", "rzut nil gdy tylko odswiezenie", s(d5.roll), "nil")
+    -- rodzaje elementow
+    eq(ctx, I .. "K.NEW", "czysty cel: new", kinds(dec({"POISONED"}, {}, {rng = counter(20)})), "POISONED:new")
+    eq(ctx, I .. "K.PROMOTE", "cel z I: promote", kinds(dec({"POISONED"}, {POISONED = {I = true}}, {rng = counter(20)})), "POISONED:promote")
+    eq(ctx, I .. "K.PROMOTE_FN", "promote(fam) = true: od razu II", kinds(dec({"POISONED"}, {}, {rng = counter(20), promote = function() return true end})), "POISONED:promote")
+    eq(ctx, I .. "K.PROMOTE_FN_FALSE", "promote(fam) = false: I", kinds(dec({"POISONED"}, {}, {rng = counter(20), promote = function() return false end})), "POISONED:new")
+    eq(ctx, I .. "K.PROMOTE_NOII", "promote nie dotyczy Odslonienia (bez II)", kinds(dec({"EXPOSED"}, {}, {rng = counter(20), promote = function() return true end})), "EXPOSED:new")
+    eq(ctx, I .. "K.FREE_II", "cel z II: odswiezenie bez rzutu (P2.5)", kinds(dec({"POISONED"}, {POISONED = {II = true}}, {rng = counter(1)})), "POISONED:free")
+    eq(ctx, I .. "K.REFRESH_II", "cel z II i iiRefreshRolls: refreshII", kinds(dec({"POISONED"}, {POISONED = {II = true}}, {rng = counter(20), iiRefreshRolls = true})), "POISONED:refreshII")
+    eq(ctx, I .. "K.II_BOTH", "cel z I i II naraz: II", kinds(dec({"POISONED"}, {POISONED = {I = true, II = true}}, {rng = counter(1)})), "POISONED:free")
+    -- freeRefresh dotyczy rodzin bez II (Odsloniecie); Krwawa rana ma II, wiec cel z I = promote niezaleznie od freeRefresh
+    eq(ctx, I .. "K.FREEREFRESH_OVERRIDE", "freeRefresh = {BLEEDING}: Krwawa rana z I = promote, Odsloniecie bez wpisu = new",
+        kinds(dec({"BLEEDING", "EXPOSED"}, {BLEEDING = {I = true}, EXPOSED = {I = true}}, {rng = counter(20), freeRefresh = {BLEEDING = true}})), "BLEEDING:promote,EXPOSED:new")
+    -- statusy wynikowe
+    local ap = dec({"BLEEDING", "SLOWED", "EXPOSED"}, {BLEEDING = {I = true}, EXPOSED = {I = true}}, {rng = counter(20)})
+    eq(ctx, I .. "APPLY", "statusy wyniku: Krwawa rana I->II, Okulawienie I, Odsloniecie", table.concat(ap.apply, ","), "AT_BLEEDING_II,AT_SLOWED_I,AT_EXPOSED")
+    local lost = dec({"BLEEDING", "SLOWED"}, {}, {rng = counter(1)})
+    eq(ctx, I .. "LOST", "porazka: nic nie wchodzi, oba w lost", #lost.apply .. "/" .. table.concat(lost.lost, ","), "0/AT_BLEEDING_I,AT_SLOWED_I")
+    local rot = dec({"POISONED", "EXPOSED"}, {EXPOSED = {I = true}}, {rng = counter(1), freeSurvivesFail = true})
+    eq(ctx, I .. "SURVIVES", "freeSurvivesFail: porazka zabiera Toksyne, Odsloniecie zostaje", table.concat(rot.apply, ",") .. "|" .. table.concat(rot.lost, ","), "AT_EXPOSED|AT_POISONED_I")
+    local rot2 = dec({"POISONED", "EXPOSED"}, {EXPOSED = {I = true}}, {rng = counter(1), freeSurvivesFail = false})
+    eq(ctx, I .. "NOSURVIVE", "bez freeSurvivesFail: porazka zabiera caly zestaw", #rot2.apply .. "/" .. #rot2.lost, "0/2")
+    eq(ctx, I .. "DEFAULT_SURVIVES", "domyslnie porazka zabiera caly zestaw (decyzja)", DR.FREE_SURVIVES_FAIL, false)
+    eq(ctx, I .. "DEFAULT_IIREFRESH", "domyslnie ponowne II = odswiezenie bez rzutu (P2.5)", DR.II_REFRESH_ROLLS, false)
+    eq(ctx, I .. "DEFAULT_FREE", "bez rzutu odswieza sie tylko Odsloniecie", table.concat(sortedKeys(DR.FREE_REFRESH), ","), "EXPOSED")
+    -- has bez wpisu rodziny / puste pola
+    local hn = dec({"BLEEDING"}, {BLEEDING = {}}, {rng = counter(20)})
+    eq(ctx, I .. "HAS_EMPTY", "has[rodzina] = {} jak brak", kinds(hn), "BLEEDING:new")
+    -- pakiety
+    local nPack, bad = 0, {}
+    for key, ids in pairs(DR.PACKS) do
+        nPack = nPack + 1
+        for _, id in ipairs(ids) do if F[id] == nil then bad[#bad + 1] = key .. "/" .. id end end
+        local isL, isS = DR.LACERATING[key] == true, DR.NO_ADVANTAGE[key] == true
+        if isL == isS then bad[#bad + 1] = key .. "(klasyfikacja)" end
+        if isL and #ids ~= 1 then bad[#bad + 1] = key .. "(Lacerating = 1 rodzina)" end
+        if isS and #ids ~= 2 then bad[#bad + 1] = key .. "(zestaw Salwy = 2 rodziny)" end
+    end
+    ctx:Check(I .. "PACKS", "kazde zadanie: znane rodziny, albo Lacerating (1 rodzina) albo Salwa (2, bez ulatwienia)", #bad == 0, "brak", table.concat(bad, ","))
+    eq(ctx, I .. "PACKS.N", "9 zadan (6 pojedynczych + 3 zestawy Salwy)", nPack, 9)
+    local covered = {}
+    for _, ids in pairs(DR.PACKS) do for _, id in ipairs(ids) do covered[id] = true end end
+    local unc = {}
+    for id in pairs(F) do if not covered[id] then unc[#unc + 1] = id end end
+    ctx:Check(I .. "PACKS.COVER", "kazda rodzina jest w jakims pakiecie", #unc == 0, "brak", table.concat(unc, ","))
+    -- AnyMine
+    local a, st = DR.AnyMine(nil, function() return true end)
+    eq(ctx, I .. "ANY.NIL", "AnyMine(nil) = false", s(a) .. "/" .. s(st), "false/nil")
+    local a2, st2 = DR.AnyMine({"X", "Y", "Z"}, function(x) return x == "Y" or x == "Z" end)
+    eq(ctx, I .. "ANY.FIRST", "AnyMine zwraca pierwszy znaleziony", s(a2) .. "/" .. s(st2), "true/Y")
+    eq(ctx, I .. "ANY.NONE", "AnyMine bez trafienia", s((DR.AnyMine({"X"}, function() return false end))), "false")
+    -- Lacerating III / II: rangi z pasywek
+    eq(ctx, I .. "LAC.III", "Lacerating III przedluza o 1 ture", DR.LACERATING_III_EXTRA, 1)
+    eq(ctx, I .. "LAC.II.PASSIVES", "Lacerating II: z Mistrzostwa II lub III", table.concat(DR.LACERATING_II_PASSIVES, ","), "AT_Ranks_II,AT_Ranks_III")
+    done()
+end})
+
+-- ================================================================ Szybkie sztuczki: Plan i status progu
+T.Add("state", {id = "ST.EXTRA.QUICK", name = "Szybkie sztuczki: Plan zostawia jeden prog (wszystkie kombinacje), StatusFor, spojnosc z licznikiem", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.QUICK."
+    -- spojnosc: kazda doplata, jaka licznik moze zwrocic, ma status progu o tej wartosci
+    local costs = {}
+    for uses = 0, 30 do
+        costs[TC.QuickCost(uses)] = true
+        costs[TC.QuickCost(uses, {finale = true, finaleAt = 0})] = true
+        costs[TC.QuickCost(uses, {finale = true, finaleAt = 5})] = true
+    end
+    local bad, names = {}, {}
+    for cost in pairs(costs) do
+        local want = "AT_" .. "QUICK_COST_" .. cost
+        names[#names + 1] = cost
+        if QT.StatusFor(cost) ~= want or not K.has(QT.ALL, want) then bad[#bad + 1] = cost end
+    end
+    table.sort(names)
+    ctx:Check(I .. "COST_STATUS", "kazda mozliwa doplata (0/1/2/4/8) ma wlasny status progu na liscie ALL", #bad == 0, "brak", table.concat(bad, ","))
+    eq(ctx, I .. "ALL.N", "5 progow: 0, 1, 2, 4, 8", #QT.ALL, 5)
+    eq(ctx, I .. "COSTS_SET", "licznik zwraca tylko {0,1,2,4,8}", table.concat(names, ","), "0,1,2,4,8")
+    -- Plan: dla kazdego podzbioru statusow x celu x trybu po zastosowaniu zostaje dokladnie jeden prog (albo zero przy want nil)
+    local viol = {}
+    local gates = {"none", "data", "refresh", "readd"}
+    for mask = 0, 31 do
+        local have = {}
+        for i, n in ipairs(QT.ALL) do if (mask >> (i - 1)) % 2 == 1 then have[n] = true end end
+        local wants = {false}
+        for _, n in ipairs(QT.ALL) do wants[#wants + 1] = n end
+        for _, want in ipairs(wants) do
+            for _, gate in ipairs(gates) do
+                local ops = QT.Plan(have, want or nil, gate ~= "none" and gate or nil)
+                local h = {}
+                for k in pairs(have) do h[k] = true end
+                for _, op in ipairs(ops) do
+                    if op[1] == "remove" then h[op[2]] = nil else h[op[2]] = true end
+                end
+                local n, only = 0, nil
+                for k in pairs(h) do n = n + 1 only = k end
+                local okRes = (want and (n == 1 and only == want)) or (not want and n == 0)
+                if not okRes then viol[#viol + 1] = ("%d/%s/%s"):format(mask, s(want), gate) end
+            end
+        end
+    end
+    ctx:Check(I .. "PLAN.GRID", "32 stany x 6 celow x 4 tryby: wynik = dokladnie wybrany prog", #viol == 0, "brak", table.concat(viol, " "))
+    -- Plan: brak zbednych operacji
+    eq(ctx, I .. "PLAN.NOOP", "ten sam prog, bez trybu: pusty plan", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", nil), 0)
+    eq(ctx, I .. "PLAN.NOOP_DATA", "ten sam prog, tryb data: pusty plan", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "data"), 0)
+    eq(ctx, I .. "PLAN.REFRESH", "ten sam prog, refresh: naloz ponownie", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "refresh"), 1)
+    eq(ctx, I .. "PLAN.READD", "ten sam prog, readd: zdejmij + naloz", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "readd"), 2)
+    eq(ctx, I .. "PLAN.CLEAR_EMPTY", "nic nie ma, want nil: pusty plan", #QT.Plan({}, nil, "refresh"), 0)
+    local mix = QT.Plan({AT_QUICK_COST_1 = true, AT_QUICK_COST_4 = true}, nil, nil)
+    eq(ctx, I .. "PLAN.CLEAR_ALL", "want nil zdejmuje wszystkie progi", #mix .. "/" .. mix[1][1], "2/remove")
+    local sw = QT.Plan({AT_QUICK_COST_1 = true}, "AT_QUICK_COST_4", nil)
+    eq(ctx, I .. "PLAN.SWAP_ORDER", "zmiana progu: najpierw zdejmij stary, potem naloz nowy", sw[1][1] .. sw[1][2] .. "|" .. sw[2][1] .. sw[2][2], "removeAT_QUICK_COST_1|applyAT_QUICK_COST_4")
+    -- StatusFor poza tabela: nasycenie do 8
+    eq(ctx, I .. "SF.NIL", "StatusFor(nil) = prog 8", QT.StatusFor(nil), "AT_QUICK_COST_8")
+    eq(ctx, I .. "SF.STR", "StatusFor(\"2\")", QT.StatusFor("2"), "AT_QUICK_COST_2")
+    eq(ctx, I .. "SF.100", "StatusFor(100) = prog 8", QT.StatusFor(100), "AT_QUICK_COST_8")
+    eq(ctx, I .. "SF.FINALE", "StatusFor(0) = AT_QUICK_COST_0 (Wielki final)", QT.StatusFor(0), QT.COST_STATUS_FINALE)
+    -- ShownCost: w trakcie rzutu zostaje zaplacony prog (defer), tryb now bierze nowy; poza walka z licznika
+    local st = {combat = "c", inTurn = true, quick = 2}
+    eq(ctx, I .. "SHOWN.DEFER", "w trakcie rzutu (defer) = zaplacony prog", QT.ShownCost(st, {cost = 2}, "defer"), 2)
+    eq(ctx, I .. "SHOWN.NOW", "tryb now = prog z licznika (2 uzycia -> nastepne 4)", QT.ShownCost(st, {cost = 2}, "now"), 4)
+    eq(ctx, I .. "SHOWN.IDLE", "bez rzutu = prog z licznika", QT.ShownCost(st, nil, "defer"), 4)
+    eq(ctx, I .. "SHOWN.NOSTATE", "stan nil = pierwszy prog", QT.ShownCost(nil, nil, "defer"), 1)
+    eq(ctx, I .. "DEFAULTS", "domyslnie: bramka refresh, zamiana defer", QT.GATE .. "/" .. QT.SWAP, "refresh/defer")
+    done()
+end})
+
+-- ================================================================ Licznik tury: Ensure / StartTurn / OnUse / Markers (brzegi)
+T.Add("state", {id = "ST.EXTRA.TURN", name = "Licznik tury: Ensure, StartTurn (okno duplikatu), EndTurn, Classify, List (brzegi)", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.TURN."
+    -- List
+    eq(ctx, I .. "LIST.NIL", "List(nil)", #TC.List(nil), 0)
+    eq(ctx, I .. "LIST.EMPTY", "List(\"\")", #TC.List(""), 0)
+    eq(ctx, I .. "LIST.ONE", "List(\"A\")", table.concat(TC.List("A"), "|"), "A")
+    eq(ctx, I .. "LIST.MANY", "List(\"A,B,C\")", table.concat(TC.List("A,B,C"), "|"), "A|B|C")
+    eq(ctx, I .. "LIST.GAPS", "List(\",A,,B,\") pomija puste", table.concat(TC.List(",A,,B,"), "|"), "A|B")
+    -- ResetTurnFields: wszystkie pola tury do stanu startowego, reszta zachowana, wejscie nietkniete
+    local dirty = {chain = "A,B", show = 4, armed = true, quick = 3, ladderSrc = "crit", ladderStep = 2, pending4 = true, freeRepeat = true,
+        finale = true, finaleAt = 2, skills = 5, grand = true, combat = "c", round = 3, inTurn = true, tStart = 100, useSeq = 7}
+    local rs = TC.ResetTurnFields(dirty)
+    local want = {chain = "", show = 0, armed = false, quick = 0, ladderSrc = "", ladderStep = 0, pending4 = false, freeRepeat = false,
+        finale = false, finaleAt = 0, skills = 0, grand = false}
+    local bad = {}
+    for k, v in pairs(want) do if rs[k] ~= v then bad[#bad + 1] = k .. "=" .. s(rs[k]) end end
+    ctx:Check(I .. "RESET.FIELDS", "12 pol tury wraca do stanu startowego", #bad == 0, "brak", table.concat(bad, ","))
+    ctx:Check(I .. "RESET.KEEP", "combat/round/inTurn/tStart/useSeq zachowane", rs.combat == "c" and rs.round == 3 and rs.inTurn == true and rs.tStart == 100 and rs.useSeq == 7, "tak",
+        s(rs.combat) .. "/" .. s(rs.round) .. "/" .. s(rs.inTurn))
+    ctx:Check(I .. "RESET.NOMUTATE", "wejscie nietkniete", dirty.show == 4 and dirty.finale == true and dirty.chain == "A,B", "tak", s(dirty.show))
+    local rs0 = TC.ResetTurnFields(nil)
+    eq(ctx, I .. "RESET.NIL", "ResetTurnFields(nil) = stan startowy", rs0.show .. "/" .. s(rs0.armed) .. "/" .. rs0.chain, "0/false/")
+    -- Ensure
+    local clean = {}
+    local e1, r1, w1 = TC.Ensure(clean, {combat = nil})
+    ctx:Check(I .. "ENS.OUT_CLEAN", "poza walka, stan czysty: bez zmian", e1 == clean and r1 == false and w1 == nil, "ten sam stan", s(r1) .. "/" .. s(w1))
+    local e2, r2, w2 = TC.Ensure({show = 2}, {combat = nil})
+    eq(ctx, I .. "ENS.OUT_DIRTY", "poza walka z Show > 0: reset", s(r2) .. "/" .. s(w2) .. "/" .. s(e2.show) .. "/" .. s(e2.inTurn), "true/poza walka/0/false")
+    local e3, r3, w3 = TC.Ensure({combat = "a", round = 2, show = 3, inTurn = true}, {combat = "b", round = 1})
+    eq(ctx, I .. "ENS.NEWCOMBAT", "nowa walka: reset, runda z now", s(r3) .. "/" .. s(w3) .. "/" .. s(e3.show) .. "/" .. s(e3.round) .. "/" .. s(e3.combat), "true/nowa walka/0/1/b")
+    local e4, r4, w4 = TC.Ensure({combat = "a", round = 2, show = 3}, {combat = "a", round = 3})
+    eq(ctx, I .. "ENS.NEWROUND", "nowa runda: reset Show", s(r4) .. "/" .. s(w4) .. "/" .. s(e4.show) .. "/" .. s(e4.round), "true/nowa runda/0/3")
+    local e5, r5, w5 = TC.Ensure({combat = "a", show = 3}, {combat = "a", round = 2})
+    eq(ctx, I .. "ENS.ROUND_KNOWN", "runda dotad nieznana: zapisz, Show zostaje (bez resetu)", s(r5) .. "/" .. s(w5) .. "/" .. s(e5.show) .. "/" .. s(e5.round), "false/runda znana/3/2")
+    local e6, r6 = TC.Ensure({combat = "a", round = 2, show = 3}, {combat = "a", round = nil})
+    eq(ctx, I .. "ENS.ROUND_UNKNOWN", "runda teraz nieznana: bez resetu", s(r6) .. "/" .. s(e6.show), "false/3")
+    local same = {combat = "a", round = 2, show = 3}
+    local e7, r7, w7 = TC.Ensure(same, {combat = "a", round = 2})
+    ctx:Check(I .. "ENS.SAME", "ta sama walka i runda: ten sam stan, bez powodu", e7 == same and r7 == false and w7 == nil, "bez zmian", s(r7))
+    local e8, r8 = TC.Ensure(nil, {combat = "a", round = 1})
+    eq(ctx, I .. "ENS.NILST", "Ensure(nil) w walce: stan startowy", s(r8) .. "/" .. s(e8.combat), "true/a")
+    -- StartTurn: duplikaty
+    local now1 = {combat = "c", round = 2, t = 1000}
+    local _, w = TC.StartTurn({combat = "c", round = 2, inTurn = true, tStart = 900}, now1)
+    eq(ctx, I .. "ST.DUP_KNOWN", "ta sama znana runda w trakcie tury: dup", w, "dup")
+    local s2, w2b = TC.StartTurn({combat = "c", round = 1, inTurn = true, tStart = 900, show = 2}, now1)
+    eq(ctx, I .. "ST.NEWROUND", "inTurn z poprzedniej rundy: nowa tura, Show zerowany", w2b .. "/" .. s2.show .. "/" .. s(s2.inTurn) .. "/" .. s2.tStart, "nowa runda/0/true/1000")
+    local U0 = {combat = "c", round = nil, inTurn = true, tStart = 1000}
+    eq(ctx, I .. "ST.UNK_WINDOW", "nieznana runda, 3000 ms po starcie: dup (granica wlacznie)", select(2, TC.StartTurn(U0, {combat = "c", t = 1000 + TC.DUP_WINDOW_MS})), "dup")
+    eq(ctx, I .. "ST.UNK_OUT", "nieznana runda, 3001 ms po starcie: nowa tura", select(2, TC.StartTurn(U0, {combat = "c", t = 1000 + TC.DUP_WINDOW_MS + 1})), "start")
+    eq(ctx, I .. "ST.UNK_BACK", "zegar cofniety (t < tStart): nie dup", select(2, TC.StartTurn(U0, {combat = "c", t = 500})), "start")
+    eq(ctx, I .. "ST.UNK_NOT", "nieznana runda, tStart nil: nie dup", select(2, TC.StartTurn({combat = "c", inTurn = true}, {combat = "c", t = 1000})), "start")
+    local s3, w3b = TC.StartTurn({}, {combat = "c", round = 1, t = 10})
+    eq(ctx, I .. "ST.FRESH", "pierwszy start w walce", w3b .. "/" .. s(s3.inTurn) .. "/" .. s(s3.round) .. "/" .. s(s3.combat), "nowa walka/true/1/c")
+    local s4, w4b = TC.StartTurn({combat = "c", round = 1, inTurn = false, show = 3}, {combat = "c", round = 1, t = 10})
+    eq(ctx, I .. "ST.AFTER_END", "po TurnEnded ta sama runda: nowy start, pola tury wyzerowane", w4b .. "/" .. s4.show .. "/" .. s(s4.inTurn), "start/0/true")
+    -- EndTurn
+    local en = TC.EndTurn({combat = "c", round = 2, inTurn = true, show = 4, quick = 3, finale = true})
+    eq(ctx, I .. "END", "EndTurn: inTurn false, pola zerowe, walka i runda zachowane", s(en.inTurn) .. "/" .. en.show .. "/" .. en.quick .. "/" .. s(en.finale) .. "/" .. en.combat .. "/" .. en.round, "false/0/0/false/c/2")
+    eq(ctx, I .. "END.NIL", "EndTurn(nil)", s(TC.EndTurn(nil).inTurn), "false")
+    -- Classify
+    eq(ctx, I .. "CLS.NIL", "Classify(nil)", TC.Classify(nil).kind, "other")
+    eq(ctx, I .. "CLS.NUM", "Classify(liczba)", TC.Classify(5).kind, "other")
+    eq(ctx, I .. "CLS.ROOT", "spoza rejestru: root = nazwa", TC.Classify("Target_Zzz").root, "Target_Zzz")
+    eq(ctx, I .. "CLS.BASIC", "zwykly atak: other", TC.Classify("Projectile_MainHandAttack").kind, "other")
+    eq(ctx, I .. "CLS.FREENEXT", "Szybka reka III: nastepny_nie_powtorka", s(TC.Classify("AT_Sleight_III").freeNext) .. "/" .. s(TC.Classify("AT_Sleight").freeNext), "true/false")
+    done()
+end})
+
+T.Add("state", {id = "ST.EXTRA.SHOWSEQ", name = "Licznik tury OnUse: ciag 6 grup, powtorka, neutralne, Wielki final, Szybka reka III (brzegi)", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.SHOWSEQ."
+    local function sk(g) return {kind = "skill", group = g, root = "root_" .. g} end
+    local st = TC.StartTurn({}, {combat = "c", round = 1, t = 0})
+    local show, armed, grand, fin = {}, {}, {}, {}
+    local res
+    for _, g in ipairs({"A", "B", "C", "D", "E", "F"}) do
+        st, res = TC.OnUse(st, sk(g))
+        show[#show + 1], armed[#armed + 1], grand[#grand + 1], fin[#fin + 1] = st.show, tostring(st.armed), tostring(st.grand), tostring(res.finale == true)
+    end
+    eq(ctx, I .. "SHOW", "Show po 6 roznych skillach", table.concat(show, ","), "1,2,3,4,5,6")
+    eq(ctx, I .. "ARMED", "premia od 2. innego skilla", table.concat(armed, ","), "false,true,true,true,true,true")
+    eq(ctx, I .. "GRAND", "Wielki pokaz od 5. innego skilla", table.concat(grand, ","), "false,false,false,false,true,true")
+    eq(ctx, I .. "FINALE", "aura (finale) tylko na 4. skillu", table.concat(fin, ","), "false,false,false,true,false,false")
+    eq(ctx, I .. "SKILLS", "licznik skilli w turze = 6", st.skills, 6)
+    eq(ctx, I .. "CHAIN", "ciag: 6 grup w kolejnosci", st.chain, "A,B,C,D,E,F")
+    ctx:Check(I .. "PENDING4", "pending4 ustawione przy 4. skillu i nie zdjete przez OnUse", st.pending4 == true, "true", s(st.pending4))
+    -- powtorka grupy: reset Show, kolejny skill zaczyna od 1
+    local a = TC.StartTurn({}, {combat = "c", round = 1, t = 0})
+    a = TC.OnUse(a, sk("A")) a = TC.OnUse(a, sk("B"))
+    local ar, rr = TC.OnUse(a, sk("A"))
+    eq(ctx, I .. "REPEAT", "powtorka grupy: reset", rr.action .. "/" .. ar.show .. "/" .. ar.chain .. "/" .. s(ar.armed), "reset/0//false")
+    eq(ctx, I .. "REPEAT.SKILLS", "powtorka liczy sie do skilli tury", ar.skills, 3)
+    local ar2 = TC.OnUse(ar, sk("C"))
+    eq(ctx, I .. "AFTER_REPEAT", "skill po powtorce: Show 1, bez premii", ar2.show .. "/" .. s(ar2.armed), "1/false")
+    -- Wielki final (D9): powtorka nie zeruje i nie podnosi
+    local f = TC.StartTurn({}, {combat = "c", round = 1, t = 0})
+    f = TC.OnUse(f, sk("A")) f = TC.OnUse(f, sk("B"))
+    f.finale = true
+    local fr, fres = TC.OnUse(f, sk("A"))
+    eq(ctx, I .. "FINALE.REPEAT", "Wielki final: powtorka nie zeruje Show", fres.action .. "/" .. fr.show .. "/" .. fr.chain, "none/2/A,B")
+    eq(ctx, I .. "FINALE.REPEAT_SKILLS", "Wielki final: powtorka liczy sie do skilli", fr.skills, 3)
+    local fr2 = TC.OnUse(fr, sk("C"))
+    eq(ctx, I .. "FINALE.NEW", "Wielki final: nowy skill podnosi Show", fr2.show, 3)
+    -- neutralne / wewnetrzne / bez grupy / poza tura: stan bez zmian (to samo odwolanie), brak liczenia skilli
+    local base = TC.OnUse(TC.StartTurn({}, {combat = "c", round = 1, t = 0}), sk("A"))
+    for _, c in ipairs({{"NEUTRAL", {kind = "neutral", group = "X"}}, {"INTERNAL", {kind = "internal", group = "X"}}, {"OTHER", {kind = "other"}},
+        {"NOGROUP", {kind = "skill"}}}) do
+        local o, r = TC.OnUse(base, c[2])
+        ctx:Check(I .. "IGNORED." .. c[1], c[1] .. ": bez zmiany stanu", o == base and r.action == "none" and o.show == 1 and o.skills == 1, "none, Show 1, skille 1",
+            r.action .. "/" .. s(o.show) .. "/" .. s(o.skills))
+    end
+    local outTurn = {combat = "c", inTurn = false, show = 2}
+    local ot, otr = TC.OnUse(outTurn, sk("B"))
+    ctx:Check(I .. "OUT_TURN", "poza tura: bez zmian", ot == outTurn and otr.action == "none" and otr.why == "poza tura", "none/poza tura", otr.action .. "/" .. s(otr.why))
+    local _, nilr = TC.OnUse(nil, sk("B"))
+    eq(ctx, I .. "NIL_ST", "OnUse(nil) nie rzuca bledu", nilr.action, "none")
+    -- Szybka reka III: nastepny skill nie jest powtorka
+    local h = TC.StartTurn({}, {combat = "c", round = 1, t = 0})
+    h = TC.OnUse(h, sk("A"))
+    local hn, hr = TC.OnUse(h, {kind = "neutral", freeNext = true})
+    eq(ctx, I .. "FREE.MARK", "Szybka reka III: znacznik, akcja none", hr.action .. "/" .. s(hn.freeRepeat) .. "/" .. hn.show, "none/true/1")
+    local h2, hr2 = TC.OnUse(hn, sk("A"))
+    eq(ctx, I .. "FREE.USE", "ta sama grupa po znaczniku: nowy skill, nie powtorka", hr2.action .. "/" .. h2.show .. "/" .. h2.chain .. "/" .. s(h2.armed) .. "/" .. s(h2.freeRepeat), "add/2/A/true/false")
+    local h3, hr3 = TC.OnUse(h2, sk("A"))
+    eq(ctx, I .. "FREE.ONCE", "znacznik zuzyty: kolejne A to juz powtorka", hr3.action .. "/" .. h3.show, "reset/0")
+    local h4 = TC.OnUse(hn, sk("B"))
+    eq(ctx, I .. "FREE.OTHER", "znacznik zuzywa tez inny skill", s(h4.freeRepeat) .. "/" .. h4.show, "false/2")
+    -- wejsciowy stan nie jest modyfikowany
+    local orig = TC.StartTurn({}, {combat = "c", round = 1, t = 0})
+    TC.OnUse(orig, sk("A"))
+    eq(ctx, I .. "NOMUTATE", "OnUse nie zmienia stanu wejsciowego", orig.show .. "/" .. orig.chain .. "/" .. s(orig.skills), "0//0")
+    -- ShowReset
+    local sr = TC.ShowReset({chain = "A,B", show = 3, armed = true, grand = true, quick = 2, ladderStep = 1})
+    eq(ctx, I .. "SHOWRESET", "ShowReset: Show/premia zerowe, Szybkie sztuczki i drabinka bez zmian", sr.show .. "/" .. s(sr.armed) .. "/" .. s(sr.grand) .. "/" .. sr.quick .. "/" .. sr.ladderStep, "0/false/false/2/1")
+    done()
+end})
+
+T.Add("state", {id = "ST.EXTRA.QUICKCOST", name = "Licznik tury: doplata Szybkich sztuczek (brzegi), OnQuickUse, Markers, Drabinka (kolejnosc szczebli)", layer = "L3", run = function(ctx, done)
+    local I = "ST.EXTRA.QUICKCOST."
+    local bc = {{nil, 1}, {-5, 1}, {0, 1}, {1, 2}, {1.9, 2}, {2, 4}, {3, 8}, {4, 8}, {99, 8}, {"2", 4}, {"x", 1}}
+    for _, c in ipairs(bc) do eq(ctx, I .. "BASE." .. s(c[1]), "QuickCost(" .. s(c[1]) .. ")", TC.QuickCost(c[1]), c[2]) end
+    local fin = function(uses, at) return TC.QuickCost(uses, {finale = true, finaleAt = at}) end
+    local seq = {}
+    for u = 2, 9 do seq[#seq + 1] = fin(u, 2) end
+    eq(ctx, I .. "FIN.SEQ", "Wielki final po 2 uzyciach przed aktywacja: 0,0,0,1,4,8,8,8", table.concat(seq, ","), "0,0,0,1,4,8,8,8")
+    eq(ctx, I .. "FIN.BEFORE", "uzycia przed aktywacja (u < finaleAt): 0", fin(1, 3), 0)
+    eq(ctx, I .. "FIN.AT_NIL", "finaleAt nil = 0", TC.QuickCost(0, {finale = true}), 0)
+    eq(ctx, I .. "FIN.OFF", "finale = false: tabela podstawowa", TC.QuickCost(2, {finale = false, finaleAt = 2}), 4)
+    eq(ctx, I .. "FIN.EMPTYOPTS", "opts = {}: tabela podstawowa", TC.QuickCost(2, {}), 4)
+    eq(ctx, I .. "FIN.FRAC", "finaleAt ulamkowe jest obcinane w dol (5 - 2 = 3 darmowe zuzyte -> doplata 1)", TC.QuickCost(5, {finale = true, finaleAt = 2.9}), 1)
+    eq(ctx, I .. "FIN.HUGE", "bardzo wiele uzyc: nasycenie 8", fin(1000, 0), 8)
+    eq(ctx, I .. "FIN.TABLE", "tabela finalu: 3 darmowe, potem 1/4/8 (A2)", TC.FINALE_FREE .. "/" .. table.concat(TC.FINALE_COSTS, ","), "3/1,4,8")
+    -- nigdy nie maleje w obrebie jednego trybu
+    local mono = true
+    for u = 1, 20 do if TC.QuickCost(u) < TC.QuickCost(u - 1) or fin(u, 0) < fin(u - 1, 0) then mono = false end end
+    ctx:Check(I .. "MONO", "doplata nie maleje wraz z liczba uzyc (oba tryby)", mono, "tak", s(mono))
+    -- OnQuickUse
+    local o1, c1, w1 = TC.OnQuickUse({combat = nil, quick = 0}, nil)
+    eq(ctx, I .. "USE.OUT", "poza walka: bez liczenia, doplata 1", s(o1.quick) .. "/" .. c1 .. "/" .. w1, "0/1/poza walka")
+    local o2, c2, w2 = TC.OnQuickUse({combat = "c", quick = 0}, nil)
+    eq(ctx, I .. "USE.FIRST", "1. uzycie w walce: licznik 1, doplata 2 (nastepne)", o2.quick .. "/" .. c2 .. "/" .. w2, "1/2/ok")
+    local orig = {combat = "c", quick = 2}
+    local o3, c3 = TC.OnQuickUse(orig, nil)
+    eq(ctx, I .. "USE.THIRD", "3. uzycie: doplata 8, wejscie nietkniete", o3.quick .. "/" .. c3 .. "/" .. orig.quick, "3/8/2")
+    local o4, c4 = TC.OnQuickUse({combat = "c", quick = 0, finale = true, finaleAt = 0}, nil)
+    eq(ctx, I .. "USE.FINALE", "w Wielkim finale 1. uzycie: nastepne za 0", o4.quick .. "/" .. c4, "1/0")
+    local o5, c5 = TC.OnQuickUse({combat = "c"}, nil)
+    eq(ctx, I .. "USE.NOQUICK", "quick nil traktowane jak 0", o5.quick .. "/" .. c5, "1/2")
+    -- Markers
+    local m0 = TC.Markers(nil)
+    eq(ctx, I .. "MARK.NIL", "Markers(nil) = stan startowy", s(m0.quickCost) .. "/" .. s(m0.armed) .. "/" .. s(m0.grand) .. "/" .. s(m0.show), "1/false/false/0")
+    eq(ctx, I .. "MARK.START", "START_MARKERS", s(TC.START_MARKERS.quickCost) .. "/" .. s(TC.START_MARKERS.show), "1/0")
+    local m1 = TC.Markers({show = 9, quick = 5, armed = true, grand = true})
+    eq(ctx, I .. "MARK.CAP", "wskaznik Show przyciety do 4, doplata 8", s(m1.show) .. "/" .. s(m1.quickCost) .. "/" .. s(m1.armed) .. "/" .. s(m1.grand), "4/8/true/true")
+    local m2 = TC.Markers({armed = "yes", grand = 1})
+    eq(ctx, I .. "MARK.STRICT", "armed/grand tylko prawdziwe true", s(m2.armed) .. "/" .. s(m2.grand), "false/false")
+    local m3 = TC.Markers({quick = 1, finale = true, finaleAt = 0})
+    eq(ctx, I .. "MARK.FINALE", "Markers uwzglednia Wielki final (1 uzycie -> 0)", m3.quickCost, 0)
+    -- Drabinka: 1. akcja, 2. bonusowa, 3. Trick; kolejnosc zrodel nie ma znaczenia; raz na zrodlo
+    local gate = {passive = true}
+    for _, order in ipairs({{"crit", "kill", "show4"}, {"show4", "crit", "kill"}, {"kill", "show4", "crit"}}) do
+        local st = {inTurn = true}
+        local got = {}
+        for _, src in ipairs(order) do
+            local r
+            st, r = TC.Ladder(st, src, gate)
+            got[#got + 1] = s(r)
+        end
+        eq(ctx, I .. "LADDER." .. table.concat(order, "-"), "kolejnosc zrodel " .. table.concat(order, ", "), table.concat(got, ","), "action,bonus,trick")
+    end
+    local ls = {inTurn = true}
+    ls = TC.Ladder(ls, "crit", gate)
+    local again, ar, aw = TC.Ladder(ls, "crit", gate)
+    ctx:Check(I .. "LADDER.ONCE", "to samo zrodlo drugi raz: bez szczebla, stan bez zmian", ar == nil and aw == "zrodlo juz uzyte w turze" and again.ladderStep == 1, "nil / juz uzyte",
+        s(ar) .. " / " .. s(aw))
+    local _, nr, nw = TC.Ladder({inTurn = true}, "crit", nil)
+    eq(ctx, I .. "LADDER.NOGATE", "gate nil: brak pasywki", s(nr) .. "/" .. s(nw), "nil/brak pasywki (poz. 5)")
+    local ne = TC.Ladder({inTurn = true}, "bogus", gate)
+    eq(ctx, I .. "LADDER.UNKNOWN", "nieznane zrodlo nie zuzywa szczebla", s(ne.ladderStep), "nil")
+    eq(ctx, I .. "LADDER.SOURCES", "3 zrodla: krytyk, zabojstwo, 4. skill", table.concat(sortedKeys(TC.LADDER_SOURCES), ","), "crit,kill,show4")
+    eq(ctx, I .. "LADDER.RUNGS", "3 szczeble: akcja, dodatkowa, Trick", table.concat(TC.LADDER_RUNGS, ","), "action,bonus,trick")
+    eq(ctx, I .. "LADDER.NEXTTURN", "nowa tura zeruje drabinke", s(TC.ResetTurnFields({ladderStep = 3, ladderSrc = "crit,kill,show4"}).ladderStep), "0")
+    done()
+end})
+
+-- ================================================================ STATIC: spojnosc rejestru (flagi, rangi, grupy, listy)
+local function chainRoot(name)
+    local seen, cur = {}, name
+    while R.spells[cur] and R.spells[cur].zastepuje and not seen[cur] do
+        seen[cur] = true
+        cur = R.spells[cur].zastepuje
+    end
+    return cur
+end
+
+local function hasAP(koszt) return (";" .. s(koszt)):find(";ActionPoint:", 1, true) ~= nil end
+
+T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgodne z kosztem i decyzjami (D11, A4, A7, A8)", layer = "DATA", check = function()
+    local bad = {}
+    local function fail(n, why) bad[#bad + 1] = n .. ": " .. why end
+    for name, sp in pairs(R.spells) do
+        if name:sub(1, 3) ~= "AT_" then fail(name, "brak prefiksu AT_") end
+        if name:find("[^%w_]") then fail(name, "znaki spoza ASCII/_ w nazwie") end
+        if (tonumber(sp.koszt_trikow) or 0) ~= T.TrickCost(sp.koszt) then fail(name, "koszt_trikow != AT_Tricks z kosztu") end
+        if (sp.kosztuje_akcje == true) ~= hasAP(sp.koszt) then fail(name, "kosztuje_akcje != ActionPoint w koszcie") end
+        if sp.neutralny_show then
+            if sp.grupa_showmana then fail(name, "neutralny z grupa Showmana") end
+            if (tonumber(sp.koszt_trikow) or 0) ~= 0 then fail(name, "neutralny kosztuje Tricki (D11)") end
+        end
+        if sp.grupa_showmana then
+            if (tonumber(sp.koszt_trikow) or 0) < 1 then fail(name, "skill z grupa bez kosztu w Trikach") end
+            if sp.wewnetrzny then fail(name, "wewnetrzny z grupa Showmana") end
+            if sp.neutralny_show then fail(name, "skill i neutralny naraz") end
+        end
+        if sp.wewnetrzny then
+            if sp.grupa_showmana or (tonumber(sp.koszt_trikow) or 0) ~= 0 then fail(name, "wewnetrzny z grupa albo kosztem w Trikach") end
+        end
+        if sp.moc ~= nil and sp.moc ~= "pelna" and sp.moc ~= "polowa" then fail(name, "moc = " .. s(sp.moc)) end
+        if sp.moc ~= nil and not sp.zadaje_obrazenia then fail(name, "moc bez obrazen") end
+        if sp.moc == "polowa" and name ~= "AT_Volley" then fail(name, "polowa Mocy poza Salwa rangi I") end
+        if sp.ma_rzut_na_trafienie and not sp.grupa_showmana and not sp.wewnetrzny then fail(name, "rzut na trafienie bez grupy Showmana") end
+        if sp.raz_na_ture and sp.raz_na_walke then fail(name, "raz na ture i raz na walke naraz") end
+        if sp.zastepuje and not R.spells[sp.zastepuje] then fail(name, "zastepuje nieistniejacy " .. s(sp.zastepuje)) end
+        if (sp.ranga ~= nil) ~= (sp.zastepuje ~= nil) and not (sp.ranga == 1) then fail(name, "ranga i zastepuje niespojne") end
+    end
+    -- decyzje autora jako zbiory
+    local function setOf(pred)
+        local o = {}
+        for n, sp in pairs(R.spells) do if pred(sp, n) then o[#o + 1] = n end end
+        table.sort(o)
+        return table.concat(o, ",")
+    end
+    local aimed = setOf(function(sp) return sp.raz_na_ture end)
+    if aimed ~= "AT_Aimed,AT_Aimed_II,AT_Aimed_III" then fail("raz_na_ture", "tylko Wymierzony (3 rangi), jest: " .. aimed) end
+    local once = setOf(function(sp) return sp.raz_na_walke end)
+    if once ~= "AT_Detonator,AT_GrandFinale,AT_Sleight,AT_Sleight_II,AT_Sleight_III,AT_TakeABow,AT_Teleporting" then
+        fail("raz_na_walke", "Detonator, Wielki final, Szybka reka x3, Ukon, Strzal teleportujacy; jest: " .. once)
+    end
+    local nobow = setOf(function(sp) return sp.bez_uklonu end)
+    if nobow ~= "AT_Detonator" then fail("bez_uklonu", "tylko Detonator (A4), jest: " .. nobow) end
+    local half = setOf(function(sp) return sp.moc == "polowa" end)
+    if half ~= "AT_Volley" then fail("moc polowa", "tylko Salwa rangi I, jest: " .. half) end
+    local noPower = setOf(function(sp) return sp.moc == nil and sp.grupa_showmana ~= nil end)
+    if noPower ~= "AT_Detonator,AT_Teleporting" then fail("skille bez Mocy w danych", "Detonator (Moc z Lua) i Strzal teleportujacy (A7), jest: " .. noPower) end
+    return #bad == 0 and "PASS" or "FAIL", "flagi spojne z kosztem i decyzjami", #bad == 0 and "ok" or table.concat(bad, " | ")
+end})
+
+T.AddSync("static", {id = "S.EXTRA.REG.RANKS", name = "rejestr: rangi (zastepuje, poziomy 6/11, ta sama grupa i koszt) i warianty", layer = "DATA", check = function()
+    local bad = {}
+    local function fail(n, why) bad[#bad + 1] = n .. ": " .. why end
+    local exceptions = {AT_Piercing_I = 8, AT_Piercing_II = 11}   -- Przebijajacy: poz. 8 i 11 (decyzje 2026-11-30 / v4)
+    for name, sp in pairs(R.spells) do
+        if sp.zastepuje then
+            local prev = R.spells[sp.zastepuje]
+            if prev then
+                if (sp.ranga or 1) ~= (prev.ranga or 1) + 1 then fail(name, "ranga nie jest o 1 wyzsza od " .. sp.zastepuje) end
+                if sp.grupa_showmana ~= prev.grupa_showmana then fail(name, "inna grupa Showmana niz " .. sp.zastepuje) end
+                if s(sp.koszt) ~= s(prev.koszt) then fail(name, "inny koszt niz " .. sp.zastepuje) end
+                if (sp.poziom or 0) <= (prev.poziom or 0) then fail(name, "poziom nie wyzszy niz " .. sp.zastepuje) end
+                if s(sp.raz_na_ture) ~= s(prev.raz_na_ture) or s(sp.raz_na_walke) ~= s(prev.raz_na_walke) then fail(name, "inna blokada niz " .. sp.zastepuje) end
+                if s(sp.moc) ~= s(prev.moc) and not (sp.zastepuje == "AT_Volley") then fail(name, "inna Moc niz " .. sp.zastepuje) end
+                if sp.ranga == 2 and sp.poziom ~= (exceptions[name] or 6) then fail(name, "ranga II na poz. " .. s(sp.poziom)) end
+                if sp.ranga == 3 and sp.poziom ~= 11 then fail(name, "ranga III na poz. " .. s(sp.poziom)) end
+            end
+        end
+    end
+    if R.spells.AT_Volley.moc ~= "polowa" or R.spells.AT_Volley_II.moc ~= "pelna" then fail("AT_Volley", "Salwa I polowa Mocy, II pelna") end
+    -- kazdy wariant nalezy do jednego kontenera, nie jest wlasnym wpisem, ma sensowna nazwe
+    local owner = {}
+    for name, sp in pairs(R.spells) do
+        for _, v in ipairs(sp.warianty or {}) do
+            if owner[v] then fail(v, "wariant w dwoch kontenerach: " .. owner[v] .. ", " .. name) end
+            owner[v] = name
+            if R.spells[v] then fail(v, "wariant jest tez osobnym wpisem") end
+            if v:sub(1, 3) ~= "AT_" then fail(v, "brak prefiksu AT_") end
+        end
+    end
+    -- warianty tego samego rodzaju we wszystkich rangach (szesc/dwa)
+    local function n(name) return #(R.spells[name].warianty or {}) end
+    if not (n("AT_Lacerating") == 6 and n("AT_Lacerating_II") == 6 and n("AT_Lacerating_III") == 6) then fail("Rozdzierajaca", "po 6 wariantow w kazdej randze") end
+    if not (n("AT_Volley") == 2 and n("AT_Volley_II") == 2) then fail("Salwa", "po 2 warianty w rangach I i II") end
+    if n("AT_Volley_III") ~= 3 then fail("AT_Volley_III", "3 warianty (Krwawa mgla, Zgnilizna, Zar i niedola)") end
+    return #bad == 0 and "PASS" or "FAIL", "rangi spojne", #bad == 0 and "ok" or table.concat(bad, " | ")
+end})
+
+T.AddSync("static", {id = "S.EXTRA.REG.GROUPS", name = "rejestr: grupy Showmana (jedna grupa na lancuch rang, rozne lancuchy = rozne grupy)", layer = "DATA", check = function()
+    local byGroup, bad = {}, {}
+    for name, sp in pairs(R.spells) do
+        if sp.grupa_showmana then
+            local root = chainRoot(name)
+            byGroup[sp.grupa_showmana] = byGroup[sp.grupa_showmana] or {}
+            byGroup[sp.grupa_showmana][root] = true
+        end
+    end
+    local groups = {}
+    for g, roots in pairs(byGroup) do
+        groups[#groups + 1] = g
+        local n = 0
+        for _ in pairs(roots) do n = n + 1 end
+        if n ~= 1 then bad[#bad + 1] = g .. " obejmuje " .. n .. " lancuchow rang" end
+    end
+    table.sort(groups)
+    local g = table.concat(groups, ",")
+    if g ~= "AIMED,DETONATOR,LACERATING,PIERCING,SPLIT,TELEPORTING,VOLLEY" then bad[#bad + 1] = "grupy: " .. g end
+    return #bad == 0 and "PASS" or "FAIL", "7 grup, po jednej na lancuch rang", #bad == 0 and "ok" or table.concat(bad, " | ")
+end})
+
+T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUICK, TRICKS...) = flagi spelli; wszystkie nazwy z list istnieja", layer = "DATA", check = function()
+    local bad = {}
+    local function expect(pred, includeInternal)
+        local o = {}
+        for name, sp in pairs(R.spells) do
+            if (includeInternal or not sp.wewnetrzny) and pred(sp) then
+                o[#o + 1] = name
+                for _, v in ipairs(sp.warianty or {}) do o[#o + 1] = v end
+            end
+        end
+        table.sort(o)
+        return o
+    end
+    local L = R.lists
+    local want = {
+        ACE = expect(function(sp) return sp.ma_rzut_na_trafienie end),
+        ACE_ALL = expect(function(sp) return sp.ma_rzut_na_trafienie end, true),
+        QUICK = expect(function(sp) return sp.kosztuje_akcje end),
+        QUICK_T1 = expect(function(sp) return sp.kosztuje_akcje and sp.koszt_trikow == 1 end),
+        QUICK_T2 = expect(function(sp) return sp.kosztuje_akcje and sp.koszt_trikow == 2 end),
+        TRICKS = expect(function(sp) local c = sp.koszt_trikow or 0 return sp.grupa_showmana ~= nil and c >= 1 and c <= 3 and not sp.bez_uklonu end),
+        DMG = expect(function(sp) return sp.zadaje_obrazenia end),
+        ONCE_PER_TURN = expect(function(sp) return sp.raz_na_ture end),
+    }
+    for key, exp in pairs(want) do
+        local got = {}
+        for _, n in ipairs(L[key] or {}) do got[#got + 1] = n end
+        table.sort(got)
+        if table.concat(got, ",") ~= table.concat(exp, ",") then
+            bad[#bad + 1] = ("%s: lista %d, z flag %d"):format(key, #got, #exp)
+        end
+        if #got == 0 then bad[#bad + 1] = key .. " pusta" end
+        local seen = {}
+        for _, n in ipairs(got) do
+            if seen[n] then bad[#bad + 1] = key .. " duplikat " .. n end
+            seen[n] = true
+            if Ext.Stats.Get(n) == nil then bad[#bad + 1] = key .. " nieistniejacy " .. n end
+        end
+    end
+    -- zawieranie: T1 i T2 w QUICK, TRICKS bez Detonatora, ACE w ACE_ALL
+    local function sub(a, b)
+        local set = {}
+        for _, n in ipairs(L[b]) do set[n] = true end
+        for _, n in ipairs(L[a]) do if not set[n] then return false, n end end
+        return true
+    end
+    for _, p in ipairs({{"QUICK_T1", "QUICK"}, {"QUICK_T2", "QUICK"}, {"ACE", "ACE_ALL"}, {"ACE", "DMG"}, {"TRICKS", "DMG"}}) do
+        local ok, n = sub(p[1], p[2])
+        if not ok and not (p[1] == "ACE" and p[2] == "DMG") then bad[#bad + 1] = p[1] .. " nie zawiera sie w " .. p[2] .. " (" .. s(n) .. ")" end
+    end
+    if K.has(L.TRICKS, "AT_Detonator") then bad[#bad + 1] = "TRICKS zawiera Detonatora (A4)" end
+    if K.has(L.QUICK, "AT_Detonator") then bad[#bad + 1] = "QUICK zawiera Detonatora (nie kosztuje akcji)" end
+    if K.has(L.QUICK, "AT_UmbralStep") then bad[#bad + 1] = "QUICK zawiera Kroku w mroku (akcja dodatkowa)" end
+    local both = {}
+    for _, n in ipairs(L.QUICK_T1) do both[n] = true end
+    for _, n in ipairs(L.QUICK_T2) do if both[n] then bad[#bad + 1] = "T1 i T2 maja wspolny " .. n end end
+    return #bad == 0 and "PASS" or "FAIL", "listy = flagi", #bad == 0 and "ok" or table.concat(bad, " | ")
+end})
+
+-- ================================================================ STATIC: dane w Ext.Stats vs rejestr
+local VALID_RES = {ActionPoint = true, BonusActionPoint = true, ReactionActionPoint = true, Movement = true, AT_Tricks = true}
+
+T.Add("static", {id = "S.EXTRA.STATS.SPELLS", name = "dane spelli: istnieja, nazwa/opis/ikona, koszt = rejestr (takze warianty), znane zasoby", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.STATS.SPELLS."
+    local names = allSpellNames()
+    for _, n in ipairs(names) do
+        local sp = R.spells[n] or T.Spell(n)
+        local internal = sp and sp.wewnetrzny
+        local st = Ext.Stats.Get(n)
+        ctx:Check(I .. "EXISTS." .. n, n .. " istnieje w Ext.Stats", st ~= nil, "istnieje", st and "tak" or "brak")
+        if st ~= nil and not internal then
+            local dn = K.field(n, "DisplayName")
+            local desc = K.field(n, "Description")
+            local icon = K.field(n, "Icon")
+            if dn ~= nil then ctx:Check(I .. "NAME." .. n, n .. ": DisplayName ustawione", not K.empty(dn), "uchwyt", s(dn)) end
+            if desc ~= nil then ctx:Check(I .. "DESC." .. n, n .. ": Description ustawione", not K.empty(desc), "uchwyt", s(desc)) end
+            if icon ~= nil then ctx:Check(I .. "ICON." .. n, n .. ": Icon niepusta", not K.empty(icon), "nazwa ikony", s(icon)) end
+        end
+        -- zasoby w kosztach: tylko znane nazwy, AT_Tricks bez ulamkow, wartosci dodatnie
+        local uc = K.field(n, "UseCosts")
+        if uc ~= nil and s(uc) ~= "" then
+            local badRes = {}
+            for res, amount in s(uc):gmatch("([%w_]+):(%d+)") do
+                if not VALID_RES[res] then badRes[#badRes + 1] = res end
+                if tonumber(amount) <= 0 and res ~= "Movement" then badRes[#badRes + 1] = res .. ":0" end
+            end
+            ctx:Check(I .. "RES." .. n, n .. ": UseCosts tylko ze znanych zasobow", #badRes == 0, "ActionPoint/Bonus/Reaction/Movement/AT_Tricks", table.concat(badRes, ","))
+        end
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.EXTRA.STATS.VARIANTS", name = "kontenery: ContainerSpells = warianty z rejestru, SpellContainerID wariantu, koszt i blokada wariantu = kontener", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.STATS.VARIANTS."
+    for name, sp in pairs(R.spells) do
+        if #(sp.warianty or {}) > 0 then
+            local cs = K.field(name, "ContainerSpells")
+            if cs ~= nil then
+                local got = {}
+                for x in s(cs):gmatch("[^;]+") do got[#got + 1] = x end
+                eq(ctx, I .. "LIST." .. name, name .. ": ContainerSpells = warianty rejestru (kolejnosc)", table.concat(got, ";"), table.concat(sp.warianty, ";"))
+            else
+                ctx:Skip(I .. "LIST." .. name, name .. ": ContainerSpells", "pole nieczytelne")
+            end
+            for _, v in ipairs(sp.warianty) do
+                local cid = K.field(v, "SpellContainerID")
+                if cid ~= nil then eq(ctx, I .. "CID." .. v, v .. ": SpellContainerID = " .. name, cid, name) end
+                local vc, vok = K.field(v, "UseCosts")
+                if vok and vc ~= nil then
+                    ctx:Check(I .. "COST." .. v, v .. ": koszt wariantu = koszt rejestru", U.NormCosts(vc) == U.NormCosts(sp.koszt), s(sp.koszt), s(vc))
+                end
+                local want = sp.raz_na_ture and "OncePerTurn" or (sp.raz_na_walke and "OncePerCombat") or nil
+                local cd = K.field(v, "Cooldown")
+                if want and cd ~= nil then ctx:Check(I .. "CD." .. v, v .. ": blokada wariantu", s(cd):find(want, 1, true) ~= nil, want, s(cd)) end
+            end
+        end
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.EXTRA.STATS.COOLDOWN_REV", name = "blokady: spell bez flagi rejestru nie ma OncePerTurn/OncePerCombat (kierunek odwrotny)", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.STATS.COOLDOWN_REV."
+    for _, n in ipairs(allSpellNames()) do
+        local sp = R.spells[n] or T.Spell(n)
+        if sp and not sp.raz_na_ture and not sp.raz_na_walke then
+            local cd, ok = K.field(n, "Cooldown")
+            if ok and cd ~= nil then
+                local c = s(cd)
+                ctx:Check(I .. n, n .. ": bez blokady w rejestrze, bez blokady w danych", not c:find("OncePer", 1, true), "brak OncePer", c)
+            end
+        end
+    end
+    done()
+end})
+
+local function passiveProps(n)
+    local v = K.field(n, "Properties")
+    return v
+end
+
+T.Add("static", {id = "S.EXTRA.STATS.PASSIVES", name = "pasywki z rejestru: istnieja, widoczne maja nazwe/opis/ikone, wybory sa widoczne", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.STATS.PASSIVES."
+    local names = {}
+    for n in pairs(R.passives) do names[#names + 1] = n end
+    table.sort(names)
+    for _, n in ipairs(names) do
+        local p = R.passives[n]
+        ctx:Check(I .. "PREFIX." .. n, n .. ": prefiks AT_ i ASCII", n:sub(1, 3) == "AT_" and not n:find("[^%w_]"), "AT_...", n)
+        ctx:Check(I .. "EXISTS." .. n, n .. " istnieje w Ext.Stats", Ext.Stats.Get(n) ~= nil, "istnieje", Ext.Stats.Get(n) and "tak" or "brak")
+        ctx:Check(I .. "LEVEL." .. n, n .. ": poziom 1..20", type(p.poziom) == "number" and p.poziom >= 1 and p.poziom <= 20, "1..20", s(p.poziom))
+        if Ext.Stats.Get(n) ~= nil then
+            local props = passiveProps(n)
+            local hidden = props ~= nil and s(props):find("IsHidden", 1, true) ~= nil
+            if p.wybor then
+                ctx:Check(I .. "CHOICE_VISIBLE." .. n, n .. ": wybor ma byc widoczny w panelu", props ~= nil and not hidden, "bez IsHidden", s(props))
+            end
+            if props ~= nil and not hidden then
+                local dn, desc, icon = K.field(n, "DisplayName"), K.field(n, "Description"), K.field(n, "Icon")
+                if dn ~= nil then ctx:Check(I .. "NAME." .. n, n .. ": DisplayName", not K.empty(dn), "uchwyt", s(dn)) end
+                if desc ~= nil then ctx:Check(I .. "DESC." .. n, n .. ": Description", not K.empty(desc), "uchwyt", s(desc)) end
+                if icon ~= nil then ctx:Check(I .. "ICON." .. n, n .. ": Icon", not K.empty(icon), "nazwa ikony", s(icon)) end
+            end
+        end
+    end
+    -- wybory A/B: pasywki z rejestru maja flage wybor = klucz listy
+    for key, ch in pairs(R.choices or {}) do
+        for _, pn in ipairs(ch.pasywki) do
+            eq(ctx, I .. "CHOICE_FLAG." .. pn, pn .. ": wybor = " .. key, (R.passives[pn] or {}).wybor, key)
+        end
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.EXTRA.STATS.STATUSES", name = "statusy z rejestru istnieja; moje debuffy widoczne (nazwa, ikona); rodziny kompletne", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.STATS.STATUSES."
+    local names = {}
+    for n in pairs(R.statuses) do names[#names + 1] = n end
+    table.sort(names)
+    for _, n in ipairs(names) do
+        ctx:Check(I .. "EXISTS." .. n, n .. " istnieje w Ext.Stats", Ext.Stats.Get(n) ~= nil, "istnieje", Ext.Stats.Get(n) and "tak" or "brak")
+    end
+    for _, n in ipairs(R.myDebuffs) do
+        ctx:Check(I .. "MINE_FLAG." .. n, n .. ": status ma flage moj_debuff w rejestrze", (R.statuses[n] or {}).moj_debuff == true, "tak", s((R.statuses[n] or {}).moj_debuff))
+        -- AT_PRONE dziedziczy nazwe i ikone z vanillowego PRONE (using), mock offline ich nie widzi
+        if n ~= "AT_PRONE" then
+            local dn, icon = K.field(n, "DisplayName"), K.field(n, "Icon")
+            if dn ~= nil then ctx:Check(I .. "NAME." .. n, n .. ": DisplayName", not K.empty(dn), "uchwyt", s(dn)) end
+            if icon ~= nil then ctx:Check(I .. "ICON." .. n, n .. ": Icon", not K.empty(icon), "nazwa ikony", s(icon)) end
+        end
+    end
+    -- liczba flag = liczba debuffow
+    local flagged = 0
+    for _, st in pairs(R.statuses) do if st.moj_debuff then flagged = flagged + 1 end end
+    eq(ctx, I .. "MINE_COUNT", "flaga moj_debuff = lista moich debuffow", flagged, #R.myDebuffs)
+    -- rodziny: I i II istnieja, II tylko tam, gdzie jest (Odsloniecie bez II), dot-y maja kosci
+    for _, f in ipairs(R.debuffFamilies) do
+        ctx:Check(I .. "FAM_I." .. f.id, f.id .. ": status I istnieje", Ext.Stats.Get(f.I) ~= nil, "istnieje", Ext.Stats.Get(f.I) and "tak" or "brak")
+        if f.II then ctx:Check(I .. "FAM_II." .. f.id, f.id .. ": status II istnieje", Ext.Stats.Get(f.II) ~= nil, "istnieje", Ext.Stats.Get(f.II) and "tak" or "brak") end
+        ctx:Check(I .. "FAM_MINE." .. f.id, f.id .. ": I i II na liscie moich debuffow", K.has(R.myDebuffs, f.I) and (f.II == nil or K.has(R.myDebuffs, f.II)), "tak", "?")
+        if f.dot then
+            ctx:Check(I .. "DOT." .. f.id, f.id .. ": DoT ma kosci I < II i typ obrazen", f.dot.kosc_I ~= nil and f.dot.kosc_II ~= nil and f.dot.kosc_II > f.dot.kosc_I and f.dot.typ ~= nil,
+                "kosci i typ", s(f.dot.kosc_I) .. "/" .. s(f.dot.kosc_II) .. "/" .. s(f.dot.typ))
+        end
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.EXTRA.STATS.LUA_REFS", name = "statusy i spelle, do ktorych odwoluje sie Lua mechanik (stale M.*), istnieja w danych", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.STATS.LUA_REFS."
+    local refs = {
+        {"Audience.REFUND", Audience.REFUND}, {"LastTrick.STATUS", LastTrick.STATUS}, {"Tele.FIRST", Tele.FIRST}, {"Tele.RESIST", Tele.RESIST}, {"Tele.SPELL", Tele.SPELL},
+        {"Bow.STATUS", Bow.STATUS}, {"Power.DMG.full", Power.DMG.full}, {"Power.DMG.half", Power.DMG.half}, {"Ace.EV", Ace.EV}, {"Ace.REFUND", Ace.REFUND},
+        {"Showman.ARMED", Showman.ARMED}, {"Showman.FINALE", Showman.FINALE}, {"Showman.GRAND", Showman.GRAND}, {"Sentinel.STANCE", Sentinel.STANCE},
+        {"Sentinel.HIT", Sentinel.HIT}, {"Sentinel.SPENT", Sentinel.SPENT}, {"Sentinel.SHOT", Sentinel.SHOT}, {"Vanish.FROM", Vanish.FROM}, {"Vanish.VANISHED", Vanish.VANISHED},
+        {"Deto.MARK", Deto.MARK}, {"Deto.HIT", Deto.HIT}, {"Deto.REFUND", Deto.REFUND}, {"Deto.SPELL", Deto.SPELL}, {"Deto.STRIKE", Deto.STRIKE},
+        {"Piercing.REQ", Piercing.REQ}, {"Split.VISITED", Split.VISITED}, {"Split.STOP", Split.STOP}, {"Split.DMG_STATUS", Split.DMG_STATUS}, {"Split.DMG_STATUS_CRIT", Split.DMG_STATUS_CRIT},
+        {"Tempo.MARK", Tempo.MARK}, {"Tempo.BASIC_HIT", Tempo.BASIC_HIT}, {"TC.ATTACK_MARK", TC.ATTACK_MARK}, {"QT.ON", QT.ON}, {"QT.EV", QT.EV}, {"QT.COST_STATUS_FINALE", QT.COST_STATUS_FINALE},
+        {"Shield.SPENT_STATUS", Shield.SPENT_STATUS}, {"Shield.MARK", Shield.MARK},
+    }
+    for _, r in ipairs(refs) do
+        ctx:Check(I .. r[1], r[1] .. " = " .. s(r[2]) .. " istnieje w danych", r[2] ~= nil and Ext.Stats.Get(r[2]) ~= nil, "istnieje", s(r[2]) .. (r[2] ~= nil and Ext.Stats.Get(r[2]) ~= nil and "" or " (brak)"))
+    end
+    local groups = {
+        {"Showman.LEVELS", Showman.LEVELS}, {"Step.USED", Step.USED}, {"QT.ALL", QT.ALL}, {"Deto.DMG", Deto.DMG}, {"Split.HOP_SPELLS", Split.HOP_SPELLS},
+    }
+    for _, g in ipairs(groups) do
+        local miss = {}
+        for _, n in ipairs(g[2]) do if Ext.Stats.Get(n) == nil then miss[#miss + 1] = n end end
+        ctx:Check(I .. g[1], g[1] .. ": wszystkie wpisy istnieja", #miss == 0, "brak brakow", table.concat(miss, ","))
+    end
+    local miss = {}
+    for _, t in ipairs(Showman.TEXTS) do if Ext.Stats.Get(t) == nil then miss[#miss + 1] = t end end
+    for _, t in pairs(Sentinel.NEXT) do if Ext.Stats.Get(t) == nil then miss[#miss + 1] = t end end
+    for _, t in pairs(Sentinel.TEXT) do if Ext.Stats.Get(t) == nil then miss[#miss + 1] = t end end
+    if Ext.Stats.Get(Sentinel.TEXT_SPENT) == nil then miss[#miss + 1] = Sentinel.TEXT_SPENT end
+    ctx:Check(I .. "TEXTS", "napisy nad glowa (Showman, Straznik) istnieja", #miss == 0, "brak brakow", table.concat(miss, ","))
+    -- tiki Detonatora: 3 rodziny x 1..8 kosci
+    local missT = {}
+    for _, fam in ipairs({"BLEED", "POISON", "BURN"}) do
+        for n = 1, Deto.TICK_MAX do
+            local nm = Deto.TickStatus(fam, n)
+            if Ext.Stats.Get(nm) == nil then missT[#missT + 1] = nm end
+        end
+    end
+    ctx:Check(I .. "TICKS", "AT_DETO_TICK_<rodzina>_1..8 (24 statusy) istnieja", #missT == 0, "brak brakow", table.concat(missT, ","))
+    -- statusy rzutu k20: wynik 1..20, sukces i porazka
+    local missR = {}
+    for k = 1, DR.DIE do
+        local nm = DR.ShowStatus({ok = k >= DR.DC, kept = k})   -- wynik k20 po wzieciu lepszego: OK od DC, FAIL ponizej
+        if Ext.Stats.Get(nm) == nil then missR[#missR + 1] = nm end
+    end
+    ctx:Check(I .. "DROLL", "20 statusow wyniku k20 (FAIL 1-6, OK 7-20) istnieje", #missR == 0, "brak brakow", table.concat(missR, ","))
+    -- zadania debuffow z pakietow
+    local missQ = {}
+    for key in pairs(DR.PACKS) do if Ext.Stats.Get(key) == nil then missQ[#missQ + 1] = key end end
+    ctx:Check(I .. "DREQ", "statusy-zadania AT_DREQ_* istnieja", #missQ == 0, "brak brakow", table.concat(missQ, ","))
+    -- kazdy status Mocy ze zdarzen
+    local missE = {}
+    for ev in pairs(Power.EV) do if Ext.Stats.Get(ev) == nil then missE[#missE + 1] = ev end end
+    for ev in pairs(Split.EV) do if Ext.Stats.Get(ev) == nil then missE[#missE + 1] = ev end end
+    ctx:Check(I .. "EVENTS", "zdarzenia Mocy i Rozszczepionego istnieja", #missE == 0, "brak brakow", table.concat(missE, ","))
+    done()
+end})
+
+-- ================================================================ STATIC: progresja vs rejestr
+T.Add("static", {id = "S.EXTRA.PROG.STRUCT", name = "progresja: pasywki dodane raz, zdejmowane po dodaniu, rangi, wybory, brak duplikatow", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.PROG.STRUCT."
+    local addedAt, spellAt, dup = {}, {}, {}
+    for l = 1, 20 do
+        local row = PD.levels[l] or {}
+        for _, n in ipairs(row.passivesAdded or {}) do
+            if addedAt[n] then dup[#dup + 1] = n .. "@" .. addedAt[n] .. "+" .. l end
+            addedAt[n] = l
+        end
+        for _, n in ipairs(row.spells or {}) do
+            if spellAt[n] then dup[#dup + 1] = n .. "@" .. spellAt[n] .. "+" .. l end
+            spellAt[n] = l
+        end
+    end
+    ctx:Check(I .. "NODUP", "zadna pasywka ani spell nie jest dodany dwa razy", #dup == 0, "brak", table.concat(dup, ","))
+    local badRem = {}
+    for l = 1, 20 do
+        for _, n in ipairs((PD.levels[l] or {}).passivesRemoved or {}) do
+            if addedAt[n] == nil then badRem[#badRem + 1] = n .. "@" .. l .. " (nigdy nie dodana)"
+            elseif addedAt[n] >= l then badRem[#badRem + 1] = n .. "@" .. l .. " (dodana na " .. addedAt[n] .. ")" end
+        end
+    end
+    ctx:Check(I .. "REMOVE", "pasywka zdejmowana dopiero po dodaniu", #badRem == 0, "brak", table.concat(badRem, ","))
+    -- kazda pasywka dodana w progresji jest w rejestrze (zero cichych dodatkow) albo wsrod znanych wyjatkow
+    local notReg = {}
+    for n, l in pairs(addedAt) do
+        if not R.passives[n] and not (R.spells[n]) then notReg[#notReg + 1] = n .. "@" .. l end
+    end
+    table.sort(notReg)
+    ctx:Check(I .. "REGISTERED", "kazda pasywka z progresji jest w rejestrze", #notReg == 0, "brak", table.concat(notReg, ","))
+    -- poziom z rejestru = poziom pierwszego dodania (takze pasywki wyborow nie sa dodawane wprost)
+    local badLv = {}
+    for n, p in pairs(R.passives) do
+        if not p.wybor and addedAt[n] ~= nil and addedAt[n] ~= p.poziom then badLv[#badLv + 1] = n .. " rejestr " .. s(p.poziom) .. " progresja " .. addedAt[n] end
+        if p.wybor and addedAt[n] ~= nil then badLv[#badLv + 1] = n .. " (wybor dodany wprost na " .. addedAt[n] .. ")" end
+    end
+    ctx:Check(I .. "LEVELS", "poziom pasywki w rejestrze = poziom w progresji; wybory nie sa dodawane wprost", #badLv == 0, "brak", table.concat(badLv, ","))
+    -- rangi: pasywka rangi II na 6, III na 11; zdejmowana I na 6 i II na 11
+    eq(ctx, I .. "RANK2", "AT_Ranks_II dodana na 6", addedAt["AT_Ranks_II"], 6)
+    eq(ctx, I .. "RANK3", "AT_Ranks_III dodana na 11", addedAt["AT_Ranks_III"], 11)
+    local r11 = table.concat((PD.levels[11] or {}).passivesRemoved or {}, ",")
+    ctx:Check(I .. "RANK2_REMOVED", "AT_Ranks_II zdejmowana na 11 (zastepuje ja III)", r11:find("AT_Ranks_II", 1, true) ~= nil, "tak", r11)
+    -- spelle dodawane wprost w progresji nie sa wewnetrzne (te dostaja sie przez inne spelle)
+    local internal = {}
+    for n, l in pairs(spellAt) do
+        local sp = R.spells[n]
+        if sp and sp.wewnetrzny then internal[#internal + 1] = n .. "@" .. l end
+    end
+    ctx:Check(I .. "NOINTERNAL", "spelle wewnetrzne nie sa dodawane z progresji", #internal == 0, "brak", table.concat(internal, ","))
+    -- wiersz multiclass nie dodaje klasowych pasywek progresji wyzszych poziomow
+    local mc = PD.multiclass[1] or {}
+    ctx:Check(I .. "MULTI", "multiclass: dodaje najwyzej pasywki/spelle poziomu 1", #(mc.passivesAdded or {}) <= #((PD.levels[1] or {}).passivesAdded or {}) + 2, "<= poz. 1 + 2", s(#(mc.passivesAdded or {})))
+    -- rejestr: kazdy spell z poziomem ma poziom z zakresu 1..20 i zastepowany pojawia sie wczesniej
+    local badP = {}
+    for name, sp in pairs(R.spells) do
+        if type(sp.poziom) ~= "number" or sp.poziom < 1 or sp.poziom > 20 then badP[#badP + 1] = name end
+    end
+    ctx:Check(I .. "SPELL_LEVELS", "poziomy spelli rejestru w 1..20", #badP == 0, "brak", table.concat(badP, ","))
+    -- pasywki rejestru: wybory na poziomach A/B (pierwszy poziom wyboru = poziom pasywki lub wiekszy)
+    local badC = {}
+    for key, ch in pairs(R.choices) do
+        for _, pn in ipairs(ch.pasywki) do
+            local p = R.passives[pn]
+            if p and p.poziom < ch.poziomy[1] then badC[#badC + 1] = pn .. " poz. " .. p.poziom .. " < pierwszy wybor " .. ch.poziomy[1] end
+        end
+    end
+    ctx:Check(I .. "CHOICE_LEVEL", "pasywka wyboru dostepna dopiero od pierwszego poziomu wyboru", #badC == 0, "brak", table.concat(badC, ","))
+    done()
+end})
+
+T.Add("static", {id = "S.EXTRA.PROG.RESOURCE", name = "progresja: pula Trickow rosnie tylko na 1/5/9/17, nigdy nie maleje, wiersze maja liczbowe pola", layer = "DATA", run = function(ctx, done)
+    local I = "S.EXTRA.PROG.RESOURCE."
+    local grow = {}
+    for l = 1, 20 do
+        local r = (PD.levels[l] or {}).resource
+        ctx:Check(I .. "TYPE." .. l, "poz. " .. l .. ": resource liczba lub nil", r == nil or type(r) == "number", "liczba", s(r))
+        if r ~= nil and r ~= 0 then grow[#grow + 1] = l .. "+" .. r end
+        if r ~= nil then ctx:Check(I .. "NONNEG." .. l, "poz. " .. l .. ": przyrost puli >= 0", r >= 0, ">= 0", s(r)) end
+    end
+    eq(ctx, I .. "GROW", "przyrosty puli: poz. 1 (+2), 5 (+2), 9 (+2), 17 (+2)", table.concat(grow, ","), "1+2,5+2,9+2,17+2")
+    -- poziomy z pasywka rzeczy "wybor" (SelectPassives)
+    for l = 1, 20 do
+        local row = PD.levels[l] or {}
+        ctx:Check(I .. "ROW." .. l, "poz. " .. l .. ": wiersz istnieje i ma listy", type(row) == "table" and type(row.passivesAdded or {}) == "table" and type(row.spells or {}) == "table", "tak", s(type(row)))
+    end
+    done()
+end})
+
+-- Wybor A (Tempo / Showman): ta sama lista na poz. 3 i 9, po 1 pasywce. Gra nie pokazuje pasywek, ktore postac juz ma
+-- (wzorzec vanilli: Fighter poz. 1 i Champion poz. 10, SelectPassives(da3203d8-...,1,FightingStyle), SharedDev
+-- Progressions.lsx:1169 i :1369), wiec na 9 zostaje tylko pasywka niewybrana na 3: od poz. 9 postac ma obie (Wielki pokaz na 18 dziala).
+T.Add("static", {id = "S.EXTRA.CHOICE_A_BOTH", name = "wybor A: poz. 3 i 9 z tej samej listy, od 9 Tempo i Showman", layer = "P3", run = function(ctx, done)
+    local ch = (R.choices or {}).A or {}
+    local function sel(l) return tostring((PD.levels[l] or {}).selectors or "") end
+    local function listOf(l) return sel(l):match("SelectPassives%(([%x%-]+),1," .. (ch.selector or "?") .. "%)") end
+    local a3, a9 = listOf(3), listOf(9)
+    ctx:Check("S.EXTRA.CHOICE_A_BOTH.SAME_LIST", "poz. 3 i 9: ta sama lista, po 1", a3 ~= nil and a3 == a9, "ta sama lista", tostring(a3) .. " / " .. tostring(a9))
+    ctx:Check("S.EXTRA.CHOICE_A_BOTH.TWO", "lista A ma dokladnie 2 pasywki i 2 wybory (obie do poz. 9)", #(ch.pasywki or {}) == 2 and #(ch.poziomy or {}) == 2,
+        "2 pasywki, 2 poziomy", #(ch.pasywki or {}) .. ", " .. #(ch.poziomy or {}))
+    local late = false
+    for l = 10, 20 do if listOf(l) then late = true end end
+    ctx:Check("S.EXTRA.CHOICE_A_BOTH.NO_LATER", "brak trzeciego wyboru A po poz. 9", not late, "brak", late and "jest" or "brak")
+    done()
+end})
+
+return true

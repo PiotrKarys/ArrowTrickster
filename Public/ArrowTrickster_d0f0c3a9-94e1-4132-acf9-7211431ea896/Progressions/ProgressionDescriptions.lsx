@@ -5,14 +5,14 @@
         <node id="root">
             <children>
                 <node id="ProgressionDescription">
-                    <attribute id="Description" type="TranslatedString" handle="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="1"/>
+                    <attribute id="Description" type="TranslatedString" handle="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="2"/>
                     <attribute id="DisplayName" type="TranslatedString" handle="h3155c5bfg8ad7g59bfgad05gac3765d385d6" version="1"/>
                     <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="ProgressionId" type="guid" value="bad0ef40-48b3-5b5d-a7ef-08ba3ba1d1c8"/>
                     <attribute id="UUID" type="guid" value="4eb0dc56-e844-587e-839f-18cfe30bf4a0"/>
                 </node>
                 <node id="ProgressionDescription">
-                    <attribute id="Description" type="TranslatedString" handle="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="1"/>
+                    <attribute id="Description" type="TranslatedString" handle="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="2"/>
                     <attribute id="DisplayName" type="TranslatedString" handle="h3155c5bfg8ad7g59bfgad05gac3765d385d6" version="1"/>
                     <attribute id="ExactMatch" type="FixedString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="ProgressionId" type="guid" value="18c96caf-ebaa-554d-ab25-84af5429117a"/>

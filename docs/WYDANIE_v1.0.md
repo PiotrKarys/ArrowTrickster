@@ -96,7 +96,7 @@ Script Extender (BG3SE) is required; levels 13-20 need the UnlockLevelCurve mod.
 Poziomy 1–20 według `docs/projekt_progresji.md` (wersja 4); szczegóły per poziom: `docs/AUDYT_DO_ZROBIENIA.md` pkt 1, różnice względem starej klasy: `docs/PORÓWNANIE_v1.0.md`.
 
 ## Stan sprawdzenia
-- `check_mod` PASS, testy offline (atrapa BG3SE): static 750/0, state 488/1 (manekin tylko w grze), symulacja 29/29; szczegóły w `docs/STAN_PROJEKTU.md`.
+- `check_mod` PASS, testy offline (atrapa BG3SE): static 1483/0, state 1171/1 (manekin tylko w grze), symulacja 29/29; szczegóły w `docs/STAN_PROJEKTU.md`.
 - Testy `live`/`combo` z manekinami gotowe (`!at_test live`, `!at_test combo`), jeszcze nieuruchomione w grze.
 - **Bez testu w grze.** Lista rzeczy do sprawdzenia w grze i interpretacji do decyzji autora: `docs/AUDYT_DO_ZROBIENIA.md`.
 
