@@ -34,7 +34,12 @@ local function fmt(...)
     local parts = {}
     for i = 1, select("#", ...) do
         local v = select(i, ...)
-        parts[#parts + 1] = type(v) == "table" and Ext.Json.Stringify(v) or tostring(v)
+        if type(v) == "table" then
+            local ok, js = pcall(Ext.Json.Stringify, v)   -- review O14: tabela z cyklem / nieserializowalna
+            parts[#parts + 1] = ok and js or tostring(v)
+        else
+            parts[#parts + 1] = tostring(v)
+        end
     end
     return C.LOG_PREFIX .. " " .. table.concat(parts, " ")
 end

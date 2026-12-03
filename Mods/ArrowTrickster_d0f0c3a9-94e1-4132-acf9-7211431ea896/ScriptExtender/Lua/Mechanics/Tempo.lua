@@ -235,6 +235,7 @@ end
 Events.On("TurnStarted", onTurnStarted)
 
 -- TurnEnded (character): Gustav Act1_CHA_LaezelRecruit.txt:1000. Zapis Trickow na koniec tury.
+M.END_REREAD_MS = 100
 Events.On("TurnEnded", function(char)
     if not relevant(char) then return end
     local g = U.Guid(char)
@@ -242,6 +243,16 @@ Events.On("TurnEnded", function(char)
     U.PVSet(pvKey(g, "tricksEnd"), amount)
     U.PVSet(pvKey(g, "inTurn"), false)
     J("turn_end", {g = g, tricks = amount})
+    -- review O1: TurnEnded Splittinga (doplaty za lancuch) idzie po tym handlerze (kolejnosc w BootstrapServer.lua);
+    -- ponowny odczyt po chwili, jesli nastepna tura jeszcze sie nie zaczela.
+    Events.After(M.END_REREAD_MS, function()
+        if U.PVGet(pvKey(g, "inTurn"), false) == true then return end
+        local again = U.GetResource(char)
+        if again ~= nil and again ~= amount then
+            U.PVSet(pvKey(g, "tricksEnd"), again)
+            J("turn_end_reread", {g = g, tricks = again, before = amount})
+        end
+    end)
 end)
 
 -- EnteredCombat (character, combatGuid): Gustav Act1a_Camp.txt:1461. Pierwsza tura walki; czysci znacznik ataku

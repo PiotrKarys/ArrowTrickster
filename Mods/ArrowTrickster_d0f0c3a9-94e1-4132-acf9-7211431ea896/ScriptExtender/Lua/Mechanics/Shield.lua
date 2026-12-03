@@ -416,6 +416,11 @@ function M.Curtain(char, combat, why)
     combat = combat or env.combat(char)
     if combat ~= nil and st.curtain == combat then return "done" end
     local reason = M.OnSpent(char, M.CURTAIN_TRICKS, why or "kurtyna")
+    -- review O3: odmowa (InCombat jeszcze falszywe, brak zdrowia) nie zuzywa Kurtyny; ponowienie na poczatku tury
+    if reason == "outOfCombat" or reason == "noHealth" then
+        stats.curtainRetry = (stats.curtainRetry or 0) + 1
+        return reason
+    end
     local st2 = M.Load(g)
     st2.curtain = combat
     M.Save(g, st2)
@@ -426,6 +431,11 @@ end
 -- EnteredCombat (character, combatGuid): Gustav Act1a_Camp.txt:1461.
 Events.On("EnteredCombat", function(char, combat)
     if U.IsArrowTrickster(char) then M.Curtain(char, U.Guid(combat), "kurtyna") end
+end)
+-- Zapas (review O3): jesli przy EnteredCombat Tarcza odmowila, Kurtyna przy pierwszej turze tej walki ("done" = juz dana).
+-- TurnStarted (character): Gustav Act1_CHA_LaezelRecruit.txt:1016
+Events.On("TurnStarted", function(char)
+    if U.IsArrowTrickster(char) and M.env.inCombat(char) then M.Curtain(char, nil, "kurtyna (tura)") end
 end)
 
 -- ------------------------------------------------------------------ konsola: !at_shield [spend N|end|rebase|curtain]

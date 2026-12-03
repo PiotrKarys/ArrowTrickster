@@ -199,7 +199,7 @@ local function execute(c)
     if spec.done then
         -- komenda asynchroniczna: wynik po linii konczacej albo po limicie
         local deadline = t0 + wait
-        Events.Every(500, function()
+        local started = Events.Every(500, function()
             for _, l in ipairs(Log.Since(mark)) do
                 if l:find(spec.done) then finish(c, spec, mark, t0, true) return false end
                 for _, p in ipairs(spec.stop or {}) do
@@ -209,6 +209,7 @@ local function execute(c)
             if now() >= deadline then finish(c, spec, mark, t0, true, nil, true) return false end
             return true
         end)
+        if not started then finish(c, spec, mark, t0, true) end   -- review O15: bez timera most nie zostaje zajety
     else
         local function done() finish(c, spec, mark, t0, true) end
         if not Events.After(wait, done) then done() end   -- review D6: bez timera most nie zostaje zajety
