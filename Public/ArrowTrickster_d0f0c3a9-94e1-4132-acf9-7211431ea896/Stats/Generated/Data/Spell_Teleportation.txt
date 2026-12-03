@@ -29,7 +29,7 @@ data "OriginSpellSuccess" "IF(Ally()):RegainHitPoints(1d4+CharismaModifier);IF(n
 data "OriginSpellFail" "DealDamage(1d4,Force,Magical);ApplyStatus(AT_TELE_RESIST,100,0)"
 data "TeleportSelf" "No"
 data "TeleportSurface" "No"
-data "Icon" "Spell_Conjuration_DimensionDoor"
+data "Icon" "AT_Icon_Teleporting"
 data "DisplayName" "h62a5e743g9449g4dabga5d8g601de34dbf87;2"
 data "Description" "h9dad7c0ag3a7fg5143gadfdg6d67f5990d9a;2"
 data "DescriptionParams" "Distance(9);Distance(6)"

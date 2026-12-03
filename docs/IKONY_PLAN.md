@@ -149,3 +149,27 @@ Zasady:
 ## Otwarte
 - Wybór bazy tam, gdzie jest kilku kandydatów (arkusz podglądu ikon z gry).
 - Ikona klasy: projekt autora (as pik), ocena 2026-12-03 w czacie; do poprawek przed wstawieniem.
+
+## Runda 3: kandydaci wg działania (2026-12-03, do wyboru przez autora)
+Arkusze: `docs/ikony_arkusz/4_kandydaci_a.png`, `5_kandydaci_b.png` (oryginał 128 | kolor 128/64/32), `6_kwadracik_rangi.png`, `7_zasob_triki.png`. Wszystkie bazy sprawdzone w `tools/.cache/vanilla_icons.txt` i w `Game.pak` 380 px (poza `Action_Panache`: atlas 64 px).
+
+| # | Nazwa | a) | b) | c) |
+|---|---|---|---|---|
+| 7 | Przetasowanie | `PassiveFeature_FastHands` | `Skill_Sorcerer_CreateSorceryPoints_1` | `Spell_Transmutation_EnhanceAbility_FoxsCunning` |
+| 10 | Asysta | `Spell_Transmutation_Telekinesis` | `Action_BenignTransposition_Swap` | `Action_Monk_MobileFlourish_Teleport` |
+| 15 | Atut | `Action_MagicItem_PierceTheWeak` | `TadpoleSuperPower_CullTheWeak` | `Spell_Necromancy_BestowCurse_ExtraDamage` |
+| 17 | Oklaski | `PassiveFeature_DarkOnesBlessing` | `Skill_Fighter_Rally` | `PassiveFeature_FontOfInspiration` |
+| 18 | Ukłon (pasywka) | `Action_Panache` (= skill 12) | `Action_Perform_Voice` | `Spell_Enchantment_Heroism` |
+| 19 | Podniesienie kurtyny | `Spell_Necromancy_FalseLife` | `PassiveFeature_BardicInspiration_Defense` | `Spell_Enchantment_Heroism` |
+| 20 | Wielki pokaz | `Action_Song_BardDance` | `PassiveFeature_BardicInspiration_Damage` | `Action_Perform_Violin` |
+| 23 | Podwinięte rękawy | `Action_Barbarian_RecklessAttack` | `Skill_Sorcerer_Passive_TidesOfChaos` | `PassiveFeature_RelentlessEndurance` |
+| 25 | Owacja na stojąco | `Skill_Fighter_ActionSurge` | `PassiveFeature_ExtraAttack` | `PassiveFeature_Generic_MultiAttackInfo` |
+| 26 | Dym i lustra | `Spell_Illusion_MirrorImage` | `Spell_Illusion_Blur` | `Spell_Illusion_MinorIllusion` |
+| 29 | Sokole oko | `PassiveFeature_ImprovedCritical` | `PassiveFeature_Sharpshooter_Bonuses` | `Spell_Divination_ArcaneEye` |
+| 30 | Mistrzostwo trików II/III | `PassiveFeature_Generic_Tactical` | `PassiveFeature_Skilled` | `Skill_Sorcerer_Passive_Metamagic_EmpoweredSpell` |
+| 31 | Oddech | `Skill_Druid_NaturalRecovery` | `Skill_Wizard_ArcaneRecovery` | `Action_Mag_KiRestoration` |
+| 32 | Zasób Triki | `TidesOfChaos` | `ReactionActionPoint` | `SuperiorityDie` |
+
+Kwadracik rangi: wariant A (ciemne pole, turkusowa ramka, II/III) albo B (pole srebrne/złote, cyfra 2/3); rysowany na 380 px w prawym dolnym rogu (35% boku).
+Zasób w grze ma 3 różne obrazy: symbol bez tła (`Shared/Resources` 48), symbol na kamiennej ramce (`CC/icons_resources` 128), kolorowy prostokąt na pasku (`ActionResources_c` 44). Dziś `png_to_skill_icons.py` wstawia jeden obraz do wszystkich 6 plików.
+Skalowanie (propozycja): generator zapisuje PNG 380 px (źródła 64 px skalowane w górę do 380 Lanczosem), `MIN_SIZE` w `png_to_skill_icons.py` obniżony do 380 i bez ostrzeżenia ≠ 2048.

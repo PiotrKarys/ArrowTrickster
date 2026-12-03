@@ -2404,3 +2404,69 @@ Kto: sesja `at-budowa-1-20` (Opus) + 4 subagentów Sonnet równolegle (wyniki sp
 - `polish.xml`: 111 tekstów (nazwy + odwołania w opisach, odmiana i rodzaj poprawione ręcznie), `version` +1 tych uchwytów w EN i PL oraz w `tools/stats_src/*.txt` i `ProgressionDescriptions.lsx`. `check_mod` PASS, offline static PASS (1483).
 - Statusy: Krwawa rana → Krwawienie, Toksyna → Zatrucie, Niedola → Zguba (terminy z gry; uwaga: te same nazwy PL co statusy gry).
 - Brief ikon dla osobnej sesji: `docs/IKONY_DO_ZROBIENIA.md`; narzędzie podglądu `tools/icons/preview_sheet.py`. Sprawdzenie ekranu awansu: `docs/AWANS_PRZEGLAD.md` (ryzyko: poz. 3 z Ukłonem).
+
+## 2026-12-03: ikony kartowe rysowane od zera (wariant A)
+- Decyzja autora: zamiast przekolorowanych ikon z gry **ikony rysowane od zera w motywie kart**, styl ikon vanilli (jasna linia + poświata) jako wzór; karty zamiast strzał; ikona ma oddawać nazwę umiejętności. Uchyla zasadę 1 z `docs/IKONY_DO_ZROBIENIA.md` („bez rysowania od zera”). Kolory, lustro wariantów i statusy dziedziczące ikonę zostają.
+- Generator `tools/icons/card_icons.py` (tabela klucz → rysunek + kolor + lustro + ranga) → `art/icons/AT_Icon_*.png` 2048 px (rysunek wektorowy, więc bez skalowania 380 → PNG; `MIN_SIZE` bez zmian). Arkusz: `docs/ikony_arkusz/9_karty_wszystkie.png`.
+- 52 ikony atlasu + `AT_Icon_Tricks` (zasób, jeden obraz do 6 plików jak dotąd). `data "Icon"` w 101 wpisach `tools/stats_src`; Unik (`AT_Evasion`) zostaje z ikoną z gry.
+- Kwadracik rangi: **wariant A** (ciemne pole, turkusowa ramka, II/III) przyjęty roboczo, do potwierdzenia przez autora (zmiana = funkcja `badge`). Warianty kontenerów rang II/III (`AT_Lacerating_II_Bleed` itd.) dziedziczą ikonę wariantu bez kwadracika (kwadracik ma kontener).
+- Ukłon pasywka (`AT_Bow`) = ta sama ikona co skill Ukłon.
+- Uruchomiony tylko krok ikon `png_to_skill_icons.py` (atlas, `AT_Icons.lsx`, DDS w `Mods/`), bez `build.ps1`. `check_mod` PASS, offline static PASS (1483). W grze niesprawdzone.
+
+### 2026-12-03: ikony, runda 4 (uwagi autora)
+- **Kwadracik rangi:** II/III jako proste kreski w kolorze i stylu ikony (bez czcionki szeryfowej); pole i ramka bez zmian.
+- **Ikony vanilli (decyzja autora):** Wielki pokaz = `Action_Song_BardDance`, Atut (`AT_Moc`) = `TadpoleSuperPower_CullTheWeak`, Migniecie = `Action_Monk_ShadowStep`, Oklaski = `Action_InspiringLeader`, Cien (ShadowArcher) = `PassiveFeature_Generic_Darkness`. Statusy tych zdolnosci dostaly te same klucze.
+- **Zlozenia z vanilli** (zrodla 380 px w `tools/icons/vanilla_src/`, wyciete z Game.pak): Oddech = pieciolinia i nuty z Song of Rest + karta zamiast postaci; Rytm = smugi z Haste + karty zamiast buta + strzalka w gore; Strzal teleportujacy = Shadow Step w turkusie + karta; Migniecie II/III = Shadow Step + kwadracik.
+- **Poprawki:** sztylet zamiast miecza (Prestiz, Odwrocenie uwagi), Gwozdz programu bez gwozdzia nad karta. Przerysowane: Pinned, Vanish, TakeABow, Showman (jak Panache), Curtain, LongShow, QuickTricks, Ace, ShieldOfTricks, FabledHuntress, LastTrick (nowy; stary rysunek `LastTrick_stary` czeka na miejsce, wskazane przez autora).
+- Arkusze: `docs/ikony_arkusz/10_bez_zmian.png`, `11_po_uwagach.png`. Atlas 47 ikon. check_mod PASS, offline static PASS 1483. W grze niesprawdzone, build.ps1 nieuruchamiany.
+
+### 2026-12-03: ikony, runda 5
+- Kreski rangi II/III: **biale** (uwaga autora: kolorowe zlewaly sie z ikona).
+- **Zatwierdzone przez autora:** wszystko z arkusza `docs/ikony_arkusz/12_zatwierdzone.png` (m.in. ikony vanilli z rundy 4, Oddech, Teleporting, Vanish, Showman, Curtain, LongShow, QuickTricks, Ace).
+- **Do wyboru** (`13_do_wyboru.png`): Rytm (wieksze karty, strzalka na karcie), Aimed (dluzsze kreski poza okregiem), nowy sztylet A prosty / B wygiety (Detonator, Sentinel), Pinned A/B, Uklon A/B, ShieldOfTricks A/B, LastTrick A/B, FabledHuntress A/B. W atlasie roboczo warianty A; warianty B tylko w arkuszu (`PREVIEW_ONLY` w `tools/icons/card_icons.py`).
+
+### 2026-12-03: ikony, runda 6
+- Zatwierdzone dodatkowo: LastTrick (wachlarz kart-duchow, ostatnia swieci). Rytm = dawny rysunek LastTrick (decyzja autora).
+- Poprawki do sprawdzenia (`13_do_wyboru.png`): Aimed z dluzszym blyskiem, Detonator (sztylet prosty, szczelina w miejscu wbicia), Sentinel (sztylet wygiety, iskra na krawedzi karty), Pinned (karta przybita 3 gwozdziami) + kandydaci z vanilli (Pin Down, Ensnaring Strike), ShieldOfTricks (szesciokaty jak w Frieren), FabledHuntress (Reliable Talent z vanilli, karta zamiast sztyletu; zrodlo w `tools/icons/vanilla_src/`), Uklon: kandydaci barda z vanilli (Perform Lute, Bardic Inspiration, Font of Inspiration, Perform Voice, Sing for Me); w atlasie roboczo dawny uchylony cylinder.
+
+### 2026-12-03: ikony, runda 7
+- Zatwierdzone dodatkowo: Rytm (dawny LastTrick), Aimed (+R2/R3), Detonator, Pinned (karta przybita 3 gwozdziami), ShieldOfTricks (szesciokaty), FabledHuntress (Reliable Talent + karta).
+- Do wyboru: Sentinel A (cios w dwie karty, ostrze peka; w atlasie) / B (to samo + znak negacji); Uklon = uchylony cylinder (przerysowany, zeby nie wygladal jak kubek) na rece z Reliable Talent (vanilla).
+
+### 2026-12-03: ikony, runda 8
+- Sentinel: wariant A (cios w dwie karty, ostrze peka) zatwierdzony. Uklon: cylinder do gory dnem na rece z Reliable Talent, karta wychodzi z cylindra (do akceptu).
+
+### 2026-12-03: ikony, runda 9
+- Uklon (cylinder do gory dnem na rece) zatwierdzony.
+- Migniecie (UmbralStep, +R2/R3) = dawny Teleporting: Shadow Step w turkusie z karta (`AT_Icon_UmbralStep` w spellu i statusie STEP_USED_1).
+- Showman i Vanish: postac jak w Shadow Step (kaptur bez szyi, plaszcz z otwartych kresek), do akceptu.
+- Teleporting: propozycje A (dawne Migniecie, roboczo w atlasie) / B (dawna Asysta) / C (Shadow Step z vanilli). QuickTricks: propozycje A (Haste + karty, roboczo w atlasie) / B (karta + blyskawica) / C (klepsydra + karty).
+
+### 2026-12-03: ikony, runda 10
+- Zatwierdzone: Showman (postac jak Shadow Step), Teleporting = dawne Migniecie (karta-duch -> karta).
+- Do akceptu: Vanish (karty od polowy postaci), QuickTricks (karta + blyskawica, smugi dochodza do karty), Uklon (reka trzyma rondo cylindra).
+- Ikony vanilli bez wariantow trzymaja kolorystyke klasy (sugestia autora): Atut = Cull the Weak w turkusie, Oklaski = Inspiring Leader i Wielki pokaz = Bard Dance w kolorach pokazu, Cien = Generic Darkness w granacie. Wracaja do atlasu jako `AT_Icon_*` (zrodla w `tools/icons/vanilla_src/`). Atlas 52 ikon.
+
+### 2026-12-03: ikony, runda 11
+- Kolorystyka (decyzja autora): pasywki w barwach pokazu (fiolet -> turkus), skille i ich statusy w turkusie, warianty efektow (Lacerating_*, Volley_*) w kolorach efektow. Granat wycofany (Vanish, Cien). Zbiory `PASSIVE`/`EFFECT` w `tools/icons/card_icons.py`.
+- Uklon: wlasna reka z otwartych kresek, kciuk na rondzie, palce pod rondem (bez reki z Reliable Talent, ktora ma FabledHuntress). Do akceptu.
+- Vanish, QuickTricks i ikony vanilli w kolorach klasy przyjete.
+
+### 2026-12-03: ikony, runda 12
+- Barwy pokazu (pasywki): gradient w przestrzeni ikony - dolna polowa fioletowa (#9b45c9), od polowy w gore przechodzi w turkus; jednakowo dla rysowanych i przemalowanych z vanilli (wczesniej mapa jasnosci dawala rozne odcienie).
+- Uklon: dlon z Reliable Talent (jak w Sokolim oku) trzyma odwrocony cylinder za rondo, dorysowany kciuk na rondzie; cylinder mniejszy, nie wychodzi za prawa krawedz. Do akceptu.
+
+### 2026-12-03: ikony, runda 13
+- Kolorystyka pasywek zatwierdzona.
+- Uklon: bez dloni; odwrocony cylinder narysowany od nowa (otwor, rondo z podwinieciem, wstazka, denko), dwie karty wpadaja do srodka - jedna tuz nad otworem, druga wyzej. Do akceptu.
+
+### 2026-12-03: ikony zatwierdzone
+- Autor zatwierdzil komplet: 52 ikony w atlasie + zasob Triki (`docs/ikony_arkusz/12_zatwierdzone.png`), Uklon jako ostatni. Zrodlo: `tools/icons/card_icons.py` (+ `tools/icons/vanilla_src/`). Niesprawdzone w grze (build.ps1 nieuruchamiany).
+
+### 2026-12-03 Ikony runda 14: Rytm i Oklaski, teksty pod karty (do decyzji)
+- Przegląd ikon vs opisy: autor: 3 (Sokole oko), 4 (Asysta), 5 (strzały w tekstach) poprawiamy tekstami; 1 (Rytm) i 2 (Oklaski) dopracowujemy ikonę.
+- Warianty (tylko podgląd, `PREVIEW_ONLY`, poza atlasem): Rytm A metronom z kartą-ciężarkiem, Rytm B koło tury z kartami;
+  Oklaski B zakapturzona publiczność, Oklaski C Inspiring Leader z kartami zamiast broni (jak oceny jury). Oklaski A (dłonie) odrzucone przy rysowaniu: nieczytelne.
+  Arkusz: `docs/ikony_arkusz/14_rytm_oklaski.png`.
+- Teksty: propozycja wariantów w `docs/TEKSTY_KARTY_PROPOZYCJA.md` (rekomendacja: 5A łuk zostaje, karta w opisie klasy i zasobu; 3A; 4B). Loca bez zmian do decyzji autora.
+- **Decyzja autora (2026-12-03):** Rytm = wariant B (koło tury z kartami), Oklaski = wariant B (zakapturzona publiczność z kartą). Teksty zostają bez zmian (punkty 3–5 zamknięte bez zmian w loca). Warianty podglądowe usunięte z tabeli generatora.
