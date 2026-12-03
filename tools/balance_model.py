@@ -8,6 +8,7 @@ Uzycie (z katalogu projektu):
   python -I tools/balance_model.py --v2             decyzja v2 2026-12-01: zawsze 1 akcja, Show = pelna Cha, Moc maks. 3k4 (bez 4k4 na 13), bez featu na 16
   python -I tools/balance_model.py --deto           warianty Detonatora (D-a kosc, D-b tiki, D-c1 zwrot 1 Tricka)
   python -I tools/balance_model.py --v4 [-v]       v1.0 / progresja v4: wybor A (Tempo / Showman), opcje B, pula+, BV2 i % topki (poz. 1-20)
+  python -I tools/balance_model.py --skills [--levels ...]   tabela skill/poziom: dmg na uzycie, na Trick, % sredniej tury top4 (v4)
   python -I tools/balance_model.py --extra          kontrola (Przebijajacy, Toksyna, Niedola), Salwa na grupe, SS na skill
 Zalozenia statystyk jak docs/sesja_2026-11-27_zestawienie.md (runda 2). Opis wynikow: docs/balans_2026-12-01.md.
 Metoda: najlepsza sekwencja w turze (DFS z pamiecia), chciwie tura po turze (jak r6 z 28.11); szum okolo +-10%.
@@ -187,7 +188,7 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
         if k == 'T' and p.get('tele_used'):
             return None
         if V4:
-            cost = {'L': 1, 'V': 2, 'A': 2, 'S': 1, 'P': 2, 'T': 1, 'D': 3, 'W': 0}[k]
+            cost = {'L': 1, 'V': 2, 'A': opts.get('aimed_cost', 2), 'S': 1, 'P': 2, 'T': 1, 'D': 3, 'W': 0}[k]
         else:
             cost = {'L': opts.get('lac_cost', 1), 'V': 1, 'E': 1, 'A': 2, 'S': opts.get('split_cost', 0), 'P': 2, 'T': 2, 'D': opts.get('deto_cost', 0), 'W': 0}[k]
         if k == 'W' and slot != 'act':
@@ -206,7 +207,7 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
                     return None
             elif cnt < (1.4 if opts.get('deto_exact') else 1.8):
                 return None
-        bowfree = bool(bowact) and k != 'W'
+        bowfree = bool(bowact) and k not in ('W', 'D')   # A4: Detonator poza Uklonem
         sur = 0
         if slot == 'ba':                   # wariant: Detonator za akcje bonusowa
             acts2, qn2, gf2 = acts, qn, gf
@@ -223,10 +224,11 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
                 if V4:          # Wielki final v4: 0/0/0, potem 1/2/4/8 (darmowe uzycia nie przesuwaja progu)
                     qn2 = qn
             else:
-                tbl = p['quick']; sur = tbl[min(qn, len(tbl) - 1)] if qn < len(tbl) else 8; gf2 = gf
+                tbl = (1, 4, 8) if (V4 and gfused and not opts.get('gf_old')) else p['quick']   # A2: po 3 darmowych 1/4/8
+                sur = tbl[min(qn, len(tbl) - 1)]; gf2 = gf
         if bowfree:             # Uklon: nastepny skill bez kosztu Trickow i bez doplaty (A4); bow_nosur = doplata dalej platna
             cost = 0
-            if not opts.get('bow_nosur'):
+            if opts.get('bow_waive'):       # stara wykladnia (przed A4): Uklon zwalnia tez z doplaty
                 sur = 0
         if tr + 1e-9 < cost + sur:
             return None
@@ -285,7 +287,7 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
                 frac = opts.get('echo_frac', {1: 0.25, 2: 0.5, 3: 0.75})[p['rank']]
                 echo2 = (frac, round(h, 2))
             elif k == 'A':
-                kd = {1: 2, 2: 3, 3: 4}[p['rank']]
+                kd = {1: 2, 2: 3, 3: 4}[p['rank']] + opts.get('aimed_kd', 0)   # wariant: -1 kosc celowania
                 if V4:          # 1k8 + poziom + 2 x Zr + kosci celowania (bez premii skilli)
                     dmg = ev(h, c, W_dice + kd * 4.5 + mocd, L + 2 * p['dex'] + SSv + gflat)
                 else:
@@ -293,8 +295,8 @@ def run(L, build='base', acs=0, turns=4, no=frozenset(), verbose=False, cmoc=1.0
             elif k == 'V':
                 half = p['rank'] == 1
                 md = 2.5 * (p['mochalf'] if half else p['moc']) * pd
-                if V4:          # 1k6 + Zr + premia
-                    dmg = ev(h, c, 3.5 + md, W_flat + SSv + gflat)
+                if V4:          # v1.0 (A6): 1k6 + premia AT_SkillBonus, BEZ Zr
+                    dmg = ev(h, c, 3.5 + md, p['bow'] + SSv + gflat)
                 else:
                     dmg = ev(h, c, W_dice + md, p['bow'] + SSv + gflat)
                 sets = [('bleed', 'slow'), ('poison', 'exposed')] + ([('burn', 'bane')] if p['rank'] == 3 else [])
@@ -631,6 +633,53 @@ def v4_report(levels, acs=0, skip=frozenset(), verbose=False):
               + f' | {row[0] / tp * 100:5.0f}% | {row[1] / tp * 100:4.0f}% | {bv:4.1f} | {bv / tp * 100:3.0f}%', flush=True)
 
 
+def skill_report(levels):
+    """Tabela skill/poziom: obrazenia na uzycie (wartosc oczekiwana, v1.0/v4), cel z moim debuffem (Moc pelna), trafienie z Showmanem
+    (+Cha, 2.+ inny skill ciagu) i bez. Odniesienie: srednia z 4 tur najlepszej topki vanilli (top4) i 'tura 1 akcji' = top4 / liczba atakow.
+    Kolumny: dmg/uzycie | dmg na Trick (koszt w Trikach) | % sredniej tury top4. DoT (tiki) i debuffy pominiete poza Detonatorem."""
+    rows = []
+    print('poz | top4/tura | ' + ' | '.join(['Rozdz.(1T)', 'Salwa(2T)', 'Wymierz.(2T)', 'Rozszcz.(1T)', 'Przebij.(2T)', 'Teleport(1T)', 'Detonator(3T)', 'Zwykly atak']))
+    for L in levels:
+        p = params(L)
+        q = 1.0; moc = 2.5 * (1 if L < 5 else 2 if L < 9 else 3)
+        pb = p['bow']; dex = p['dex']; cha = p['cha']
+        b = p['prof'] + dex + pb
+        def hit(bonus):
+            h, c = phit_frac(bonus, p['ac'], p['crit']); return h, c
+        out = {}
+        for name, show in (('s', True), ('n', False)):
+            bb = b + (cha if show else 0)
+            h, c = hit(bb)
+            md = moc
+            out['L' + name] = ev(h, c, 4.5 + md, dex + pb)
+            out['V' + name] = ev(h, c, 3.5 + (md if L >= 6 else md / 2), pb)   # rzut k20 Salwy bez ulatwienia (70%) pominiety: dmg na 1. cel
+            kd = 2 if L < 6 else 3 if L < 11 else 4
+            h2, c2 = hit(bb - (1 if L < 6 else 0))
+            out['A' + name] = ev(h2, c2, 4.5 + kd * 4.5 + md, L + 2 * dex)
+            out['S' + name] = ev(h, c, 4.5 - 2 + md, max(1, dex + pb))   # max(1, 1k8-2+Zr+premia) ~ srednia bez zaokraglenia
+            out['W' + name] = ev(h, c, 4.5, dex + pb)
+        pierce = 3.5 + dex + pb + moc
+        tele = 2.5
+        dc = 8 + p['prof'] + cha
+        tp = top4(L)
+        det = (2 * 5.5 * (3 + 0) + 3 * 2.5 * 2 + moc) if L >= 10 else None   # 3 DoT-y: 2k10 za debuff x3 + reszta tikow (2 tury) + Moc
+        cells = []
+        def cell(v, cost):
+            if v is None: return '   -   '
+            return f'{v:5.1f}/{v / max(cost, 1):4.1f}/{v / tp * 100:3.0f}%'
+        W = out['Wn']
+        cells.append(cell(out['Ls'], 1))
+        cells.append(cell(out['Vs'], 2) if L >= 2 else None)
+        cells.append(cell(out['As'], 2) if L >= 5 else None)
+        cells.append(cell(out['Ss'], 1) if L >= 5 else None)
+        cells.append(cell(pierce, 2) if L >= 8 else None)
+        cells.append(cell(tele, 1) if L >= 3 else None)
+        cells.append(cell(det, 3) if det else None)
+        cells.append(cell(W, 0))
+        print(f'{L:3d} | {tp:5.1f}     | ' + ' | '.join(c or '   -   ' for c in cells))
+    print('(komorka: dmg/uzycie / dmg na Trick / % sredniej tury top4 [= dmg / srednia tura top4; skill za akcje ~ cala tura]; "ev" jednego uzycia z Showmanem)')
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     levels = [5, 9, 11, 12, 13, 15, 16, 17, 19]
@@ -647,6 +696,9 @@ if __name__ == '__main__':
             for name, o in variants:
                 avg, res, p = run(L, 'base', acs=acs, opts=o, no=skip)
                 print(f"L{L:2d} {name:22s} avg {avg:6.1f}  Detonator x{sum(r['seq'].count('D') for r in res)}  {fmt(res)}", flush=True)
+        sys.exit(0)
+    if '--skills' in args:
+        skill_report(levels if '--levels' in args else list(range(1, 21)))
         sys.exit(0)
     if '--v4' in args:
         lv = levels if '--levels' in args else list(range(1, 21))
