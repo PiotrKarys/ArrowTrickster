@@ -2548,3 +2548,31 @@ Autor: ukryć pasywki skilli w karcie postaci („Rozdanie” w Cechach charakte
 - check_mod PASS, offline static PASS 1512, build zainstalowany.
 - **Próba 4 (2026-12-04, autor):** wpis z Tag dostaje ikonę klasy (ProgressionDescription nie ma pola Icon; `Type` = nazwa klasy/typ boosta). Próba bez wzorca: `PassivePrototype "AT_Lacerating_I"` (ukryta pasywka z `AT_Icon_Lacerating`) na obu wpisach Rozdania, bez `Hidden`. Cofnięcie: przywrócić `archiwum_przebudowa_rang/ProgressionDescriptions_przed_proba4.lsx` (albo usunąć 2 linie `PassivePrototype`) i build.
 - **Wynik próby 4 (autor):** z `PassivePrototype` wpis Rozdania przy awansie znika razem z ikoną (skill działa). Cofnięte do wersji z Tag (ikona klasy), build zainstalowany. Wniosek: `PassivePrototype` ukrywa wpis, zgodnie z vanillą.
+
+## 2026-12-04: widoczne nośniki rang na poz. 1-2 zamiast Tag (próba 5)
+
+Autor: spróbować wariantu, którego jeszcze nie było: widoczne pasywki z `UnlockSpell`, które rysują ramkę „Akcje” (wzorzec Bis/Ukłon, vanilla `OneWithShadows`). Stan przed próbą zapisany w commicie `1aaa593` (wersja z Tag).
+- `AT_Lacerating_I` (poz. 1, oba węzły) i `AT_Unlock_L2` (poz. 2) dostały `Properties "Highlighted"` (wcześniej `IsHidden`). Nazwy i opisy bez zmian: „Rozdanie” oraz „Deszcz sztuczek i Mignięcie” (opis wskazuje Mistrzostwo II/III).
+- Usunięte z poz. 1-2: `Tag(AT_SKILL_*)` w Boosts i 4 wpisy `ProgressionDescription` z `ExactMatch "Tag(...)"`. Usunięty uchwyt opisu Kroku z „18 m” (h90d46c7a, używał go tylko wpis z Tagiem). Definicje tagów w `Public/…/Tags/` zostały w paku jako nieużywane.
+- Test `S.BAL.PANEL`: oba nośniki widoczne, poz. 1-2 bez Tagów, multiclass poz. 1 ma `AT_Lacerating_I`. check_mod PASS, offline static 1517 PASS, build zainstalowany.
+- **Do sprawdzenia w grze:** (1) ramka „Akcje” na poz. 1 i 2 z ikonami skilli; (2) wpis w karcie postaci w „Cechach”; (3) awans na 6: jak ekran pokazuje zdjęcie nośników (`PassivesRemoved`), czy na pasku zostają tylko spelle rangi II.
+- Cofnięcie: próba jest niezacommitowana, więc wystarczy `git restore` zmienionych plików (stan `1aaa593`) i build.
+- **Wynik próby 5 (autor):** skille wchodzą jako akcje przy awansie, ale pasywki zostają w karcie postaci.
+- **Próba 6:** `AT_Lacerating_I` i `AT_Unlock_L2` mają `Properties "IsHidden;ForceShowInCC"`. Wzorzec flagi `ForceShowInCC` bez `Highlighted`: GustavX `Passive.txt:657` (`TouchOfDeath`, z `UnlockInterrupt`) i `:276`. **Ryzyko:** vanilla nie łączy jej z `IsHidden`. Sprawdzić: ramka „Akcje” na 1-2 oraz brak wpisu w karcie postaci. check_mod PASS, offline static 1511 PASS.
+- **Wynik próby 6 (autor):** z `IsHidden;ForceShowInCC` skille znikają z ekranu awansu (`IsHidden` wygrywa). Autor: powrót do wersji z Tagami (commit `1aaa593`); próby 5 i 6 cofnięte (`git restore`), build zainstalowany. Wniosek: ramkę „Akcje” rysuje tylko widoczna pasywka (wtedy jest też w karcie) albo `AddSpells`.
+
+## 2026-12-04: rezygnacja z rang, nowy kształt skilli (decyzje autora, rozmowa; kod jeszcze nie ruszony)
+
+Autor: „zdecydowałem o usunięciu rang”. Skille przez `AddSpells` (przy awansie widać je jako akcje), bez pasywek w karcie postaci. Wyjątek: Mistrzostwo.
+- **Mistrzostwo I / II / III (poz. 5 / 7 / 11):** widoczna pasywka z `UnlockSpell`, sama jest nośnikiem rang **Gwoździa programu i Przetasowania** (jedyne skille z rangami). Mistrzostwo I daje oba skille jako akcje (próba 5: widoczna pasywka z `UnlockSpell` rysuje ramkę „Akcje”), II i III zdejmują poprzednie (`PassivesRemoved`) i odblokowują `_II`/`_III`. Znikają `AT_Ranks_II/III`. Przetasowanie schodzi z 4 na 5. Nazwa Mistrzostwa I do ustalenia. Ryzyko: wygląd zdjęcia widocznej pasywki na ekranie awansu (7, 11).
+- **Rozdanie:** tylko obecna ranga I (rangi II i III usunięte; przedłużenie pokrywa Bis). Debuffy: Krwawienie, Trucizna, Podpalenie, Zguba. **Spowolnienie i Odsłonięcie usunięte z klasy.**
+- **Deszcz sztuczek (Salwa):** 3 warianty = 3 pary DoT-ów (Krwawienie+Trucizna, Trucizna+Podpalenie, Krwawienie+Podpalenie), pełny Atut, koszt bez zmian (akcja + 2 triki). Żar i zguba usunięty. Każdy cel w obszarze dostaje 2-3 strzały (losowo), każda strzała ma osobne, zmniejszone obrażenia i osobny rzut k20 na jeden DoT z pary.
+- **„Kubek” DoT-ów (wzorzec vanilla Oszronienie `MAG_FROST`, GustavDev `Status_BOOST.txt:5174`, `StackType "Additive"`, próg w `MAG_Frost_Passive`, `Passive.txt:1154`):** każdy nałożony debuff (Salwa i Rozdanie) dodaje tury do już trwającego; przy **4+ turach** DoT wchodzi na poziom II. VERIFY: czy `Additive` sumuje czas przy `Osi.ApplyStatus` z Lua (próba przed budową).
+- **Mignięcie:** bez rang; kolejne użycia w turze za triki (mechanizm statusu jak dziś, na jednym spellu).
+- **Przebicie:** tylko ranga I.
+- **Szybkie sztuczki:** mechanika dopłaty 1/2/4/8 zostaje, statusy progów (`AT_QUICK_COST_*`, `_SHADOW_`, `_BOW_`, też `AT_STEP_USED_*`) dostają `DisablePortraitIndicator` (koszt widać na skillu, nie przy portrecie).
+- **Detonator:** liczby z rozmowy przyjęte (cios 2k10 na debuff + Moc + pozostałe tiki; Bis dokłada 1 tik na DoT).
+- **„Mój debuff” bez sprawdzania źródła:** wystarczy status `AT_` na celu (awans I→II, Moc, As w rękawie, Publiczność, Detonator). Usuwa niepewny odczyt `U.StatusSource`. Debuffy z vanilli: decyzja odłożona.
+- Balans: autor świadomie nie martwi się spadkiem mocy na 6/11 („klasa i tak ma za dużo skilli jak na DnD”).
+- **Kubek, doprecyzowanie (autor):** każdy udany debuff = +1 tura; **Bis** = jedno nałożenie więcej (+2 tury zamiast +1; dawne „3 tury zamiast 2” znika). Pierwsze nałożenie: 1 tura (z Bis 2). Kubek do 4 tur → **poziom wyżej i reset do 2 tur**, poziomy I–V, tik 1k4/2k4/3k4/4k4/5k4. Ciężej zbudować wysoki DoT pod Detonator (autor: świadomie). Technika: kubek liczy Lua (odczyt tur, nałożenie statusu poziomu z czasem), bez zależności od `Additive`. Salwa: 1k4 na strzałę bez premii, rzut k20 od 10 (55%).
+- **Zguba (autor, wariant a):** ładuje kubek jak DoT-y (+1 tura, przy 4 skok na II z 2 turami), maks. II (−1k4 / −1k6 do ataku i rzutów obronnych); na II tylko odświeżanie. Nazwa Mistrzostwa I: „Mistrzostwo trików I”.
