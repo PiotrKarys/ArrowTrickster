@@ -33,6 +33,7 @@ C.SLOT_RANGED = "Ranged Main Weapon"
 C.LOG_PREFIX = "[AT]"
 C.PV_PREFIX = "AT_"                       -- kazdy klucz stanu (ModVars AT_State) z prefiksem
 C.REPORT_FILE = "AT_TestReport.json"      -- Ext.IO.SaveFile -> %LocalAppData%\Larian Studios\Baldur's Gate 3\Script Extender\
+C.STAGGER_MS = 350                        -- odstep napisow nad glowa: gra laczy statusy z tej samej klatki (zgloszenie 2026-11-28; audyt E)
 C.TEST_BOOST_CAUSE = "AT_Test"            -- przyczyna boostow testowych (sprzatanie po nazwie)
 
 return C

@@ -55,9 +55,35 @@ function U.GetClassLevel(guid)
     return 0
 end
 
-function U.IsArrowTrickster(guid)
-    return U.GetClassLevel(guid) > 0
+-- Poziom postaci = suma poziomow klas (multiklasa). Ten sam komponent co U.GetClassLevel.
+function U.CharacterLevel(guid)
+    local e = U.Entity(guid)
+    if e == nil or e.Classes == nil or e.Classes.Classes == nil then return 0 end
+    local n = 0
+    for _, cls in pairs(e.Classes.Classes) do n = n + (tonumber(cls.Level) or 0) end
+    return n
 end
+
+-- Premia z bieglosci wg poziomu postaci (5e/BG3: 1-4 = 2, 5-8 = 3, 9-12 = 4, 13-16 = 5, 17-20 = 6).
+function U.ProficiencyBonus(level)
+    local l = math.max(1, tonumber(level) or 1)
+    return 2 + math.floor((l - 1) / 4)
+end
+
+-- Audyt D6: wynik w pamieci (StatusApplied/zasoby pytaja o to bardzo czesto). Zapis tylko, gdy encja istnieje (brak encji
+-- przy ladowaniu nie utrwala "nie AT"). Czyszczenie: Mechanics/TurnCounter.lua (wczytanie, kreator, awans, respec).
+local atCache = {}
+function U.IsArrowTrickster(guid)
+    local g = U.Guid(guid)
+    if g == nil then return false end
+    local v = atCache[g]
+    if v ~= nil then return v end
+    v = U.GetClassLevel(guid) > 0
+    if U.Entity(guid) ~= nil then atCache[g] = v end
+    return v
+end
+function U.ForgetAT(guid) atCache[U.Guid(guid) or ""] = nil end
+function U.ClearATCache() atCache = {} end
 
 -- Postacie gracza (druzyna). VERIFY: Osi.DB_Players:Get(nil) zwraca liste krotek {guid}
 function U.PartyMembers()
@@ -287,6 +313,13 @@ function U.PVSet(key, value)
     writeState(st)
 end
 
+-- Odczyt wielu kluczy jednym odczytem stanu (audyt D4). keys: lista kluczy bez prefiksu. Wynik: mapa klucz -> wartosc.
+function U.PVGetMany(keys)
+    local st, out = readState(), {}
+    for _, k in ipairs(keys) do out[k] = st[C.PV_PREFIX .. k] end
+    return out
+end
+
 -- Wiele kluczy naraz (jedna kopia stanu zamiast jednej na klucz). map: klucz bez prefiksu -> wartosc (nil = usun).
 -- keys: lista kluczy (pozwala zapisac nil, ktorego pairs() nie widzi).
 function U.PVSetMany(keys, map)
@@ -326,25 +359,6 @@ function U.Position(guid)
     local ok, x, y, z = U.Osi("GetPosition", guid)
     if ok and x ~= nil then return x, y, z end
     return nil
-end
-
--- Postacie w promieniu od punktu: lista {g, x, y, z}. VERIFY jak Splitting.NearbyEnemies:
--- Ext.Entity.GetAllEntitiesWithComponent("ServerCharacter"), entity.Uuid.EntityUuid. nil = API niedostepne.
-function U.CharactersNear(cx, cy, cz, radius)
-    if cx == nil then return nil end
-    local ok, list = pcall(function() return Ext.Entity.GetAllEntitiesWithComponent("ServerCharacter") end)
-    if not ok or type(list) ~= "table" then return nil end
-    local out = {}
-    for _, e in pairs(list) do
-        local okg, g = pcall(function() return e.Uuid.EntityUuid end)
-        if okg and g then
-            local x, y, z = U.Position(g)
-            if x and math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2 + (z - cz) ^ 2) <= radius then
-                out[#out + 1] = {g = g, x = x, y = y, z = z}
-            end
-        end
-    end
-    return out
 end
 
 -- Osi.GetDistanceTo(a, b) -> dystans (Gustav Act1a_FOR_Courier.txt:58); zapas: z pozycji

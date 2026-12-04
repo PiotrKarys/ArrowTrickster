@@ -20,6 +20,7 @@
 -- (RollAndApply) czyta swiat przez Core/Util.lua; listener przez Events.On (Core/Events.lua). Zero Osi.* przy ladowaniu pliku.
 -- Stan: brak trwalego. Pamiec krotkoterminowa kubka (M.PENDING_MS) dla serii nalozen w jednej klatce / z odstepem napisow.
 local Log = Ext.Require("Core/Log.lua")
+local C = Ext.Require("Core/Constants.lua")
 local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
@@ -33,7 +34,7 @@ M.DIE = 20
 M.SEC_PER_TURN = 6.0      -- Osi.ApplyStatus: 6 s = 1 tura (Ctx:Apply, Tests/TestRunner.lua:303-306)
 M.SHOW = true             -- pokazuj wynik (status AT_DROLL_*)
 M.NO_STAGGER = false     -- ustawia Tests/TestRunner.lua na czas !at_test (testy sprawdzaja statusy od razu)
-M.STAGGER_MS = 350        -- odstep miedzy napisami nad glowa (gra laczy statusy z tej samej klatki: zgloszenie 2026-11-28)
+M.STAGGER_MS = C.STAGGER_MS   -- odstep miedzy napisami nad glowa (Core/Constants.lua)
 M.SHOW_SEC = 6.0          -- czas statusu wyniku. VERIFY: czas 0 widoczny nad glowa; plan B 6.0 (status znika po turze)
 
 -- Kubek (decyzja autora 2026-12-04).
@@ -45,16 +46,12 @@ M.TURNS_UNREAD = 1        -- status jest, tur nie da sie odczytac -> przyjmij ty
 M.PENDING_MS = 1500       -- wlasny zapis kubka wazniejszy od odczytu z gry przez tyle ms (nalozenie odroczone o STAGGER_MS,
                           -- kilka strzal Salwy na jeden cel w jednej klatce)
 
--- Pakiety: status-zadanie -> lista id rodzin (R.debuffFamilies). Jeden pakiet = jeden rzut.
-M.PACKS = {
-    AT_DREQ_BLEED = {"BLEEDING"},
-    AT_DREQ_POISON = {"POISONED"},
-    AT_DREQ_BURN = {"BURNING"},
-    AT_DREQ_BANE = {"BANE"},
-}
--- Salwa (zad. 3, 2026-12-04) nie ma pakietow: zadania AT_VREQ_* obsluguje Mechanics/Volley.lua (strzaly przez M.CupApply).
--- Zadania Laceratinga (Rozdanie; rzut z ulatwieniem).
-M.LACERATING = {AT_DREQ_BLEED = true, AT_DREQ_POISON = true, AT_DREQ_BURN = true, AT_DREQ_BANE = true}
+-- Pakiety Rozdania: status-zadanie -> lista id rodzin (R.debuffFamilies). Jeden pakiet = jeden rzut (z ulatwieniem).
+-- Z rejestru (zadania_debuffow, skill AT_Lacerating; audyt E). Salwa (AT_VREQ_*) w Mechanics/Volley.lua.
+M.PACKS = {}
+for name, z in pairs(R.debuffRequests or {}) do
+    if z.skill == "AT_Lacerating" then M.PACKS[name] = z.rodziny end
+end
 
 -- ------------------------------------------------------------------ RNG (wstrzykiwany w testach)
 local forced = nil        -- kolejka wymuszonych wynikow pojedynczych k20 (M.ForceRolls); pusta = prawdziwy RNG
@@ -394,11 +391,11 @@ end
 -- StatusApplied (object, status, causee, storyActionID): Core/Events.lua (Gustav Act1_CHA_Chapel.txt:2357).
 -- causee = strzelec dla statusu z SpellSuccess na cel (AT_WatchLog 23:01: AT_ACE_MARK, cause = postac AT).
 -- VERIFY F13: StatusApplied przychodzi dla statusu z czasem 0.
-Events.On("StatusApplied", function(obj, status, causee) M.OnRequest(obj, status, causee) end)
+Events.OnStatus("StatusApplied", M.PACKS, function(obj, status, causee) M.OnRequest(obj, status, causee) end)
 
 -- StatusRemoved (object, status, causee, storyActionID): Act1a_Camp.txt:1766. Zdjety zapamietany poziom = pamiec kubka nieaktualna
 -- (Detonator, koniec czasu). Zdjecie nizszego poziomu przy skoku (OnApplyFunctors) pamieci nie rusza.
-Events.On("StatusRemoved", function(obj, status)
+Events.OnStatus("StatusRemoved", STATUS_FAM, function(obj, status)
     local sf = STATUS_FAM[tostring(status)]
     if sf == nil then return end
     local key = tostring(U.Guid(obj)) .. "|" .. sf.id
@@ -440,5 +437,13 @@ Events.Command("at_droll", function(sub, ...)
     end
     Log.Info(("at_droll: %d rzutow, sukces %d (%.1f%%, oczekiwane 91.0%%), zakres k20 %d..%d"):format(n, okN, 100 * okN / n, lo, hi))
 end)
+
+-- Audyt D9: pamiec kubka i ostatnie decyzje rosna z kazdym celem; koniec walki i wczytanie czyszcza.
+-- CombatEnded (combatGuid): Core/Events.lua (Act1_CHA_Chapel.txt:1238).
+function M.ClearMemory()
+    pending, last, lastAny = {}, {}, nil
+end
+Events.On("CombatEnded", function() M.ClearMemory() end)
+Events.On("LevelGameplayStarted", function() M.ClearMemory() end)
 
 return M

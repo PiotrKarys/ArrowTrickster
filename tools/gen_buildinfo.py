@@ -1,6 +1,8 @@
 """ScriptExtender/Lua/Core/BuildInfo.lua: znacznik buildu (data, wersja moda z meta.lsx, SE RequiredVersion).
 
-Uzycie: python -I tools/gen_buildinfo.py [--quiet]   (wola build.ps1 przed pakowaniem)
+Uzycie: python -I tools/gen_buildinfo.py [--quiet] [--release --out <plik>]   (wola build.ps1 przed pakowaniem)
+  --release: release = true (wydanie: diagnostyka wylaczona, Core/Log.lua; audyt D5). build.ps1 -Release pisze tak tylko
+  kopie w stagingu (--out), plik w repo zostaje z release = false.
 """
 import datetime
 import json
@@ -28,9 +30,13 @@ def main():
             f'    build = "{now}",\n'
             f'    modVersion = "{ver}",\n'
             f'    seRequiredVersion = {int(cfg["RequiredVersion"])},\n'
+            f'    release = {"true" if "--release" in sys.argv else "false"},\n'
             '}\n')
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
+    out = OUT
+    if '--out' in sys.argv:
+        out = sys.argv[sys.argv.index('--out') + 1]
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write(body)
     if '--quiet' not in sys.argv:
         print(f'BuildInfo.lua: build {now}, mod {ver}')

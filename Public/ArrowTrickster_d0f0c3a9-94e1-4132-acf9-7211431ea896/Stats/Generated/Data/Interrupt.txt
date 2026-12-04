@@ -1,6 +1,6 @@
 // GENEROWANE przez tools/gen_registry.py z tools/stats_src/Interrupt.txt. NIE EDYTOWAC RECZNIE.
 // Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
-// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
 // Straznik mroku (poz. 10, jedna ranga; parametry do decyzji autora: dawna ranga I = 2 przechwycenia w walce za 2 i 4 Tricki,

@@ -632,7 +632,7 @@ T.Add("combo", {id = "C2.STEP", name = "Migniecie: 1. uzycie za akcje dodatkowa,
                     end)
                     return
                 end
-                local cost = US.NextCost(1, shadow).tricks
+                local cost = K.StepNextCost(1, shadow).tricks
                 ctx:Poll(6000, function() return (U.GetResource(ctx.char) or 0) <= t0 - cost end, function(paid)
                     local t1 = U.GetResource(ctx.char) or 0
                     local bap = U.GetResource(ctx.char, BAP) or -1

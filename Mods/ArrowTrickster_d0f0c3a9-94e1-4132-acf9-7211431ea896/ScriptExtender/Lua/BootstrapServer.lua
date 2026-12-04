@@ -28,33 +28,38 @@ Ext.Require("Mechanics/Vanish.lua")              -- Znikajacy lucznik: teleport 
 Ext.Require("Mechanics/Detonator.lua")           -- Detonator (OWNS: Detonator)
 Ext.Require("Mechanics/Piercing.lua")            -- Przebijajacy strzal: losowy debuff (OWNS: PiercingDebuff)
 Ext.Require("Mechanics/Volley.lua")              -- Deszcz sztuczek: 2-3 strzaly, k20 na DoT pary (OWNS: Volley)
-Ext.Require("Mechanics/LongShow.lua")            -- Dlugi pokaz (OWNS: LongShow)
+Ext.Require("Mechanics/LongShow.lua")            -- Bis (OWNS: LongShow)
 Ext.Require("Mechanics/LastTrick.lua")           -- Ostatni trik (OWNS: LastTrick)
 Ext.Require("Mechanics/GrandFinale.lua")         -- Wielki final (OWNS: GrandFinale)
 Ext.Require("Mechanics/ShadowArcher.lua")        -- Cienisty lucznik: diagnostyka (logika w danych)
-Ext.Require("Mechanics/Bridge.lua")              -- most plikowy (OWNS: Bridge), po mechanikach
+-- Audyt D5: narzedzia deweloperskie (most plikowy, testy, diagnostyka) tylko poza wydaniem; build.ps1 -Release usuwa
+-- je z paka (Tests/, Mechanics/Bridge.lua), a BuildInfo.release = true w paku pomija ich ladowanie.
+local BuildInfo = Ext.Require("Core/BuildInfo.lua")
+if BuildInfo.release ~= true then
+    Ext.Require("Mechanics/Bridge.lua")              -- most plikowy (OWNS: Bridge), po mechanikach
 
-Ext.Require("Tests/TestRunner.lua")
-Ext.Require("Tests/Cases/Core.lua")
-Ext.Require("Tests/Cases/Bridge.lua")
-Ext.Require("Tests/Cases/Class.lua")
-Ext.Require("Tests/Cases/Mechanics.lua")
-Ext.Require("Tests/Cases/TempoCases.lua")
-Ext.Require("Tests/Cases/TurnCounterCases.lua")
-Ext.Require("Tests/Cases/ShieldCases.lua")
-Ext.Require("Tests/Cases/SplittingCases.lua")
-Ext.Require("Tests/Cases/DebuffRollCases.lua")
-Ext.Require("Tests/Cases/VolleyCases.lua")      -- Salwa: 3 pary DoT-ow, 2-3 strzaly, k20 od 10 (zad. 3)
-Ext.Require("Tests/Cases/QuickShowLadderCases.lua")
-Ext.Require("Tests/Cases/P3P4P5Cases.lua")
-Ext.Require("Tests/Cases/BalansCases.lua")
-Ext.Require("Tests/Cases/Live.lua")         -- live: kluczowe mechaniki v1.0 na manekinach (Moc, As, Salwa, Szybkie 1/2/4, Detonator...)
-Ext.Require("Tests/Cases/Combo.lua")        -- combo: As + Wymierzony, Szybkie sztuczki x skill, Uklon + Szybkie
-Ext.Require("Tests/Cases/LiveMore.lua")     -- live/combo: Publicznosc, Dlugi pokaz, Showman, drabinka, Wielki final...
-Ext.Require("Tests/CombatLog.lua")      -- !at_clog: dziennik walki (obrazenia, HP, statusy, Tricki) do AT_ScriptLog
-Ext.Require("Tests/Watch.lua")          -- !at_watch: dziennik prawdziwych rzutow (koszt, akcja, cooldown)
-Ext.Require("Tests/Diag.lua")           -- !at_diag (clog + watch + migawki, auto po wczytaniu), !at_snap
-Ext.Require("Tests/Cases/WatchCases.lua")   -- state: wyrocznia kosztu !at_watch wg warstw z danych
-Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
-Ext.Require("Tests/Spawn.lua")
-Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)
+    Ext.Require("Tests/TestRunner.lua")
+    Ext.Require("Tests/Cases/Core.lua")
+    Ext.Require("Tests/Cases/Bridge.lua")
+    Ext.Require("Tests/Cases/Class.lua")
+    Ext.Require("Tests/Cases/Mechanics.lua")
+    Ext.Require("Tests/Cases/TempoCases.lua")
+    Ext.Require("Tests/Cases/TurnCounterCases.lua")
+    Ext.Require("Tests/Cases/ShieldCases.lua")
+    Ext.Require("Tests/Cases/SplittingCases.lua")
+    Ext.Require("Tests/Cases/DebuffRollCases.lua")
+    Ext.Require("Tests/Cases/VolleyCases.lua")      -- Salwa: 3 pary DoT-ow, 2-3 strzaly, k20 od 10 (zad. 3)
+    Ext.Require("Tests/Cases/QuickShowLadderCases.lua")
+    Ext.Require("Tests/Cases/P3P4P5Cases.lua")
+    Ext.Require("Tests/Cases/BalansCases.lua")
+    Ext.Require("Tests/Cases/Live.lua")         -- live: kluczowe mechaniki v1.0 na manekinach (Moc, As, Salwa, Szybkie 1/2/4, Detonator...)
+    Ext.Require("Tests/Cases/Combo.lua")        -- combo: As + Wymierzony, Szybkie sztuczki x skill, Uklon + Szybkie
+    Ext.Require("Tests/Cases/LiveMore.lua")     -- live/combo: Publicznosc, Bis, Showman, drabinka, Wielki final...
+    Ext.Require("Tests/CombatLog.lua")      -- !at_clog: dziennik walki (obrazenia, HP, statusy, Tricki) do AT_ScriptLog
+    Ext.Require("Tests/Watch.lua")          -- !at_watch: dziennik prawdziwych rzutow (koszt, akcja, cooldown)
+    Ext.Require("Tests/Diag.lua")           -- !at_diag (clog + watch + migawki, auto po wczytaniu), !at_snap
+    Ext.Require("Tests/Cases/WatchCases.lua")   -- state: wyrocznia kosztu !at_watch wg warstw z danych
+    Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
+    Ext.Require("Tests/Spawn.lua")
+    Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)
+end

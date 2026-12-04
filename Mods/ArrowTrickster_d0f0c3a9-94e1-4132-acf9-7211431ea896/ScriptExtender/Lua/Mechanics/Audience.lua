@@ -2,7 +2,7 @@
 -- Publicznosc (wybor B, v4): zabojstwo wroga z Twoim debuffem daje +1 Trick, raz na runde walki (DO AUDYTU: "raz na ture" z opisu
 -- autora wdrozone jako raz na runde, jak zwrot za zwykly atak - obejmuje tez zabojstwa poza wlasna tura, np. tikiem Krwawej rany).
 -- Wykrycie: licznik tury emituje "Kill" (KilledBy: wlasciciel albo atakujacy = postac AT). "Moj debuff" (D8, Lua): status z rejestru
---   (moj_debuff) ze zrodlem = zabojca na ofierze; zapas: debuff zdjety z ofiary w ostatnich M.GRACE_MS (smierc moze zdejmowac statusy
+--   (moj_debuff) na ofierze, bez sprawdzania zrodla (DR.HasAnyMine, audyt D1); zapas: debuff zdjety z ofiary w ostatnich M.GRACE_MS (smierc moze zdejmowac statusy
 --   przed KilledBy - VERIFY w grze).
 -- Zwrot: status AT_AUDIENCE_REFUND (RestoreResource w danych). Klucz rundy w ModVars (AT_Audience_key_<uuid>).
 local Log = Ext.Require("Core/Log.lua")
@@ -47,21 +47,29 @@ local function now() return Ext.Utils.MonotonicTime() end
 local function pvKey(g) return "Audience_key_" .. tostring(g) end
 
 -- StatusRemoved (object, status, causee, storyActionID): Gustav Act1a_Camp.txt:1766. Zapamietaj zdjecie mojego debuffa.
-Events.On("StatusRemoved", function(obj, status, causee)
-    if not M.MINE[tostring(status)] or causee == nil then return end
-    local gc = U.Guid(causee)
-    if gc == nil or not TC.IsAT(causee) then return end
-    local go = U.Guid(obj)
+-- Publiczne (audyt C3, decyzja autora 2026-12-04): Detonator zdejmuje moje debuffy bez sprawcy (RemoveStatus), a zaraz potem cios
+-- moze zabic. Detonator zglasza zdjecie tutaj, wiec zabojstwo ciosem daje +1 Trick Publicznosci (oprocz +3 Detonatora).
+function M.NoteRemoved(victim, caster)
+    local go, gc = U.Guid(victim), U.Guid(caster)
+    if go == nil or gc == nil then return end
     removed[go] = removed[go] or {}
     removed[go][gc] = now()
+end
+
+Events.OnStatus("StatusRemoved", M.MINE, function(obj, status, causee)
+    if not M.MINE[tostring(status)] or causee == nil then return end
+    if not TC.IsAT(causee) then return end
+    M.NoteRemoved(obj, causee)
 end)
 
-TC.Subscribe("Kill", function(char, victim, st)
+-- Zabojstwo przez postac AT (TC "Kill"); publiczne dla testow state (audyt C3). Zwraca true przy zwrocie.
+function M.OnKill(char, victim, st)
     stats.kills = stats.kills + 1
     local g = U.Guid(char)
     local mine = DR.HasAnyMine(victim, char)
     if not mine then
-        local t = removed[victim] and removed[victim][g]
+        local gv = U.Guid(victim)
+        local t = gv and removed[gv] and removed[gv][g]
         if t and now() - t <= M.GRACE_MS then
             mine = true
             stats.grace = stats.grace + 1
@@ -74,14 +82,16 @@ TC.Subscribe("Kill", function(char, victim, st)
     if not ok then
         stats.refused = stats.refused + 1
         if why ~= "brak pasywki" then Log.Info("publicznosc: zabojstwo bez zwrotu (" .. why .. ")") end
-        return
+        return false
     end
     U.PVSet(pvKey(g), key)
     U.Osi("ApplyStatus", char, M.REFUND, 0, 1, char)
     stats.refunds = stats.refunds + 1
     TC.Journal("audience_refund", g, {victim = victim, key = key})
     Log.Info("publicznosc: zabojstwo celu z moim debuffem -> +1 Trick")
-end)
+    return true
+end
+TC.Subscribe("Kill", function(char, victim, st) M.OnKill(char, victim, st) end)
 
 Events.On("LeftCombat", function(char)
     if TC.IsAT(char) then U.PVSet(pvKey(U.Guid(char)), nil) end
@@ -90,5 +100,10 @@ end)
 Events.Command("at_audience", function()
     Log.Info("publicznosc: liczniki", M.Stats())
 end)
+
+-- Audyt D9: zapas "debuff zdjety" (okno kilku sekund) rosnie z kazda ofiara; koniec walki i wczytanie czyszcza.
+function M.ClearMemory() removed = {} end
+Events.On("CombatEnded", function() M.ClearMemory() end)
+Events.On("LevelGameplayStarted", function() M.ClearMemory() end)
 
 return M

@@ -43,7 +43,7 @@ function M.Source(char, src, clear4)
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357 (Core/Events.lua).
-Events.On("StatusApplied", function(obj, status)
+Events.OnStatus("StatusApplied", M.EV_CRIT, function(obj, status)
     if tostring(status) ~= M.EV_CRIT then return end
     if TC.IsAT(obj) then M.Source(obj, "crit") end
 end)

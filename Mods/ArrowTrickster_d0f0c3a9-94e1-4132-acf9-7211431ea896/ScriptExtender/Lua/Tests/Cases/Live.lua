@@ -491,6 +491,7 @@ T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii,
                     for i, d in ipairs(l) do if (hp(d) or hp0[i]) < hp0[i] then return true end end
                     return false
                 end
+                DR.ForceRolls({20, 20, 20, 20, 20, 20})   -- audyt B2: k20 debuffu wymuszony (sukces), zeby "komplet" byl jednoznaczny
                 ctx:RawCast(sp, l[2], 500, function() ctx:Poll(EFFECT_MS, anyHit, function(seen)
                     ctx:Diag("L4.PIERCE: pierwsze obrazenia %s po %d ms", seen and "sa" or "BRAK", now() - t0)
                     ctx:Wait(1500, function()
@@ -519,7 +520,7 @@ T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii,
                     end)
                 end) end)
             end,
-        }, done)
+        }, function() DR.ForceRolls(nil) done() end)
     end})
 
 -- ---------------------------------------------------------------- Straznik mroku (poz. 10, jedna ranga): logika Lua po przechwyceniu
@@ -529,10 +530,9 @@ T.Add("live", {id = "L4.SENTINEL", name = "Straznik mroku: koszt 2 -> 4 (nadwyzk
     needsAT = true, minLevel = T.Lvl("AT_Sentinel"), timeout = 40000,
     run = function(ctx, done)
         local d
-        local rank = SEN.Rank(ctx.char)
-        local steps = #(SEN.COSTS[rank] or SEN.COSTS[1])
+        local steps = #SEN.COSTS
         local deltas, want = {}, {}
-        for i = 0, steps - 1 do want[#want + 1] = ("%d"):format(SEN.Plan(rank, i).extra) end
+        for i = 0, steps - 1 do want[#want + 1] = ("%d"):format(SEN.Plan(i).extra) end
         local function intercept(i, k)
             if i > steps then return k() end
             U.SetResource(ctx.char, 40)

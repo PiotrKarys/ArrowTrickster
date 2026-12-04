@@ -1,6 +1,7 @@
 -- OWNS: QoL_AutoEquip
 -- Po kreatorze i po respecu: postac AT bez broni w slocie dystansowym zaklada luk z ekwipunku
--- (template WPN_Shortbow z ekwipunku startowego). Raz na postac (flaga AT_AutoEquip_<guid> w ModVars AT_State).
+-- (template WPN_Shortbow z ekwipunku startowego). Za kazdym razem (bez flagi "raz na postac", decyzja autora 2026-12-04:
+-- po 1. udanym razie flaga blokowala kolejne respece). Ma bron dystansowa = nic nie robi. Kazdy wynik idzie do logu.
 -- Dane: initialweaponset "Ranged" w Equipment.txt zostaje (to UI/definicja, nie logika).
 local C = Ext.Require("Core/Constants.lua")
 local Log = Ext.Require("Core/Log.lua")
@@ -27,15 +28,12 @@ end
 
 function M.Try(char, reason)
     if not U.IsArrowTrickster(char) then return "nie AT" end
-    local flag = "AutoEquip_" .. tostring(U.Guid(char) or char)   -- review D5
-    if U.PVGet(flag, false) then return "juz wykonane" end
     local equipped, known = rangedEquipped(char)
     if not known then
         Log.Warn("AutoEquip: nie da sie odczytac slotu dystansowego", char)
         return "brak API slotu"
     end
     if equipped then
-        U.PVSet(flag, true)
         return "ma bron dystansowa"
     end
     local bow = findBow(char)
@@ -48,20 +46,26 @@ function M.Try(char, reason)
         Log.Error("AutoEquip: Equip nieudane", err)
         return "Equip nieudane"
     end
-    U.PVSet(flag, true)
     Log.Info("AutoEquip:", char, "zalozony luk", bow, "(", reason, ")")
     return "zalozony"
 end
 
+local function try(char, reason)
+    local ok, res = pcall(M.Try, char, reason)
+    Log.Info("AutoEquip:", char, "(", reason, ") ->", ok and res or ("blad: " .. tostring(res)))
+end
+
 local function later(char, reason)
-    if not Events.After(DELAY_MS, function() M.Try(char, reason) end) then   -- review D4
+    if not Events.After(DELAY_MS, function() try(char, reason) end) then   -- review D4
         Log.Warn("AutoEquip: timer niedostepny, proba od razu")
-        pcall(M.Try, char, reason)
+        try(char, reason)
     end
 end
 
 Events.On("CharacterCreationFinished", function()
-    for _, char in ipairs(U.PartyMembers()) do later(char, "kreator") end
+    local party = U.PartyMembers()
+    Log.Info("AutoEquip: koniec kreatora, druzyna:", #party)
+    for _, char in ipairs(party) do later(char, "kreator") end
 end)
 
 Events.On("RespecCompleted", function(char)

@@ -28,14 +28,10 @@ local M = {}
 
 M.PASSIVE = "AT_ShieldOfTricks"
 M.SPENT_STATUS = "AT_TRICK_SPENT"
-M.TIER_MAX = 80                     -- wariant B (nieuzywany): 4 x 20
 
 -- ------------------------------------------------------------------ przelaczniki
--- BACKEND (wybor po !at_shield probe, INTEGRACJA.md):
---   "health" (podstawowy, Q-B3): zapis Health.TemporaryHp / MaxTemporaryHp wprost + Replicate("Health");
---            Tarcza DOKLADA SIE do tymczasowego HP z innych zrodel.
---   "tiers"  (wariant B, plan zapasowy Q-B6; wymaga danych z variant_B/): status AT_SHIELD_TEMPHP_<n>, silnik bierze
---            wieksza wartosc -> W TYM WARIANCIE DOKLADANIE DO INNYCH ZRODEL NIE DZIALA.
+-- BACKEND "health" (jedyny, Q-B3): zapis Health.TemporaryHp / MaxTemporaryHp wprost + Replicate("Health");
+--   Tarcza DOKLADA SIE do tymczasowego HP z innych zrodel. Wariant "tiers" (statusy AT_SHIELD_TEMPHP_<n>) usuniety (audyt E).
 M.BACKEND = "health"
 M.PER_TRICK_MIN = 1      -- Q-B2
 M.CAP_PER_LEVEL = 3      -- Q-B1: suma nadana w walce <= 3 x poziom
@@ -48,9 +44,6 @@ M.CURTAIN_TRICKS = 2               -- Kurtyna: Tarcza na start walki jak za 2 wy
 --   "shield_first": obrazenia zjadaja najpierw Tarcze -> zdejmujemy tylko to, co z niej zostalo; inne zrodla nietkniete.
 --   "all":          po walce zdejmujemy cale tymczasowe HP (takze z innych zrodel).
 M.END_POLICY = "shield_last"
--- Wariant B: po RemoveStatus stopnia dopisz wynik do Health (pula temp HP moze zostac po zdjeciu statusu: vanilla
--- MAG_TEMPORARY_HP ma RemoveEvents OnDamage, a temp HP po trafieniu zostaje -> VERIFY !at_shield probe tieroff).
-M.TIERS_END_WRITE = true
 
 
 -- ------------------------------------------------------------------ funkcje czyste (testy state bez gry)
@@ -93,15 +86,15 @@ function M.Reconcile(mine, lastTemp, cur, policy)
 end
 
 -- Jeden krok "wydano `spent` Trickow" (bez I/O).
--- st  = {granted, mine, lastTemp, maxAdd, tier}   (stan walki z ModVars)
--- now = {temp, maxTemp, per, cap, backend, policy}
--- Wynik: {reason = "applied"|"capped"|"none", add, newTemp, newMax, tier, st = nowy stan}
+-- st  = {granted, mine, lastTemp, maxAdd}   (stan walki z ModVars)
+-- now = {temp, maxTemp, per, cap, policy}
+-- Wynik: {reason = "applied"|"capped"|"none", add, newTemp, newMax, st = nowy stan}
 function M.Plan(st, spent, now)
     st = st or {}
     local granted = tonumber(st.granted) or 0
     local cur = math.max(0, tonumber(now.temp) or 0)
     local mine = M.Reconcile(st.mine, st.lastTemp, cur, now.policy)
-    local nst = {granted = granted, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0, tier = st.tier}
+    local nst = {granted = granted, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0}
     spent = math.max(0, tonumber(spent) or 0)
     local room = math.max(0, (now.cap or 0) - granted)
     local add = math.min(spent * (now.per or 0), room)
@@ -111,26 +104,15 @@ function M.Plan(st, spent, now)
     nst.granted = granted + add
     nst.mine = mine + add
     local res = {reason = "applied", add = add, st = nst}
-    if (now.backend or M.BACKEND) == "tiers" then
-        -- Wariant B (przyblizenie): stopien n = Tarcza po nadaniu; silnik bierze max(pula, n), wiec realny wklad Tarczy
-        -- to tylko nadwyzka ponad inne zrodla (other). DOKLADANIE DO INNYCH ZRODEL NIE DZIALA.
-        local other = math.max(0, cur - mine)
-        local n = math.max(1, math.min(M.TIER_MAX, nst.mine))
-        res.tier = n
-        res.newTemp = math.max(cur, n)   -- VERIFY: TemporaryHP(n) przy nalozeniu daje max(pula, n) (probe tier)
-        res.newMax = now.maxTemp
-        nst.mine, nst.tier = math.max(0, res.newTemp - other), n
-    else
-        res.newTemp = cur + add
-        local maxTemp = math.max(0, tonumber(now.maxTemp) or 0)
-        res.newMax = math.max(maxTemp, res.newTemp)
-        nst.maxAdd = nst.maxAdd + (res.newMax - maxTemp)
-    end
+    res.newTemp = cur + add
+    local maxTemp = math.max(0, tonumber(now.maxTemp) or 0)
+    res.newMax = math.max(maxTemp, res.newTemp)
+    nst.maxAdd = nst.maxAdd + (res.newMax - maxTemp)
     nst.lastTemp = res.newTemp
     return res
 end
 
--- Koniec walki (bez I/O). now = {temp, maxTemp, policy}. Wynik: {removed, newTemp, newMax, tier}
+-- Koniec walki (bez I/O). now = {temp, maxTemp, policy}. Wynik: {removed, newTemp, newMax}
 function M.EndPlan(st, now)
     st = st or {}
     local cur = math.max(0, tonumber(now.temp) or 0)
@@ -140,7 +122,7 @@ function M.EndPlan(st, now)
     local newTemp = cur - removed
     local maxTemp = math.max(0, tonumber(now.maxTemp) or 0)
     local newMax = math.max(newTemp, maxTemp - (tonumber(st.maxAdd) or 0))
-    return {removed = removed, newTemp = newTemp, newMax = newMax, tier = st.tier}
+    return {removed = removed, newTemp = newTemp, newMax = newMax}
 end
 
 -- ------------------------------------------------------------------ srodowisko (atrapa w testach state: M.SetEnv)
@@ -189,6 +171,19 @@ function REAL.combat(c)
 end
 function REAL.get(g, f) return U.PVGet(pvKey(g, f), nil) end
 function REAL.set(g, f, v) U.PVSet(pvKey(g, f), v) end
+-- Audyt D4: caly stan jednym odczytem / zapisem (Load/Save uzywaja ich, gdy srodowisko je ma).
+function REAL.getMany(g, fields)
+    local keys = {}
+    for i, f in ipairs(fields) do keys[i] = pvKey(g, f) end
+    local got, out = U.PVGetMany(keys), {}
+    for i, f in ipairs(fields) do out[f] = got[keys[i]] end
+    return out
+end
+function REAL.setMany(g, fields, st)
+    local keys, map = {}, {}
+    for i, f in ipairs(fields) do keys[i] = pvKey(g, f) map[keys[i]] = st[f] end
+    U.PVSetMany(keys, map)
+end
 
 M.env = REAL
 function M.SetEnv(env) M.env = env or REAL end
@@ -196,22 +191,24 @@ function M.ResetEnv() M.env = REAL end
 M.REAL = REAL
 
 -- ------------------------------------------------------------------ stan walki postaci
-local FIELDS = {"granted", "mine", "lastTemp", "maxAdd", "tier", "combat", "curtain"}
+local FIELDS = {"granted", "mine", "lastTemp", "maxAdd", "combat", "curtain"}
 
 function M.Load(g)
+    if M.env.getMany then return M.env.getMany(g, FIELDS) end
     local st = {}
     for _, f in ipairs(FIELDS) do st[f] = M.env.get(g, f) end
     return st
 end
 
 function M.Save(g, st)
+    if M.env.setMany then return M.env.setMany(g, FIELDS, st) end
     for _, f in ipairs(FIELDS) do M.env.set(g, f, st[f]) end
 end
 
 function M.Clear(g) M.Save(g, {}) end
 
 local function hasState(st)
-    return (tonumber(st.granted) or 0) > 0 or (tonumber(st.mine) or 0) > 0 or st.tier ~= nil
+    return (tonumber(st.granted) or 0) > 0 or (tonumber(st.mine) or 0) > 0
 end
 
 -- ------------------------------------------------------------------ diagnostyka
@@ -283,7 +280,7 @@ function M.OnSpent(char, spent, why)
     if env.mark then pcall(env.mark, char, true) end
     stats.applied = stats.applied + 1
     last[g] = {why = why, spent = spent, add = res.add, reason = "applied", before = temp, after = res.newTemp,
-               cap = now.cap, granted = res.st.granted, per = now.per, tier = res.tier, backend = now.backend}
+               cap = now.cap, granted = res.st.granted, per = now.per, backend = now.backend}
     Log.Info(("shield[%s]: %d Trick(ow) x %d = +%d (nadane %d/%d), temp HP %d -> %d [%s]"):format(
         tostring(why), spent, now.per, res.add, res.st.granted, now.cap, temp, res.newTemp, now.backend))
     return "applied", res
@@ -301,7 +298,7 @@ function M.EndCombat(char, why)
     local temp, maxTemp = env.temp(char)
     local plan = M.EndPlan(st, {temp = temp or 0, maxTemp = maxTemp, policy = M.END_POLICY})
     local wrote = false
-    if temp ~= nil and plan.removed > 0 and (st.tier == nil or M.TIERS_END_WRITE) then
+    if temp ~= nil and plan.removed > 0 then
         wrote = env.writeTemp(char, plan.newTemp, plan.newMax)
     end
     M.Clear(g)
@@ -330,6 +327,7 @@ function M.Observe(char, src)
     local a, m = M.env.resource(char)
     if a == nil then return 0 end
     local b = base[g]
+    if b and b.amount == a and b.max == m then return 0 end   -- audyt D7: zmiana innego zasobu (ruch, akcje) = nic do roboty
     base[g] = {amount = a, max = m}
     if b == nil then return 0 end
     local spent = M.DetectSpent(b.amount, b.max, a, m)
@@ -370,7 +368,7 @@ end
 -- ------------------------------------------------------------------ zdarzenia (rejestracja: Core/Events.lua)
 -- Zapas wykrycia: AT_TrickSpent_Track (Passive.txt, OnCast + HasUseCosts('AT_Tricks', true)) -> AT_TRICK_SPENT.
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357. VERIFY: zdarzenie dla statusu z czasem 0 (F13).
-Events.On("StatusApplied", function(obj, status)
+Events.OnStatus("StatusApplied", M.SPENT_STATUS, function(obj, status)
     if tostring(status) ~= M.SPENT_STATUS then return end
     stats.spentStatus = stats.spentStatus + 1
     if not subscribed[U.Guid(obj)] then M.Track(obj) end

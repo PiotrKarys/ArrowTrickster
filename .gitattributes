@@ -6,3 +6,9 @@
 *.loca binary
 *.lsf binary
 *.psd binary
+# Pliki generowane (gen_registry, gen_progression_lua, gen_buildinfo) zawsze z LF: generator pisze LF,
+# a gen_registry --check porownuje bajty (inaczej swiezy klon na Windows z autocrlf = DIFF wszystkich plikow).
+Public/**/Stats/Generated/** text eol=lf
+Mods/**/ScriptExtender/Lua/Core/Registry.lua text eol=lf
+Mods/**/ScriptExtender/Lua/Core/ProgressionData.lua text eol=lf
+Mods/**/ScriptExtender/Lua/Core/BuildInfo.lua text eol=lf

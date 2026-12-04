@@ -25,6 +25,8 @@ local LongShow = Ext.Require("Mechanics/LongShow.lua")
 local Piercing = Ext.Require("Mechanics/Piercing.lua")
 local Vanish = Ext.Require("Mechanics/Vanish.lua")
 local Step = Ext.Require("Mechanics/UmbralStep.lua")
+local Events = Ext.Require("Core/Events.lua")
+local Volley = Ext.Require("Mechanics/Volley.lua")
 
 local s = K.s
 
@@ -272,7 +274,7 @@ T.Add("state", {id = "ST.EXTRA.SHOWMAN", name = "Showman: Want/Overhead/Plan (br
 end})
 
 -- ================================================================ Przebijajacy strzal, Znikajacy lucznik, Krok w mroku
-T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodziny (granice r, rownomiernosc), kubek bez rzutu", layer = "P4", run = function(ctx, done)
+T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodziny (granice r, rownomiernosc), kubek po k20", layer = "P4", run = function(ctx, done)
     local I = "ST.EXTRA.PIERCING."
     local fams = Piercing.FAMS
     local n = #fams
@@ -294,16 +296,20 @@ T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodzin
     local uneven = {}
     for _, f in ipairs(fams) do if cnt[f.id] ~= 100 then uneven[#uneven + 1] = f.id .. "=" .. s(cnt[f.id]) end end
     ctx:Check(I .. "UNIFORM", "400 probek: po 100 na rodzine", #uneven == 0, "100 kazda", table.concat(uneven, ","))
-    -- kubek bez rzutu (DebuffRoll.Decide noRoll): czysty -> I/1, I(3) -> II/2, zawsze status rodziny z listy moich
+    -- audyt B2: k20 od Piercing.DC (10) bez ulatwienia; sukces: czysty -> I/1, I(3) -> II/2, zawsze status rodziny z listy moich
     local bad = {}
+    local function hi() return 10 end
+    local function lo() return 9 end
     for _, f in ipairs(fams) do
-        local d1 = DR.Decide(DR.FAMS, {f.id}, {}, {noRoll = true, add = 1})
-        local d2 = DR.Decide(DR.FAMS, {f.id}, {[f.id] = {level = 1, turns = 3}}, {noRoll = true, add = 1})
-        if d1.rolled or d1.apply[1] ~= f.poziomy[1] or d1.items[1].turns ~= 1 then bad[#bad + 1] = f.id .. "/czysty" end
+        local d1 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
+        local d2 = DR.Decide(DR.FAMS, {f.id}, {[f.id] = {level = 1, turns = 3}}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
+        local d0 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = 1, rng = lo})
+        if not d1.rolled or d1.apply[1] ~= f.poziomy[1] or d1.items[1].turns ~= 1 then bad[#bad + 1] = f.id .. "/czysty" end
+        if #d0.apply ~= 0 then bad[#bad + 1] = f.id .. "/k20=9" end
         if d2.apply[1] ~= f.poziomy[2] or d2.items[1].turns ~= 2 then bad[#bad + 1] = f.id .. "/skok" end
         if not K.has(R.myDebuffs, d1.apply[1]) then bad[#bad + 1] = f.id .. "/nie-moj" end
     end
-    ctx:Check(I .. "CUP", "czysty -> I/1, I(3) -> II/2, bez k20", #bad == 0, "brak", table.concat(bad, ","))
+    ctx:Check(I .. "CUP", "k20 10: czysty -> I/1, I(3) -> II/2; k20 9: nic", #bad == 0, "brak", table.concat(bad, ","))
     done()
 end})
 
@@ -372,12 +378,13 @@ T.Add("state", {id = "ST.EXTRA.STEP", name = "Migniecie: jeden prog kosztu, bez 
     eq(ctx, I .. "A99", "After(99) = ten sam prog", Step.After(99), U1)
     eq(ctx, I .. "A_STR", "After(\"1\") (napis liczbowy)", Step.After("1"), U1)
     -- koszt: 1. uzycie akcja dodatkowa, kolejne 2 Tricki (cien 1), bez akcji dodatkowej
-    local function c(n, sh) local x = Step.NextCost(n, sh) return x.bap .. "/" .. x.tricks end
+    local function c(n, sh) local x = K.StepNextCost(n, sh) return x.bap .. "/" .. x.tricks end
     eq(ctx, I .. "COST0", "1. uzycie: akcja dodatkowa, 0 Trickow", c(0, false), "1/0")
     eq(ctx, I .. "COST0S", "1. uzycie w cieniu: bez zmian", c(0, true), "1/0")
     eq(ctx, I .. "COST1", "kolejne: 0 akcji dodatkowej, 2 Tricki", c(1, false), "0/2")
     eq(ctx, I .. "COST1S", "kolejne w cieniu: 1 Trick", c(1, true), "0/1")
-    eq(ctx, I .. "EXTRA", "EXTRA_COST = 2 (jak ModifyUseCosts(Add,AT_Tricks,2,0) w danych)", Step.EXTRA_COST, 2)
+    eq(ctx, I .. "EXTRA", "K.STEP_EXTRA_COST = 2 (jak ModifyUseCosts(Add,AT_Tricks,2,0) w danych)", K.STEP_EXTRA_COST, 2)
+    eq(ctx, I .. "NO_PROD_COST", "UmbralStep bez NextCost/EXTRA_COST (koszt tylko w danych, audyt E)", s(Step.NextCost) .. "/" .. s(Step.EXTRA_COST), "nil/nil")
     -- sekwencja 6 uzyc: prog 1 od 1. uzycia, bez nasycenia i blokady
     local have, got = {}, {}
     for use = 1, 6 do
@@ -412,10 +419,10 @@ T.Add("state", {id = "ST.EXTRA.POWER", name = "Moc / As: kolejnosc powodow, ostr
     eq(ctx, I .. "PASS_STR", "passive \"true\" (napis)", Power.Decide("full", "true", true), nil)
     eq(ctx, I .. "MINE_NIL", "mine nil", Power.Decide("full", true, nil), nil)
     eq(ctx, I .. "MINE_NUM", "mine 1 (liczba)", Power.Decide("full", true, 1), nil)
-    -- mapa zdarzen z danych: dwa zdarzenia, dwa rodzaje, dwa osobne statusy obrazen
+    -- mapa zdarzen z danych: jedno zdarzenie (pelna; polowa tylko z Lua, odbicia Rozszczepionego), dwa osobne statusy obrazen
     eq(ctx, I .. "EV.FULL", "AT_MOC_EV = pelna", Power.EV[Power.EV_FULL or "AT_MOC_EV"], "full")
-    eq(ctx, I .. "EV.HALF", "AT_MOC_HALF_EV = polowa", Power.EV["AT_MOC_HALF_EV"], "half")
-    eq(ctx, I .. "EV.N", "dokladnie 2 zdarzenia Mocy", #sortedKeys(Power.EV), 2)
+    eq(ctx, I .. "EV.HALF", "AT_MOC_HALF_EV usuniete (audyt E)", Power.EV["AT_" .. "MOC_HALF_EV"], nil)
+    eq(ctx, I .. "EV.N", "dokladnie 1 zdarzenie Mocy", #sortedKeys(Power.EV), 1)
     eq(ctx, I .. "DMG.N", "dokladnie 2 statusy obrazen Mocy", #sortedKeys(Power.DMG), 2)
     ctx:Check(I .. "DMG.DISTINCT", "pelna i polowa to rozne statusy", Power.DMG.full ~= Power.DMG.half, "rozne", s(Power.DMG.full))
     eq(ctx, I .. "SEC", "status obrazen bez czasu (tylko OnApplyFunctors)", Power.STATUS_SEC, 0.0)
@@ -542,27 +549,24 @@ end})
 -- ================================================================ Straznik mroku (A1)
 T.Add("state", {id = "ST.EXTRA.SENTINEL", name = "Straznik mroku (A1): Plan dla dowolnej liczby uzyc, Fresh, spojnosc z danymi", layer = "P3", run = function(ctx, done)
     local I = "ST.EXTRA.SENTINEL."
-    local function pl(rank, uses)
-        local p = Sentinel.Plan(rank, uses)
+    local function pl(uses)
+        local p = Sentinel.Plan(uses)
         return ("%s/%s/%s/%s/%s"):format(s(p.cost), s(p.extra), s(p.uses), s(p.next), s(p.spent))
     end
-    eq(ctx, I .. "U0", "1. przechwycenie: koszt 2, bez nadwyzki, nastepne 4", pl(1, 0), "2/0/1/4/false")
-    eq(ctx, I .. "U1", "2. przechwycenie: koszt 4, nadwyzka 2, wyczerpany", pl(1, 1), "4/2/2/nil/true")
-    eq(ctx, I .. "U_NIL", "usesBefore nil = 0", pl(1, nil), "2/0/1/4/false")
-    eq(ctx, I .. "U_STR", "usesBefore \"1\" (napis)", pl(1, "1"), "4/2/2/nil/true")
-    eq(ctx, I .. "U_TEXT", "usesBefore \"x\" = 0", pl(1, "x"), "2/0/1/4/false")
-    eq(ctx, I .. "RANK2", "ranga 2 (nie istnieje) = tabela rangi 1", pl(2, 0), "2/0/1/4/false")
-    eq(ctx, I .. "RANK_NIL", "ranga nil = tabela rangi 1", pl(nil, 1), "4/2/2/nil/true")
-    eq(ctx, I .. "RANK_STR", "ranga \"1\" (napis) = tabela rangi 1", pl("1", 0), "2/0/1/4/false")
+    eq(ctx, I .. "U0", "1. przechwycenie: koszt 2, bez nadwyzki, nastepne 4", pl(0), "2/0/1/4/false")
+    eq(ctx, I .. "U1", "2. przechwycenie: koszt 4, nadwyzka 2, wyczerpany", pl(1), "4/2/2/nil/true")
+    eq(ctx, I .. "U_NIL", "usesBefore nil = 0", pl(nil), "2/0/1/4/false")
+    eq(ctx, I .. "U_STR", "usesBefore \"1\" (napis)", pl("1"), "4/2/2/nil/true")
+    eq(ctx, I .. "U_TEXT", "usesBefore \"x\" = 0", pl("x"), "2/0/1/4/false")
     -- wlasnosci dla 0..6 uzyc: koszt nie maleje, nie przekracza 4, po 1. uzyciu wyczerpany, bez pola cancelTempo
     local prev, bad = 0, {}
     for u = 0, 6 do
-        local p = Sentinel.Plan(1, u)
+        local p = Sentinel.Plan(u)
         if p.cost < prev or p.cost > 4 or p.cancelTempo ~= nil or (u >= 1) ~= p.spent or p.extra ~= math.max(0, p.cost - 2) then bad[#bad + 1] = u end
         prev = p.cost
     end
     ctx:Check(I .. "PROPS", "0..6 uzyc: koszt rosnacy do 4, wyczerpany od 2., Tempo kasowane zawsze", #bad == 0, "brak", table.concat(bad, ","))
-    local p1, p2 = Sentinel.Plan(1, 0), Sentinel.Plan(1, 1)
+    local p1, p2 = Sentinel.Plan(0), Sentinel.Plan(1)
     eq(ctx, I .. "STATUS.NEXT", "po 1. uzyciu status progu 4", p1.nextStatus, "AT_SENTINEL_NEXT_4")
     eq(ctx, I .. "STATUS.NONE", "po 2. uzyciu brak statusu progu", p2.nextStatus, nil)
     eq(ctx, I .. "TEXT1", "po 1. uzyciu napis progu 4", p1.text, "AT_SENTINEL_TXT_4")
@@ -570,30 +574,163 @@ T.Add("state", {id = "ST.EXTRA.SENTINEL", name = "Straznik mroku (A1): Plan dla 
     -- spojnosc z danymi: koszt bazowy = UseCosts przerwania z rejestru, pierwszy prog = koszt danych
     local it = (R.interrupts or {}).AT_Interrupt_Sentinel
     eq(ctx, I .. "DATA_COST", "DATA_COST = koszt przerwania w rejestrze", Sentinel.DATA_COST, T.TrickCost(it and it.koszt))
-    eq(ctx, I .. "FIRST_IS_DATA", "1. prog tabeli = koszt z danych (bez nadwyzki)", Sentinel.COSTS[1][1], Sentinel.DATA_COST)
-    eq(ctx, I .. "TWO", "dokladnie 2 przechwycenia (A1)", #Sentinel.COSTS[1], 2)
-    eq(ctx, I .. "NO_ROUND_LIMIT", "bez limitu na runde (A1)", Sentinel.PER_ROUND, false)
+    eq(ctx, I .. "FIRST_IS_DATA", "1. prog tabeli = koszt z danych (bez nadwyzki)", Sentinel.COSTS[1], Sentinel.DATA_COST)
+    eq(ctx, I .. "TWO", "dokladnie 2 przechwycenia (A1)", #Sentinel.COSTS, 2)
+    eq(ctx, I .. "NO_RANK_CODE", "bez kodu rang (audyt E): Rank, UNLIMITED, PER_ROUND, NewRound", s(Sentinel.Rank) .. s(Sentinel.UNLIMITED) .. s(Sentinel.PER_ROUND) .. s(Sentinel.NewRound), "nilnilnilnil")
     -- kazdy prog ponad koszt danych ma status i napis
     local miss = {}
-    for _, c in ipairs(Sentinel.COSTS[1]) do
+    for _, c in ipairs(Sentinel.COSTS) do
         if c > Sentinel.DATA_COST and (Sentinel.NEXT[c] == nil or Sentinel.TEXT[c] == nil) then miss[#miss + 1] = c end
     end
     ctx:Check(I .. "NEXT_DEFINED", "prog ponad koszt danych ma status i napis", #miss == 0, "brak", table.concat(miss, ","))
     -- Fresh
     local f = Sentinel.Fresh(nil, "c1")
-    eq(ctx, I .. "F.NIL", "brak zapisu: od zera", ("%s/%s/%s"):format(s(f.combat), s(f.uses), s(f.roundUses)), "c1/0/0")
+    eq(ctx, I .. "F.NIL", "brak zapisu: od zera", ("%s/%s"):format(s(f.combat), s(f.uses)), "c1/0")
     local f2 = Sentinel.Fresh("junk", "c1")
     eq(ctx, I .. "F.JUNK", "zapis nie-tabela: od zera", s(f2.uses), "0")
-    local f3 = Sentinel.Fresh({combat = "c1", uses = 2, roundUses = 1}, "c1")
-    eq(ctx, I .. "F.KEEP", "ta sama walka: zachowane", ("%s/%s/%s"):format(s(f3.combat), s(f3.uses), s(f3.roundUses)), "c1/2/1")
-    local f4 = Sentinel.Fresh({combat = "c1", uses = 2, roundUses = 1}, "c2")
-    eq(ctx, I .. "F.NEWCOMBAT", "inna walka: od zera", ("%s/%s/%s"):format(s(f4.combat), s(f4.uses), s(f4.roundUses)), "c2/0/0")
-    local f5 = Sentinel.Fresh({combat = "c1", uses = "2", roundUses = "x"}, "c1")
-    eq(ctx, I .. "F.STR", "uses napis liczbowy -> liczba, napis nieliczbowy -> 0", ("%s/%s"):format(s(f5.uses), s(f5.roundUses)), "2/0")
-    local saved = {combat = "c1", uses = 1, roundUses = 0}
+    local f3 = Sentinel.Fresh({combat = "c1", uses = 2}, "c1")
+    eq(ctx, I .. "F.KEEP", "ta sama walka: zachowane", ("%s/%s"):format(s(f3.combat), s(f3.uses)), "c1/2")
+    local f4 = Sentinel.Fresh({combat = "c1", uses = 2}, "c2")
+    eq(ctx, I .. "F.NEWCOMBAT", "inna walka: od zera", ("%s/%s"):format(s(f4.combat), s(f4.uses)), "c2/0")
+    local f5 = Sentinel.Fresh({combat = "c1", uses = "2"}, "c1")
+    local f5x = Sentinel.Fresh({combat = "c1", uses = "x"}, "c1")
+    eq(ctx, I .. "F.STR", "uses napis liczbowy -> liczba, napis nieliczbowy -> 0", ("%s/%s"):format(s(f5.uses), s(f5x.uses)), "2/0")
+    local saved = {combat = "c1", uses = 1}
     local f6 = Sentinel.Fresh(saved, "c1")
     f6.uses = 99
     eq(ctx, I .. "F.COPY", "Fresh zwraca kopie (zapis nietkniety)", saved.uses, 1)
+    done()
+end})
+
+-- Audyt B5 (decyzja autora 2026-12-04): Straznik zdejmuje kazdy debuff AT z rejestru, bez pytania o zrodlo.
+T.Add("state", {id = "ST.EXTRA.SENTINEL.NO_SOURCE", name = "Straznik: zdjecie moich debuffow bez sprawdzania zrodla (B5)", layer = "P3", run = function(ctx, done)
+    local I = "ST.EXTRA.SENTINEL.NO_SOURCE."
+    local oldSrc, oldHas, oldOsi = U.StatusSource, U.HasStatus, U.Osi
+    local asked, removed = 0, {}
+    local on = {AT_BLEEDING_II = true, AT_PRONE = true, BURNING = true}
+    U.StatusSource = function() asked = asked + 1 return "00000000-obcy" end
+    U.HasStatus = function(_, st) return on[st] == true end
+    U.Osi = function(fn, _, st) if fn == "RemoveStatus" then removed[#removed + 1] = st end return true end
+    local ok, out = pcall(Sentinel.RemoveMine, "S_Attacker", "S_Observer")
+    U.StatusSource, U.HasStatus, U.Osi = oldSrc, oldHas, oldOsi
+    table.sort(removed)
+    local want = {}
+    for st in pairs(on) do if K.has(R.myDebuffs, st) then want[#want + 1] = st end end
+    table.sort(want)
+    ctx:Check(I .. "RUN", "RemoveMine bez bledu", ok, "ok", ok and "ok" or tostring(out))
+    eq(ctx, I .. "REMOVED", "zdjete: statusy AT z rejestru (bez vanilli BURNING)", table.concat(removed, ","), table.concat(want, ","))
+    eq(ctx, I .. "NOT_ASKED", "U.StatusSource nie wolany", asked, 0)
+    done()
+end})
+
+-- Audyt E (decyzja autora 2026-12-04): sprzatanie strukturalne - plaskie ModVars Straznika, Tarcza bez "tiers", stale z rejestru.
+T.Add("state", {id = "ST.EXTRA.AUDIT_E", name = "Audyt E: Straznik w ModVars plasko, Tarcza bez tiers, PACKS/PAIRS z rejestru, !at_piercing", layer = "P3", run = function(ctx, done)
+    local I = "ST.EXTRA.AUDIT_E."
+    local G = "00000000-0000-0000-0000-00000000e5e5"
+    Sentinel.Save(G, {combat = "C9", uses = 1})
+    local st = Sentinel.Load(G)
+    eq(ctx, I .. "SEN.ROUNDTRIP", "Save/Load: combat i uses", s(st and st.combat) .. "/" .. s(st and st.uses), "C9/1")
+    eq(ctx, I .. "SEN.FLAT", "klucze plaskie AT_Sentinel_<pole>_<uuid>", s(U.PVGet("Sentinel_uses_" .. G, nil)) .. "/" .. s(U.PVGet("Sentinel_combat_" .. G, nil)), "1/C9")
+    eq(ctx, I .. "SEN.NO_NESTED", "brak starej tabeli AT_Sentinel_<uuid>", U.PVGet("Sentinel_" .. G, nil), nil)
+    Sentinel.Save(G, nil)
+    eq(ctx, I .. "SEN.CLEAR", "Save(g, nil) czysci (Load = nil)", Sentinel.Load(G), nil)
+    eq(ctx, I .. "SEN.FRESH", "Fresh(nil) = nowa walka", Sentinel.Fresh(Sentinel.Load(G), "C1").uses, 0)
+    eq(ctx, I .. "SHIELD.NO_TIERS", "Tarcza bez TIER_MAX/TIERS_END_WRITE", s(Shield.TIER_MAX) .. "/" .. s(Shield.TIERS_END_WRITE), "nil/nil")
+    eq(ctx, I .. "SHIELD.BACKEND", "backend health", Shield.BACKEND, "health")
+    local function keys(t) local o = {} for k in pairs(t or {}) do o[#o + 1] = k end table.sort(o) return table.concat(o, ",") end
+    local wantPacks, wantPairs = {}, {}
+    for n, z in pairs(R.debuffRequests or {}) do
+        if z.skill == "AT_Lacerating" then wantPacks[n] = true elseif z.skill == "AT_Volley" then wantPairs[n] = true end
+    end
+    eq(ctx, I .. "PACKS", "DR.PACKS = zadania AT_Lacerating z rejestru", keys(DR.PACKS), keys(wantPacks))
+    eq(ctx, I .. "PAIRS", "Volley.PAIRS = zadania AT_Volley z rejestru", keys(Volley.PAIRS), keys(wantPairs))
+    local nPairs = 0
+    for _ in pairs(Volley.PAIRS) do nPairs = nPairs + 1 end
+    eq(ctx, I .. "PAIRS.N", "3 pary Salwy", nPairs, 3)
+    eq(ctx, I .. "NO_TEST_CONSTS", "bez stalych tylko dla testow w mechanikach", s(Volley.VARIANTS) .. "/" .. s(Split.HOP_SPELLS) .. "/" .. s(DR.LACERATING), "nil/nil/nil")
+    eq(ctx, I .. "HOPS", "skoki z rejestru (K.SplitHops)", table.concat(K.SplitHops(), ","), "AT_Split_Hop,AT_Split_Hop3,AT_Split_Hop4,AT_Split_Hop5")
+    eq(ctx, I .. "CMD.PIERCING", "komenda !at_piercing zarejestrowana", Events.HasCommand("at_piercing"), true)
+    done()
+end})
+
+-- Audyt C1 (decyzja autora 2026-12-04): przewrocenie Przebicia z tego samego strzalu nie daje Mocy (StatusApplied < FRESH_MS albo brak zapisu).
+T.Add("state", {id = "ST.EXTRA.MOC.FRESH_PRONE", name = "Moc: swieze AT_PRONE (ten sam strzal Przebicia) nie liczy sie (C1)", layer = "P1", run = function(ctx, done)
+    local I = "ST.EXTRA.MOC.FRESH_PRONE."
+    local oldHas, oldPass, oldOsi = U.HasStatus, U.HasPassive, U.Osi
+    local on, applied = {}, {}
+    U.HasStatus = function(_, st) return on[st] == true end
+    U.HasPassive = function() return true end
+    U.Osi = function(fn, _, st) if fn == "ApplyStatus" then applied[#applied + 1] = st end return true end
+    local T0 = Ext.Utils.MonotonicTime()
+    local res = {}
+    local ok, err = pcall(function()
+        Power.ClearMemory()
+        on = {AT_PRONE = true}
+        res.noRecord = Power.Apply("S_Caster", "S_Target", "full", "c1-test") or "nil"
+        Power.NoteApplied("S_Target", "AT_PRONE", T0)
+        res.fresh = Power.Apply("S_Caster", "S_Target", "full", "c1-test") or "nil"
+        Power.NoteApplied("S_Target", "AT_PRONE", T0 - Power.FRESH_MS - 100)
+        res.old = Power.Apply("S_Caster", "S_Target", "full", "c1-test") or "nil"
+        Power.NoteApplied("S_Target", "AT_PRONE", T0)
+        on = {AT_PRONE = true, AT_BLEEDING_I = true}
+        res.withBleed = Power.Apply("S_Caster", "S_Target", "full", "c1-test") or "nil"
+        Power.NoteRemoved("S_Target", "AT_PRONE")
+        on = {AT_PRONE = true}
+        res.removed = Power.Apply("S_Caster", "S_Target", "full", "c1-test") or "nil"
+        Power.ClearMemory()
+    end)
+    U.HasStatus, U.HasPassive, U.Osi = oldHas, oldPass, oldOsi
+    ctx:Check(I .. "RUN", "bez bledu", ok, "ok", ok and "ok" or tostring(err))
+    eq(ctx, I .. "SET", "M.FRESH = {AT_PRONE}, 500 ms", s(Power.FRESH and Power.FRESH.AT_PRONE) .. "/" .. s(Power.FRESH_MS), "true/500")
+    eq(ctx, I .. "NO_RECORD", "AT_PRONE bez zapisu StatusApplied (zdarzenia po funktorach): bez Mocy", res.noRecord, "nil")
+    eq(ctx, I .. "FRESH", "AT_PRONE nalozone przed chwila: bez Mocy", res.fresh, "nil")
+    eq(ctx, I .. "OLD", "AT_PRONE sprzed > FRESH_MS (wczesniejszy strzal): Moc", res.old, Power.DMG.full)
+    eq(ctx, I .. "OTHER_MINE", "swieze AT_PRONE + inny moj debuff: Moc", res.withBleed, Power.DMG.full)
+    eq(ctx, I .. "REMOVED", "zapis czyszczony przy StatusRemoved: znow swieze", res.removed, "nil")
+    local x = Power.FreshExcept({AT_PRONE = 1000}, 1000 + Power.FRESH_MS)
+    eq(ctx, I .. "EDGE", "dokladnie FRESH_MS: juz nie swieze", x, nil)
+    done()
+end})
+
+-- Audyt C3 (decyzja autora 2026-12-04): zabojstwo ciosem Detonatora liczy sie do Publicznosci (+3 Detonatora i +1 Publicznosci).
+-- Detonator zdejmuje debuffy bez sprawcy, wiec sam zglasza zdjecie (Audience.NoteRemoved) przed smiercia celu.
+T.Add("state", {id = "ST.EXTRA.AUDIENCE.DETO_KILL", name = "Publicznosc: zabojstwo ciosem Detonatora daje +1 (C3)", layer = "P4", run = function(ctx, done)
+    local I = "ST.EXTRA.AUDIENCE.DETO_KILL."
+    local saved = {HasStatus = U.HasStatus, HasPassive = U.HasPassive, Osi = U.Osi, IsEnemy = U.IsEnemy, PVGet = U.PVGet, PVSet = U.PVSet}
+    local oldTCGet, oldNote = TC.Get, Audience.NoteRemoved
+    local on, applied, removedSt, noted = {AT_PRONE = true, AT_BANE_I = true}, {}, {}, 0
+    U.HasStatus = function(_, st) return on[st] == true end
+    U.HasPassive = function() return true end
+    U.IsEnemy = function() return true end
+    U.PVGet = function() return nil end
+    U.PVSet = function() end
+    U.Osi = function(fn, _, st)
+        if fn == "ApplyStatus" then applied[#applied + 1] = st
+        elseif fn == "RemoveStatus" then removedSt[#removedSt + 1] = st on[st] = nil end
+        return true
+    end
+    TC.Get = function() return nil end
+    local res = {}
+    local ok, err = pcall(function()
+        Audience.ClearMemory()
+        Audience.NoteRemoved = function(v, c) noted = noted + 1 return oldNote(v, c) end
+        Deto.OnHit("S_Victim", "S_Caster")
+        Audience.NoteRemoved = oldNote
+        res.left = (on.AT_PRONE or on.AT_BANE_I) and "zostaly" or "zdjete"
+        res.kill = Audience.OnKill("S_Caster", "S_Victim", {combat = "c1", round = 1})
+        Audience.ClearMemory()
+        res.noNote = Audience.OnKill("S_Caster", "S_Victim", {combat = "c1", round = 2})
+    end)
+    Audience.NoteRemoved = oldNote
+    for k, v in pairs(saved) do U[k] = v end
+    TC.Get = oldTCGet
+    Audience.ClearMemory()
+    ctx:Check(I .. "RUN", "bez bledu", ok, "ok", ok and "ok" or tostring(err))
+    eq(ctx, I .. "NOTED", "Detonator zglosil zdjecie Publicznosci raz", noted, 1)
+    eq(ctx, I .. "CLEARED", "moje debuffy zdjete z ofiary przed smiercia", res.left, "zdjete")
+    eq(ctx, I .. "REFUND", "zabojstwo po ciosie: zwrot Publicznosci", res.kill, true)
+    ctx:Check(I .. "REFUND_STATUS", "nalozony AT_AUDIENCE_REFUND", K.has(applied, Audience.REFUND), Audience.REFUND, table.concat(applied, ","))
+    eq(ctx, I .. "NO_NOTE", "bez zgloszenia (czysta ofiara): bez zwrotu", res.noNote, false)
     done()
 end})
 
@@ -784,9 +921,9 @@ T.Add("state", {id = "ST.EXTRA.SPLIT", name = "Rozszczepiony: doplaty 0/1/2/2/0,
     eq(ctx, I .. "HOPDMG.OFF", "tryb off: brak statusow", okOff and off or "blad", 0)
     eq(ctx, I .. "HOPDMG.RESTORED", "tryb przywrocony", Split.DMG_MODE, oldMode)
     -- skoki: kazdy skok na cele 2..5 = osobny spell, razem z HOP_SPELLS w rejestrze jako wewnetrzne
-    eq(ctx, I .. "HOPS.N", "skokow na cele 2..5 = 4", #Split.HOP_SPELLS, Split.MAX_TARGETS - 1)
+    eq(ctx, I .. "HOPS.N", "skokow na cele 2..5 = 4", #K.SplitHops(), Split.MAX_TARGETS - 1)
     local notInternal = {}
-    for _, h in ipairs(Split.HOP_SPELLS) do
+    for _, h in ipairs(K.SplitHops()) do
         if not (R.spells[h] and R.spells[h].wewnetrzny) then notInternal[#notInternal + 1] = h end
     end
     ctx:Check(I .. "HOPS.INTERNAL", "skoki sa spellami wewnetrznymi (nie budujacymi Show)", #notInternal == 0, "brak", table.concat(notInternal, ","))
@@ -983,7 +1120,7 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     for key, ids in pairs(DR.PACKS) do
         nPack = nPack + 1
         for _, id in ipairs(ids) do if F[id] == nil then bad[#bad + 1] = key .. "/" .. id end end
-        if DR.LACERATING[key] ~= true then bad[#bad + 1] = key .. "(nie Rozdanie)" end
+        if (R.debuffRequests[key] or {}).skill ~= "AT_Lacerating" then bad[#bad + 1] = key .. "(nie Rozdanie)" end
         if #ids ~= 1 then bad[#bad + 1] = key .. "(1 rodzina)" end
     end
     ctx:Check(I .. "PACKS", "kazde zadanie: 1 znana rodzina, Rozdanie (Salwa: Volley.lua, zad. 3)", #bad == 0, "brak", table.concat(bad, ","))
@@ -1271,7 +1408,7 @@ T.Add("state", {id = "ST.EXTRA.QUICKCOST", name = "Licznik tury: doplata Szybkic
     ctx:Check(I .. "LADDER.ONCE", "to samo zrodlo drugi raz: bez szczebla, stan bez zmian", ar == nil and aw == "zrodlo juz uzyte w turze" and again.ladderStep == 1, "nil / juz uzyte",
         s(ar) .. " / " .. s(aw))
     local _, nr, nw = TC.Ladder({inTurn = true}, "crit", nil)
-    eq(ctx, I .. "LADDER.NOGATE", "gate nil: brak pasywki", s(nr) .. "/" .. s(nw), "nil/brak pasywki (poz. 5)")
+    eq(ctx, I .. "LADDER.NOGATE", "gate nil: brak pasywki", s(nr) .. "/" .. s(nw), "nil/brak pasywki (poz. 4)")
     local ne = TC.Ladder({inTurn = true}, "bogus", gate)
     eq(ctx, I .. "LADDER.UNKNOWN", "nieznane zrodlo nie zuzywa szczebla", s(ne.ladderStep), "nil")
     eq(ctx, I .. "LADDER.SOURCES", "3 zrodla: krytyk, zabojstwo, 4. skill", table.concat(sortedKeys(TC.LADDER_SOURCES), ","), "crit,kill,show4")
@@ -1631,7 +1768,7 @@ T.Add("static", {id = "S.EXTRA.STATS.LUA_REFS", name = "statusy i spelle, do kto
         ctx:Check(I .. r[1], r[1] .. " = " .. s(r[2]) .. " istnieje w danych", r[2] ~= nil and Ext.Stats.Get(r[2]) ~= nil, "istnieje", s(r[2]) .. (r[2] ~= nil and Ext.Stats.Get(r[2]) ~= nil and "" or " (brak)"))
     end
     local groups = {
-        {"Showman.LEVELS", Showman.LEVELS}, {"Step.USED", Step.USED}, {"QT.ALL", QT.ALL}, {"Deto.DMG", Deto.DMG}, {"Split.HOP_SPELLS", Split.HOP_SPELLS},
+        {"Showman.LEVELS", Showman.LEVELS}, {"Step.USED", Step.USED}, {"QT.ALL", QT.ALL}, {"Deto.DMG", Deto.DMG}, {"K.SplitHops()", K.SplitHops()},
     }
     for _, g in ipairs(groups) do
         local miss = {}

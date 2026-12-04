@@ -122,16 +122,27 @@ def gen_stats(reg, errors):
 
 
 # ------------------------------------------------------------------ Lua
+LUA_KEYWORDS = {'and', 'break', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function', 'goto', 'if', 'in', 'local',
+                'nil', 'not', 'or', 'repeat', 'return', 'then', 'true', 'until', 'while'}
+
+
 def lua(v, ind=0):
     sp = '    ' * ind
     if v is None:
         return 'nil'
     if isinstance(v, bool):
         return 'true' if v else 'false'
-    if isinstance(v, (int, float)):
+    if isinstance(v, int):
+        return repr(v)
+    if isinstance(v, float):
+        # audyt D11: inf/nan nie maja literalu w Lua (repr daje 'inf'/'nan' = zmienna nil) -> blad generatora
+        if v != v or v in (float('inf'), float('-inf')):
+            raise ValueError(f'lua(): {v!r} nie ma literalu w Lua')
         return repr(v)
     if isinstance(v, str):
-        return '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
+        # audyt D11: znaki sterujace (nowa linia, tab...) jako \ddd, zeby literal nie lamal linii
+        body = v.replace('\\', '\\\\').replace('"', '\\"')
+        return '"' + ''.join(c if 32 <= ord(c) != 127 else '\\%03d' % ord(c) for c in body) + '"'
     if isinstance(v, (list, tuple)):
         if not v:
             return '{}'
@@ -141,7 +152,9 @@ def lua(v, ind=0):
             return '{}'
         parts = []
         for k in sorted(v, key=str):
-            key = k if re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', str(k)) else f'[{lua(k)}]'
+            # audyt D11: slowo kluczowe Lua (end, function...) albo nie-identyfikator -> ["klucz"]
+            ident = isinstance(k, str) and re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', k) and k not in LUA_KEYWORDS
+            key = k if ident else f'[{lua(k)}]'
             parts.append(f'{sp}    {key} = {lua(v[k], ind + 1)},\n')
         return '{\n' + ''.join(parts) + sp + '}'
     raise TypeError(type(v))
@@ -161,6 +174,7 @@ def gen_lua(reg):
         'statuses': {s['name']: strip(s) for s in reg.get('statuses', [])},
         'myDebuffs': sorted(s['name'] for s in reg.get('statuses', []) if s.get('moj_debuff')),
         'debuffFamilies': [strip_keep(f) for f in reg.get('rodziny_debuffow', [])],
+        'debuffRequests': {z['name']: strip(z) for z in reg.get('zadania_debuffow', []) if 'name' in z},
         'choices': {k: strip(v) for k, v in reg.get('wybory', {}).items() if not k.startswith('_')},
         'interrupts': {i['name']: strip(i) for i in reg.get('interrupts', [])},
         'basicAttacks': list(reg.get('zwykle_ataki', [])),
@@ -172,7 +186,34 @@ def gen_lua(reg):
             'return ' + lua(data) + '\n')
 
 
+def check_requests(reg, errors):
+    """zadania_debuffow (audyt E): znane rodziny, wariant nalezy do skilla, kazdy wariant Rozdania i Salwy ma dokladnie jedno zadanie."""
+    fams = {f['id'] for f in reg.get('rodziny_debuffow', [])}
+    spells = {s['name']: s for s in reg.get('spells', [])}
+    seen = {}
+    for z in reg.get('zadania_debuffow', []):
+        if 'name' not in z:
+            continue
+        n = z['name']
+        pref = {'AT_Lacerating': 'AT_DREQ_', 'AT_Volley': 'AT_VREQ_'}.get(z.get('skill'))
+        if pref is None or not n.startswith(pref):
+            errors.append(f'zadania_debuffow: {n} - skill {z.get("skill")} (AT_Lacerating -> AT_DREQ_*, AT_Volley -> AT_VREQ_*)')
+        if not z.get('rodziny'):
+            errors.append(f'zadania_debuffow: {n} - brak rodzin')
+        for f in z.get('rodziny') or []:
+            if f not in fams:
+                errors.append(f'zadania_debuffow: {n} - nieznana rodzina {f}')
+        if z.get('wariant') not in (spells.get(z.get('skill')) or {}).get('warianty', []):
+            errors.append(f'zadania_debuffow: {n} - {z.get("wariant")} nie jest wariantem {z.get("skill")}')
+        seen.setdefault(z.get('wariant'), []).append(n)
+    for sk in ('AT_Lacerating', 'AT_Volley'):
+        for w in (spells.get(sk) or {}).get('warianty', []):
+            if len(seen.get(w, [])) != 1:
+                errors.append(f'zadania_debuffow: wariant {w} ma {len(seen.get(w, []))} zadan (ma byc 1)')
+
+
 def outputs(reg, errors):
+    check_requests(reg, errors)
     out = {LUA_OUT: gen_lua(reg)}
     out.update(gen_stats(reg, errors))
     return out

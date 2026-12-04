@@ -21,7 +21,7 @@
 --                   INTEGRACJA.md; przelacznik M.DMG_MODE = "off" + patch danych.
 --                   + Moc POLOWA przez Mechanics/Power.lua (M.Apply "half": pasywka AT_Moc i MOJ debuff na celu PRZED debuffami skoku).
 --   SplitCarry      przeniesienie 1 debuffa z 1. celu (priorytet z rejestru: split_priorytet) na kazdy trafiony skok, przez
---                   DebuffRoll.RollAndApply (rzut k20 + kubek, PO obrazeniach). Bazowe Okulawienie usuniete z klasy (2026-12-04),
+--                   DebuffRoll.RollAndApply (k20 od 10 bez ulatwienia + kubek, PO obrazeniach; audyt B6). Bazowe Okulawienie usuniete z klasy (2026-12-04),
 --                   wiec 1. cel i skoki bez debuffu do przeniesienia nie rzucaja.
 --   SplitSurcharge  doplaty za trafione skoki (cel 2 +1, cel 3 +2, cel 4 +2, cel 5 0) pobierane PO lancuchu (U.SetResource;
 --                   Tarcza liczy spadek zasobu sama). Blokada "nie stac = stop" jest w danych (progi 1/3/5 = suma doplat),
@@ -39,7 +39,6 @@ local M = {}
 
 -- ---------------------------------------------------------------- tabela (pokretla playtestu)
 M.SPELL = "AT_Split"
-M.HOP_SPELLS = {"AT_Split_Hop", "AT_Split_Hop3", "AT_Split_Hop4", "AT_Split_Hop5"}   -- skok na cel 2, 3, 4, 5
 M.COSTS = {0, 1, 2, 2, 0}         -- doplata za trafiony cel k (cel 1 = strzal startowy, 0). Suma 0/1/3/5/5.
 M.MAX_TARGETS = #M.COSTS          -- 5
 M.HOP_RADIUS = 9.0                -- = TargetRadius skokow w danych (diagnostyka zatrzymania lancucha)
@@ -62,11 +61,6 @@ M.STATUS_SEC = 0.0                -- czas statusu obrazen (0 = tylko OnApplyFunc
 M.DIAG_STOP = false               -- review S7: domyslnie wylaczone (skan wszystkich encji); !at_split diag on. Po lancuchu: wrogowie w zasiegu ostatniego celu (diagnoza przerywania lancucha)
 M.SHOWMAN_GROUP = "SPLIT"         -- R.spells.AT_Split.grupa_showmana; skoki (wewnetrzny) nie buduja Show
 
--- Punkty zaczepienia (moduly, ktore jeszcze nie istnieja, ustawiaja je u siebie):
---   onChainStart(caster, chain)        raz na rzut AT_Split (Showman: Splitting liczy sie raz)
---   onFirstCrit(caster, target)        krytyk 1. celu (drabinka zwrotow: "krytyk dowolnego skilla")
---   onChainEnd(caster, summary)        po pobraniu doplat
-M.Hooks = {}
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state bez gry)
 function M.HopCost(i) return M.COSTS[i] or 0 end
@@ -283,6 +277,7 @@ local DR_LOADED = Ext.Require("Mechanics/DebuffRoll.lua")
 local Power = Ext.Require("Mechanics/Power.lua")
 local DR, drTried = nil, false
 function M.SetDebuffRoll(mod) DR, drTried = mod, true end   -- testy (atrapa)
+M.CARRY_DC = 10          -- k20 przeniesienia debuffu na skok (audyt B6)
 local function getDR()
     if not drTried then
         drTried = true
@@ -312,9 +307,9 @@ function M.Open(char) return chains[U.Guid(char)] end
 
 local function now() return Ext.Utils.MonotonicTime() end
 
--- Moj status na celu: sam status z rejestru, bez zrodla (decyzja autora 2026-12-04, jak DebuffRoll.HasMine).
+-- Moj status na celu: jedno miejsce definicji w DebuffRoll.HasMine (audyt D1; bez zrodla, decyzja autora 2026-12-04).
 local function hasMine(target, caster, status)
-    return status ~= nil and U.HasStatus(target, status) == true
+    return DR_LOADED.HasMine(target, caster, status) == true
 end
 
 local function envFor(caster)
@@ -348,32 +343,20 @@ function M.NearbyEnemies(caster, center, radius)
     return out
 end
 
-local function callHook(name, ...)
-    local fn = M.Hooks[name]
-    if type(fn) ~= "function" then return end
-    local ok, err = pcall(fn, ...)
-    if not ok then Log.Error("split: hook", name, "blad:", err) end
-end
-
--- Wywolanie DebuffRoll: build1+ = RollAndApply(caster, target, ids, opts) -> decyzja {apply, roll, dead};
--- szkic z Research_k20_Tarcza (bez M.VERSION) = RollAndApply(caster, target, ids, promoteFn, why) -> res, applied.
+-- Przeniesienie debuffu na skok (SplitCarry): DebuffRoll.RollAndApply(caster, target, ids, opts) -> decyzja {apply, roll, dead}.
+-- Rzut k20 od M.CARRY_DC bez ulatwienia (audyt B6, decyzja autora 2026-12-04: jak Salwa i Przebicie; wczesniej 2xk20 od 7).
 local function rollDebuffs(ch, a)
     local dr = getDR()
     if dr == nil then stats.noDR = stats.noDR + 1 return {skipped = "noDR"} end
     if a.ids == nil or #a.ids == 0 then return {skipped = "empty"} end
     stats.rolls = stats.rolls + 1
     local why = ("split#%d"):format(a.index)
-    local ok, r1, r2
-    if dr.VERSION ~= nil then
-        ok, r1 = pcall(dr.RollAndApply, ch.caster, a.target, a.ids, {why = why})
-        if ok and type(r1) == "table" then return {ok = r1.roll and r1.roll.ok, apply = r1.apply, rolled = r1.rolled, dead = r1.dead} end
-    else
-        ok, r1, r2 = pcall(dr.RollAndApply, ch.caster, a.target, a.ids, nil, why)
-        if ok and type(r1) == "table" then return {ok = r1.ok, apply = r2, rolled = true} end
-    end
+    local ok, r1 = pcall(dr.RollAndApply, ch.caster, a.target, a.ids, {why = why, dc = M.CARRY_DC, advantage = false})
+    if ok and type(r1) == "table" then return {ok = r1.roll and r1.roll.ok, apply = r1.apply, rolled = r1.rolled, dead = r1.dead} end
     Log.Error("split: DebuffRoll.RollAndApply blad:", tostring(r1))
     return {error = tostring(r1)}
 end
+M.RollDebuffs = rollDebuffs   -- testy state (audyt B6)
 
 -- Obrazenia i Moc skoku (SplitHopDamage). Moc (Power.Apply) sprawdza "moj debuff" PRZED rzutem k20 skoku (debuffy skoku pozniej).
 local function hopDamage(ch, a)
@@ -414,8 +397,7 @@ local function run(ch, acts)
             ch.rolls = ch.rolls or {}
             ch.rolls[#ch.rolls + 1] = rec
         elseif a.op == "ladder" then
-            stats.firstCrit = stats.firstCrit + 1
-            callHook("onFirstCrit", ch.caster, a.target)
+            stats.firstCrit = stats.firstCrit + 1   -- drabinka liczy krytyk przez AT_LADDER_EV_CRIT (Ladder.lua), nie tu
         elseif a.op == "latecrit" then
             stats.lateCrit = stats.lateCrit + 1
             Log.Warn(("split: krytyk skoku %d po zdarzeniu HIT (dane maja rozlaczac HIT i CRIT) - obrazenia bez krytyka"):format(a.index))
@@ -510,7 +492,6 @@ finalize = function(ch)
         Log.Info(("split:   koniec na %s: nietrafieni wrogowie w %.0f m: %s; trafionych w tym promieniu: %d"):format(
             tostring(diag.last):sub(1, 8), M.HOP_RADIUS, #l > 0 and table.concat(l, ", ") or "brak", diag.visitedIn))
     end
-    callHook("onChainEnd", ch.caster, summary)
 end
 
 local function startChain(caster, target1, implicit)
@@ -523,7 +504,6 @@ local function startChain(caster, target1, implicit)
     stats.chains = stats.chains + 1
     if implicit then stats.implicit = stats.implicit + 1 end
     U.Osi("RemoveStatus", g, M.STOP)   -- zapas po poprzednim lancuchu (bramka spawnu w danych)
-    callHook("onChainStart", g, ch)
     scheduleClose(ch, M.START_MS)
     return ch
 end
@@ -546,7 +526,7 @@ end)
 
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357. Zdarzenia z haka AT_Split_Track.
 -- AT_ProbeLog 01:49: statusy czasu 0 z OnAttack przychodza dla startera i skokow, causee = strzelec.
-Events.On("StatusApplied", function(obj, status, causee)
+Events.OnStatus("StatusApplied", M.EV, function(obj, status, causee)
     local kind = M.EV[tostring(status)]
     if kind == nil then return end
     local g = U.Guid(causee)

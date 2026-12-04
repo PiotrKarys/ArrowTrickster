@@ -1,6 +1,7 @@
 -- Wspolne pomocniki przypadkow testowych (Tests/Cases/*Cases.lua): odczyt pol statow w pcall, sprawdzanie fragmentow,
 -- poziomy wejscia z progresji. Bez mechanik i bez Osi. Ladowany przez Ext.Require przy ladowaniu plikow testow.
 local PD = Ext.Require("Core/ProgressionData.lua")
+local R = Ext.Require("Core/Registry.lua")
 
 local K = {}
 
@@ -73,6 +74,33 @@ end
 function K.seq(list)
     local i = 0
     return function() i = i % #list + 1 return list[i] end
+end
+
+-- Model kosztu Migniecia (dane AT_STEP_USED_1 / AT_STEP_SHADOW_1; przeniesione z UmbralStep.lua, audyt E).
+-- n = UmbralStep.Count(...): 0 = pierwsze uzycie (akcja dodatkowa), potem 2 Tricki bez akcji (w cieniu 1).
+K.STEP_EXTRA_COST = 2
+function K.StepNextCost(n, shadow)
+    if (tonumber(n) or 0) < 1 then return {bap = 1, tricks = 0} end
+    return {bap = 0, tricks = K.STEP_EXTRA_COST - (shadow and 1 or 0)}
+end
+
+-- Skoki Rozszczepionego (cele 2..5) z rejestru: wewnetrzne spelle AT_Split_Hop* (przeniesione z Splitting.lua, audyt E).
+function K.SplitHops()
+    local out = {}
+    for name, sp in pairs(R.spells or {}) do
+        if name:find("^AT_Split_Hop") and sp.wewnetrzny then out[#out + 1] = name end
+    end
+    table.sort(out)
+    return out
+end
+
+-- Wariant -> zadanie (rejestr zadania_debuffow) dla skilla (AT_Lacerating / AT_Volley); przeniesione z Volley.VARIANTS (audyt E).
+function K.RequestsBySkill(skill)
+    local out = {}
+    for name, z in pairs(R.debuffRequests or {}) do
+        if z.skill == skill then out[z.wariant] = name end
+    end
+    return out
 end
 
 return K

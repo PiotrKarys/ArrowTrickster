@@ -1,5 +1,5 @@
 // Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
-// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
 // Salwa sztuczek (poz. 2, AddSpells; bez rang od 2026-12-04). Baza: vanilla Target_Volley (SharedDev Spell_Target.txt:7316):
@@ -21,7 +21,7 @@ data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);Execu
 data "SpellFail" ""
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;6"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;7"
 data "TooltipDamageList" "DealDamage(1d4, Piercing)"
 data "TooltipAttackSave" "RangedWeaponAttack"
 data "UseCosts" "ActionPoint:1;AT_Tricks:2"
@@ -37,7 +37,7 @@ data "SpellContainerID" "AT_Volley"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_BLEED_POISON,100,0)"
 data "Icon" "AT_Icon_Volley_BloodMist"
 data "DisplayName" "h1c5a9001g0f6bg40f4g870fg5183243105a4;1"
-data "Description" "h19309367gd05ag5944gbaffgde7086d19a7c;4"
+data "Description" "h19309367gd05ag5944gbaffgde7086d19a7c;5"
 data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,1);ApplyStatus(AT_POISONED_I,100,1)"
 
 // Zgnilizna: Zatrucie + Rozzarzenie.
@@ -49,7 +49,7 @@ data "SpellContainerID" "AT_Volley"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_POISON_BURN,100,0)"
 data "Icon" "AT_Icon_Volley_Rot"
 data "DisplayName" "hfce8bfcbg1a47g4a1cg9345gbaeedc5a769f;1"
-data "Description" "h927b3fbcg2684g50dbg8e08gd15958015630;4"
+data "Description" "h927b3fbcg2684g50dbg8e08gd15958015630;5"
 data "TooltipStatusApply" "ApplyStatus(AT_POISONED_I,100,1);ApplyStatus(AT_BURNING_I,100,1)"
 
 // Krwawy zar: Krwawienie + Rozzarzenie (nowy 2026-12-04). Ikona tymczasowo AT_Icon_Volley_EmbersBane (pomaranczowa, po
@@ -62,7 +62,7 @@ data "SpellContainerID" "AT_Volley"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_BLEED_BURN,100,0)"
 data "Icon" "AT_Icon_Volley_EmbersBane"
 data "DisplayName" "h556b6d75gcda5g4a43g864fgf0c9fe34dd91;1"
-data "Description" "hec53ee46gb8eag4cecg8d8dgdf8f16ba573b;1"
+data "Description" "hec53ee46gb8eag4cecg8d8dgdf8f16ba573b;2"
 data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,1);ApplyStatus(AT_BURNING_I,100,1)"
 
 // Kontener (wariant C proby R5, jak AT_Lacerating): bez WeaponTypes, RequirementConditions, TooltipAttackSave, PreviewCursor.
@@ -78,7 +78,7 @@ data "SpellProperties" ""
 data "TargetConditions" "Self() and not Self()"
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;6"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;7"
 data "TooltipDamageList" "DealDamage(1d4, Piercing)"
 data "CastTextEvent" "Cast"
 data "CycleConditions" "Enemy() and not Dead()"

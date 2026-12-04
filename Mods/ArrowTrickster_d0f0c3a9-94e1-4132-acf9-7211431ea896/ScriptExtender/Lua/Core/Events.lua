@@ -30,15 +30,64 @@ local OSIRIS = {
     LeftCombat = 2,                  -- (character, combatGuid): Gustav Act1_CHA_Chapel.txt:2158 (Tempo: czyszczenie stanu; Tarcza: koniec walki postaci)
     -- pakiet 1 (licznik tury, Mechanics/TurnCounter.lua):
     StatusRemoved = 4,               -- (object, status, causee, storyActionID): Gustav Act1a_Camp.txt:1766 (wygasniecie AT_ECHO_OWNER, AT_QUICK_ON)
-    KilledBy = 4,
+    KilledBy = 4,                    -- (victim, attackOwner, attacker, storyActionID): Gustav Act1_CRA_Escape_Mindflayer.txt:136 (drabinka: zabojstwo)
     -- !at_clog (Tests/CombatLog.lua): (defender, attackerOwner, attacker, damageType, damageAmount, damageCause, storyActionID)
-    AttackedBy = 7,                  -- Gustav Act1a_FOR_Courier.txt:54; nie lapie obrazen ze statusow (pomiar HP w CombatLog)                    -- (victim, attackOwner, attacker, storyActionID): Gustav Act1_CRA_Escape_Mindflayer.txt:136 (drabinka: zabojstwo)
+    AttackedBy = 7,                  -- Gustav Act1a_FOR_Courier.txt:54; nie lapie obrazen ze statusow (pomiar HP w CombatLog)
 }
 
 -- Czy zdarzenie jest w tabeli OSIRIS (testy static).
 function Events.Known(name) return OSIRIS[name] ~= nil end
 
+-- ---------------------------------------------------------------- rozdzielacz statusow (audyt D3)
+-- StatusApplied / StatusRemoved odpalaja dla KAZDEGO statusu w grze. Mechaniki rejestruja sie przez Events.OnStatus z lista
+-- nazw (albo prefiksem), a rozdzielacz wola tylko pasujace handlery (lookup po nazwie, lista zbudowana raz na nazwe).
+-- Kolejnosc wywolan = kolejnosc rejestracji (jak przy Events.On). Events.On(<StatusApplied|StatusRemoved>) = wszystkie statusy
+-- (tylko diagnostyka, np. Tests/CombatLog.lua).
+local STATUS_EVENTS = {StatusApplied = true, StatusRemoved = true}
+local seq = 0
+local statusSubs = {StatusApplied = {}, StatusRemoved = {}}   -- lista {seq, names = zbior|nil, prefix = napis|nil, all, fn}
+local statusCache = {StatusApplied = {}, StatusRemoved = {}}  -- nazwa statusu -> lista fn (pusta lista = nikt nie slucha)
+local statusStats = {calls = 0, matched = 0}
+
+local function matches(sub, name)
+    if sub.all then return true end
+    if sub.names and sub.names[name] then return true end
+    if sub.prefix and name:sub(1, #sub.prefix) == sub.prefix then return true end
+    return false
+end
+
+local function statusList(kind, name)
+    local cache = statusCache[kind]
+    local list = cache[name]
+    if list then return list end
+    list = {}
+    for _, sub in ipairs(statusSubs[kind]) do
+        if matches(sub, name) then list[#list + 1] = sub.fn end
+    end
+    cache[name] = list
+    return list
+end
+
+local function addStatusSub(kind, sub)
+    seq = seq + 1
+    sub.seq = seq
+    table.insert(statusSubs[kind], sub)
+    statusCache[kind] = {}   -- rejestracja tylko przy ladowaniu plikow: przebudowa listy przy nastepnym statusie
+end
+
+local function dispatchStatus(kind, obj, status, ...)
+    statusStats.calls = statusStats.calls + 1
+    local list = statusList(kind, tostring(status))
+    if #list == 0 then return end
+    statusStats.matched = statusStats.matched + 1
+    for _, fn in ipairs(list) do
+        local ok, err = pcall(fn, obj, status, ...)
+        if not ok then Log.Error("listener", kind, tostring(status), "blad:", err) end
+    end
+end
+
 local function dispatch(name, ...)
+    if STATUS_EVENTS[name] then return dispatchStatus(name, ...) end
     for _, fn in ipairs(handlers[name] or {}) do
         local ok, err = pcall(fn, ...)
         if not ok then Log.Error("listener", name, "blad:", err) end
@@ -50,9 +99,40 @@ function Events.On(name, fn)
         Log.Error("Events.On: nieznane zdarzenie", name)
         return
     end
+    if STATUS_EVENTS[name] then return addStatusSub(name, {all = true, fn = fn}) end
     handlers[name] = handlers[name] or {}
     table.insert(handlers[name], fn)
 end
+
+-- Handler statusu tylko dla wybranych nazw. kind = "StatusApplied" | "StatusRemoved".
+-- filter: nazwa (napis), lista nazw, zbior {nazwa = true|cokolwiek} albo {prefix = "AT_"}. fn(obj, status, causee, storyActionID).
+function Events.OnStatus(kind, filter, fn)
+    if not STATUS_EVENTS[kind] then
+        Log.Error("Events.OnStatus: nieznane zdarzenie", kind)
+        return
+    end
+    local sub = {fn = fn}
+    if type(filter) == "string" then
+        sub.names = {[filter] = true}
+    elseif type(filter) == "table" and filter.prefix then
+        sub.prefix = tostring(filter.prefix)
+    elseif type(filter) == "table" then
+        sub.names = {}
+        for k, v in pairs(filter) do
+            if type(k) == "number" then sub.names[tostring(v)] = true else sub.names[tostring(k)] = true end
+        end
+    else
+        Log.Error("Events.OnStatus: zly filtr", tostring(filter))
+        return
+    end
+    addStatusSub(kind, sub)
+end
+
+-- Diagnostyka (testy, !at_diag): liczba zdarzen statusu i ile z nich mialo sluchacza; handlery dla nazwy.
+function Events.StatusStats() return {calls = statusStats.calls, matched = statusStats.matched} end
+function Events.StatusHandlers(kind, name) return #statusList(kind, tostring(name)) end
+-- Testy: wywolanie rozdzielacza jak z Osirisa.
+Events.DispatchStatus = dispatchStatus
 
 -- Komenda konsoli SE: "!<name> arg1 arg2". Nazwy z prefiksem at_.
 function Events.Command(name, fn)

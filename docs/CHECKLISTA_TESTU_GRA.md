@@ -80,3 +80,21 @@ Jak przekazać: napisz w czacie poziom, co robiłeś i objaw, potem wklej **osta
 | Poziomy 13–20 niedostępne | UnlockLevelCurve wyłączony lub niżej w kolejności ładowania |
 | `at_test` odmawia | brak `--safe`/zgody w czacie (manekiny); „test już trwa”; brak postaci hosta |
 | Cokolwiek podejrzane po teście | `!at_spawn clear`, `!at_watch off`, wczytaj save sprzed testu |
+
+## E. Audyt 2026-12-04: ryzyka do sprawdzenia (`docs/AUDYT_2026-12-04.md`, sekcje B i C)
+Najbliższy pakiet testu w grze. Po każdym punkcie: „czytaj logi” (agent czyta `AT_ScriptLog.txt`).
+- [ ] **C1 Przebicie a Moc (zabezpieczone w kodzie):** Przebicie w czystego wroga, który obleje rzut na Siłę → bez Mocy (Moc pomija `AT_PRONE` młodsze niż 500 ms). Drugie Przebicie w tego samego przewróconego wroga → Moc jest. `!at_moc` (licznik `freshSkipped`), `!at_piercing`
+- [ ] **B2 Przebicie:** nad celem napis rzutu k20; debuff tylko przy wyniku ≥ 10, powalenie zawsze przy oblanym rzucie.
+- [ ] **B3 Salwa, rzut na trafienie 2. i 3. strzały:** w logu `volley#2: trafienie k20 … przeciw KP N` — KP zgodne z kartą celu i **bez „(zapas)”**; premia = mod. Zręczności + biegłość z karty postaci. `!at_volley` (licznik `acFallback` = 0).
+- [ ] **B3 napisy:** „Trafienie” / „Pudło” / „Trafienie krytyczne” nad celem, potem wynik k20 triku — nie zlewają się. Krytyk (`!at_volley hits 20 20`) zadaje 2k4.
+- [ ] **C2 kubek DoT-ów:** cel z DoT I/2 tury, nałożyć znowu → `GetStatusTurns` pokazuje nowy czas (nie sumę, nie stary). `!at_droll`
+- [ ] **C3 Publiczność:** zabójstwo celu ciosem Detonatora → +3 triki (Detonator) **i** +1 trik (Publiczność, wybór B); Detonator sam zgłasza zdjęte debuffy. W logu `publicznosc: zabojstwo celu z moim debuffem`. `!at_audience` (licznik `grace` +1), `!at_deto`
+- [ ] **B6 Seria (Rozszczepiony):** odbicie przenosi debuff z 1. celu tylko przy k20 ≥ 10 (jeden rzut, bez ułatwienia); napis rzutu nad celem skoku. Log `split#2`. `!at_split`, `!at_droll`
+- [ ] **Strażnik (bez zmian, decyzja autora):** przechwycenie zdejmuje z atakującego **wszystkie** moje debuffy. Po przechwyceniu `!at_sentinel` pokazuje stan (licznik przechwyceń w walce, klucze ModVars płaskie: drugie przechwycenie kosztuje 4).
+- [ ] **E Tarcza:** po usunięciu wariantu „tiers” Tarcza i Kurtyna działają jak dotąd (temp HP, zdjęcie po walce). `!at_shield`
+- [ ] **C4 Mignięcie otwierające walkę:** Mignięcie poza walką, które ją zaczyna → czy kolejne w tej turze kosztuje 2 triki. `!at_step`
+- [ ] **C5 Mignięcie po wczytaniu:** save w walce po Mignięciu, wyjście z walki, wczytanie poza walką → Mignięcie znów za akcję dodatkową (status dopłaty zdjęty przy wczytaniu). `!at_step`
+- [ ] **C6 Kurtyna:** Tarcza tylko raz na walkę (nie co turę). `!at_shield`
+- [ ] **Dziennik walki (decyzja autora 2026-12-04):** w wydaniu konsola SE bez wpisów `[AT]`; rzuty triku, trafienia/pudła i zdarzenia skilli widoczne w dzienniku walki.
+- [ ] **D5 wydanie:** `powershell -File build.ps1 -Release v1.x` → w grze konsola SE bez wpisów `[AT]`, brak plików `AT_ScriptLog.txt`/`AT_TempoLog.json` z tej sesji, komendy testów i mostu (`!at_test`, `!at_bridge`) nieznane; klasa działa normalnie (triki, Salwa, kubek).
+- [ ] **D3 router statusów (build testowy):** po walce mechaniki reagują jak wcześniej (Salwa, Detonator, Publiczność, Strażnik); brak błędów `[AT]` w konsoli.

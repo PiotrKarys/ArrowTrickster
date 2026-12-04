@@ -26,6 +26,16 @@ foreach ($gen in @('gen_registry.py', 'gen_progression_lua.py', 'gen_buildinfo.p
 & python -I "$root\tools\check_mod.py" | Select-Object -Last 1
 if ($LASTEXITCODE -ne 0) { throw 'check_mod FAIL (python -I tools\check_mod.py)' }
 if (-not (Test-Path "$($modDir.FullName)\ScriptExtender\Config.json")) { throw 'brak ScriptExtender/Config.json' }
+# 0d. wydanie bez prob technicznych (CLAUDE.md pkt 6: proby usuwane po probie). Build do testow pakuje je dalej.
+if ($Release -ne '') {
+    $probeSrc = @(Get-ChildItem "$root\tools\stats_src\AT_PROBE_*.txt" -ErrorAction SilentlyContinue)
+    $probeTpl = @(Get-ChildItem "$pubDir\RootTemplates\*.lsx" -ErrorAction SilentlyContinue | Select-String -Pattern '"AT_Probe_' -List)
+    $probeReg = @((Get-Content "$root\tools\at_registry.json" -Raw | ConvertFrom-Json).probe.spells | Where-Object { $_ })  # PS 5.1: @($null).Count = 1
+    if ($probeSrc.Count -gt 0 -or $probeTpl.Count -gt 0 -or $probeReg.Count -gt 0) {
+        $what = @($probeSrc | ForEach-Object Name) + @($probeTpl | ForEach-Object Filename) + $probeReg
+        throw "Wydanie z proba techniczna (usun ja przed -Release): $($what -join ', ')"
+    }
+}
 
 # 1. lokalizacja: pakowana jako xml, bez konwersji do .loca
 #    (wzor: Duskblade, Mind Weaver, Nightbringer, Death Archer maja w paku sam <jezyk>.xml)
@@ -35,6 +45,18 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item "$root\Mods"   "$stage\Mods"   -Recurse
 Copy-Item "$root\Public" "$stage\Public" -Recurse
+
+# 2-release. wydanie (audyt D5, decyzja autora 2026-12-04): bez narzedzi deweloperskich i bez diagnostyki.
+#    BuildInfo.lua w stagingu z release = true (Core/Log.lua milczy, BootstrapServer.lua nie laduje Tests/ i mostu),
+#    Tests/ i Mechanics/Bridge.lua usuniete z paka. Plik w repo zostaje z release = false.
+if ($Release -ne '') {
+    $stLua = Get-ChildItem "$stage\Mods\*\ScriptExtender\Lua" -Directory | Select-Object -First 1
+    & python -I "$root\tools\gen_buildinfo.py" --quiet --release --out (Join-Path $stLua.FullName 'Core\BuildInfo.lua')
+    if ($LASTEXITCODE -ne 0) { throw 'gen_buildinfo --release failed' }
+    Remove-Item (Join-Path $stLua.FullName 'Tests') -Recurse -Force
+    Remove-Item (Join-Path $stLua.FullName 'Mechanics\Bridge.lua') -Force
+    if (-not (Select-String -Path (Join-Path $stLua.FullName 'Core\BuildInfo.lua') -Pattern 'release = true' -Quiet)) { throw 'BuildInfo bez release = true' }
+}
 
 # 2a. kontrola: oba jezyki jako xml, zadnego .loca
 foreach ($lang in @(@('English', 'english.xml'), @('Polish', 'polish.xml'))) {
@@ -92,6 +114,7 @@ foreach ($need in @('ScriptExtender/Config.json', 'ScriptExtender/Lua/BootstrapS
     if ($listing -notmatch [regex]::Escape($need)) { throw "W paku brak $need" }
 }
 Write-Host "Pak zawiera ScriptExtender/ ($(([regex]::Matches($listing, 'ScriptExtender/')).Count) plikow)"
+if ($Release -ne '' -and ($listing -match 'ScriptExtender/Lua/Tests/' -or $listing -match 'Mechanics/Bridge\.lua')) { throw 'Wydanie zawiera Tests/ albo most (audyt D5)' }
 
 # 4. instalacja
 if (-not $NoInstall) {

@@ -19,6 +19,7 @@ local Audience = Ext.Require("Mechanics/Audience.lua")
 local LastTrick = Ext.Require("Mechanics/LastTrick.lua")
 local LongShow = Ext.Require("Mechanics/LongShow.lua")
 local Sync = Ext.Require("Mechanics/QoL_ProgressionSync.lua")
+local Volley = Ext.Require("Mechanics/Volley.lua")
 
 local function s(v) return tostring(v) end
 
@@ -26,7 +27,8 @@ local function s(v) return tostring(v) end
 T.Hook("startCase", function() DR.NO_STAGGER = true end)                       -- statusy rzutu od razu (testy sprawdzaja bez czekania)
 T.Hook("prepTricks", function(char) Shield.Rebase(char) end)                     -- zmiana puli przez runner to nie wydanie Tricka
 T.Hook("cleanup", function(char, phase)
-    if phase == "early" then DR.ForceRolls(nil) DR.SetRng(nil) DR.NO_STAGGER = false end
+    -- audyt E: wymuszenia Salwy tez (przerwany test nie zostawia trafien/rzutow na nastepny skill w grze)
+    if phase == "early" then DR.ForceRolls(nil) DR.SetRng(nil) DR.NO_STAGGER = false Volley.Force(nil) Volley.SetRng(nil) Volley.ForceHits(nil) end
     if phase == "late" then QT.Sync(char, nil, "po testach") end
 end)
 -- Pomiar kosztu UseSpell (live/combo): Rozdzierajaca strzala z krwawieniem, wymuszony sukces k20 (status potwierdza rzut).
@@ -182,8 +184,8 @@ T.AddSync("state", {id = "ST.SHIELD.PLAN", name = "Tarcza: nadanie i limit (Plan
 end})
 
 T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga): 2, potem 4, potem wyczerpany; bez Tempa", layer = "L3", check = function()
-    local p1 = Sentinel.Plan(1, 0)
-    local p2 = Sentinel.Plan(1, 1)
+    local p1 = Sentinel.Plan(0)
+    local p2 = Sentinel.Plan(1)
     local ok = p1.cost == 2 and p1.extra == 0 and p1.next == 4 and p1.nextStatus == "AT_SENTINEL_NEXT_4" and p2.cost == 4 and p2.extra == 2
         and p2.spent == true and p1.cancelTempo == nil
     return ok and "PASS" or "FAIL", "2 -> 4 -> wyczerpany", ("%s/%s -> %s/%s spent %s"):format(s(p1.cost), s(p1.next), s(p2.cost), s(p2.extra), s(p2.spent))

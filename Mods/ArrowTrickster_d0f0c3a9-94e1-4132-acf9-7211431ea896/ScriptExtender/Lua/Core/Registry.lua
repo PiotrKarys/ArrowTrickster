@@ -85,6 +85,60 @@ return {
             split_priorytet = 4,
         },
     },
+    debuffRequests = {
+        AT_DREQ_BANE = {
+            rodziny = {
+                "BANE",
+            },
+            skill = "AT_Lacerating",
+            wariant = "AT_Lacerating_Bane",
+        },
+        AT_DREQ_BLEED = {
+            rodziny = {
+                "BLEEDING",
+            },
+            skill = "AT_Lacerating",
+            wariant = "AT_Lacerating_Bleed",
+        },
+        AT_DREQ_BURN = {
+            rodziny = {
+                "BURNING",
+            },
+            skill = "AT_Lacerating",
+            wariant = "AT_Lacerating_Burn",
+        },
+        AT_DREQ_POISON = {
+            rodziny = {
+                "POISONED",
+            },
+            skill = "AT_Lacerating",
+            wariant = "AT_Lacerating_Poison",
+        },
+        AT_VREQ_BLEED_BURN = {
+            rodziny = {
+                "BLEEDING",
+                "BURNING",
+            },
+            skill = "AT_Volley",
+            wariant = "AT_Volley_Embers",
+        },
+        AT_VREQ_BLEED_POISON = {
+            rodziny = {
+                "BLEEDING",
+                "POISONED",
+            },
+            skill = "AT_Volley",
+            wariant = "AT_Volley_BloodMist",
+        },
+        AT_VREQ_POISON_BURN = {
+            rodziny = {
+                "POISONED",
+                "BURNING",
+            },
+            skill = "AT_Volley",
+            wariant = "AT_Volley_Rot",
+        },
+    },
     interrupts = {
         AT_Interrupt_Sentinel = {
             koszt = "AT_Tricks:2",
@@ -347,10 +401,7 @@ return {
         },
     },
     probe = {
-        spells = {
-            "AT_Probe_CardShot",
-            "AT_Probe_CardShotBig",
-        },
+        spells = {},
     },
     schema = 2,
     spells = {
@@ -609,7 +660,6 @@ return {
         AT_MOC_DMG = {},
         AT_MOC_EV = {},
         AT_MOC_HALF_DMG = {},
-        AT_MOC_HALF_EV = {},
         AT_POISONED_I = {
             moj_debuff = true,
         },

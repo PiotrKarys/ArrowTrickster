@@ -53,6 +53,7 @@ M.WHITELIST = {
     at_moc    = {files = {LOGF}},
     at_ace    = {files = {LOGF}},
     at_split  = {files = {LOGF}},
+    at_piercing = {files = {LOGF}},
     at_shield = {files = {LOGF}},
     at_step   = {files = {LOGF}},
     at_bow    = {files = {LOGF}},
@@ -67,7 +68,7 @@ M.WHITELIST = {
     at_clog   = {files = {LOGF}},
     at_res    = {files = {LOGF}},                      -- Tests/Diag.lua (zasob postaci do testow recznych)
     at_snap   = {files = {LOGF}},                      -- Tests/Diag.lua (migawka postaci)
-    at_diag   = {files = {LOGF}},                      -- Tests/Diag.lua (przelacznik diagnostyki)                      -- Tests/CombatLog.lua (dziennik walki)
+    at_diag   = {files = {LOGF}},                      -- Tests/Diag.lua (przelacznik diagnostyki)
     at_watch  = {files = {"AT_WatchLog.json", LOGF}},   -- Tests/Watch.lua (diagnostyka zdarzen, stara klasa)
 }
 

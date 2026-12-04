@@ -158,6 +158,10 @@ def main(argv):
         for l in rt.globals().LOGS.values():
             if str(l).startswith("E"):
                 print("  LOG", str(l)[:300])
+        unknown = sorted(str(k) for k in rt.globals().OSI_UNKNOWN.keys())
+        if unknown:
+            print("  FAIL atrapy (D8): Osi bez modelu:", ", ".join(unknown))
+            return 1
         return 0
     args = list(tiers or ["static"])
     if filt:
@@ -190,7 +194,10 @@ def main(argv):
     errs = [l for l in rt.globals().LOGS.values() if str(l).startswith("E")]
     for l in errs[:20]:
         print("  LOG", str(l)[:300])
-    return 1 if (new_fails if baseline else fails) else 0
+    unknown = sorted(str(k) for k in rt.globals().OSI_UNKNOWN.keys())
+    if unknown:
+        print("  FAIL atrapy (D8): Osi bez modelu:", ", ".join(unknown))
+    return 1 if ((new_fails if baseline else fails) or unknown) else 0
 
 
 if __name__ == "__main__":

@@ -99,12 +99,12 @@ Nowe listy `AddSpells` (uuid4). Tagi `AT_SKILL_*` i ich 4 wpisy ProgressionDescr
 |---|---|---|---|
 | 74e64130-c12d-4036-a5e6-9fc9f9adbbd0 | SpellList "AT Arrow Trickster L1 Lacerating" (AddSpells poz. 1, oba węzły: AT_Lacerating) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
 | 7d0ccb84-4351-4b8a-aed1-7a95e21eb4d5 | SpellList "AT Arrow Trickster L2 Volley Umbral Step" (AddSpells poz. 2: AT_Volley, AT_UmbralStep) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
-| fd0f9cb3-a0af-44be-8b75-c3f2020ffa2c | SpellList "AT Arrow Trickster L5 Split" (AddSpells poz. 5: AT_Split) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
+| fd0f9cb3-a0af-44be-8b75-c3f2020ffa2c | SpellList "AT Arrow Trickster L5 Split" (AddSpells poz. 4: AT_Split; nazwa listy historyczna, audyt E) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
 | 4c8b5c63-6f47-4ff0-b925-5eec4cbceb10 | SpellList "AT Arrow Trickster L8 Piercing" (AddSpells poz. 8: AT_Piercing_I) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
 
 ## Próba: karta jako pocisk (2026-12-03, do usunięcia po próbie)
 | UUID | Co | Gdzie | Od |
 |---|---|---|---|
-| 1d62a4ba-f511-468b-9e35-7ec34c895bcc | pocisk (RootTemplate projectile) `AT_Probe_Projectile_Card`, model vanilli DEC_GEN_Cards_A, Scale 1 | `Public/…/RootTemplates/1d62a4ba-….lsx`, `AT_Probe_CardShot` Trajectories | próba karty |
-| 7421b3ba-e073-40ce-9922-ea398fd980de | pocisk `AT_Probe_Projectile_CardBig`, ten sam model, Scale 3 | `Public/…/RootTemplates/7421b3ba-….lsx`, `AT_Probe_CardShotBig` Trajectories | próba karty |
+| 1d62a4ba-f511-468b-9e35-7ec34c895bcc | pocisk (RootTemplate projectile) `AT_Probe_Projectile_Card`, model vanilli DEC_GEN_Cards_A, Scale 1 | `Public/…/RootTemplates/1d62a4ba-….lsx`, `AT_Probe_CardShot` Trajectories | próba karty, **usunięta 2026-12-04** (audyt A1; pliki w `backup/proba_card_2026-12-04/`, poza gitem) |
+| 7421b3ba-e073-40ce-9922-ea398fd980de | pocisk `AT_Probe_Projectile_CardBig`, ten sam model, Scale 3 | `Public/…/RootTemplates/7421b3ba-….lsx`, `AT_Probe_CardShotBig` Trajectories | próba karty, **usunięta 2026-12-04** (audyt A1; pliki w `backup/proba_card_2026-12-04/`, poza gitem) |
 | ad225e96-3099-467c-af80-cc7388b36adf | postać (RootTemplate character) `AT_TestDummy` „Manekin AT”, dziecko vanilli `Humans_Female_Teaser` (dc0bfbbe-…, Stats Commoner) z `DisplayName` | `Public/…/RootTemplates/ad225e96-3099-467c-af80-cc7388b36adf.lsx`, `Core/Constants.lua` `C.TEMPLATES.DUMMY` | manekin testów |

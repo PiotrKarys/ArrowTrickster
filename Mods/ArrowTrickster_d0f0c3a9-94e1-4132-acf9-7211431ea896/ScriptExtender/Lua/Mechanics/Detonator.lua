@@ -18,6 +18,7 @@ local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local Power = Ext.Require("Mechanics/Power.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
+local Audience = Ext.Require("Mechanics/Audience.lua")
 
 local M = {}
 M.MARK = "AT_DETONABLE"
@@ -25,7 +26,6 @@ M.MIN_DOTS = 3            -- v4/R12: 3 rozne moje DoT-y na celu
 -- Cios: 2 kosci k10 za kazdy detonowany debuff (AT_DETO_D10_<k>, k = liczba moich debuffow na celu), bez limitu (BV2 B6).
 -- Status obrazen = Force; Moc osobnym statusem. Wiecej grup niz statusow (nowa rodzina w rejestrze) = ostatni status + log.
 M.HIT = "AT_DETO_HIT"
-M.LIMIT = nil
 M.DMG = {"AT_DETO_D10_1", "AT_DETO_D10_2", "AT_DETO_D10_3", "AT_DETO_D10_4", "AT_DETO_D10_5", "AT_DETO_D10_6", "AT_DETO_D10_7"}
 M.REFUND = "AT_DETO_REFUND"   -- zabojstwo ciosem: +3 Tricki (RestoreResource w danych)
 M.KILL_MS = 3000               -- okno: KilledBy celu po ciosie
@@ -157,9 +157,9 @@ local function dotTurns(target, diag)
     return out
 end
 
--- Czy status na celu jest "moj": status z rejestru na celu, bez zrodla (decyzja autora 2026-12-04).
+-- Czy status na celu jest "moj": jedno miejsce definicji w DebuffRoll.HasMine (audyt D1; bez zrodla, decyzja autora 2026-12-04).
 local function mine(target, s)
-    return U.HasStatus(target, s) == true
+    return DR.HasMine(target, nil, s) == true
 end
 
 function M.CountOn(target)
@@ -215,6 +215,8 @@ function M.OnHit(target, caster)
         end
     end
     table.sort(removed)
+    -- audyt C3: zdjecie bez sprawcy -> zapas Publicznosci (zabojstwo ciosem = +3 Detonatora i +1 Publicznosci)
+    if #removed > 0 then Audience.NoteRemoved(target, caster) end
     if U.HasStatus(target, M.MARK) then U.Osi("RemoveStatus", target, M.MARK) end
     stats.hits = stats.hits + 1
     stats.cleared = stats.cleared + #removed
@@ -275,8 +277,9 @@ end)
 
 -- StatusApplied / StatusRemoved (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357, Act1a_Camp.txt:1766.
 -- Wrogowie nie sa AT, wiec postacie AT pomijamy (ich wlasne statusy to nie cele).
-local function onStatus(obj, status, causee, why)
-    if tostring(status) == M.HIT and why:sub(1, 8) == "nalozony" then
+local refreshPending = {}   -- guid celu -> true: przeliczenie juz zaplanowane (audyt D2: jedno na klatke zamiast na status)
+local function onStatus(obj, status, causee, applied)
+    if applied and tostring(status) == M.HIT then
         if causee == nil or not TC.IsAT(causee) then return end
         local cg, og = U.Guid(causee), U.Guid(obj)
         if M.IsLateHit(fellBack[cg], og, Ext.Utils.MonotonicTime()) then
@@ -294,11 +297,24 @@ local function onStatus(obj, status, causee, why)
     end
     if not M.MINE[tostring(status)] then return end
     if TC.IsAT(obj) then return end
-    -- zdjecie II usuwa I (OnApplyFunctors) i odwrotnie: przeliczenie po klatce, gdy stan sie ustali
-    if not Events.After(50, function() M.Refresh(obj, causee, why) end) then M.Refresh(obj, causee, why) end
+    -- zdjecie II usuwa I (OnApplyFunctors) i odwrotnie: przeliczenie po klatce, gdy stan sie ustali; kilka zmian w tej klatce = jedno
+    local og = U.Guid(obj)
+    if og == nil or refreshPending[og] then return end
+    local why = (applied and "nalozony " or "zdjety ") .. tostring(status)
+    local function run()
+        refreshPending[og] = nil
+        M.Refresh(obj, causee, why)
+    end
+    refreshPending[og] = true
+    if not Events.After(50, run) then run() end
 end
-Events.On("StatusApplied", function(obj, status, causee) onStatus(obj, status, causee, "nalozony " .. tostring(status)) end)
-Events.On("StatusRemoved", function(obj, status, causee) onStatus(obj, status, causee, "zdjety " .. tostring(status)) end)
+-- Audyt D2/D3: rozdzielacz wola te handlery tylko dla AT_DETO_HIT i moich debuffow (nie dla kazdego statusu w grze).
+do
+    local applied = {[M.HIT] = true}
+    for s in pairs(M.MINE) do applied[s] = true end
+    Events.OnStatus("StatusApplied", applied, function(obj, status, causee) onStatus(obj, status, causee, true) end)
+    Events.OnStatus("StatusRemoved", M.MINE, function(obj, status, causee) onStatus(obj, status, causee, false) end)
+end
 
 -- Zabojstwo ciosem (licznik tury: KilledBy, wlasciciel albo atakujacy = AT): +3 Tricki. Osi.ApplyStatus jak wyzej.
 TC.Subscribe("Kill", function(char, victim)

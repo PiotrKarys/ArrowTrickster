@@ -1,5 +1,5 @@
 // Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
-// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
+// Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
 // Rozdzierajaca strzala / Rozdanie (poz. 1, AddSpells; bez rang od 2026-12-04). Baza: vanilla Projectile_MainHandAttack
@@ -171,7 +171,7 @@ data "WeaponTypes" "None"
 data "SpellFail" ""
 data "Icon" "AT_Icon_Split"
 data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"
-data "Description" "ha7c45840gc702g5e47ga090g412607294ca6;4"
+data "Description" "ha7c45840gc702g5e47ga090g412607294ca6;5"
 data "DescriptionParams" "Distance(9)"
 data "TooltipDamageList" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing)"
 data "CastSound" "Proj_Arr_Cast_Arrow_Ricochet"

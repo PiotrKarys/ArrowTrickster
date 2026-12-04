@@ -71,7 +71,7 @@ T.Add("static", {id = "S.BAL.A6", name = "Salwa: 1. strzala 1k4 bez premii (sukc
     local dmg = "DealDamage(1d4,Piercing)"
     for _, n in ipairs({"AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"}) do
         -- pelny Atut (przebudowa bez rang 2026-12-04): AT_MOC_EV, bez AT_MOC_HALF_EV
-        checkField(ctx, "S.BAL.A6.DMG." .. n, n, "SpellSuccess", {dmg, "ApplyStatus(AT_MOC_EV,100,0)"}, {"DexterityModifier", "AT_MOC_HALF_EV", "AT_SkillBonus"})
+        checkField(ctx, "S.BAL.A6.DMG." .. n, n, "SpellSuccess", {dmg, "ApplyStatus(AT_MOC_EV,100,0)"}, {"DexterityModifier", "AT_" .. "MOC_HALF_EV", "AT_SkillBonus"})
     end
     for _, n in ipairs({"AT_Volley_Base", "AT_Volley"}) do
         checkField(ctx, "S.BAL.A6.TIP." .. n, n, "TooltipDamageList", {"DealDamage(1d4, Piercing)"}, {"DexterityModifier", "AT_SkillBonus"})

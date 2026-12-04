@@ -4,6 +4,7 @@ local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local P = Ext.Require("Core/ProgressionData.lua")
 local B = Ext.Require("Core/BuildInfo.lua")
+local Log = Ext.Require("Core/Log.lua")
 local Events = Ext.Require("Core/Events.lua")
 local T = Ext.Require("Tests/TestRunner.lua")
 
@@ -64,8 +65,43 @@ T.Add("state", {id = "ST.CORE.MODVARS", name = "stan w ModVars AT_State: zapis i
     done()
 end})
 
+-- Audyt D3: rozdzielacz StatusApplied/StatusRemoved (Core/Events.lua). Status vanilli nie trafia do mechanik (najwyzej do
+-- diagnostyki Events.On, np. Tests/CombatLog.lua), status AT do swoich mechanik i do sluchaczy prefiksu AT_.
+T.AddSync("static", {id = "S.CORE.STATUS_ROUTER", name = "rozdzielacz statusow: vanilla bez mechanik, AT_ do swoich", layer = "SE", check = function()
+    local E = Events
+    local van = E.StatusHandlers("StatusApplied", "BURNING")
+    local pre = E.StatusHandlers("StatusApplied", "AT_" .. "ZZ_UNKNOWN")
+    local hit = E.StatusHandlers("StatusApplied", "AT_DETO_HIT")
+    local vreq = E.StatusHandlers("StatusApplied", "AT_VREQ_BLEED_BURN")
+    local rem = E.StatusHandlers("StatusRemoved", "AT_BLEEDING_II")
+    local ok = van <= 1 and hit > pre and vreq > pre and rem >= 3
+    return ok and "PASS" or "FAIL", "vanilla <= 1, AT_DETO_HIT/AT_VREQ > prefiks, zdjecie DoT >= 3 (DebuffRoll, Audience, Detonator)",
+        ("vanilla %d, prefiks %d, DETO_HIT %d, VREQ %d, zdjecie %d"):format(van, pre, hit, vreq, rem)
+end})
+
+-- Audyt D5: wydanie bez diagnostyki. Pak deweloperski: release = false i Log wlaczony; Log.SetEnabled(false) wycisza
+-- Info/Warn/File (zero wpisow w buforze), po tescie stan przywrocony. build.ps1 -Release ustawia release = true w paku.
+T.AddSync("static", {id = "S.CORE.RELEASE_GATE", name = "diagnostyka odlaczalna (release, Log.Enabled)", layer = "SE", check = function()
+    local was = Log.Enabled()
+    local n0 = Log.Mark()
+    Log.SetEnabled(false)
+    local off = Log.Enabled() == false
+    Log.Info("[AT] test bramki D5 (nie powinno sie zapisac)")
+    local n1 = Log.Mark()
+    Log.SetEnabled(was)
+    local ok = B.release == false and was == true and off and Log.Enabled() == was and n0 == n1
+    return ok and "PASS" or "FAIL", "release = false, Log wlaczony, wylaczony nie pisze",
+        ("release %s, Log %s, po wylaczeniu %s, wpisy %s -> %s"):format(tostring(B.release), tostring(was), tostring(off), tostring(n0), tostring(n1))
+end})
+
 T.Add("state", {id = "ST.DUMMY.SPAWN", name = "manekin powstaje", layer = "SE", run = function(ctx, done)
     ctx:Dummies(1, function(list, why)
+        -- atrapa offline nie tworzy manekinow (Osi.CreateAt bez modelu): SKIP zamiast znanego FAIL (audyt D8)
+        local offline = Ext.Utils.IsOfflineMock ~= nil and Ext.Utils.IsOfflineMock()
+        if list == nil and offline then
+            ctx:Skip("ST.DUMMY.SPAWN", "manekin powstaje", "atrapa offline: brak Osi.CreateAt")
+            return done()
+        end
         ctx:Check("ST.DUMMY.SPAWN", "manekin powstaje", list ~= nil, "1 manekin", list and list[1] or "brak", why)
         if list then
             local _, maxHp = U.HP(list[1])

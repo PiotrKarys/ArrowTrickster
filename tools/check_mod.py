@@ -468,7 +468,9 @@ SE_DIR = os.path.join(MOD_DIR, 'ScriptExtender')
 LUA_DIR = os.path.join(SE_DIR, 'Lua')
 MOD_TABLE = 'ArrowTrickster'
 # Literaly "AT_..." w Lua, ktore nie sa wpisami Stats (zasob = Name w lsx, przyczyna boostow testowych).
-LUA_LITERAL_EXCEPTIONS = {RESOURCE, 'AT_Test', 'AT_State', 'AT_ArrowTrickster'}  # AT_State = ModVars; klasa/zasob: Constants (P0 przed lsx)
+# Audyt D10: pliki Mechanics/ bez "-- OWNS:" (bez logiki mechaniki: tylko diagnostyka).
+LUA_NO_OWNS = {'ShadowArcher.lua'}
+LUA_LITERAL_EXCEPTIONS = {RESOURCE,'AT_Test', 'AT_State', 'AT_ArrowTrickster'}  # AT_State = ModVars; klasa/zasob: Constants (P0 przed lsx)
 # + nazwy definicji z lsx moda (klasa, zasob, LevelMapy)
 LUA_LITERAL_EXCEPTIONS |= {attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
                            if nid in ('ClassDescription', 'ActionResourceDefinition', 'LevelMapSeries') and 'Name' in attrs}
@@ -541,8 +543,9 @@ def _debuffroll_in_data():
 
 
 def _volley_in_data():
-    """Salwa (zad. 3, 2026-12-04): 2. i 3. strzala oraz ich k20 w Lua (Mechanics/Volley.lua). W danych tylko 1. strzala."""
-    if _applies('AT_VOLLEY_SHOT_[0-9]+'):
+    """Salwa (zad. 3, 2026-12-04): 2. i 3. strzala, ich rzut na trafienie (audyt B3) i k20 w Lua (Mechanics/Volley.lua).
+    W danych tylko 1. strzala; statusy strzal i napisow trafienia nakladane tylko z Lua."""
+    if _applies('AT_VOLLEY_(?:SHOT|TXT)_[0-9A-Z]+'):
         return True
     for name, e in ENTRIES.items():
         if e['type'] == 'SpellData' and name.startswith('AT_Volley'):
@@ -639,7 +642,7 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 # Statusy pomocnicze (zdarzenia, znaczniki, warianty kosztu bez UI): pulapka silnika ze starej klasy - bez DisableCombatlog
 # pusty wpis w dzienniku, znaczniki takze bez napisu nad glowa i ikony na portrecie (CLAUDE.md, koniec checklisty).
 # Progi kosztu AT_QUICK_COST_N i AT_STEP_USED_N tez bez ikony na portrecie (koszt widac na skillu; decyzja autora 2026-12-04).
-HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_\d+|QUICK_ON|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
+HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_ON|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
                               r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
 QUICK_N = (1, 2, 4, 8)
@@ -833,6 +836,10 @@ def _mechanics_errors():
     except (OSError, ValueError) as e:
         return [f'rejestr nieczytelny: {e}']
     norm = lambda c: ';'.join(sorted(x.strip() for x in (c or '').split(';') if x.strip()))
+    req_of = {z.get('wariant'): z['name'] for z in reg.get('zadania_debuffow', []) if 'name' in z}   # audyt E
+    for z in reg.get('zadania_debuffow', []):
+        if 'name' in z and z['name'] not in ENTRIES:
+            out.append(f'rejestr: zadanie {z["name"]} nie istnieje w Stats')
     for sp in reg.get('spells', []):
         name = sp['name']
         if name not in ENTRIES:
@@ -863,6 +870,9 @@ def _mechanics_errors():
                 if (len(reqs) != 1 or not re.fullmatch(pref, reqs[0])
                         or not succ.rstrip(';').endswith(f'ApplyStatus({reqs[0] if reqs else "?"},100,0)')):
                     out.append(f'DebuffRoll: {t}.SpellSuccess ma miec jedno zadanie {pref} na koncu, jest {reqs}')
+                want = req_of.get(t)
+                if reqs and want != reqs[0]:
+                    out.append(f'DebuffRoll: {t} konczy sie zadaniem {reqs[0]}, a rejestr zadania_debuffow mowi {want}')
     # Rozszczepiony: progi spawnu = suma doplat (rejestr splitting.koszty_skokow), bramka STOP na skokach
     costs = (reg.get('splitting') or {}).get('koszty_skokow') or []
     chain = [('AT_Split', 'AT_Split_Hop', 2), ('AT_Split_Hop', 'AT_Split_Hop3', 3), ('AT_Split_Hop3', 'AT_Split_Hop4', 4), ('AT_Split_Hop4', 'AT_Split_Hop5', 5)]
@@ -965,6 +975,22 @@ else:
                     err(f'Lua: niezbalansowane {a}{b} ({code.count(a)}/{code.count(b)}) {rel}')
         for m in re.finditer(r'^--\s*OWNS:\s*(\S+)', src, re.M):
             owns_seen[m.group(1)] = rel
+        # Audyt D10: zasady Lua z CLAUDE.md jako reguly (dotad tylko w przegladzie).
+        relu = rel.replace('\\', '/')
+        base = os.path.basename(path)
+        if '/Mechanics/' in relu and base not in LUA_NO_OWNS and not src.startswith('-- OWNS:'):
+            err(f'Lua: {rel}: plik mechaniki bez "-- OWNS: <mechanika>" w 1. linii (wyjatki: LUA_NO_OWNS)')
+        if 'RegisterListener' in code and not relu.endswith('Core/Events.lua'):
+            err(f'Lua: {rel}: Ext.Osiris.RegisterListener poza Core/Events.lua (listenery tylko przez Events)')
+        if '/Mechanics/' in relu and re.search(r'^[^-\n]*\bEvents\.On\(\s*"Status(?:Applied|Removed)"', src, re.M):
+            err(f'Lua: {rel}: Events.On("StatusApplied/Removed") w mechanice - uzyj Events.OnStatus(kind, filtr, fn) (audyt D3)')
+        declared = set(re.findall(r'\blocal\s+(?:function\s+)?([A-Za-z_]\w*)', code))
+        for i, line in enumerate(code.splitlines(), 1):
+            g = re.match(r'^([A-Za-z_]\w*)\s*=(?!=)', line) or re.match(r'^function\s+([A-Za-z_]\w*)\s*\(', line)
+            if g and g.group(1) not in declared:
+                err(f'Lua: {rel}:{i}: globalna "{g.group(1)}" (bez local; stan tylko w ModVars AT_State)')
+            if re.match(r'^[A-Za-z_]', line) and 'function' not in line and re.search(r'\bOsi\.|\bU\.Osi\(', line):
+                err(f'Lua: {rel}:{i}: Osi przy ladowaniu pliku (dozwolone tylko w funkcjach i zdarzeniach)')
     for mech, rel in owns_seen.items():
         det = OWNS_DATA.get(mech)
         if det is None:

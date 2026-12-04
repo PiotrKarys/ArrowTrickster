@@ -230,7 +230,7 @@ end
 function M.Ladder(st, src, gate)
     st = st or {}
     if not M.LADDER_SOURCES[src] then return st, nil, "nieznane zrodlo" end
-    if not (gate and gate.passive) then return st, nil, "brak pasywki (poz. 5)" end
+    if not (gate and gate.passive) then return st, nil, "brak pasywki (poz. 4)" end
     if not st.inTurn then return st, nil, "poza tura" end
     local used = M.List(st.ladderSrc)
     for _, s in ipairs(used) do
@@ -270,8 +270,10 @@ M.FIELDS = {"combat", "round", "inTurn", "tStart", "chain", "show", "armed", "qu
 local function pvKey(g, f) return "Turn_" .. f .. "_" .. g end
 
 function M.Load(g)
-    local st = {}
-    for _, f in ipairs(M.FIELDS) do st[f] = U.PVGet(pvKey(g, f), nil) end
+    local keys = {}
+    for i, f in ipairs(M.FIELDS) do keys[i] = pvKey(g, f) end
+    local got, st = U.PVGetMany(keys), {}   -- audyt D4: jeden odczyt stanu zamiast jednego na pole
+    for i, f in ipairs(M.FIELDS) do st[f] = got[keys[i]] end
     return st
 end
 
@@ -293,6 +295,7 @@ local function same(a, b)
 end
 
 -- ---------------------------------------------------------------- subskrypcje (mechaniki pakietu 1)
+-- Szyna zdarzen LOGIKI klasy (nie listenery silnika: te tylko w Core/Events.lua). Zostaje osobno (decyzja autora 2026-12-04, audyt E).
 -- Changed(char, st, why): po kazdej zmianie stanu (i przy wczytaniu). TurnStart/TurnEnd(char, st), SkillUse(char, spell, cls, res, st),
 -- SkillDone(char, spell, st), ShowReset(char, why, st), Kill(char, victim, st), QuickEv(char, st, cost).
 local subs = {}
@@ -319,6 +322,7 @@ local function flushJournal()
 end
 
 local function J(kind, g, d)
+    if not Log.Enabled() then return end   -- audyt D5: dziennik tylko z diagnostyka
     d = d or {}
     d.kind, d.g, d.t = kind, g, now()
     local lu = g and lastUse[g]
@@ -347,19 +351,13 @@ end
 
 -- ---------------------------------------------------------------- srodowisko gry
 local rounds = {}      -- combatGuid -> runda (pamiec; po wczytaniu save'a nieznana do CombatRoundStarted)
-local atCache = {}     -- guid -> czy AT (odswiezane przy awansie, respecu, wczytaniu)
 local pending = {}     -- g -> lista {seq, spell, cls, t0, snap, changed, casted}
 local seqN = 0
 
 local function isAT(char)
     local g = U.Guid(char)
     if g == nil then return false, nil end
-    local v = atCache[g]
-    if v == nil then
-        v = U.IsArrowTrickster(char) == true
-        atCache[g] = v
-    end
-    return v, g
+    return U.IsArrowTrickster(char) == true, g   -- pamiec wyniku w Util (audyt D6)
 end
 M.IsAT = isAT
 
@@ -597,9 +595,8 @@ end)
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357.
 -- AT_TEMPO_ATTACKED na postaci = zwykly atak -> reset Show. Inne statusy AT_ postaci (na niej albo przez nia) -> dziennik:
 -- znaczniki OnCast (AT_TRICK_SPENT, AT_QUICK_EV), OnAttack (AT_SPLIT_EV_*, AT_ACE_MARK), SpellSuccess (AT_DREQ_*, AT_MOC_EV, debuffy).
-Events.On("StatusApplied", function(obj, status, causee)
+Events.OnStatus("StatusApplied", {prefix = "AT_"}, function(obj, status, causee)
     status = tostring(status)
-    if not U.IsATName(status) then return end
     local okO, gO = isAT(obj)
     if status == M.ATTACK_MARK and okO then
         local st = ensured(obj, gO)
@@ -635,7 +632,7 @@ end)
 -- LevelGameplayStarted (levelName, isEditorMode): Core/Events.lua:12. Po wczytaniu save'a: stan z ModVars, leniwy reset,
 -- Changed z force (mechaniki ustawiaja znaczniki zgodnie ze stanem, takze po wczytaniu save'a w trakcie tury).
 Events.On("LevelGameplayStarted", function()
-    atCache = {}
+    U.ClearATCache()
     pending = {}
     for _, p in ipairs(U.PartyMembers()) do
         local ok, g = isAT(p)
@@ -648,9 +645,10 @@ Events.On("LevelGameplayStarted", function()
     end
 end)
 
-local function forget(char) atCache[U.Guid(char) or ""] = nil end
+local function forget(char) U.ForgetAT(char) end
 Events.On("LeveledUp", forget)
 Events.On("RespecCompleted", forget)
+Events.On("CharacterCreationFinished", function() U.ClearATCache() end)   -- audyt D6: klasa wybrana w kreatorze
 
 -- ---------------------------------------------------------------- konsola: !at_turn [reset|log|abort <ms>]
 Events.Command("at_turn", function(arg, val)

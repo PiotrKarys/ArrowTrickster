@@ -4,10 +4,10 @@ Kontekst dla Claude Code. Klasa budowana od zera od 2026-12-02 (decyzja autora 2
 
 ## Dokumenty (przeczytaj przed pracą)
 - **Plan:** `docs/plan_od_zera.md` (inwentarz, architektura, pakiety P0–P6, decyzje D1–D9, ryzyka).
-- **Progresja:** `docs/projekt_progresji.md` — aktualna **wersja 4** (sekcja na końcu pliku).
+- **Progresja:** `docs/projekt_progresji.md` — aktualna **wersja 6** (sekcja na końcu pliku; zmiany względem v4 w sekcjach 5 i 6).
 - **Stan:** `docs/STAN_PROJEKTU.md` (od P0). Log decyzji: `decyzje_i_zmiany.md`. UUID: `uuid_registry.md`.
 - **v1.0 (2026-12-02):** klasa 1–20 kompletna; audyt z autorem: `docs/AUDYT_DO_ZROBIENIA.md`, różnice ze starą klasą: `docs/PORÓWNANIE_v1.0.md`, wydanie: `docs/WYDANIE_v1.0.md` (`build.ps1 -Release v1.0`).
-- Koncept `Arrow_Trickster_koncept_v6.md` i dokumenty BV2 w `docs/` to historia starej klasy; gdy przeczą planowi lub progresji v4, wygrywa plan i progresja.
+- Koncept `Arrow_Trickster_koncept_v6.md` i dokumenty BV2 w `docs/` to historia starej klasy; gdy przeczą planowi lub progresji v6, wygrywa plan i progresja.
 - Balans: zawsze względem baz `docs/BAZY_PORÓWNAWCZE.md` (`tools/vanilla_top_model.py`, `tools/balance_model.py`).
 
 ## O projekcie
@@ -27,7 +27,7 @@ Kontekst dla Claude Code. Klasa budowana od zera od 2026-12-02 (decyzja autora 2
 - **Lua = logika:** warunki, liczniki, zwroty zasobu, rzut k20, **„mój debuff” i Moc (D8)**, Showman, drabinka, Tempo, Tarcza.
 - **Koszt widoczny i jego blokada zostają w danych** (`UseCosts`, `ModifyUseCosts`, `Cooldown`, warunki dostępności). Lua zwraca zasób po fakcie.
 - **Żadna mechanika w dwóch miejscach.** Plik Lua mechaniki ma w 1. linii `-- OWNS: <mechanika>`, a `check_mod.py` dostaje wykrywacz w `OWNS_DATA` razem z mechaniką.
-- Lua: bez globali, stan w ModVars `AT_State` (`Core/Util.lua`), zero `Osi.*` przy ładowaniu pliku, listenery tylko w `Core/Events.lua`, niepewne API SE = `-- VERIFY:`. Runner testów nie zależy od mechanik: mechanika dopina się przez `T.Hook(...)` i `T.SetCostProbe(...)` w swoim `Tests/Cases/*.lua`.
+- Lua: bez globali, stan w ModVars `AT_State` (`Core/Util.lua`, klucze płaskie), zero `Osi.*` przy ładowaniu pliku, listenery silnika tylko w `Core/Events.lua` (szyny logiki klasy `TC.Subscribe`/`Tempo.Subscribe` dozwolone), niepewne API SE = `-- VERIFY:`. Runner testów nie zależy od mechanik: mechanika dopina się przez `T.Hook(...)` i `T.SetCostProbe(...)` w swoim `Tests/Cases/*.lua`.
 
 ### Dane = źródło + rejestr (od P0)
 - **Staty pisze się tylko w `tools/stats_src/*.txt`.** `tools/gen_registry.py` rozwija makra i zapisuje `Public/<mod>/Stats/Generated/Data/*.txt` (nagłówek „GENEROWANE… NIE EDYTOWAC”). Ręczna zmiana w `Public/…/Stats` = FAIL (`gen_registry --check`).
@@ -55,12 +55,12 @@ Kontekst dla Claude Code. Klasa budowana od zera od 2026-12-02 (decyzja autora 2
 6. Próby techniczne: wpisy `AT_Probe_*` w `tools/stats_src/AT_PROBE_*.txt` + sekcja `probe` rejestru, nadawane `!at_probe give` (nigdy w progresji ani na listach; usuwane po próbie).
 
 ## Checklista nowego skilla
-0. **Rejestr:** wpis w `tools/at_registry.json` (warianty, koszt, poziom, flagi list, grupa Showmana, ranga/zastępuje).
+0. **Rejestr:** wpis w `tools/at_registry.json` (warianty, koszt, poziom, flagi list, grupa Showmana; `ranga`/`zastepuje` tylko dla rang z Mistrzostwa).
 1. **Staty w `tools/stats_src/`:** koszt i blokada w danych; listy przez makra; **bez warunku „mój debuff” i bez Mocy w danych** (D8: Lua po trafieniu). Wartość `data` < 4000 znaków, tylko ASCII, `using` zawsze nad wpisem dziedziczącym.
 2. **Lua:** zwroty, liczniki, Moc, rzut k20 w pliku mechaniki z `-- OWNS:`; wykrywacz w `check_mod.py` `OWNS_DATA`; komenda diagnostyczna `at_*` na białą listę mostu (`Mechanics/Bridge.lua`).
 3. **Lokalizacja:** każdy uchwyt w obu xml (EN i PL), ta sama `version`; terminy PL tylko oficjalne z gry.
 4. **UUID:** każde nowe UUID (listy, LevelMapy, progresje, opisy progresji, `Constants.lua`) w `uuid_registry.md`.
-5. **Progresja:** wg `docs/projekt_progresji.md` v4; skill przez `AddSpells(<lista>)` w `Selectors`, jedna ramka „Akcje” na poziom; rangi jak w starej klasie (osobny spell na rangę, nazwy bez cyfr, Mistrzostwo trików II/III w panelu; D5).
+5. **Progresja:** wg `docs/projekt_progresji.md` v6; skill przez `AddSpells(<lista>)` w `Selectors` (bez pasywki-nośnika), jedna ramka „Akcje” na poziom. Klasa bez rang (decyzja autora 2026-12-04); wyjątek: Gwóźdź programu i Przetasowanie mają rangi przez widoczne pasywki Mistrzostwo trików I/II/III (poz. 5/7/11: `UnlockSpell` rangi, `PassivesRemoved` poprzedniej; osobny spell na rangę `_II`/`_III`, nazwa bez cyfr, w rejestrze `ranga`/`zastepuje`). Nowy skill = bez rang.
 6. **Wzorzec:** każda funkcja/kontekst/warunek potwierdzony plikiem i linią w vanilli lub BG3Reference; inaczej ryzyko w `decyzje_i_zmiany.md`. Kontener skilla bez `IsAttack` (wynik próby R5: `docs/STAN_PROJEKTU.md`).
 7. **Ikona:** `art/icons/AT_Icon_<Nazwa>.png` (kwadrat, min. 1024) + `data "Icon"`; atlas i DDS robi `build.ps1` (Pillow, numpy).
 8. **Test:** przypadek w `Tests/Cases/<Mechanika>.lua` (static z rejestru, state, live), `check_mod` PASS, offline static PASS.

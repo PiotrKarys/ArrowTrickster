@@ -9,7 +9,7 @@
     "raz_na_walke": "Cooldown OncePerCombat",
     "neutralny_show": "nie buduje i nie zeruje Show (Showman)",
     "wewnetrzny": "spell nie jest rzucany z paska (skok, cios, oprawa); na listy tylko z wewnetrzne=true",
-    "moc": "Moc (Lua, D8): pelna -> AT_MOC_EV w SpellSuccess, polowa -> AT_MOC_HALF_EV (check_mod porownuje); null = bez Mocy w danych",
+    "moc": "Moc (Lua, D8): pelna -> AT_MOC_EV w SpellSuccess (check_mod porownuje; polowa tylko z Lua: odbicia Rozszczepionego); null = bez Mocy w danych",
     "moj_debuff": "status (pole statuses): debuff AT_ liczony jako moj (Lua: Moc, As w rekawie, Detonator, Straznik)",
     "ranga": "numer rangi spella (2/3; od 2026-12-04 tylko Gwozdz programu i Przetasowanie); zastepuje = spell nizszej rangi (zdejmuje gra: PassivesRemoved poprzedniego Mistrzostwa trikow)",
     "nastepny_nie_powtorka": "po uzyciu nastepny skill w tej turze nie liczy sie jako powtorka dla Showmana (Szybka reka III)",
@@ -85,7 +85,7 @@
     {"name": "AT_BURNING_I", "moj_debuff": true}, {"name": "AT_BURNING_II", "moj_debuff": true}, {"name": "AT_BURNING_III", "moj_debuff": true}, {"name": "AT_BURNING_IV", "moj_debuff": true}, {"name": "AT_BURNING_V", "moj_debuff": true},
     {"name": "AT_BANE_I", "moj_debuff": true}, {"name": "AT_BANE_II", "moj_debuff": true},
     {"name": "AT_PRONE", "moj_debuff": true},
-    {"name": "AT_MOC_EV"}, {"name": "AT_MOC_HALF_EV"}, {"name": "AT_MOC_DMG"}, {"name": "AT_MOC_HALF_DMG"},
+    {"name": "AT_MOC_EV"}, {"name": "AT_MOC_DMG"}, {"name": "AT_MOC_HALF_DMG"},
     {"name": "AT_ACE_MARK"}, {"name": "AT_ACE_EV"},
     {"name": "AT_TEMPO_ATTACKED"}, {"name": "AT_BASIC_HIT"}, {"name": "AT_TRICK_SPENT"},
     {"name": "AT_BOW_FREE"}, {"name": "AT_DETONABLE"}
@@ -95,6 +95,17 @@
     {"id": "POISONED", "poziomy": ["AT_POISONED_I", "AT_POISONED_II", "AT_POISONED_III", "AT_POISONED_IV", "AT_POISONED_V"], "split_priorytet": 2, "dot": {"typ": "Poison"}},
     {"id": "BURNING", "poziomy": ["AT_BURNING_I", "AT_BURNING_II", "AT_BURNING_III", "AT_BURNING_IV", "AT_BURNING_V"], "split_priorytet": 3, "dot": {"typ": "Fire"}},
     {"id": "BANE", "poziomy": ["AT_BANE_I", "AT_BANE_II"], "split_priorytet": 4}
+  ],
+
+  "zadania_debuffow": [
+    {"_opis": "status-zadanie na koncu SpellSuccess wariantu -> rodziny (rodziny_debuffow.id). Lua: AT_DREQ_* = DebuffRoll.PACKS (Rozdanie, jeden rzut), AT_VREQ_* = Volley.PAIRS (Salwa, strzaly). check_mod: wariant konczy sie swoim zadaniem (audyt E)"},
+    {"name": "AT_DREQ_BLEED", "skill": "AT_Lacerating", "wariant": "AT_Lacerating_Bleed", "rodziny": ["BLEEDING"]},
+    {"name": "AT_DREQ_POISON", "skill": "AT_Lacerating", "wariant": "AT_Lacerating_Poison", "rodziny": ["POISONED"]},
+    {"name": "AT_DREQ_BURN", "skill": "AT_Lacerating", "wariant": "AT_Lacerating_Burn", "rodziny": ["BURNING"]},
+    {"name": "AT_DREQ_BANE", "skill": "AT_Lacerating", "wariant": "AT_Lacerating_Bane", "rodziny": ["BANE"]},
+    {"name": "AT_VREQ_BLEED_POISON", "skill": "AT_Volley", "wariant": "AT_Volley_BloodMist", "rodziny": ["BLEEDING", "POISONED"]},
+    {"name": "AT_VREQ_POISON_BURN", "skill": "AT_Volley", "wariant": "AT_Volley_Rot", "rodziny": ["POISONED", "BURNING"]},
+    {"name": "AT_VREQ_BLEED_BURN", "skill": "AT_Volley", "wariant": "AT_Volley_Embers", "rodziny": ["BLEEDING", "BURNING"]}
   ],
 
   "splitting": {"_opis": "doplata za trafiony cel k (cel 1 = strzal startowy); progi w danych (HasActionResource) = suma doplat; Mechanics/Splitting.lua M.COSTS", "koszty_skokow": [0, 1, 2, 2, 0], "promien_skoku": 9},
@@ -110,7 +121,7 @@
     "ONCE_PER_TURN": {"opis": "raz na ture (runner testow)", "flaga": "raz_na_ture"}
   },
   "probe": {
-    "_opis": "Proby techniczne (!at_probe give). Proba R5 (kontener) usunieta 2026-12-02: kontenery klasy wg wariantu C (vanilla Projectile_ChromaticOrb, bez IsAttack), VERIFY w grze. Proba karty jako pocisku (2026-12-03): AT_Probe_CardShot (karta 1:1), AT_Probe_CardShotBig (Scale 3), tools/stats_src/AT_PROBE_Card.txt.",
-    "spells": ["AT_Probe_CardShot", "AT_Probe_CardShotBig"]
+    "_opis": "Proby techniczne (!at_probe give). Proba R5 (kontener) usunieta 2026-12-02: kontenery klasy wg wariantu C (vanilla Projectile_ChromaticOrb, bez IsAttack), VERIFY w grze. Proba karty jako pocisku (2026-12-03) usunieta 2026-12-04 (audyt A1, pliki w backup/proba_card_2026-12-04/).",
+    "spells": []
   }
 }

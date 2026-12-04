@@ -11,7 +11,7 @@ local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
-local DR = Ext.Require("Mechanics/DebuffRoll.lua")
+local C = Ext.Require("Core/Constants.lua")
 
 local M = {}
 
@@ -93,9 +93,9 @@ function M.Sync(char, st, why)
     local ops = M.Plan(h, want)
     local text = M.Overhead(h, want)
     if text then
-        -- Odstep jak napisy rzutu (DebuffRoll.STAGGER_MS): gra laczy statusy z tej samej klatki.
+        -- Odstep jak napisy rzutu (C.STAGGER_MS): gra laczy statusy z tej samej klatki.
         local function show() U.Osi("ApplyStatus", char, text, M.TEXT_SEC, 1, char) end
-        if not Events.After(DR.STAGGER_MS or 350, show) then show() end
+        if not Events.After(C.STAGGER_MS, show) then show() end
         stats.texts = stats.texts + 1
     end
     for _, op in ipairs(ops) do

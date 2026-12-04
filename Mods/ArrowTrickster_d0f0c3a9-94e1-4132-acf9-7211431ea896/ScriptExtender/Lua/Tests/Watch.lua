@@ -18,6 +18,7 @@ local SPLIT = Ext.Require("Mechanics/Splitting.lua")
 local QT = Ext.Require("Mechanics/QuickTricks.lua")
 local SEN = Ext.Require("Mechanics/Sentinel.lua")
 local STEP = Ext.Require("Mechanics/UmbralStep.lua")
+local K = Ext.Require("Tests/CaseUtil.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local T = Ext.Require("Tests/TestRunner.lua")
 
@@ -86,14 +87,14 @@ function W.Expected(spell, base, f)
         -- AT_STEP_USED_1 (2. i kazde nastepne uzycie w turze): akcja dodatkowa 0, +2 Tricki (cien: AT_STEP_SHADOW_1, +1); bez limitu
         local n = tonumber(f.steps) or 0
         if n >= 1 then
-            local c = STEP.NextCost(n, f.shadow)
+            local c = K.StepNextCost(n, f.shadow)
             e.bap, e.tricks, e.layer = c.bap, base.tricks + c.tricks, "krok 2+" .. (f.shadow and "+cien" or "")
         end
         return e
     end
     if spell == W.SENTINEL then
         -- koszt w danych 2, drugie przechwycenie 4 (nadwyzka pobierana w Mechanics/Sentinel.lua)
-        local p = SEN.Plan(1, tonumber(f.sentinelUses) or 0)
+        local p = SEN.Plan(tonumber(f.sentinelUses) or 0)
         e.tricks, e.layer = p.cost, "straznik " .. p.uses
         return e
     end
@@ -326,8 +327,8 @@ Events.On("UsingSpellOnTarget", function(caster, target, spell)
     if rec then table.insert(rec.targets, {target = T.Guid(target), spell = tostring(spell)}) end
 end)
 
-Events.On("StatusApplied", function(obj, status, causee)
-    if not W.on or not U.IsATName(status) then return end
+Events.OnStatus("StatusApplied", {prefix = "AT_"}, function(obj, status, causee)
+    if not W.on then return end
     local cg = causee and T.Guid(causee)
     local rec = cg and W.active[cg]
     if rec == nil then   -- bez sprawcy: jedyny otwarty wpis

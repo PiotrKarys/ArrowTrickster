@@ -55,7 +55,7 @@ function M.OnHit(target, caster)
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Gustav Act1_CHA_Chapel.txt:2357. obj = cel, causee = strzelec.
-Events.On("StatusApplied", function(obj, status, causee)
+Events.OnStatus("StatusApplied", M.EV, function(obj, status, causee)
     if tostring(status) ~= M.EV or causee == nil or not TC.IsAT(causee) then return end
     M.OnHit(obj, causee)
 end)

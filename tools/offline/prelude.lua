@@ -8,6 +8,8 @@ OSI_CALLS = {}
 LOGS = {}
 MODVARS = {}
 WORLD = {host = nil, chars = {}}
+OSI_UNKNOWN = {}   -- audyt D8: Osi.X bez modelu i spoza listy OSI_NOOP (runner: FAIL atrapy)
+SUBS = {}          -- audyt D8: Ext.Entity.Subscribe (FIRE_SUB wywoluje callbacki)
 local REQ_CACHE = {}
 
 local function lookupStat(name)
@@ -141,10 +143,47 @@ function OSI.RemoveStatus(g, s)
 end
 OSI.DB_Players = {Get = function() return {{WORLD.host}} end}
 
+-- Audyt D8: funkcje Osiris swiadomie bez modelu (polecenia bez wyniku albo zapytania, dla ktorych nil = "brak").
+-- Kazda inna nieznana nazwa = blad atrapy (wpis "E" w LOGS i OSI_UNKNOWN), zeby test nie byl falszywie zielony.
+OSI_NOOP = {}
+for _, n in ipairs({"UseSpell", "UseSpellAtPosition", "TogglePassive", "ApplyDamage", "AddBoosts", "RemoveBoosts",
+    "RequestDelete", "RequestDeleteTemporary", "SetRelationTemporaryHostile", "TeleportToPosition", "EnterCombat", "EndTurn",
+    "SetHitpointsPercentage", "AddSpell", "RemoveSpell", "AddPassive", "Equip", "CreateAt", "GetEquippedItem",
+    "GetItemByTemplateInInventory", "ResolveTranslatedString", "GetDisplayName", "IsInDialog", "SpeakerIsInDialog",
+    "FindValidPosition"}) do OSI_NOOP[n] = true end
+
 Osi = setmetatable({}, {__index = function(_, name)
     if OSI[name] then return OSI[name] end
+    if not OSI_NOOP[name] and not OSI_UNKNOWN[name] then
+        OSI_UNKNOWN[name] = true
+        LOGS[#LOGS + 1] = "E atrapa: Osi." .. tostring(name) .. " bez modelu (dodaj do OSI albo OSI_NOOP w prelude.lua)"
+    end
     return function(...) osiCall(name, ...) return nil end
 end})
+
+-- Audyt D8: ModVars jak w SE: odczyt zwraca kopie (zmiana zagniezdzonej tabeli bez ponownego przypisania nie zostaje).
+local function deepcopy(v)
+    if type(v) ~= "table" then return v end
+    local o = {}
+    for k, x in pairs(v) do o[k] = deepcopy(x) end
+    return o
+end
+local MODVARS_PROXY = setmetatable({}, {
+    __index = function(_, k) return deepcopy(MODVARS[k]) end,
+    __newindex = function(_, k, v) MODVARS[k] = deepcopy(v) end,
+})
+
+-- Audyt D8: wyzwalacz subskrypcji komponentu (testy): FIRE_SUB("ActionResources", guid) wola callbacki z encja.
+function FIRE_SUB(component, g)
+    local n = 0
+    for _, s in pairs(SUBS) do
+        if s.component == component and (s.entity == nil or s.entity == g) then
+            s.fn(entity(g), component)
+            n = n + 1
+        end
+    end
+    return n
+end
 
 function DISPATCH(name, ...)
     for _, fn in ipairs(LISTENERS[name] or {}) do fn(...) end
@@ -174,6 +213,7 @@ Ext = {
     Utils = {
         MonotonicTime = function() return CLOCK end,
         Version = function() return 33 end,
+        IsOfflineMock = function() return true end,   -- tylko atrapa (testy: SKIP tego, czego offline nie ma)
         Print = function(...) LOGS[#LOGS + 1] = table.concat({...}, " ") end,
         PrintWarning = function(...) LOGS[#LOGS + 1] = "W " .. table.concat({...}, " ") end,
         PrintError = function(...) LOGS[#LOGS + 1] = "E " .. table.concat({...}, " ") end,
@@ -182,15 +222,20 @@ Ext = {
     Math = {Random = function(a, b) return math.random(a, b) end},
     Entity = {
         Get = function(g) return entity(g) end,
-        Subscribe = function() return 1 end,
-        Unsubscribe = function() return true end,
+        Subscribe = function(component, fn, ent)
+            local id = #SUBS + 1
+            local g = ent ~= nil and (type(ent) == "table" and ent.Uuid and ent.Uuid.EntityUuid or tostring(ent)) or nil
+            SUBS[id] = {component = component, fn = fn, entity = g}
+            return id
+        end,
+        Unsubscribe = function(id) SUBS[id] = nil return true end,
         GetAllEntitiesWithComponent = function()
             local out = {}
             for g in pairs(WORLD.chars) do out[#out + 1] = {Uuid = {EntityUuid = g}} end
             return out
         end,
     },
-    Vars = {RegisterModVariable = function() end, GetModVariables = function() return MODVARS end},
+    Vars = {RegisterModVariable = function() end, GetModVariables = function() return MODVARS_PROXY end},
     Osiris = {RegisterListener = function(name, arity, when, fn)
         LISTENERS[name] = LISTENERS[name] or {}
         table.insert(LISTENERS[name], fn)

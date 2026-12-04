@@ -39,7 +39,8 @@ end
 
 -- prefiks osobno: fragmenty szukane w tekscie danych nie sa nazwami wpisow
 local PFX = "AT_"
-local ALL = {S.SPELL, table.unpack(S.HOP_SPELLS)}
+local HOP_SPELLS = K.SplitHops()   -- rejestr (audyt E: stala usunieta z Splitting.lua)
+local ALL = {S.SPELL, table.unpack(HOP_SPELLS)}
 
 -- ---------------------------------------------------------------- static
 T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, logika (obrazenia, Moc, debuffy) w Lua", layer = "L2", run = function(ctx, done)
@@ -56,7 +57,7 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
     fcheck(ctx, "S.SPLIT2.START_NO_SLOW", "AT_Split.SpellSuccess bez Okulawienia (Lua, k20)", ss, ss ~= nil and not has(ss, "ApplyStatus(" .. PFX .. "SLOWED"),
         "bez AT_SLOWED", s(ss))
     fcheck(ctx, "S.SPLIT2.START_MOC_EV", "AT_Split.SpellSuccess: zdarzenie Mocy (Power.lua)", ss, has(ss, "AT_MOC_EV"), "AT_MOC_EV", s(ss))
-    for i, h in ipairs(S.HOP_SPELLS) do
+    for i, h in ipairs(HOP_SPELLS) do
         local cost = field(h, "UseCosts")
         ctx:Check("S.SPLIT2.HOP_COST." .. h, h .. ": UseCosts puste (pocisk nie placi)", empty(cost), "puste", s(cost))
         local r = field(h, "TargetRadius")
@@ -69,7 +70,7 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
         fcheck(ctx, "S.SPLIT2.HOP_NODMG." .. h, h .. ": SpellSuccess bez obrazen, Mocy i debuffow (wariant A)", succ,
             succ ~= nil and not has(succ, "DealDamage") and not has(succ, "ExecuteWeaponFunctors") and not has(succ, PFX .. "BLEEDING")
             and not has(succ, PFX .. "SLOWED") and not has(succ, PFX .. "MOC"), "tylko spawn", s(succ))
-        local last = (i == #S.HOP_SPELLS)
+        local last = (i == #HOP_SPELLS)
         local gateOk = (not last) and has(succ, "SpawnExtraProjectiles") and has(succ, "AT_SPLIT_STOP")
         if last then gateOk = not has(succ, "SpawnExtraProjectiles") end
         fcheck(ctx, "S.SPLIT2.HOP_STOPGATE." .. h, h .. (last and ": ostatni bez spawnu" or ": spawn za bramka AT_SPLIT_STOP"),
@@ -311,6 +312,26 @@ T.Add("state", {id = "ST.SPLIT2.CHAIN", name = "Splitting: lancuch (reduktor, at
     chk("NO_TARGET1", "bez UsingSpellOnTarget: 1. cel = pierwsze zdarzenie",
         sim({{"hit", "t9"}, {"hit", "t2"}}, {tricks = 1, target1 = false}),
         "hits=2 due=1 reason=no_tricks rolls=[1:t9= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+    done()
+end})
+
+-- audyt B6 (decyzja autora 2026-12-04): przeniesienie debuffu na skok = k20 od 10 bez ulatwienia (jak Salwa i Przebicie).
+T.Add("state", {id = "ST.SPLIT2.CARRY_DC", name = "Splitting: przeniesienie debuffu k20 od 10 bez ulatwienia (B6)", layer = "L2", run = function(ctx, done)
+    local real = S.GetDebuffRoll()
+    local seen = nil
+    S.SetDebuffRoll({VERSION = "spy", RollAndApply = function(caster, target, ids, opts)
+        seen = {caster = caster, target = target, ids = ids, opts = opts}
+        return {rolled = true, roll = {ok = true}, apply = {}}
+    end})
+    local ok, res = pcall(S.RollDebuffs, {caster = "c1"}, {index = 2, target = "t2", ids = {"BLEEDING"}})
+    S.SetDebuffRoll(real)
+    ctx:Check("ST.SPLIT2.CARRY_DC.CALL", "RollAndApply wolane dla skoku", ok and seen ~= nil, "wywolanie", ok and s(seen ~= nil) or s(res))
+    local o = seen and seen.opts or {}
+    ctx:Check("ST.SPLIT2.CARRY_DC.DC", "prog k20 = Splitting.CARRY_DC = 10", o.dc == 10 and S.CARRY_DC == 10, 10, s(o.dc))
+    ctx:Check("ST.SPLIT2.CARRY_DC.ADV", "bez ulatwienia (advantage = false)", o.advantage == false, "false", s(o.advantage))
+    ctx:Check("ST.SPLIT2.CARRY_DC.WHY", "napis logu split#2", o.why == "split#2", "split#2", s(o.why))
+    local okE, resE = pcall(S.RollDebuffs, {caster = "c1"}, {index = 3, target = "t3", ids = {}})
+    ctx:Check("ST.SPLIT2.CARRY_DC.EMPTY", "brak debuffu do przeniesienia = bez rzutu", okE and resE.skipped == "empty", "empty", okE and s(resE.skipped) or s(resE))
     done()
 end})
 

@@ -230,7 +230,7 @@ end})
 -- Zapis/odczyt stanu w ModVars (prawdziwe U.PVGet/PVSet, sztuczny uuid, sprzatany)
 T.Add("state", {id = "ST.SHIELD2.PV", name = "Tarcza: stan walki w ModVars AT_State", layer = "SE", run = function(ctx, done)
     SH.ResetEnv()
-    SH.Save(FAKE, {granted = 7, mine = 5, lastTemp = 9, maxAdd = 5, tier = nil, combat = "X", curtain = "X"})
+    SH.Save(FAKE, {granted = 7, mine = 5, lastTemp = 9, maxAdd = 5, combat = "X", curtain = "X"})
     local st = SH.Load(FAKE)
     ctx:Check("ST.SHIELD2.PV.ROUNDTRIP", "Save -> Load", st.granted == 7 and st.mine == 5 and st.lastTemp == 9 and st.maxAdd == 5 and st.combat == "X" and st.curtain == "X",
         "7/5/9/5/X/X", ("%s/%s/%s/%s/%s/%s"):format(s(st.granted), s(st.mine), s(st.lastTemp), s(st.maxAdd), s(st.combat), s(st.curtain)))

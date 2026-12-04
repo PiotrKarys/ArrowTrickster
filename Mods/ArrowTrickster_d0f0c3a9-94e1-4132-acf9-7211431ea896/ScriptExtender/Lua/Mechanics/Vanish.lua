@@ -76,7 +76,7 @@ function M.TeleportAway(char, ax, ay, az, why)
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357.
-Events.On("StatusApplied", function(obj, status, causee)
+Events.OnStatus("StatusApplied", {M.FROM, M.VANISHED}, function(obj, status, causee)
     status = tostring(status)
     if status == M.FROM then
         if causee == nil or not TC.IsAT(causee) then return end

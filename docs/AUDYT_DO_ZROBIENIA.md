@@ -104,3 +104,7 @@ Automatycznie (po tym, jak autor napisze, że stoi bezpiecznie na save'ie testow
 - Uruchomienie testów `live`/`combo` w grze (napisane: `Tests/Cases/Live.lua`, `Combo.lua`; `!at_watch` przeniesiony). Strzał teleportujący (cel + punkt docelowy) i prawdziwe przechwycenia (Strażnik, Znikający łucznik) zostają do ręcznego testu.
 - Przeliczenie modelu balansu (`tools/balance_model.py`) dla v4.
 - Przegląd tooltipów w stylu vanilli dla nowych tekstów, ikony nowych skilli.
+- **(audyt 2026-12-04, B1) Detonator + Bis — zamknięte:** autor wycofał „Bis dokłada 1 tik na DoT”; Bis działa tylko przez kubek (+2 tury).
+- **(audyt 2026-12-04, B6) Rozszczepiony — zrobione:** przeniesienie debuffu na odbicie = k20 od 10 bez ułatwienia (`Splitting.CARRY_DC`). Strażnik: zdejmowanie wszystkich moich debuffów zostaje (decyzja autora). C1/C3 i sprzątanie E: zrobione (`decyzje_i_zmiany.md`, „audyt, reszta”).
+- **(audyt 2026-12-04, decyzja autora) Obrażenia broni na skillach:** czy skille mają dokładać funktory broni (np. Salwa poza 1. strzałą). Autor: klasa ogólnie za mocna, punkt odłożony („do przemyślenia”). Dziś funktory broni tylko na 1. strzale Salwy.
+- **(audyt 2026-12-04, D5) Dziennik walki — zamknięte (decyzja autora 2026-12-04: „zostawmy jak jest”).** Wyniki skilli (rzut k20, trafienie/pudło Salwy, progi) widać jako napisy nad głową; statusy pomocnicze zostają z `DisableCombatlog` (bez flagi wpis w dzienniku jest pusty, 2026-11-28 16:19). Nie wracać bez nowej decyzji autora.

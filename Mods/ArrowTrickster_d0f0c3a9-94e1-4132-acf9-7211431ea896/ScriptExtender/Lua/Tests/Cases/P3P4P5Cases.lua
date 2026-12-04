@@ -4,6 +4,7 @@
 -- Bez: rang Straznika/Detonatora, Przeplywu, Rozpedu, +1 akcji, Echa. Dane = Ext.Stats (K.field), logika = funkcje czyste.
 -- Podstawowe testy state tych mechanik sa w Mechanics.lua (ST.TELE.FIRST, ST.DETO.*, ST.SENTINEL.PLAN...); tu dane i szczegoly.
 local C = Ext.Require("Core/Constants.lua")
+local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local PD = Ext.Require("Core/ProgressionData.lua")
 local Events = Ext.Require("Core/Events.lua")
@@ -104,6 +105,23 @@ T.Add("static", {id = "S.P3N.COST_HIDDEN", name = "Statusy progow kosztu: Disabl
     done()
 end})
 
+-- Audyt C5: wczytanie save'a poza walka zdejmuje status doplaty Migniecia (w walce zostaje).
+T.Add("state", {id = "ST.P3N.STEP_LOAD", name = "Migniecie: wczytanie poza walka zdejmuje AT_STEP_USED_1 (C5)", layer = "P3", run = function(ctx, done)
+    local oldParty, oldIn, oldHas, oldOsi, oldAT = U.PartyMembers, U.InCombat, U.HasStatus, U.Osi, TC.IsAT
+    local on = {S_Out = true, S_In = true}
+    local removed = {}
+    U.PartyMembers = function() return {"S_Out", "S_In", "S_Other"} end
+    TC.IsAT = function(c) return c ~= "S_Other" end
+    U.InCombat = function(c) return c == "S_In" end
+    U.HasStatus = function(c, st) return st == "AT_STEP_USED_1" and on[c] == true end
+    U.Osi = function(fn, c, st) if fn == "RemoveStatus" then removed[#removed + 1] = c .. ":" .. st end return true end
+    local ok, n = pcall(STEP.ResetOutOfCombat)
+    U.PartyMembers, U.InCombat, U.HasStatus, U.Osi, TC.IsAT = oldParty, oldIn, oldHas, oldOsi, oldAT
+    ctx:Check("ST.P3N.STEP_LOAD.OUT", "poza walka zdjete, w walce zostaje", ok and n == 1 and table.concat(removed, ",") == "S_Out:AT_STEP_USED_1",
+        "S_Out:AT_STEP_USED_1", ok and table.concat(removed, ",") or tostring(n))
+    done()
+end})
+
 T.Add("state", {id = "ST.P3N.STEP", name = "Migniecie: prog kosztu i koszt kolejnych uzyc w turze (czyste)", layer = "P3", run = function(ctx, done)
     -- {id, statusy, prog, status po uzyciu, koszt nastepnego bez cienia "bap/tricks", w cieniu}
     local cases = {
@@ -113,7 +131,7 @@ T.Add("state", {id = "ST.P3N.STEP", name = "Migniecie: prog kosztu i koszt kolej
     for _, c in ipairs(cases) do
         local n = STEP.Count(c[2])
         local nx = STEP.After(n)
-        local a, b = STEP.NextCost(n, false), STEP.NextCost(n, true)
+        local a, b = K.StepNextCost(n, false), K.StepNextCost(n, true)
         local got = s(n) .. " -> " .. s(nx) .. " " .. a.bap .. "/" .. a.tricks .. " " .. b.bap .. "/" .. b.tricks
         local want = c[3] .. " -> " .. c[4] .. " " .. c[5] .. " " .. c[6]
         ctx:Check("ST.P3N.STEP." .. c[1], c[1] .. ": prog, nastepny status, koszt (bez cienia, w cieniu)", got == want, want, got)
@@ -122,7 +140,7 @@ T.Add("state", {id = "ST.P3N.STEP", name = "Migniecie: prog kosztu i koszt kolej
     local have, costs = {}, {}
     for _ = 1, 10 do
         local n = STEP.Count(have)
-        local c = STEP.NextCost(n, false)
+        local c = K.StepNextCost(n, false)
         costs[#costs + 1] = c.bap .. "/" .. c.tricks
         have[STEP.After(n)] = true
     end
@@ -175,7 +193,7 @@ end})
 
 T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt 2, potem 4, potem wyczerpany; nie kasuje Tempa (autor 2026-12-03); strzal nie zeruje Show", layer = "P3", run = function(ctx, done)
     local function plan(before)
-        local p = SEN.Plan(1, before)
+        local p = SEN.Plan(before)
         return table.concat({p.cost, p.extra, s(p.next), s(p.spent), s(p.nextStatus), s(p.text)}, "/")
     end
     local cases = {
@@ -186,8 +204,8 @@ T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt 2, potem 4, pote
         local got = plan(c[2])
         ctx:Check("ST.P3N.SENTINEL.PLAN." .. c[1], c[1], got == c[3], c[3], got)
     end
-    ctx:Check("ST.P3N.SENTINEL.RANK", "jedna ranga: Rank() = 1, bez nieograniczonych kosztow", SEN.Rank("x") == 1 and next(SEN.UNLIMITED) == nil and SEN.PER_ROUND == false,
-        "1, brak UNLIMITED, PER_ROUND false", s(SEN.Rank("x")))
+    ctx:Check("ST.P3N.SENTINEL.RANK", "bez rang: brak Rank/UNLIMITED/PER_ROUND, koszty 2, 4", SEN.Rank == nil and SEN.UNLIMITED == nil and SEN.PER_ROUND == nil
+        and table.concat(SEN.COSTS, ",") == "2,4", "brak, 2,4", table.concat(SEN.COSTS, ","))
     local f1 = SEN.Fresh({combat = "A", uses = 1}, "A")
     local f2 = SEN.Fresh({combat = "A", uses = 1}, "B")
     ctx:Check("ST.P3N.SENTINEL.FRESH", "ta sama walka zachowuje, nowa zeruje", f1.uses == 1 and f2.uses == 0, "1/0", f1.uses .. "/" .. f2.uses)
@@ -272,26 +290,32 @@ T.Add("static", {id = "S.P4N.PIERCING", name = "Przebijajacy strzal: linia 20 m 
         checkField(ctx, "S.P4N.PIERCING.TARGETS." .. n, n, "TargetConditions", {"Character()", "not Ally()"})
         ctx:Check("S.P4N.PIERCING.QUICK." .. n, n .. " w Szybkich sztuczkach i w liscie koszt 2", K.has(R.lists.QUICK, n) and K.has(R.lists.QUICK_T2, n), "jest", "brak")
         ctx:Check("S.P4N.PIERCING.SHOW." .. n, n .. " grupa Showmana PIERCING", TC.Classify(n).group == "PIERCING", "PIERCING", s(TC.Classify(n).group))
-        checkField(ctx, "S.P4N.PIERCING.MOC." .. n, n, "SpellSuccess", {"AT_MOC_EV"}, {"AT_MOC_HALF_EV"})
+        checkField(ctx, "S.P4N.PIERCING.MOC." .. n, n, "SpellSuccess", {"AT_MOC_EV"}, {"AT_" .. "MOC_HALF_EV"})
     end
     K.exists(ctx, "S.P4N.PIERCING.REQ", PIE.REQ)
     ctx:Check("S.P4N.PIERCING.PROG", "poz. 8: AddSpells z AT_Piercing_I", K.spellAt(8, "AT_Piercing_I"), "tak", "nie")
     done()
 end})
 
-T.Add("state", {id = "ST.P4N.PIERCE_PICK", name = "F3: losowa rodzina debuffu Piercingu (czyste), kubek bez rzutu", layer = "P4", run = function(ctx, done)
+T.Add("state", {id = "ST.P4N.PIERCE_PICK", name = "F3: losowa rodzina debuffu Piercingu (czyste), kubek po k20 od 10", layer = "P4", run = function(ctx, done)
     local n = #PIE.FAMS
     local seen = {}
     for i = 0, n - 1 do seen[#seen + 1] = s(PIE.Pick((i + 0.5) / n)) end
     ctx:Check("ST.P4N.PIERCE_PICK.ALL", "kazda rodzina osiagalna (" .. n .. ")", #seen == n and n == 4, 4, table.concat(seen, ","))
     ctx:Check("ST.P4N.PIERCE_PICK.EDGE", "r = 0 / 0.999: pierwsza / ostatnia rodzina", PIE.Pick(0) == PIE.FAMS[1].id and PIE.Pick(0.999) == PIE.FAMS[n].id,
         PIE.FAMS[1].id .. "/" .. PIE.FAMS[n].id, s(PIE.Pick(0)) .. "/" .. s(PIE.Pick(0.999)))
-    -- zad. 2 (2026-12-04): kubek bez k20 (DebuffRoll noRoll): I(3) -> II(2), czysty cel I(1)
-    local d1 = DR.Decide(DR.FAMS, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 3}}, {noRoll = true, add = 1})
-    local d2 = DR.Decide(DR.FAMS, {"BANE"}, {}, {noRoll = true, add = 1})
-    ctx:Check("ST.P4N.PIERCE_PICK.CUP", "kubek bez rzutu: I(3) -> II/2, czysty -> I/1", not d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2
+    -- audyt B2 (2026-12-04): k20 od PIE.DC (10) bez ulatwienia, potem kubek: I(3) -> II(2), czysty cel I(1)
+    ctx:Check("ST.P4N.PIERCE_PICK.DC", "Przebicie: k20 od 10", PIE.DC == 10, 10, s(PIE.DC))
+    local function fixed(v) return function() return v end end
+    local o = {dc = PIE.DC, advantage = false, add = 1}
+    local d1 = DR.Decide(DR.FAMS, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 3}}, {dc = o.dc, advantage = false, add = 1, rng = fixed(10)})
+    local d2 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = 1, rng = fixed(20)})
+    local d3 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = 1, rng = fixed(9)})
+    ctx:Check("ST.P4N.PIERCE_PICK.CUP", "k20 10: I(3) -> II/2, k20 20: czysty -> I/1", d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2
         and d2.apply[1] == "AT_BANE_I" and d2.items[1].turns == 1, "AT_BLEEDING_II/2, AT_BANE_I/1",
         s(d1.apply[1]) .. "/" .. s(d1.items[1] and d1.items[1].turns) .. ", " .. s(d2.apply[1]) .. "/" .. s(d2.items[1] and d2.items[1].turns))
+    ctx:Check("ST.P4N.PIERCE_PICK.FAIL9", "k20 9: bez debuffu, jeden rzut (bez ulatwienia)", d3.rolled and #d3.apply == 0 and d3.roll.b == nil,
+        "brak/1 kosc", s(d3.apply[1]) .. "/" .. (d3.roll and d3.roll.b == nil and "1 kosc" or "2 kosci"))
     done()
 end})
 

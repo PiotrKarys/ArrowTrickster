@@ -88,14 +88,24 @@ local FIELDS = {"combat", "first", "tricksEnd", "atkOsi", "inTurn", "lastKey"}
 
 local function pvKey(g, field) return "Tempo_" .. field .. "_" .. g end
 
+-- Audyt D4: jeden odczyt / jeden zapis stanu na wywolanie (PVGetMany / PVSetMany) zamiast jednego na pole.
+local function keysFor(g)
+    local keys = {}
+    for i, f in ipairs(FIELDS) do keys[i] = pvKey(g, f) end
+    return keys
+end
+
 function M.Load(g)
-    local st = {}
-    for _, f in ipairs(FIELDS) do st[f] = U.PVGet(pvKey(g, f), nil) end
+    local keys = keysFor(g)
+    local got, st = U.PVGetMany(keys), {}
+    for i, f in ipairs(FIELDS) do st[f] = got[keys[i]] end
     return st
 end
 
 function M.Save(g, st)
-    for _, f in ipairs(FIELDS) do U.PVSet(pvKey(g, f), st[f]) end
+    local keys, map = keysFor(g), {}
+    for i, f in ipairs(FIELDS) do map[keys[i]] = st[f] end
+    U.PVSetMany(keys, map)
 end
 
 function M.Clear(g) M.Save(g, {}) end
@@ -133,22 +143,33 @@ local function relevant(char)
 end
 
 -- ---------------------------------------------------------------- punkty zaczepienia (inne mechaniki)
+-- Szyna zdarzen logiki klasy (nie listener silnika; decyzja autora 2026-12-04, audyt E: zostaje obok Core/Events.lua).
 -- Subskrypcja poczatku tury: fn(char, info), info = {before = Tricki PRZED wyplata Tempo, after, gain, reason}.
 -- Wolana po wyplacie (nie przy duplikacie). Ostatni trik (pakiet 5 build 6, D5) czyta `before`.
 local subs = {}
 function M.Subscribe(fn) subs[#subs + 1] = fn end
 
 -- ---------------------------------------------------------------- dziennik do pliku (konsola SE nie zapisuje sie sama)
--- AT_TempoLog.json obok AT_TestReport.json: ostatnie 200 zdarzen Tempo, zapis po kazdym (maly plik).
+-- AT_TempoLog.json obok AT_TestReport.json: ostatnie 200 zdarzen Tempo. Audyt D5: tylko z diagnostyka (Log.Enabled),
+-- zapis z opoznieniem (jeden na serie zdarzen, jak dziennik TurnCounter), nie synchronicznie przy kazdym.
 local JFILE = "AT_TempoLog.json"
+local JFLUSH_MS = 2000
 local journal = {}
+local jpending = false
+local function flushJournal()
+    jpending = false
+    pcall(Ext.IO.SaveFile, JFILE, Ext.Json.Stringify({file = JFILE, entries = journal}))
+end
 local function J(kind, data)
+    if not Log.Enabled() then return end
     data = data or {}
     data.kind = kind
     data.t = Ext.Utils.MonotonicTime()
     journal[#journal + 1] = data
     while #journal > 200 do table.remove(journal, 1) end
-    pcall(Ext.IO.SaveFile, JFILE, Ext.Json.Stringify({file = JFILE, entries = journal}))
+    if jpending then return end
+    jpending = true
+    if not Events.After(JFLUSH_MS, flushJournal) then flushJournal() end
 end
 
 -- Zwykly atak wykryty poza hookiem w danych (Lua: CastedSpell/UsingSpell; w przyszlosci np. Showman).
@@ -312,7 +333,7 @@ local function onBasicAttack(caster, status)
     J("basic_attack", {g = g, spell = tostring(spell), before = amount, after = new, roundKey = key})
     Log.Info(("tempo: zwykly atak %s (%s) -> +%d Trick, %d -> %d / %s"):format(g, tostring(spell), M.BASIC_GAIN, amount, new, tostring(max)))
 end
-Events.On("StatusApplied", function(obj, status) onBasicAttack(obj, status) end)
+Events.OnStatus("StatusApplied", M.BASIC_HIT, function(obj, status) onBasicAttack(obj, status) end)
 
 -- ---------------------------------------------------------------- konsola: !at_tempo
 Events.Command("at_tempo", function(arg)

@@ -24,7 +24,7 @@ function M.Stats()
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357 (Core/Events.lua).
-Events.On("StatusApplied", function(obj, status)
+Events.OnStatus("StatusApplied", M.STATUS, function(obj, status)
     if tostring(status) ~= M.STATUS or not TC.IsAT(obj) then return end
     local st = TC.Get(obj)
     if st == nil or not st.inTurn then
@@ -38,7 +38,7 @@ Events.On("StatusApplied", function(obj, status)
         return s
     end)
     stats.started = stats.started + 1
-    Log.Info("wielki final: do konca tury 3 uzycia Szybkich sztuczek bez doplaty (potem 1/2/4/8), powtorka nie zeruje Show")
+    Log.Info("wielki final: do konca tury 3 uzycia Szybkich sztuczek bez doplaty (potem 1/4/8), powtorka nie zeruje Show")
 end)
 
 local function drop(char)

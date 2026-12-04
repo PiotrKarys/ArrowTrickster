@@ -189,7 +189,7 @@ Tabela wersji 4 bez zmian; poniżej liczby i zakresy przyjęte przy audycie (szc
 - **Zatwierdzone jak wdrożone:** Strażnik mroku 2 przechwycenia (2, potem 4 Tricki, kasuje Tempo), Kurtyna (Tarcza jak za 2 Tricki, limit 4 × poziom), Publiczność raz na rundę, Strzał teleportujący (1k4 wrogowi zawsze), As w chwili trafienia, drabinka „4. skill” bez Showmana, Detonator (3 DoT-y od dowolnej postaci AT).
 - **Model (A15, `docs/BALANS_v1.0.md`):** Showman na 3–8 zostaje świadomie słabszy, poz. 5 bez zmian.
 
-## Wersja 5 (decyzje autora 2026-12-04): bez rang — AKTUALNA
+## Wersja 5 (decyzje autora 2026-12-04): bez rang
 Zastępuje wersję 4 tam, gdzie się różnią. Szczegóły: `docs/PRZEBUDOWA_BEZ_RANG.md`, `decyzje_i_zmiany.md` (wpisy 2026-12-04).
 - Skille przez `AddSpells` (akcje przy awansie, bez pasywek): Rozdanie (1), Deszcz sztuczek + Mignięcie (2), **Rozszczepiony (4)**, Przebicie (8), Detonator (10), Wielki finał (20).
 - **Mistrzostwo trików I / II / III (5 / 7 / 11):** widoczna pasywka, daje Gwóźdź programu i Przetasowanie (jedyne skille z rangami) i podnosi ich rangę. Przetasowanie z 4 na 5. Poz. 6 bez rang.
@@ -204,3 +204,21 @@ Zastępuje wersję 4 tam, gdzie się różnią. Szczegóły: `docs/PRZEBUDOWA_BE
 | 7 | Mistrzostwo trików II, Cienisty łucznik |
 | 8 | feat, Akcje: Przebicie, Drabinka zwrotów |
 | 11 | Mistrzostwo trików III |
+
+## Wersja 6 (decyzje autora 2026-12-04, po audycie kodu) — AKTUALNA
+Zastępuje wersję 5 tam, gdzie się różnią. Progresja (poziomy, panel) bez zmian; zmieniają się zasady skilli. Szczegóły: `docs/AUDYT_2026-12-04.md`, `decyzje_i_zmiany.md` (wpisy „audyt” z 2026-12-04).
+
+**Rzut triku (zasada ogólna):** tylko Rozdanie rzuca 2×k20 od 7 (z ułatwieniem). Każdy efekt dodatkowy (strzała Deszczu sztuczek, debuff Przebicia, przeniesienie na odbicie Serii) rzuca k20 od 10 bez ułatwienia (55%).
+
+**Zmiany zasad:**
+- **Przebicie (B2):** losowy debuff po oblanym rzucie na Siłę wchodzi przy k20 od 10 (wcześniej bez rzutu). Przewrócenie zawsze. Przewrócenie z tego samego strzału nie daje mu Atutu (C1).
+- **Deszcz sztuczek (B3):** 2. i 3. strzała mają własny rzut na trafienie (k20 + Zręczność + biegłość przeciw KP celu, bez magii łuku). 20 = trafienie krytyczne (2k4), 1 = pudło. Pudło: bez obrażeń i bez rzutu triku. Efekty broni tylko na 1. strzale. Śmierć celu kończy jego serię (inne cele w obszarze dostają swoje strzały).
+- **Seria / Rozszczepiony (B6):** odbicie przenosi debuff z 1. celu tylko przy k20 od 10 (wcześniej 2×k20 od 7).
+- **Detonator + Bis (B1):** Bis **nie** dokłada tiku przy detonacji (wycofane ustalenie z wersji 5). Bis działa tylko przez kubek (+2 tury zamiast +1), co i tak podnosi tiki Detonatora (kości = poziom × tury).
+- **Publiczność (C3):** zabójstwo ciosem Detonatora też się liczy: +3 triki (Detonator) i +1 trik (Publiczność, raz na rundę).
+- **Znikający łucznik (A3):** w ukryciu i niewidzialności celowo nie pyta o przerwanie.
+
+**Potwierdzone bez zmian (celowe, nie błąd):**
+- Strażnik mroku: przechwycenie zdejmuje z atakującego **wszystkie** twoje debuffy, mimo konfliktu z Detonatorem (koszt przechwycenia). „Mój debuff” bez sprawdzania źródła, jak w całej klasie (B5).
+- Ukłon nie obniża dopłaty kolejnych Mignięć (B4).
+- Obrażenia broni na skillach: odłożone („klasa ogólnie za mocna”).

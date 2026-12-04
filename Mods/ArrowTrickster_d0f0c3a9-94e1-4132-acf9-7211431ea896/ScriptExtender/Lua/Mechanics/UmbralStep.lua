@@ -2,7 +2,8 @@
 -- Migniecie (Umbral Step): licznik uzyc w turze (pakiet 3, build 3; od 2026-12-04 jeden spell bez rang, PRZEBUDOWA_BEZ_RANG.md zad. 4).
 -- Dane: AT_UmbralStep (koszt 1. uzycia = akcja dodatkowa, zasieg, blokada tylko AT_AIMED_ROOTED) i status AT_STEP_USED_1
 -- (wariant kosztu: kazde nastepne uzycie w turze 2 Tricki bez akcji dodatkowej, w cieniu 1 przez AT_STEP_SHADOW_1; bez limitu).
--- Tu: po rzucie (licznik tury, SkillDone) nakladamy AT_STEP_USED_1, jesli go nie ma; poczatek i koniec tury oraz koniec walki zdejmuja.
+-- Tu: po rzucie (licznik tury, SkillDone) nakladamy AT_STEP_USED_1, jesli go nie ma; poczatek i koniec tury, koniec walki
+-- oraz wczytanie save'a poza walka (audyt C5) zdejmuja.
 -- Liczba uzyc w turze tylko w pamieci (dziennik i !at_step); stan kosztu = status na postaci (przezywa zapis i wczytanie), bez ModVars.
 -- Poza walka licznik nie dziala (brak tur): Migniecie kosztuje wtedy zawsze akcje dodatkowa.
 local Log = Ext.Require("Core/Log.lua")
@@ -13,7 +14,8 @@ local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local M = {}
 M.SPELLS = {AT_UmbralStep = true}
 M.USED = {"AT_STEP_USED_1"}
-M.EXTRA_COST = 2         -- Tricki za 2. i kazde nastepne uzycie w turze (dane: AT_STEP_USED_1); w cieniu 1 (AT_STEP_SHADOW_1)
+-- Koszt 2. i kolejnych uzyc w turze (2 Tricki, w cieniu 1) jest tylko w danych (AT_STEP_USED_1 / AT_STEP_SHADOW_1); model kosztu
+-- dla testow: Tests/CaseUtil.lua K.StepNextCost (audyt E).
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state)
 -- have = zbior statusow AT_STEP_USED_* na postaci -> 1, gdy Migniecie bylo juz uzyte w tej turze (prog kosztu aktywny), inaczej 0.
@@ -26,12 +28,6 @@ end
 -- Po uzyciu: status progu (jeden prog na wszystkie kolejne uzycia, bez limitu).
 function M.After(n)
     return M.USED[math.min((tonumber(n) or 0) + 1, #M.USED)]
-end
-
--- Koszt nastepnego uzycia przy n = M.Count(...): {bap, tricks}. Pierwsze: akcja dodatkowa; potem 2 Tricki (w cieniu 1).
-function M.NextCost(n, shadow)
-    if (tonumber(n) or 0) < 1 then return {bap = 1, tricks = 0} end
-    return {bap = 0, tricks = M.EXTRA_COST - (shadow and 1 or 0)}
 end
 
 -- ---------------------------------------------------------------- gra
@@ -72,7 +68,7 @@ function M.OnUsed(char, spell)
     if n == 0 then U.Osi("ApplyStatus", char, s, -1.0, 1, char) end
     stats.uses = stats.uses + 1
     TC.Journal("step_used", g, {spell = spell, n = k, status = s})
-    Log.Info(("step: %s, uzycie %d w turze -> %s (nastepne: %d Tricki)"):format(tostring(spell), k, s, M.EXTRA_COST))
+    Log.Info(("step: %s, uzycie %d w turze -> %s (nastepne za triki wg danych)"):format(tostring(spell), k, s))
     return s
 end
 
@@ -83,6 +79,22 @@ TC.Subscribe("TurnStart", function(char) M.Reset(char, "poczatek tury") end)
 TC.Subscribe("TurnEnd", function(char) M.Reset(char, "koniec tury") end)
 Events.On("LeftCombat", function(char)
     if TC.IsAT(char) then M.Reset(char, "koniec walki") end
+end)
+
+-- Audyt C5: status doplaty zdejmuje tylko Lua; gdy LeftCombat nie przyszlo (walka skonczona przy wczytaniu, dialogiem,
+-- teleportem), wczytanie save'a poza walka zdejmuje go (wzorzec Mechanics/Sentinel.lua, LevelGameplayStarted + 2,5 s).
+function M.ResetOutOfCombat()
+    local n = 0
+    for _, p in ipairs(U.PartyMembers()) do
+        if TC.IsAT(p) and not U.InCombat(p) and next(have(p)) ~= nil then
+            M.Reset(p, "wczytanie poza walka")
+            n = n + 1
+        end
+    end
+    return n
+end
+Events.On("LevelGameplayStarted", function()
+    Events.After(2500, function() M.ResetOutOfCombat() end)
 end)
 
 -- ---------------------------------------------------------------- konsola: !at_step [reset]

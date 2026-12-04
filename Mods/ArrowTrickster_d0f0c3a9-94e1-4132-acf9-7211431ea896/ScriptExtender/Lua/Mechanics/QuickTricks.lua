@@ -136,7 +136,7 @@ local function endFlight(char, g, why, gate)
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357 (Core/Events.lua).
-Events.On("StatusApplied", function(obj, status)
+Events.OnStatus("StatusApplied", {M.EV, M.ON}, function(obj, status)
     status = tostring(status)
     if status ~= M.EV and status ~= M.ON then return end
     local ok, g = TC.IsAT(obj)
@@ -166,7 +166,7 @@ Events.On("StatusApplied", function(obj, status)
 end)
 
 -- StatusRemoved (object, status, causee, storyActionID): Gustav Act1a_Camp.txt:1766. Przelacznik gasnie po rzucie (OnCastResolved).
-Events.On("StatusRemoved", function(obj, status)
+Events.OnStatus("StatusRemoved", M.ON, function(obj, status)
     if tostring(status) ~= M.ON then return end
     local ok, g = TC.IsAT(obj)
     if not ok then return end
