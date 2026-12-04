@@ -638,6 +638,14 @@ def i_mastery(m):  # Mistrzostwo trikow: talia + strzalki w gore
         chevron(m, 310, y, 34, LW * .9)
 
 
+def i_mastery_crown(m):  # Mistrzostwo trikow (autor 2026-12-04): talia, na niej korona o trzech ostrych zebach
+    for i in range(3):
+        card(m, 166 + i * 22, 262 - i * 14, 140, 192, 0, "spade" if i == 2 else None, LW * .9, corner=False)
+    crown = [(98, 176), (98, 82), (146, 128), (194, 30), (242, 128), (290, 82), (290, 176)]
+    erase_poly(m, [(x, y + (8 if y > 150 else 0)) for x, y in crown])
+    line(m, crown + [(98, 176)], LW)
+    line(m, [(112, 156), (276, 156)], LW * .7)
+
 def i_short_rest(m):  # Oddech: ksiezyc nad odlozonymi kartami
     circle(m, 115, 110, 78)
     erase_circle(m, 150, 88, 70)
@@ -1266,14 +1274,14 @@ add("Ladder", i_ladder)
 add("ShieldOfTricks", i_shield_hex)
 add("ShadowArcher", c_recolor("PassiveFeature_Generic_Darkness"), "granat")  # vanilla Generic Darkness
 add("FabledHuntress", c_huntress)
-add("Mastery_R2", i_mastery, rank=2); add("Mastery_R3", i_mastery, rank=3)
+add("Mastery", i_mastery_crown); add("Mastery_R2", i_mastery_crown, rank=2); add("Mastery_R3", i_mastery_crown, rank=3)
 add("ShortRest", c_short_rest)
 add("Tricks", i_tricks)
 
 
 # kolorystyka (uwaga autora 2026-12-03): pasywki w barwach pokazu (fiolet -> turkus), skille (i ich statusy) w turkusie;
 # warianty efektow (Lacerating_*, Volley_*) zostaja w kolorach efektow
-PASSIVE = {"Ace", "Audience", "Curtain", "FabledHuntress", "GrandShow", "Ladder", "LastTrick", "LongShow", "Mastery_R2", "Mastery_R3",
+PASSIVE = {"Ace", "Audience", "Curtain", "FabledHuntress", "GrandShow", "Ladder", "LastTrick", "LongShow", "Mastery", "Mastery_R2", "Mastery_R3",
            "Moc", "QuickTricks", "ShadowArcher", "ShieldOfTricks", "ShortRest", "Showman", "Tempo"}
 EFFECT = {"Lacerating_Bleed", "Lacerating_Poison", "Lacerating_Burn", "Lacerating_Bane", "Lacerating_Slow", "Lacerating_Expose",
           "Volley_BloodMist", "Volley_Rot", "Volley_EmbersBane"}

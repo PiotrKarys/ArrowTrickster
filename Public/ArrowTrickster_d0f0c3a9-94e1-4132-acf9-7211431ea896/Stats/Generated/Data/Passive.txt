@@ -196,7 +196,7 @@ type "PassiveData"
 data "DisplayName" "h3b1e7c52g9a4dg4f10gb6e2g7c1d0a9e4f31;1"
 data "Description" "h5c8a2f17gd3e6g4b9agb041g2e7f96c1a8d5;1"
 data "DescriptionParams" "max(1,CharismaModifier)"
-data "Icon" "AT_Icon_Aimed"
+data "Icon" "AT_Icon_Mastery"
 data "Properties" "Highlighted"
 data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Sleight);IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,-1)"
 
