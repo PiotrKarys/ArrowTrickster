@@ -2682,3 +2682,52 @@ Zadania 1–4 z `docs/PRZEBUDOWA_BEZ_RANG.md` wykonane w osobnych sesjach i spra
 - **E:** Shield bez wariantu „tiers” (`TIER_MAX`, `TIERS_END_WRITE`, pole `tier`); `Volley.VARIANTS`, `Splitting.HOP_SPELLS`, `UmbralStep.NextCost/EXTRA_COST`, `DR.LACERATING` usunięte z mechanik (testy: `K.RequestsBySkill`, `K.SplitHops`, `K.StepNextCost`/`K.STEP_EXTRA_COST` w `Tests/CaseUtil.lua`; `Tests/Watch.lua` też). Rejestr: nowa sekcja `zadania_debuffow` (zadanie → skill, wariant, rodziny) → `R.debuffRequests`; `DR.PACKS` i `Volley.PAIRS` liczone z rejestru. `gen_registry.check_requests` (rodziny, wariant skilla, 1 zadanie na wariant), `check_mod`: zadanie w `SpellSuccess` wariantu = rejestr, zadanie istnieje w statach. Strażnik w ModVars: `AT_Sentinel_combat_<uuid>`, `AT_Sentinel_uses_<uuid>` (`PVGetMany/PVSetMany`; save'ów z AT brak, bez migracji). `!at_piercing` (liczniki, ostatni rzut) na białej liście mostu. Szyny opisane w komentarzach i `CLAUDE.md`. Test `ST.EXTRA.AUDIT_E`.
 - **Wynik:** gen_registry --check 0 różnic, check_mod PASS (WARN ikon do buildu), static 1282/0 FAIL/2 SKIP, state 1187/0 FAIL/3 SKIP (też `--level 2`), `sim_klasa_v1` 27/0, `_brzegowe` FAIL 0. Bez buildu, mostu i commita.
 - **VERIFY w grze:** `docs/CHECKLISTA_TESTU_GRA.md` sekcja E (C1, C3, B6, Strażnik, Tarcza).
+
+## 2026-12-04: plan po audycie, decyzje autora (`docs/PLAN_PO_AUDYCIE.md`)
+- **Kolejność:** najpierw gracz — 1 Czytelność, 6 Odczucie (animacje), 2 Synergie (raport), 4 AI, 5 AutoEquip, 3 Środowisko, 7 MCM, 8 Wydanie, 9 Card Trickster.
+- **Salwa:** rzut Lua 2. i 3. strzały zostaje (k20 + Zr + biegłość; bez magii łuku, Łucznictwa, Showmana, Błogosławieństwa, −5 Strzelca).
+- **Strzelec wyborowy +10 na skillach:** do sprawdzenia w grze, decyzja w balansie.
+- **AI:** pominięte (tylko notatka).
+- **Tooltipy:** liczby, które gra liczy, przez `DescriptionParams`; liczby z Lua tekstem w jednym miejscu.
+- **Napisy nad głową:** nazwa efektu bez liczby (sukces = nazwa efektu, para Salwy = obie nazwy; porażka = „Odparte”). Moc bez napisu.
+- **AutoEquip:** usunąć (gracz zakłada łuk sam).
+- **Środowisko:** multiclass oraz respec / wczytanie / Honor. Multiclass: `LevelMapValue` zostaje na poziomie postaci.
+- **Animacje:** wszystkie warianty A z `docs/ANIMACJE_PROPOZYCJE.md`; dźwięk Detonatora i Finału przez efekt vanilli z dźwiękiem.
+- **MCM:** nie teraz. **Wydanie:** v2.0, opis EN + PL. **Card Trickster:** Faza A po wydaniu.
+
+## 2026-12-04: obszar 1 — czytelność (`docs/PLAN_PO_AUDYCIE.md`)
+- **Tooltipy:** `DescriptionParams` (wzorzec vanilla `BURNING`, Shared `Status_BOOST.txt:695-696`, „Odnosi [1] na turę”) w 15 statusach DoT (`AT_BLEEDING/POISONED/BURNING_I..V`: `DealDamage(Nd4,Typ)`), Gwoździu programu I–III (`DealDamage(1d8+Level+2×Zr+Nd8, Piercing)`, w tekście `[1]` + wzór w nawiasie) i Salwie (kontener, baza, 3 warianty: `[1]` = 1k4, `[2]` = krytyk 2k4). Loca EN/PL, wersje uchwytów +1. Bez zmian (świadomie tekstem): Zguba (vanilla Bane też tekstem), Szybka ręka +1k4 (jak Bless), Mistrzostwo I–III (porównanie 2k8→3k8), dopłaty Lua 1/2/4/8 i progi k20.
+- **Napisy rzutu triku (decyzja autora: nazwa efektu bez liczby):** sukces = brak osobnego statusu, nad celem pojawia się nazwa samego debuffu (statusy DoT i Zgubę gra pokazuje nad głową, bez `DisableOverhead`); porażka = nowy `AT_DROLL_FAIL` („Odparte” / „Resisted”, uchwyt `he81041eb…`, opis = zasada rzutu `h6622c265`). Usunięte 23 statusy `AT_DROLL_OK_07..20` / `FAIL_01..09` i ich uchwyty. `DebuffRoll.ShowStatus` zwraca `nil` przy sukcesie; liczba k20 tylko w logu (`!at_droll`). Salwa: „Trafienie”/„Pudło” bez zmian. Moc bez napisu.
+- **VERIFY:** ponowne nałożenie tego samego stopnia (dodanie tury) też pokazuje nazwę nad głową; plan B = status-napis z nazwą rodziny. Checklista sekcja F.
+- **Wynik:** gen_registry --check 0 różnic, check_mod PASS (loca 222/222), static 1282/0, state 1187/0.
+
+## 2026-12-04: obszar 5 — AutoEquip usunięty (decyzja autora, `docs/PLAN_PO_AUDYCIE.md`)
+- Usunięte: `Mechanics/QoL_AutoEquip.lua`, jego `Ext.Require` w `BootstrapServer.lua`, `C.TEMPLATES.SHORTBOW` (`Constants.lua`), wpis `OWNS_DATA['QoL_AutoEquip']` i sprawdzenie `SHORTBOW` w `check_mod.py`. Zostaje: `EQP_CC_AT_ArrowTrickster` (`initialweaponset "Ranged"`, krótki łuk ×2 jako pierwsze grupy, bo pierwsza przepada) i `C.SLOT_RANGED` (diagnostyka `Tests/Diag.lua`). Gracz zakłada łuk sam.
+- Wynik: check_mod PASS, static 1282/0, state 1187/0.
+
+## 2026-12-04: obszar 6 — animacje i efekty, warianty A (`docs/ANIMACJE_PROPOZYCJE.md`, decyzja autora)
+Pola oprawy przepisane z vanilli (wartości czytane skryptem z `UnpackedData` z dziedziczeniem `using`; nad każdym wpisem komentarz ze źródłem plik:linia). Mechanika, koszt, opis bez zmian. `check_mod`: 42 UUID efektów istnieją.
+- **Rozdanie** (animacja łuku bez zmian, inny pocisk na wariant): Krwawienie ← `Projectile_HamstringShot` (Shared `Spell_Projectile.txt:594`), Trucizna ← `Projectile_ArcaneShot_GraspingArrow` (GustavX `:136`), Podpalenie ← `Projectile_ArrowOfFire` (Shared `:2295`), Zguba ← `Projectile_ArcaneShot_EnfeeblingArrow` (GustavX `:112`): `PrepareEffect`, `CastEffect`, `Trajectories` (+ `CastSound` przy Krwawieniu i Podpaleniu). `HitEffect` z bazy (Przebijający strzał) zostaje.
+- **Seria (Rozszczepiony)** ← `Projectile_ArcaneShot_BurstingArrow` (GustavX `:68`): efekty i pocisk; odbicia dziedziczą.
+- **Mignięcie** ← `Target_ShadowStep` (SharedDev `Spell_Target.txt:10691`): animacja, efekty, dźwięki (pętla przygotowania usunięta), `PositionEffect` celu zostaje.
+- **Szybka ręka (Przetasowanie I–III)** ← `Shout_SongOfRest` (Shared `Spell_Shout.txt:4760`). **Ukłon** ← `Target_Countercharm` (SharedDev `Spell_Target.txt:3254`; `CastEffect` pusty, bo źródło go nie ma).
+- **Przebicie** ← `Zone_ArcaneShot_PiercingArrow` (GustavX `Spell_Zone.txt:1`): animacja Łucznika Arkanicznego, efekty, `HitEffect`. Źródło nie ma dźwięków: usunięte dźwięki przygotowania (Glif/Mind Blast), `CastSound` = `Action_Cast_PiercingShot` (jak Przebijający strzał BM, Shared `Spell_Projectile.txt:616`), `TargetSound` bez zmian.
+- **Detonator, cios** ← `Target_ShadowStrike_Instant` (SharedDev `Spell_Target.txt:4623`): animacja, efekty, **dźwięk ciosu z cienia** (decyzja: dźwięk z efektu vanilli). Skok Detonatora bez zmian.
+- **Znikający łucznik, skok** ← `Shout_HideInPlainSight` (SharedDev `Spell_Shout.txt:945`).
+- **Wielki finał** ← `Shout_Bladesong` (GustavX `Spell_Shout.txt:31`): animacja, efekty, **dźwięki Pieśni ostrza** (przygotowanie, pętla, rzut, trafienie).
+- **Strzał wartownika** ← `Projectile_DreadAmbusher` (SharedDev `Spell_Projectile.txt:191`): `PrepareEffect`, `CastEffect`, `CastSound`; `TargetEffect` z Ominous Bite usunięty; animacja reakcji bez zmian.
+- **Bez zmian:** Gwóźdź programu (A = zostaw). **Nie zrobione:** Salwa — inny `TargetEffect` na wariant (A: „do dobrania”) wymaga obejrzenia efektów w grze; zostaje vanilla `Target_Volley`.
+- **Ryzyka:** GustavX = patch 8 (bez niego brak animacji, bez crasha); animacje Target (Kontrurok) na Shoucie (Ukłon) do obejrzenia; Strzał wartownika jako Target bez pocisku. Test: checklista sekcja F.
+- Wynik: gen_registry --check 0 różnic, check_mod PASS, static 1282/0, state 1187/0.
+
+## 2026-12-04: obszar 8 — wydanie v2.0 (szkic; decyzja autora: v2.0, EN + PL)
+- `docs/WYDANIE_v2.0.md`: opis na Nexusa EN i PL wg obecnych nazw z loca (bez rang, Rozdanie/Deszcz sztuczek/Mignięcie/Seria/Prestiż…), changelog v1.0 → v2.0, wymagania (Patch 8 — zależność GustavX w `meta.lsx`; BG3SE v33+ z `Config.json`; UnlockLevelCurve dla 13–20), znane ograniczenia (AI, rzut 2./3. strzały Salwy, łuk zakładany ręcznie), lista zrzutów dla autora, kroki `build.ps1 -Release v2.0`. Pula 2/4/6/8 (poz. 1/5/9/17) i featy 4/8/12/16 sprawdzone w `Progressions.lsx`.
+- `meta.lsx`: `Version64` i `PublishVersion` 1.0.0.0 → **2.0.0.0** (`72057594037927936`).
+- **Do uwagi autora:** w PL „Atut” to jednocześnie nazwa Mocy klasy (Trickster's Edge) i oficjalna nazwa featów w grze — w opisie featy oznaczone „Atut (feat)”. Ewentualna zmiana nazwy = decyzja autora.
+- `docs/WYDANIE_v1.0.md` zostaje jako historia. Build i publikacja: po teście w grze, na polecenie autora.
+
+## 2026-12-04: gotowość do wydania, decyzje autora
+- v1.0 nigdy nie była publiczna: zasada „brak save'ów z AT, bez DEPRECATED” zostaje; v2.0 = pierwsze publiczne wydanie.
+- Czytelność testuje tylko autor; uwagi graczy po publikacji.
+- Deklaracje zgodności w `docs/WYDANIE_v2.0.md`: Patch 8, tryb Honor, multiclass (premie od poziomu postaci), inne mody klas. Honor i multiclass sprawdzić w teście dymnym wydania.
+- Obszary 1, 5, 6, 8 z `docs/PLAN_PO_AUDYCIE.md`: commit + push przed testem w grze (decyzja autora); przy złym wyniku testu commit do cofnięcia (`git revert`).

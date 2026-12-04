@@ -36,6 +36,7 @@ data "PrepareEffect" "cb7f062b-0a9f-423a-945c-64de24a9301b"
 data "CastEffect" "732c29ee-1083-44b1-8974-4e8973a1b51c"
 data "HitEffect" "967745e4-54b9-4a9a-926b-3f1e6f545eaa"
 
+// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Projectile_HamstringShot (Shared/Public/Shared/Stats/Generated/Data/Spell_Projectile.txt:594)
 new entry "AT_Lacerating_Bleed"
 type "SpellData"
 data "SpellType" "Projectile"
@@ -46,7 +47,12 @@ data "Icon" "AT_Icon_Lacerating_Bleed"
 data "DisplayName" "h64790d9ag99fcg48fdg8f78gc84ca228a5ce;2"
 data "Description" "h2d5dc6e0g97beg5717gae1dgcd9a0aa52807;3"
 data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,1)"
+data "PrepareEffect" "cb7f062b-0a9f-423a-945c-64de24a9301b"
+data "CastEffect" "44076e08-5ecc-41d1-93f2-90d9663774cb"
+data "Trajectories" "cd8dcbec-359a-4593-aca9-6164b3d4995d,20cb2b39-10eb-fe29-472d-cb81f9bb3922"
+data "CastSound" "Action_Cast_HamstringShot"
 
+// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Projectile_ArcaneShot_GraspingArrow (GustavX/Public/GustavX/Stats/Generated/Data/Spell_Projectile.txt:136)
 new entry "AT_Lacerating_Poison"
 type "SpellData"
 data "SpellType" "Projectile"
@@ -57,7 +63,11 @@ data "Icon" "AT_Icon_Lacerating_Poison"
 data "DisplayName" "haff8f7b1g9109g40b1gac16g3bee516db64f;2"
 data "Description" "h7ea823cfgf7d1g5d8agbbfcg4b1174e136da;3"
 data "TooltipStatusApply" "ApplyStatus(AT_POISONED_I,100,1)"
+data "PrepareEffect" "2ba5d164-9480-49ed-920b-2e6c0d9f898b"
+data "CastEffect" "658df566-faab-42be-ad55-acedab5bcb91"
+data "Trajectories" "2c6b5e16-37a1-4f47-87de-4db65a779f55"
 
+// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Projectile_ArrowOfFire (Shared/Public/Shared/Stats/Generated/Data/Spell_Projectile.txt:2295)
 new entry "AT_Lacerating_Burn"
 type "SpellData"
 data "SpellType" "Projectile"
@@ -68,7 +78,12 @@ data "Icon" "AT_Icon_Lacerating_Burn"
 data "DisplayName" "h90f37fc2gf4ebg439bg8438g50b0358bd5ba;2"
 data "Description" "hf6db2490g4e4dg5356gb7bdgff17924f592a;2"
 data "TooltipStatusApply" "ApplyStatus(AT_BURNING_I,100,1)"
+data "PrepareEffect" "058553a4-1630-44ff-b08a-4c9dea9a6b32"
+data "CastEffect" "b26abd87-14b7-4ed0-93d1-f424bc4fa236"
+data "Trajectories" "a987eb34-3d51-42fb-ba62-d2ebfbdc58c0,632d947d-cc8b-13ec-871d-f35e8eb42799,35087a9c-89ce-781b-a81b-e5ade6b3848d"
+data "CastSound" "Proj_Arr_Cast_Arrow_Of_Fire"
 
+// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Projectile_ArcaneShot_EnfeeblingArrow (GustavX/Public/GustavX/Stats/Generated/Data/Spell_Projectile.txt:112)
 new entry "AT_Lacerating_Bane"
 type "SpellData"
 data "SpellType" "Projectile"
@@ -79,6 +94,9 @@ data "Icon" "AT_Icon_Lacerating_Bane"
 data "DisplayName" "h8e430897g3e0ag499agb67fg7c558c25ff80;2"
 data "Description" "h77d73a4ag4f11g5113g83d5g1912de94e1e9;3"
 data "TooltipStatusApply" "ApplyStatus(AT_BANE_I,100,1)"
+data "PrepareEffect" "bd0e152c-aff7-47b0-b2e7-6d4576216765"
+data "CastEffect" "8609a43f-41ae-4937-8b85-3945a72c0b25"
+data "Trajectories" "4b07abd4-5c71-451d-a45e-a0b1fcaae78b"
 
 // Kontener tylko do wyboru wariantu (decyzja R5: klik nie wykonuje zwyklego ataku). Wzorzec wariantu C proby R5 = vanilla
 // Projectile_ChromaticOrb (Shared Spell_Projectile.txt:739-762): bez IsAttack, bez WeaponTypes, TooltipAttackSave, PreviewCursor,
@@ -124,7 +142,8 @@ data "SpellFail" ""
 data "Trajectories" "52f94ae8-7b9d-4410-9290-91a8a909b612,b50a1c9f-0414-6136-3910-4579d6f162f9,5d0c3de8-d2cd-0f2f-1274-821d99ad1dcf"
 data "Icon" "AT_Icon_Aimed"
 data "DisplayName" "h467cfeeega9a8g41cag9ca8gdac0ef0602b4;2"
-data "Description" "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021;1"
+data "Description" "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021;2"
+data "DescriptionParams" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+2d8, Piercing)"
 data "TooltipDamageList" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+2d8, Piercing)"
 data "CastSound" "Action_Cast_SneakAttackProjectile"
 data "UseCosts" "ActionPoint:1;AT_Tricks:2;Movement:3"
@@ -141,7 +160,8 @@ using "AT_Aimed"
 data "Icon" "AT_Icon_Aimed_R2"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+Level+DexterityModifier+DexterityModifier+3d8, Piercing);ExecuteWeaponFunctors(MainHand)"
 data "DisplayName" "he55666b6g56a2g49fagb6f2gd28ab6c8c7a0;2"
-data "Description" "hbd2e35e6g6686g5075gaaa7gedeafa84cc9d;1"
+data "Description" "hbd2e35e6g6686g5075gaaa7gedeafa84cc9d;2"
+data "DescriptionParams" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+3d8, Piercing)"
 data "TooltipDamageList" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+3d8, Piercing)"
 
 new entry "AT_Aimed_III"
@@ -152,7 +172,8 @@ data "Icon" "AT_Icon_Aimed_R3"
 data "SpellProperties" "ApplyStatus(SELF,AT_AIMED_SLOWED,100,1)"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+Level+DexterityModifier+DexterityModifier+4d8, Piercing);ExecuteWeaponFunctors(MainHand)"
 data "DisplayName" "hbb4211e9gd9a8g4d01gb292gd926b8805909;2"
-data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;2"
+data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;3"
+data "DescriptionParams" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+4d8, Piercing)"
 data "TooltipDamageList" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+4d8, Piercing)"
 
 // ============================================================
@@ -162,6 +183,7 @@ data "TooltipDamageList" "DealDamage(1d8+Level+DexterityModifier+DexterityModifi
 // Progi doplat w danych: HasActionResource = suma doplat 0/1/3/5/5 (rejestr splitting.koszty_skokow).
 // ============================================================
 
+// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Projectile_ArcaneShot_BurstingArrow (GustavX/Public/GustavX/Stats/Generated/Data/Spell_Projectile.txt:68)
 new entry "AT_Split_Base"
 type "SpellData"
 data "SpellType" "Projectile"
@@ -178,6 +200,9 @@ data "TooltipDamageList" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue
 data "CastSound" "Proj_Arr_Cast_Arrow_Ricochet"
 data "UseCosts" "ActionPoint:1;AT_Tricks:1"
 data "DualWieldingUseCosts" "ActionPoint:1;AT_Tricks:1"
+data "PrepareEffect" "700f32cf-97cc-4595-afde-ea2fd58873a4"
+data "CastEffect" "0d7f8c34-5119-4577-b8ad-ff8e2cfd1a56"
+data "Trajectories" "7177071d-ed5f-4244-9379-ca67121a36b5"
 
 new entry "AT_Split"
 type "SpellData"

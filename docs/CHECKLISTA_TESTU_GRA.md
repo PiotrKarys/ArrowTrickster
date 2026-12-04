@@ -15,7 +15,7 @@ Skrót z `AUDYT_DO_ZROBIENIA.md` (pkt 3 i 5), `projekt_most.md`, `WYDANIE_v1.0.m
 Awans: konsola cheat / UnlockLevelCurve. Po **każdym** awansie: `!at_sync` (suchy przebieg, zgodność z progresją) i zapis. Poziomy pośrednie (2, 4, 6–9, 11–19) pomijamy w pierwszym podejściu; ich punkty są w `AUDYT_DO_ZROBIENIA.md` pkt 5.
 
 ### Poziom 1
-- [ ] Ekwipunek z kreatora: długi łuk (na plecach, auto-equip) + sztylet, lekki pancerz; ikona klasy, biegłości.
+- [ ] Ekwipunek z kreatora: krótki łuk (jeden; zakłada gracz, AutoEquip usunięty 2026-12-04) + sztylet, lekki pancerz; ikona klasy, biegłości.
 - [ ] Panel: „Triki” (opis: pula 2 + zasada ataku), „Atut sztukmistrza”, Odskok; Rozdzierająca strzała na pasku. Pasek Tricków widoczny.
 - [ ] Klik w Rozdzierającą strzałę **tylko otwiera listę 6 wariantów** (bez zwykłego ataku). `!at_test state`
 - [ ] Strzał wariantem: koszt 1 Trik, napis rzutu k20, status wchodzi na cel. `!at_droll`
@@ -98,3 +98,32 @@ Najbliższy pakiet testu w grze. Po każdym punkcie: „czytaj logi” (agent cz
 - [ ] **Dziennik walki (decyzja autora 2026-12-04):** w wydaniu konsola SE bez wpisów `[AT]`; rzuty triku, trafienia/pudła i zdarzenia skilli widoczne w dzienniku walki.
 - [ ] **D5 wydanie:** `powershell -File build.ps1 -Release v1.x` → w grze konsola SE bez wpisów `[AT]`, brak plików `AT_ScriptLog.txt`/`AT_TempoLog.json` z tej sesji, komendy testów i mostu (`!at_test`, `!at_bridge`) nieznane; klasa działa normalnie (triki, Salwa, kubek).
 - [ ] **D3 router statusów (build testowy):** po walce mechaniki reagują jak wcześniej (Salwa, Detonator, Publiczność, Strażnik); brak błędów `[AT]` w konsoli.
+
+## F. Po audycie (`docs/PLAN_PO_AUDYCIE.md`)
+Obszar 1, czytelność:
+- [ ] **Tooltipy z liczbami gry:** Krwawienie/Zatrucie/Rozżarzenie I–V pokazują kość z gry („Otrzymuje 1d4 obrażeń… na początku tury”, nie pusty `[1]`); Gwóźdź programu (Wymierzony) I–III pokazuje zakres obrażeń + wzór w nawiasie; Deszcz sztuczek (Salwa) i 3 warianty: obrażenia strzały i krytyka (2k4) z gry.
+- [ ] **Napisy rzutu triku:** sukces = nad celem tylko nazwa debuffu (np. „Krwawienie”), także gdy debuff już był (dodanie tury); porażka = „Odparte”. Bez liczby k20 nad głową (liczba w `AT_ScriptLog.txt`, `!at_droll`). Salwa: „Trafienie” / „Pudło”, potem nazwa debuffu albo „Odparte”.
+- [ ] Ponowne nałożenie tego samego debuffu (dodanie tury, ten sam stopień) **pokazuje** nazwę nad głową. Jeśli nie: sukces bez napisu — zgłosić (plan B: status-napis z nazwą rodziny).
+
+Obszar 5, start postaci:
+- [ ] Nowa postać AT: krótki łuk w ekwipunku (jeden), sztylet; brak linii `AutoEquip` w logu. Czy `initialweaponset "Ranged"` sam wkłada łuk do slotu — zapisać wynik (jeśli nie, gracz zakłada ręcznie; decyzja autora).
+
+Obszar 3, środowisko (multiclass, respec, wczytanie, Honor):
+- [ ] **AT jako druga klasa** (np. Wojownik 4 → AT 1): wiersz multiclass progresji (`IsMulticlass`): pula trików 2 + premia Zr/Cha, Rozdanie na pasku, biegłości łuków/kusz i lekkiego pancerza, 1 umiejętność. `!at_sync` bez różnic.
+- [ ] **AT + inna klasa, premie poziomu:** premia skilli i Atut liczą się z poziomu **postaci** (decyzja autora, `LevelMapValue`): AT 1 + Wojownik 4 = tooltip Rozdania jak na poz. 5. Zapisać faktyczny wynik.
+- [ ] **Inna klasa jako druga przy AT** (AT 5 → Wojownik 1): mechaniki AT dalej działają (Tempo/Showman, Szybkie sztuczki), poziom AT w `!at_sync` = 5.
+- [ ] **Respec u Withersa z AT na inną klasę:** brak pasywek i skilli AT, brak statusów AT na postaci (Tarcza, Mignięcie, As), Lua przestaje reagować (`!at_turn`: postać nie-AT). **Respec z innej klasy na AT:** wszystko jak nowa postać (Szybkie sztuczki, Showman zsynchronizowane po 3 s).
+- [ ] **Wczytanie save'a w walce** (zapis w środku tury AT, po 2 skillach): liczniki tury nie psują się (`!at_turn`: runda nieznana → przyjęta bez resetu), Strażnik i Mignięcie zresetowane (C5), Moc nie liczy przewrócenia sprzed wczytania (C1, świadomy koszt).
+- [ ] **Tryb Honor:** czy gra pozwala uruchomić tryb Honor z modami + BG3SE (wersja gry autora); jeśli tak — klasa w kreatorze, 1 walka, zapis/wyjście/wczytanie (Honor ma jeden zapis).
+
+Obszar 2, synergie (tylko pomiar, decyzje w balansie):
+- [ ] **Strzelec wyborowy** włączony: Rozdanie i Gwóźdź programu — w dzienniku walki −5 do trafienia i czy +10 obrażeń dochodzi (`CharacterWeaponDamage`). Zapisać wynik do balansu.
+- [ ] **Łucznictwo** (styl walki, np. multiclass Wojownik): +2 do trafienia na skillach (1. strzała Salwy tak, 2. i 3. nie — świadomie).
+- [ ] **Łuk z efektem** (np. dodatkowe obrażenia od żywiołu): efekt dochodzi na Rozdaniu, Gwoździu, Serii, 1. strzale Salwy; nie na Przebiciu (strefa bez `ExecuteWeaponFunctors`).
+
+Obszar 6, oprawa (warianty A, `decyzje_i_zmiany.md` „obszar 6”):
+- [ ] Rozdanie: każdy z 4 wariantów ma inny pocisk (Krwawienie: Podcięcie ścięgien, Trucizna: zielone ciernie, Podpalenie: strzała ognia, Zguba: strzała osłabienia); animacja łuku ta sama.
+- [ ] Seria: strzała rozrywająca na każdym odbiciu. Przebicie: strzała przebijająca Łucznika Arkanicznego, słychać strzał.
+- [ ] Mignięcie: Krok cienia mnicha (wejście i wyjście z cienia). Szybka ręka: gest barda (Pieśń odpoczynku). Ukłon: poza barda (Kontrurok) — czy na Shoucie animacja gra, czy postać stoi.
+- [ ] Detonator: cios z cienia z dźwiękiem; Wielki finał: Pieśń ostrza z dźwiękiem; Znikający łucznik: Ukrycie na widoku; Strzał wartownika: efekt Mrocznego łowcy, bez „ugryzienia”.
+- [ ] Brak błędów/zawieszeń przy rzucaniu (zła animacja = postać bez ruchu, nie crash).

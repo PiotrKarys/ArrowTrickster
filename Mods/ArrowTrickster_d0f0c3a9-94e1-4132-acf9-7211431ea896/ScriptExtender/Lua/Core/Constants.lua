@@ -12,8 +12,6 @@ C.RESOURCE_UUID = "8b7ef601-893c-4877-b3aa-6682e55f0cbe"
 C.RESOURCE_NAME = "AT_Tricks"
 
 C.TEMPLATES = {
-    -- WPN_Shortbow (ekwipunek startowy od 2026-12-03, decyzja autora): UnpackedData/Shared/Public/Shared/Stats/Generated/Data/Weapon.txt:424 data "RootTemplate"
-    SHORTBOW = "c5403c1d-f372-43e1-927a-9189e9e3545d",
     -- Manekin testow: Humans_Female_Teaser, Stats "Commoner" (zwykly czlowiek, bez odpornosci)
     -- UnpackedData/Shared/Public/Shared/RootTemplates/_merged.lsf (po konwersji do lsx: GameObjects MapKey, linia 638836)
     -- AT_TestDummy (Public/.../RootTemplates/ad225e96-3099-467c-af80-cc7388b36adf.lsx): dziecko Humans_Female_Teaser (dc0bfbbe-..., bez DisplayName =

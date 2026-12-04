@@ -115,7 +115,7 @@ Events.On("LevelGameplayStarted", function()
 end)
 
 Events.On("CharacterCreationFinished", function()
-    later(4000, function() if enabled() then D.SnapParty("kreator") end end)   -- po QoL_AutoEquip (1,5 s)
+    later(4000, function() if enabled() then D.SnapParty("kreator") end end)   -- po zaladowaniu ekwipunku startowego
 end)
 
 Events.On("LeveledUp", function(char)

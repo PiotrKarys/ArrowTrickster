@@ -61,9 +61,9 @@ T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-o
     local missing = {}
     for kept = 1, DR.DIE do
         local name = DR.ShowStatus({ok = kept >= Volley.DC, kept = kept})
-        if Ext.Stats.Get(name) == nil then missing[#missing + 1] = name end
+        if name ~= nil and Ext.Stats.Get(name) == nil then missing[#missing + 1] = name end
     end
-    ctx:Check("S.VOLLEY3.SHOW", "statusy wyniku k20 dla DC 10 (1..20)", #missing == 0, "0 brakow", join(missing))
+    ctx:Check("S.VOLLEY3.SHOW", "status porazki k20 dla DC 10 (1..20)", #missing == 0, "0 brakow", join(missing))
     done()
 end})
 

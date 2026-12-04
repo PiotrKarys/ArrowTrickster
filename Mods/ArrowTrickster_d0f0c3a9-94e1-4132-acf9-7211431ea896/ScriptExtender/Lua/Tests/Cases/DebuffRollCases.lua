@@ -79,10 +79,10 @@ T.Add("static", {id = "S.DROLL2.DATA", name = "dane rzutu: zadania, rodziny, sta
     for _, dc in ipairs({DR.DC, 10}) do   -- 10: pojedyncze strzaly Salwy (CupApply dc = 10, zad. 3)
         for n = 1, DR.DIE do
             local name = DR.ShowStatus({ok = n >= dc, kept = n})
-            if Ext.Stats.Get(name) == nil then missing[#missing + 1] = name end
+            if name ~= nil and Ext.Stats.Get(name) == nil then missing[#missing + 1] = name end
         end
     end
-    ctx:Check("S.DROLL2.SHOW_STATUSES", "statusy wyniku dla 1..20 (DC " .. DR.DC .. " i 10)", #missing == 0, "0 brakow", #missing, join(missing))
+    ctx:Check("S.DROLL2.SHOW_STATUSES", "status porazki dla 1..20 (DC " .. DR.DC .. " i 10)", #missing == 0, "0 brakow", #missing, join(missing))
     -- SpellSuccess wariantow: zadanie zamiast bezposredniego ApplyStatus debuffa (funktory jako JSON; nieczytelne = SKIP)
     for _, base in ipairs({"AT_Lacerating"}) do
         for _, sp in ipairs((R.spells[base] or {}).warianty or {}) do
@@ -216,8 +216,8 @@ end})
 
 T.Add("state", {id = "ST.DROLL2.SHOW_NAME", name = "nazwa statusu wyniku", layer = "L2", run = function(ctx, done)
     local a, b, c = DR.ShowStatus({ok = true, kept = 14}), DR.ShowStatus({ok = false, kept = 4}), DR.ShowStatus({ok = true, kept = 7})
-    ctx:Check("ST.DROLL2.SHOW_NAME", "OK_14, FAIL_04, OK_07", a == "AT_DROLL_OK_14" and b == "AT_DROLL_FAIL_04" and c == "AT_DROLL_OK_07",
-        "AT_DROLL_OK_14,AT_DROLL_FAIL_04,AT_DROLL_OK_07", a .. "," .. b .. "," .. c)
+    ctx:Check("ST.DROLL2.SHOW_NAME", "sukces bez napisu, porazka AT_DROLL_FAIL (Odparte)", a == nil and b == "AT_DROLL_FAIL" and c == nil,
+        "nil,AT_DROLL_FAIL,nil", s(a) .. "," .. s(b) .. "," .. s(c))
     done()
 end})
 
@@ -242,7 +242,7 @@ T.Add("state", {id = "ST.DROLL2.ANYMINE", name = "moj debuff: lista z rejestru (
         local ok, found = DR.AnyMine(mine, function(x) return x == st end)
         ctx:Check("ST.DROLL2.ANYMINE.HAS." .. st, st .. " liczy sie", ok and found == st, st, s(found))
     end
-    for _, st in ipairs({"AT_TEMPO_ATTACKED", "AT_ACE_MARK", "AT_SPLIT_VISITED", "AT_DROLL_OK_20", "AT_" .. "SLOWED_I", "AT_" .. "EXPOSED"}) do
+    for _, st in ipairs({"AT_TEMPO_ATTACKED", "AT_ACE_MARK", "AT_SPLIT_VISITED", "AT_DROLL_FAIL", "AT_" .. "SLOWED_I", "AT_" .. "EXPOSED"}) do
         local ok = DR.AnyMine(mine, function(x) return x == st end)
         ctx:Check("ST.DROLL2.ANYMINE.NOT." .. st, st .. " nie liczy sie", not ok, "nie", s(ok))
     end
@@ -295,7 +295,7 @@ T.Add("state", {id = "ST.DROLL2.REQUEST", name = "zadanie AT_DREQ_*: kubek (I, +
                 ctx:Check("ST.DROLL2.EVENT", "StatusApplied dla zadania z czasem 0 (F13)", last ~= nil and last.why == "AT_DREQ_BLEED",
                     "decyzja AT_DREQ_BLEED", last and s(last.why) or "brak", "brak = plan B: czas 1 w danych")
                 ctx:Check("ST.DROLL2.OK_I", "sukces: AT_BLEEDING_I", U.HasStatus(d, "AT_BLEEDING_I"), "jest", yn(U.HasStatus(d, "AT_BLEEDING_I")))
-                ctx:Check("ST.DROLL2.SHOW", "wynik: AT_DROLL_OK_20", last ~= nil and last.show == "AT_DROLL_OK_20", "AT_DROLL_OK_20", last and s(last.show) or "-")
+                ctx:Check("ST.DROLL2.SHOW", "sukces: bez napisu wyniku (napis daje debuff)", last ~= nil and last.show == nil, "nil", last and s(last.show) or "-")
                 checkTurns("ST.DROLL2.DURATION", "AT_BLEEDING_I", add)
                 ctx.drLife = statusLife(d, "AT_BLEEDING_I")
                 nxt()
@@ -311,7 +311,7 @@ T.Add("state", {id = "ST.DROLL2.REQUEST", name = "zadanie AT_DREQ_*: kubek (I, +
                 if cur == nil or ctx.drLife == nil then ctx:Skip("ST.DROLL2.FAIL_NO_REFRESH", "bez odswiezenia czasu", "CurrentLifeTime nieczytelne (VERIFY)")
                 else ctx:Check("ST.DROLL2.FAIL_NO_REFRESH", "porazka: czas I nie odswiezony", cur <= ctx.drLife + 0.01, "<= " .. s(ctx.drLife), s(cur)) end
                 local last = DR.Last(d)
-                ctx:Check("ST.DROLL2.SHOW_FAIL", "wynik: AT_DROLL_FAIL_06", last ~= nil and last.show == "AT_DROLL_FAIL_06", "AT_DROLL_FAIL_06", last and s(last.show) or "-")
+                ctx:Check("ST.DROLL2.SHOW_FAIL", "porazka: AT_DROLL_FAIL", last ~= nil and last.show == "AT_DROLL_FAIL", "AT_DROLL_FAIL", last and s(last.show) or "-")
                 nxt()
             end)
         end,
@@ -377,7 +377,7 @@ T.Add("live", {id = "L2.DROLL2.LACERATING", name = "Lacerating: porazka rzutu (c
                     local last = DR.Last(d)
                     ctx:CheckTricks("L2.DROLL2.FAIL_CLEAN.TRICKS", "porazka: koszt 1, bez zwrotu", ctx:Tricks() == a - 1, a - 1, ctx:Tricks())
                     ctx:Check("L2.DROLL2.FAIL_CLEAN.NO_DEBUFF", "porazka: brak Krwawienia", not U.HasStatus(d, "AT_BLEEDING_I"), "brak", yn(U.HasStatus(d, "AT_BLEEDING_I")))
-                    ctx:Check("L2.DROLL2.FAIL_CLEAN.SHOW", "wynik AT_DROLL_FAIL_03", last ~= nil and last.show == "AT_DROLL_FAIL_03", "AT_DROLL_FAIL_03",
+                    ctx:Check("L2.DROLL2.FAIL_CLEAN.SHOW", "porazka: AT_DROLL_FAIL", last ~= nil and last.show == "AT_DROLL_FAIL", "AT_DROLL_FAIL",
                         last and s(last.show) or "brak decyzji (zadanie nie doszlo?)")
                     nxt()
                 end)

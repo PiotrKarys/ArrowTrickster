@@ -32,7 +32,7 @@ M.VERSION = "cup1"
 M.DC = 7                  -- sukces od 7 (koncept v5 pkt 4)
 M.DIE = 20
 M.SEC_PER_TURN = 6.0      -- Osi.ApplyStatus: 6 s = 1 tura (Ctx:Apply, Tests/TestRunner.lua:303-306)
-M.SHOW = true             -- pokazuj wynik (status AT_DROLL_*)
+M.SHOW = true             -- pokazuj porazke (status AT_DROLL_FAIL "Odparte"); sukces = napis samego debuffu
 M.NO_STAGGER = false     -- ustawia Tests/TestRunner.lua na czas !at_test (testy sprawdzaja statusy od razu)
 M.STAGGER_MS = C.STAGGER_MS   -- odstep miedzy napisami nad glowa (Core/Constants.lua)
 M.SHOW_SEC = 6.0          -- czas statusu wyniku. VERIFY: czas 0 widoczny nad glowa; plan B 6.0 (status znika po turze)
@@ -90,9 +90,12 @@ function M.Roll(opts)
     return {a = a, b = b, kept = kept, dc = dc, ok = kept >= dc}
 end
 
--- Nazwa statusu wyniku (dane: Status_BOOST.txt AT_DROLL_*). Format w napisie z %, zeby check_mod nie bral go za literal statu.
+-- Napis wyniku nad celem (decyzja autora 2026-12-04, docs/PLAN_PO_AUDYCIE.md): nazwa efektu bez liczby k20.
+-- Sukces: brak osobnego napisu (debuff ma wlasny napis nad glowa). Porazka: AT_DROLL_FAIL ("Odparte"). Liczba k20 tylko w logu.
+M.FAIL_STATUS = "AT_DROLL_FAIL"
 function M.ShowStatus(res)
-    return ("AT_DROLL_%s_%02d"):format(res.ok and "OK" or "FAIL", res.kept)
+    if res == nil or res.ok then return nil end
+    return M.FAIL_STATUS
 end
 
 -- Poziomy rodziny (rejestr rodziny_debuffow[].poziomy, od najnizszego).
@@ -326,7 +329,9 @@ function M.RollAndApply(caster, target, ids, opts)
         if show == nil then show = M.SHOW end
         if show then
             local name = M.ShowStatus(d.roll)
-            if statExists(name) then
+            if name == nil then
+                -- sukces: napis da sam debuff
+            elseif statExists(name) then
                 -- najpierw wynik, potem debuff: kolejnosc napisow nad glowa i w dzienniku
                 U.Osi("ApplyStatus", target, name, M.SHOW_SEC, 1, caster)
                 d.show = name

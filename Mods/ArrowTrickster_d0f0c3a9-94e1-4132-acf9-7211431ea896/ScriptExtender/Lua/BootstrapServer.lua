@@ -8,7 +8,6 @@ Ext.Require("Core/ProgressionData.lua")
 Ext.Require("Core/Util.lua")
 Ext.Require("Core/Events.lua")
 
-Ext.Require("Mechanics/QoL_AutoEquip.lua")       -- luk po kreatorze (OWNS: QoL_AutoEquip)
 Ext.Require("Mechanics/QoL_ProgressionSync.lua") -- !at_sync suchy przebieg (OWNS: QoL_ProgressionSync, D7)
 Ext.Require("Mechanics/Tempo.lua")               -- Tempo + zwykly atak +1 Trick (OWNS: Tempo)
 Ext.Require("Mechanics/DebuffRoll.lua")          -- rzut k20 lekkich debuffow, "moj debuff" (OWNS: DebuffRoll)

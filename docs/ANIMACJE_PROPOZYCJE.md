@@ -1,5 +1,7 @@
 # Animacje i efekty z vanilli: propozycje do akceptacji (2026-12-03)
 
+**Stan 2026-12-04: autor wybrał wszystkie A; wdrożone** (poza efektem na wariant Salwy). Szczegóły: `decyzje_i_zmiany.md`, „obszar 6”.
+
 Na razie bez kodu. Autor wybiera dla każdego skilla: **A**, **B** albo **zostaw**.
 Dziś każdy skill ma animację 1:1 ze starej klasy, więc kilka wygląda tak samo (Lacerating = Rozszczepiony = zwykły strzał, Szybka ręka = Ukłon = Wielki finał = Zryw).
 

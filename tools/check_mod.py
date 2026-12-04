@@ -609,7 +609,6 @@ def _owns_simple(rx):
 OWNS_DATA = {
     'Bridge': lambda: False,                # most plikowy: bez danych
     'TurnCounter': lambda: False,           # licznik tury: tylko stan w Lua
-    'QoL_AutoEquip': lambda: False,
     'QoL_ProgressionSync': lambda: False,   # D7: suchy przebieg
     'Tempo': _tempo_in_data,
     'Shield': _shield_in_data,
@@ -1042,7 +1041,6 @@ else:
     const = os.path.join(LUA_DIR, 'Core', 'Constants.lua')
     if os.path.isfile(const):
         vanilla_src = {
-            'SHORTBOW': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'Stats', 'Generated', 'Data', 'Weapon.txt'),
             'ActionPoint': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'ActionResourceDefinitions', 'ActionResourceDefinitions.lsx'),
             'BonusActionPoint': os.path.join(VANILLA, 'Shared', 'Public', 'Shared', 'ActionResourceDefinitions', 'ActionResourceDefinitions.lsx'),
         }

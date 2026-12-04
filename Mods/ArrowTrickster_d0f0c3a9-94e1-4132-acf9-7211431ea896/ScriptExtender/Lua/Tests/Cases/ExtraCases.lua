@@ -1073,8 +1073,8 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     eq(ctx, I .. "FORCE.CLAMP", "ForceRolls przycina do 1..20 i obcina ulamki (0, 99, 7.9 -> 1, 20, 7)", fa .. "," .. fb .. "," .. fc, "1,20,7")
     eq(ctx, I .. "FORCE.CLEARED", "ForceRolls(nil) czysci kolejke", DR.ForcedLeft(), 0)
     -- ShowStatus / Describe
-    local ss = {{true, 7, "AT_DROLL_OK_07"}, {true, 20, "AT_DROLL_OK_20"}, {false, 1, "AT_DROLL_FAIL_01"}, {false, 6, "AT_DROLL_FAIL_06"}, {true, 10, "AT_DROLL_OK_10"}}
-    for _, c in ipairs(ss) do eq(ctx, I .. "SHOW." .. c[3], "ShowStatus(" .. s(c[1]) .. ", " .. c[2] .. ")", DR.ShowStatus({ok = c[1], kept = c[2]}), c[3]) end
+    local ss = {{true, 7, "nil"}, {true, 20, "nil"}, {false, 1, "AT_DROLL_FAIL"}, {false, 6, "AT_DROLL_FAIL"}, {true, 10, "nil"}}
+    for _, c in ipairs(ss) do eq(ctx, I .. "SHOW." .. tostring(c[1]) .. c[2], "ShowStatus(" .. s(c[1]) .. ", " .. c[2] .. ")", s(DR.ShowStatus({ok = c[1], kept = c[2]})), c[3]) end
     eq(ctx, I .. "DESC.NIL", "Describe(nil)", DR.Describe(nil), "bez rzutu")
     eq(ctx, I .. "DESC.ADV", "Describe z ulatwieniem", DR.Describe({a = 3, b = 18, kept = 18, dc = 7, ok = true}), "2 x k20: 3 / 18 -> 18 vs 7: sukces")
     eq(ctx, I .. "DESC.ONE", "Describe bez ulatwienia", DR.Describe({a = 5, kept = 5, dc = 7, ok = false}), "k20: 5 vs 7: porazka")
@@ -1794,9 +1794,9 @@ T.Add("static", {id = "S.EXTRA.STATS.LUA_REFS", name = "statusy i spelle, do kto
     local missR = {}
     for k = 1, DR.DIE do
         local nm = DR.ShowStatus({ok = k >= DR.DC, kept = k})   -- wynik k20 po wzieciu lepszego: OK od DC, FAIL ponizej
-        if Ext.Stats.Get(nm) == nil then missR[#missR + 1] = nm end
+        if nm ~= nil and Ext.Stats.Get(nm) == nil then missR[#missR + 1] = nm end
     end
-    ctx:Check(I .. "DROLL", "20 statusow wyniku k20 (FAIL 1-6, OK 7-20) istnieje", #missR == 0, "brak brakow", table.concat(missR, ","))
+    ctx:Check(I .. "DROLL", "status porazki k20 (Odparte) istnieje", #missR == 0, "brak brakow", table.concat(missR, ","))
     -- zadania debuffow z pakietow
     local missQ = {}
     for key in pairs(DR.PACKS) do if Ext.Stats.Get(key) == nil then missQ[#missQ + 1] = key end end
