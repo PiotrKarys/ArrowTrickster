@@ -20,8 +20,9 @@
 --                   walki, na wroga); vanilla BARBED_ARROW_DAMAGE (Gustav Status_BOOST.txt:1781). Opcja B (hook w danych):
 --                   INTEGRACJA.md; przelacznik M.DMG_MODE = "off" + patch danych.
 --                   + Moc POLOWA przez Mechanics/Power.lua (M.Apply "half": pasywka AT_Moc i MOJ debuff na celu PRZED debuffami skoku).
---   SplitCarry      przeniesienie 1 debuffa z 1. celu (priorytet z rejestru: split_priorytet) + bazowe Okulawienie na kazdym
---                   trafionym celu (tez na 1.), przez DebuffRoll.RollAndApply (jeden rzut k20 na cel / skok, PO obrazeniach).
+--   SplitCarry      przeniesienie 1 debuffa z 1. celu (priorytet z rejestru: split_priorytet) na kazdy trafiony skok, przez
+--                   DebuffRoll.RollAndApply (rzut k20 + kubek, PO obrazeniach). Bazowe Okulawienie usuniete z klasy (2026-12-04),
+--                   wiec 1. cel i skoki bez debuffu do przeniesienia nie rzucaja.
 --   SplitSurcharge  doplaty za trafione skoki (cel 2 +1, cel 3 +2, cel 4 +2, cel 5 0) pobierane PO lancuchu (U.SetResource;
 --                   Tarcza liczy spadek zasobu sama). Blokada "nie stac = stop" jest w danych (progi 1/3/5 = suma doplat),
 --                   dlatego pobranie jest odroczone do konca lancucha: progi w danych widza zasob bez niepobranych doplat.
@@ -42,7 +43,6 @@ M.HOP_SPELLS = {"AT_Split_Hop", "AT_Split_Hop3", "AT_Split_Hop4", "AT_Split_Hop5
 M.COSTS = {0, 1, 2, 2, 0}         -- doplata za trafiony cel k (cel 1 = strzal startowy, 0). Suma 0/1/3/5/5.
 M.MAX_TARGETS = #M.COSTS          -- 5
 M.HOP_RADIUS = 9.0                -- = TargetRadius skokow w danych (diagnostyka zatrzymania lancucha)
-M.SLOW = "SLOWED"                 -- id rodziny Okulawienia (R.debuffFamilies)
 M.EV = {["AT_SPLIT_EV_HIT"] = "hit", ["AT_SPLIT_EV_MISS"] = "miss", ["AT_SPLIT_EV_CRIT"] = "crit"}
 M.VISITED = "AT_SPLIT_VISITED"    -- znacznik "trafiony w tym lancuchu" (SpellProperties), zdejmowany na koncu lancucha
 M.STOP = "AT_SPLIT_STOP"          -- nakladany przez hook na strzelca przy pudle; bramka spawnu w danych; zdejmowany tu
@@ -122,14 +122,20 @@ function M.Remaining(prev, cands, visited, radius)
     return left, visitedIn
 end
 
--- Rodzina debuffa do przeniesienia z 1. celu: pierwsza wg split_priorytet (1 = najwyzszy), ktora cel ma (moja, I albo II).
--- fams = R.debuffFamilies; hasFn(statusName) -> bool. Okulawienie (split_priorytet nil) nie jest przenoszone.
+-- Czy cel ma dowolny poziom rodziny (rejestr: poziomy).
+local function hasFam(f, hasFn)
+    for _, s in ipairs(f.poziomy or {}) do if hasFn(s) then return true end end
+    return false
+end
+
+-- Rodzina debuffa do przeniesienia z 1. celu: pierwsza wg split_priorytet (1 = najwyzszy), ktora cel ma (dowolny poziom).
+-- fams = R.debuffFamilies; hasFn(statusName) -> bool. Rodzina bez split_priorytet nie jest przenoszona.
 function M.CarryFamily(fams, hasFn)
     local list = {}
     for _, f in ipairs(fams or {}) do if f.split_priorytet then list[#list + 1] = f end end
     table.sort(list, function(a, b) return a.split_priorytet < b.split_priorytet end)
     for _, f in ipairs(list) do
-        if hasFn(f.I) or (f.II ~= nil and hasFn(f.II)) then return f.id end
+        if hasFam(f, hasFn) then return f.id end
     end
     return nil
 end
@@ -137,15 +143,15 @@ end
 -- Czy cel ma ktorykolwiek MOJ debuff (Moc: "przeciw celowi z twoim debuffem"). fams = R.debuffFamilies, hasFn(status) -> bool.
 function M.HasAnyOfMine(fams, hasFn)
     for _, f in ipairs(fams or {}) do
-        if hasFn(f.I) or (f.II ~= nil and hasFn(f.II)) then return true end
+        if hasFam(f, hasFn) then return true end
     end
     return false
 end
 
--- Pakiet rzutu k20 dla trafionego celu: cel 1 = Okulawienie; skok = przeniesiony debuff (jesli jest) + Okulawienie.
+-- Pakiet rzutu k20 dla trafionego celu: skok = przeniesiony debuff (jesli jest); cel 1 i skok bez przeniesienia = pusty (bez rzutu).
 function M.PackFor(index, carryId)
-    if index > 1 and carryId then return {carryId, M.SLOW} end
-    return {M.SLOW}
+    if index > 1 and carryId then return {carryId} end
+    return {}
 end
 
 -- Statusy obrazen skoku po trafieniu (crit = krytyk skoku). Pusta lista przy DMG_MODE "off". Moc: osobno (Power.lua).
@@ -306,12 +312,9 @@ function M.Open(char) return chains[U.Guid(char)] end
 
 local function now() return Ext.Utils.MonotonicTime() end
 
--- Moj status na celu (zrodlo = strzelec), jak hasMine w DebuffRoll i HasStatus(...,context.Target,context.Source) w danych.
+-- Moj status na celu: sam status z rejestru, bez zrodla (decyzja autora 2026-12-04, jak DebuffRoll.HasMine).
 local function hasMine(target, caster, status)
-    if status == nil or not U.HasStatus(target, status) then return false end
-    local src = U.StatusSource(target, status)
-    if src == nil then return true end
-    return U.Guid(src) == U.Guid(caster)
+    return status ~= nil and U.HasStatus(target, status) == true
 end
 
 local function envFor(caster)
@@ -357,6 +360,7 @@ end
 local function rollDebuffs(ch, a)
     local dr = getDR()
     if dr == nil then stats.noDR = stats.noDR + 1 return {skipped = "noDR"} end
+    if a.ids == nil or #a.ids == 0 then return {skipped = "empty"} end
     stats.rolls = stats.rolls + 1
     local why = ("split#%d"):format(a.index)
     local ok, r1, r2

@@ -22,7 +22,7 @@ local function isMulticlassStart(char)
     return first ~= nil and tostring(first.ClassUUID) ~= C.CLASS_UUID
 end
 
--- Spelle z UnlockSpell w Boosts pasywek (rangi I, AT_Ranks_II/III, Uklon).
+-- Spelle z UnlockSpell w Boosts pasywek (Mistrzostwo trikow I/II/III, Uklon); AddSpells: ProgressionData row.spells.
 local function unlockedBy(passives)
     local out = {}
     for p in pairs(passives) do

@@ -2,7 +2,7 @@
 -- nie pokrywa: koszt, akcja, cooldown). Tylko obserwacja: nic nie zmienia w grze. Przeniesione ze starej klasy (Tests/Watch.lua),
 -- dopasowane do v1.0: oczekiwany koszt liczy warstwy kosztu z danych (tools/stats_src/Status_BOOST.txt; wykluczajace sie warunki):
 --   Uklon (AT_BOW_FREE; z Szybkimi sztuczkami AT_QUICK_BOW_N: sama doplata) > Szybkie sztuczki (AT_QUICK_ON, prog 0/1/2/4/8) > cien (AT_IN_SHADOW),
---   Krok w mroku (AT_STEP_USED_N: 2./3. uzycie), Straznik mroku (2, potem 4: nadwyzka z Lua), Rozszczepiony (doplaty skokow z Lua).
+--   Migniecie (AT_STEP_USED_1: 2. i kolejne uzycia), Straznik mroku (2, potem 4: nadwyzka z Lua), Rozszczepiony (doplaty skokow z Lua).
 --   Listy spelli z rejestru (QUICK, QUICK_T1, QUICK_T2, TRICKS), bez recznie przepisanych nazw.
 -- Na rzut: Tricki i akcje przed / minimum / po (probkowanie co SAMPLE_MS), koszt oczekiwany, zgodnosc (OK / ZLY KOSZT), zwroty,
 -- nalozone statusy AT_, skoki Rozszczepionego (po statusach na innych celach), blokada cooldownu (raz na ture / walke).
@@ -38,7 +38,7 @@ W.QUICK_ON = QT.ON                 -- AT_QUICK_ON
 W.SHADOW = "AT_IN_SHADOW"
 W.BOW = "AT_BOW_FREE"
 W.SENTINEL = "AT_Interrupt_Sentinel"
-W.STEP_RANK = {AT_UmbralStep = 1, AT_UmbralStep_II = 2, AT_UmbralStep_III = 3}
+W.STEP = {AT_UmbralStep = true}     -- jeden spell bez rang od 2026-12-04; kolejne uzycia w turze: AT_STEP_USED_1
 
 local SET = {}
 for _, k in ipairs({"QUICK", "QUICK_T1", "QUICK_T2", "TRICKS"}) do SET[k] = U.SetOf((R.lists or {})[k]) end
@@ -77,17 +77,17 @@ end
 
 -- Oczekiwany koszt rzutu. base = W.CostOf(spell), f = flagi z chwili UsingSpell:
 -- {quick = AT_QUICK_ON, quickCost = prog 0/1/2/4/8, shadow = AT_IN_SHADOW, bow = AT_BOW_FREE,
---  steps = uzycia Kroku w mroku w tej turze (AT_STEP_USED_N), sentinelUses = przechwycenia w tej walce}.
+--  steps = prog Migniecia w tej turze (AT_STEP_USED_1: 0 albo 1), sentinelUses = przechwycenia w tej walce}.
 -- Wynik: {tricks, ap, bap, layer}. Warstwy jak w danych (Status_BOOST.txt), od najwyzszej.
 function W.Expected(spell, base, f)
     f = f or {}
     local e = {tricks = base.tricks, ap = base.ap, bap = base.bap, layer = "baza"}
-    local rank = W.STEP_RANK[spell]
-    if rank then
-        -- AT_STEP_USED_1 (ranga II/III): akcja dodatkowa 0, +2 Tricki (cien +1); AT_STEP_USED_2 (ranga III): +3 (cien +2)
+    if W.STEP[spell] then
+        -- AT_STEP_USED_1 (2. i kazde nastepne uzycie w turze): akcja dodatkowa 0, +2 Tricki (cien: AT_STEP_SHADOW_1, +1); bez limitu
         local n = tonumber(f.steps) or 0
-        if n >= 1 and rank >= n + 1 then
-            e.bap, e.tricks, e.layer = 0, base.tricks + (n + 1) - (f.shadow and 1 or 0), "krok " .. (n + 1) .. (f.shadow and "+cien" or "")
+        if n >= 1 then
+            local c = STEP.NextCost(n, f.shadow)
+            e.bap, e.tricks, e.layer = c.bap, base.tricks + c.tricks, "krok 2+" .. (f.shadow and "+cien" or "")
         end
         return e
     end

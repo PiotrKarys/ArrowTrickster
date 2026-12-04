@@ -40,18 +40,23 @@ local function best(char, list)
     return list[#list]
 end
 
--- Wariant Rozdzierajacej strzaly (Bleed, Poison, Burn, Bane, Slow, Expose) w randze postaci.
+-- Wariant Rozdania (Bleed, Poison, Burn, Bane).
 local function lac(char, fam)
-    return best(char, {"AT_Lacerating_III", "AT_Lacerating_II", "AT_Lacerating"}) .. "_" .. fam
+    return best(char, {"AT_Lacerating"}) .. "_" .. fam
 end
 
--- Rodzina lekkiego debuffu z rejestru (id: BLEEDING, POISONED, BURNING, BANE, SLOWED, EXPOSED) i czy jest na celu (I albo II).
+-- Rodzina lekkiego debuffu z rejestru (id: BLEEDING, POISONED, BURNING, BANE) i czy jest na celu (dowolny poziom).
+-- Od 2026-12-04 rodzina ma poziomy (DoT I-V, Zguba I-II); I/II to skroty do poziomow 1 i 2 (Apply w testach).
 local FAM = {}
-for _, f in ipairs(R.debuffFamilies or {}) do FAM[f.id] = f end
+for _, f in ipairs(R.debuffFamilies or {}) do
+    local lv = f.poziomy or {}
+    FAM[f.id] = {id = f.id, poziomy = lv, I = lv[1], II = lv[2]}
+end
 local function famOn(d, id)
     local f = FAM[id]
     if f == nil then return false end
-    return U.HasStatus(d, f.I) or (f.II ~= nil and U.HasStatus(d, f.II))
+    for _, n in ipairs(f.poziomy) do if U.HasStatus(d, n) then return true end end
+    return false
 end
 
 -- Zwroty z innych zrodel w czasie rzutu: drabinka (krytyk przy wymuszonym trafieniu, zabojstwo). Migawka przed rzutem.
@@ -122,7 +127,7 @@ T.Add("live", {id = "L2.LACERATING", name = "Rozdzierajaca: koszt 1, Moc dopiero
                         dFull == 1 and last.applied == true and last.status == Power.DMG.full, "+1, " .. Power.DMG.full,
                         ("+%d, ostatnio %s (cel mial %s)"):format(dFull, s(last.status), s(last.because)))
                     balance(ctx, "L2.LACERATING.NO_REFUND_DEBUFFED", "cel z moim debuffem: bilans -1 (Rozdzierajaca bez zwrotu)", a - 1, sn)
-                    ctx:Check("L2.LACERATING.DEBUFF_2", "Toksyna na celu (I, przy randze II+ moze od razu II)", famOn(d, "POISONED"), "jest",
+                    ctx:Check("L2.LACERATING.DEBUFF_2", "Zatrucie na celu (kubek)", famOn(d, "POISONED"), "jest",
                         yn(famOn(d, "POISONED")))
                     nxt()
                 end)
@@ -137,15 +142,15 @@ T.Add("live", {id = "L2.LACERATING", name = "Rozdzierajaca: koszt 1, Moc dopiero
                     end
                     a = ctx:Tricks()
                     local hp0, sn = hp(d), snap()
-                    ctx:Cast(lac(ctx.char, "Slow"), d, CAST_MS, function()
-                        local hit = (hp(d) or 0) < (hp0 or 0) or famOn(d, "SLOWED")
+                    ctx:Cast(lac(ctx.char, "Burn"), d, CAST_MS, function()
+                        local hit = (hp(d) or 0) < (hp0 or 0) or famOn(d, "BURNING")
                         if hit then
                             for _, id in ipairs(ids) do ctx:Skip(id, "pudlo", "mimo " .. info .. " strzal trafil (naturalna 20?)") end
                             return nxt()
                         end
                         missOk = true
                         balance(ctx, ids[1], "pudlo: bilans -1, bez zwrotu", a - 1, sn, info)
-                        ctx:Check(ids[2], "pudlo: bez Okulawienia", not famOn(d, "SLOWED"), "brak", yn(famOn(d, "SLOWED")))
+                        ctx:Check(ids[2], "pudlo: bez Rozzarzenia", not famOn(d, "BURNING"), "brak", yn(famOn(d, "BURNING")))
                         ctx:Check(ids[3], "pudlo skillem: znacznik Asa na celu", U.HasStatus(d, "AT_ACE_MARK"), "jest", yn(U.HasStatus(d, "AT_ACE_MARK")))
                         nxt()
                     end)
@@ -160,7 +165,7 @@ T.Add("live", {id = "L2.LACERATING", name = "Rozdzierajaca: koszt 1, Moc dopiero
                 ctx:PrepTricks() ctx:ForceHit()   -- ForceHit zdejmuje KP +100 z manekina (Unforce)
                 local r0, sn = Ace.Stats().refunds or 0, snap()
                 a = ctx:Tricks()
-                ctx:Cast(lac(ctx.char, "Slow"), d, CAST_MS, function()
+                ctx:Cast(lac(ctx.char, "Burn"), d, CAST_MS, function()
                     local r1 = Ace.Stats().refunds or 0
                     balance(ctx, "L2.ACE.REFUND", "trafienie oznaczonego celu z moim debuffem: -1 +1 (As w rekawie)", a, sn,
                         ("zwroty Asa %d -> %d, ostatnio %s"):format(r0, r1, s((Ace.Last() or {}).why)))
@@ -174,13 +179,14 @@ T.Add("live", {id = "L2.LACERATING", name = "Rozdzierajaca: koszt 1, Moc dopiero
     end})
 
 -- ---------------------------------------------------------------- Salwa sztuczek (poz. 2): koszt 2, Moc na kazdym celu z moim debuffem
--- 3 manekiny co 2,5 m, cel = srodkowy (strefa 3 m). Odsloniecie (moj debuff bez obrazen) na 1. i 2., trzeci czysty.
--- Rzut k20 wymuszony na porazke: bez nowych debuffow (Moc liczy stan sprzed strzalu; rzuty sprawdza L2.DROLL2.VOLLEY).
-T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, Moc na celach z moim debuffem (ranga I: polowa)", layer = "L2", needsAT = true,
+-- 3 manekiny co 2,5 m, cel = srodkowy (strefa 3 m). Zguba (moj debuff bez obrazen) na 1. i 2., trzeci czysty.
+-- Rzut k20 wymuszony na porazke (3 cele x do 3 strzal = 9 k20): bez nowych debuffow (Moc liczy stan sprzed strzalu;
+-- strzaly i rzuty sprawdza L2.VOLLEY3 w Tests/Cases/VolleyCases.lua).
+T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, pelna Moc na celach z moim debuffem", layer = "L2", needsAT = true,
     minLevel = T.Lvl("AT_Volley"), timeout = 40000,
     run = function(ctx, done)
         local ds
-        local sp = best(ctx.char, {"AT_Volley_III", "AT_Volley_II", "AT_Volley"}) .. "_BloodMist"
+        local sp = best(ctx.char, {"AT_Volley"}) .. "_BloodMist"
         local kind = ((T.Spell(sp) or {}).moc == "polowa") and "half" or "full"
         T.Seq(ctx, {
             function(nxt) ctx:Dummies(3, function(l, why)
@@ -188,10 +194,10 @@ T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, Moc na celach z moim de
                 ds = l nxt() end) end,
             function(nxt)
                 for _, d in ipairs(ds) do ctx:CleanDummy(d) end
-                ctx:Apply(ds[1], FAM.EXPOSED.I, 3)
-                ctx:Apply(ds[2], FAM.EXPOSED.I, 3)
+                ctx:Apply(ds[1], FAM.BANE.I, 3)
+                ctx:Apply(ds[2], FAM.BANE.I, 3)
                 ctx:PrepTricks() ctx:ForceHit()
-                DR.ForceRolls({1, 1, 1})
+                DR.ForceRolls({1, 1, 1, 1, 1, 1, 1, 1, 1})
                 local a, p0, sn = ctx:Tricks(), Power.Stats(), snap()
                 ctx:Cast(sp, ds[2], CAST_MS, function(ok, why)
                     if not ok then ctx:Skip("L2.VOLLEY", "rzut", why) return done() end
@@ -468,12 +474,11 @@ T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki
 
 -- ---------------------------------------------------------------- Przebijajacy strzal (poz. 8)
 -- Obrazenia na kazdym celu w linii (bez rzutu ataku); przy nieudanym rzucie na Sile komplet: losowy lekki debuff (Lua) +
--- powalenie (+ Przygwozdzony 1 ture na randze II); przy udanym nic.
+-- powalenie (tylko ranga I od 2026-12-04, bez Przygwozdzenia); przy udanym nic.
 T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii, efekty tylko przy nieudanym rzucie (komplet)", layer = "P4",
     needsAT = true, minLevel = T.Lvl("AT_Piercing_I"), timeout = 40000,
     run = function(ctx, done)
-        local rank2 = U.HasSpell(ctx.char, "AT_Piercing_II")
-        local sp = rank2 and "AT_Piercing_II" or "AT_Piercing_I"
+        local sp = "AT_Piercing_I"
         local l, hp0 = nil, {}
         T.Seq(ctx, {
             function(nxt) ctx:Dummies(3, function(list, why)
@@ -494,19 +499,13 @@ T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii,
                             local h = hp(d)
                             if h and hp0[i] and h < hp0[i] then hit = hit + 1 end
                             local light = false
-                            for _, f in ipairs(PIE.FAMS) do if U.HasStatus(d, f.I) or (f.II and U.HasStatus(d, f.II)) then light = true end end
+                            for _, f in ipairs(PIE.FAMS) do if famOn(d, f.id) then light = true end end
                             local prone = U.HasStatus(d, "AT_PRONE")
-                            local pinned = U.HasStatus(d, "AT_PIERCE_PINNED")
-                            local full = light and prone and (pinned or not rank2)
-                            local none = not light and not prone and not pinned
+                            local full = light and prone
+                            local none = not light and not prone
                             if full then failed = failed + 1 elseif not none then
-                                partial[#partial + 1] = ("m%d: lekki debuff %s, powalenie %s, przygwozdzony %s"):format(i, yn(light), yn(prone), yn(pinned))
+                                partial[#partial + 1] = ("m%d: lekki debuff %s, powalenie %s"):format(i, yn(light), yn(prone))
                             end
-                            if pinned then
-                                local t = DR.StatusTurns(d, "AT_PIERCE_PINNED")
-                                ctx:Check("L4.PIERCE.PINNED_TURNS.m" .. i, "Przygwozdzony na 1 ture", t == 1, 1, s(t))
-                            end
-                            if not rank2 and pinned then partial[#partial + 1] = ("m%d: ranga I z Przygwozdzonym"):format(i) end
                         end
                         ctx:Check("L4.PIERCE.HIT_ALL", "obrazenia na kazdym manekinie w linii (bez rzutu ataku)", hit == #l, #l, hit)
                         ctx:Check("L4.PIERCE.ALL_OR_NOTHING", "efekty w komplecie albo wcale (rzut na Sile)", #partial == 0, "komplet/brak",
@@ -553,12 +552,12 @@ T.Add("live", {id = "L4.SENTINEL", name = "Straznik mroku: koszt 2 -> 4 (nadwyzk
                 ctx:CleanDummy(d)
                 local g = U.Guid(ctx.char)
                 local tempo0 = (Tempo.Load(g) or {}).cancel
-                ctx:Apply(d, FAM.SLOWED.I, 2)
+                ctx:Apply(d, FAM.BURNING.I, 2)
                 ctx:Wait(500, function()
                     intercept(1, function()
                         ctx:Check("L4.SENTINEL.EXTRA", "nadwyzka z Lua po kolejnych przechwyceniach (koszt w danych 2)",
                             table.concat(deltas, ",") == table.concat(want, ","), table.concat(want, ","), table.concat(deltas, ","))
-                        ctx:Check("L4.SENTINEL.DEBUFF_REMOVED", "moj debuff zdjety z atakujacego", not famOn(d, "SLOWED"), "brak", yn(famOn(d, "SLOWED")))
+                        ctx:Check("L4.SENTINEL.DEBUFF_REMOVED", "moj debuff zdjety z atakujacego", not famOn(d, "BURNING"), "brak", yn(famOn(d, "BURNING")))
                         local spent = U.HasStatus(ctx.char, SEN.SPENT)
                         ctx:Check("L4.SENTINEL.SPENT", "wyczerpany po " .. steps .. " przechwyceniach", spent, "jest", yn(spent))
                         local cancel = (Tempo.Load(g) or {}).cancel == true

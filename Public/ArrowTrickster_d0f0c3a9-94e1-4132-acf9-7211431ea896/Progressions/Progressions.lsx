@@ -6,34 +6,33 @@
             <children>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="Tag(AT_SKILL_LACERATING);ActionResource(AT_Tricks,2,0);Proficiency(LightArmor);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows)"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0);Proficiency(LightArmor);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows)"/>
                     <attribute id="IsMulticlass" type="bool" value="true"/>
                     <attribute id="Level" type="uint8" value="1"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_WeaponTrick;AT_TricksPool;AT_TricksShortRest;AT_TrickSpent_Track;AT_Lacerating_I;AT_Moc;AT_Ace;AT_Ace_Miss;AT_Evasion"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_WeaponTrick;AT_TricksPool;AT_TricksShortRest;AT_TrickSpent_Track;AT_Moc;AT_Ace;AT_Ace_Miss;AT_Evasion"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
-                    <attribute id="Selectors" type="LSString" value="SelectSkills(10feaa8a-d74e-5a4e-8f04-b381ddbab728,1)"/>
+                    <attribute id="Selectors" type="LSString" value="AddSpells(74e64130-c12d-4036-a5e6-9fc9f9adbbd0);SelectSkills(10feaa8a-d74e-5a4e-8f04-b381ddbab728,1)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="18c96caf-ebaa-554d-ab25-84af5429117a"/>
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="Tag(AT_SKILL_LACERATING);ActionResource(AT_Tricks,2,0);ProficiencyBonus(SavingThrow,Dexterity);ProficiencyBonus(SavingThrow,Charisma);Proficiency(LightArmor);Proficiency(SimpleWeapons);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows);Proficiency(Daggers)"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0);ProficiencyBonus(SavingThrow,Dexterity);ProficiencyBonus(SavingThrow,Charisma);Proficiency(LightArmor);Proficiency(SimpleWeapons);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows);Proficiency(Daggers)"/>
                     <attribute id="Level" type="uint8" value="1"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_WeaponTrick;AT_TricksPool;AT_TricksShortRest;AT_TrickSpent_Track;AT_Lacerating_I;AT_Moc;AT_Ace;AT_Ace_Miss;AT_Evasion"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_WeaponTrick;AT_TricksPool;AT_TricksShortRest;AT_TrickSpent_Track;AT_Moc;AT_Ace;AT_Ace_Miss;AT_Evasion"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
-                    <attribute id="Selectors" type="LSString" value="SelectSkills(10feaa8a-d74e-5a4e-8f04-b381ddbab728,4);SelectAbilityBonus(b9149c8e-52c8-46e5-9cb6-fc39301c05fe,AbilityBonus,2,1)"/>
+                    <attribute id="Selectors" type="LSString" value="AddSpells(74e64130-c12d-4036-a5e6-9fc9f9adbbd0);SelectSkills(10feaa8a-d74e-5a4e-8f04-b381ddbab728,4);SelectAbilityBonus(b9149c8e-52c8-46e5-9cb6-fc39301c05fe,AbilityBonus,2,1)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="bad0ef40-48b3-5b5d-a7ef-08ba3ba1d1c8"/>
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="Tag(AT_SKILL_VOLLEY);Tag(AT_SKILL_UMBRALSTEP)"/>
                     <attribute id="Level" type="uint8" value="2"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_Unlock_L2"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
+                    <attribute id="Selectors" type="LSString" value="AddSpells(7d0ccb84-4351-4b8a-aed1-7a95e21eb4d5)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="65a71734-a22c-5577-bd32-857bd89fd849"/>
                 </node>
@@ -51,8 +50,9 @@
                     <attribute id="AllowImprovement" type="bool" value="true"/>
                     <attribute id="Level" type="uint8" value="4"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_QuickTricks;AT_Sleight_I;AT_Info_Sleight"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_QuickTricks;AT_Split_Track"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
+                    <attribute id="Selectors" type="LSString" value="AddSpells(fd0f9cb3-a0af-44be-8b75-c3f2020ffa2c)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="f7bacc46-042f-57fe-a359-b616d63d2170"/>
                 </node>
@@ -61,8 +61,7 @@
                     <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="Level" type="uint8" value="5"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_Unlock_L5;AT_Split_Track;AT_Info_Aimed;AT_Info_Split"/>
-                    <attribute id="PassivesRemoved" type="LSString" value="AT_Info_Sleight"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_Mastery_I"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="efd8dba5-0221-5e4a-9ad1-6cc8eab97f26"/>
@@ -71,8 +70,6 @@
                     <attribute id="AllowImprovement" type="bool" value="false"/>
                     <attribute id="Level" type="uint8" value="6"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_Mastery_II;AT_Ranks_II"/>
-                    <attribute id="PassivesRemoved" type="LSString" value="AT_Lacerating_I;AT_Unlock_L2;AT_Sleight_I;AT_Unlock_L5;AT_Info_Aimed;AT_Info_Split"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="0e993e7c-c66b-5b6e-8009-83877b3c3014"/>
@@ -81,7 +78,8 @@
                     <attribute id="AllowImprovement" type="bool" value="false"/>
                     <attribute id="Level" type="uint8" value="7"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_ShadowArcher"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_Mastery_II;AT_ShadowArcher"/>
+                    <attribute id="PassivesRemoved" type="LSString" value="AT_Mastery_I"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="3729541a-493a-5ebb-af08-7f59fa8da203"/>
@@ -90,8 +88,9 @@
                     <attribute id="AllowImprovement" type="bool" value="true"/>
                     <attribute id="Level" type="uint8" value="8"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_PiercingRank_I;AT_Ladder;AT_Ladder_Track;AT_Info_Piercing"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_Ladder;AT_Ladder_Track"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
+                    <attribute id="Selectors" type="LSString" value="AddSpells(4c8b5c63-6f47-4ff0-b925-5eec4cbceb10)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="e324c6f9-2278-5716-982e-5c7ec15ba227"/>
                 </node>
@@ -100,7 +99,6 @@
                     <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="Level" type="uint8" value="9"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesRemoved" type="LSString" value="AT_Info_Piercing"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
                     <attribute id="Selectors" type="LSString" value="SelectPassives(9bc7cdb2-1dd5-5365-89c7-63875f0d39e1,1,AT_PerformanceStyle);SelectPassives(a9d677f5-0eb0-554a-8f20-99debc6c263f,1,AT_StageAct)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
@@ -120,8 +118,8 @@
                     <attribute id="AllowImprovement" type="bool" value="false"/>
                     <attribute id="Level" type="uint8" value="11"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
-                    <attribute id="PassivesAdded" type="LSString" value="AT_Mastery_III;AT_Ranks_III"/>
-                    <attribute id="PassivesRemoved" type="LSString" value="AT_Mastery_II;AT_Ranks_II;AT_PiercingRank_I"/>
+                    <attribute id="PassivesAdded" type="LSString" value="AT_Mastery_III"/>
+                    <attribute id="PassivesRemoved" type="LSString" value="AT_Mastery_II"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="6b94ab36-1c84-5285-9215-9d93d31ae9c7"/>

@@ -29,14 +29,15 @@ check("Moc: czysty cel bez Mocy", Power.Apply(host, eg, "full", "sim") == nil)
 E.statuses.AT_BLEEDING_I = {turns = 2, src = hg}
 check("Moc: cel z moim debuffem -> AT_MOC_DMG", Power.Apply(host, eg, "full", "sim") == "AT_MOC_DMG" and calls("ApplyStatus", eg, "AT_MOC_DMG") == 1)
 check("Moc polowa -> AT_MOC_HALF_DMG", Power.Apply(host, eg, "half", "sim") == "AT_MOC_HALF_DMG")
--- debuff innego zrodla nie liczy sie jako moj
+-- 2026-12-04 (bez rang, zad. 2): "moj debuff" bez sprawdzania zrodla -> debuff AT_ innego zrodla tez sie liczy
 local F = W_ADD("f0000000-0000-0000-0000-000000000001", {enemy = true})
 F.statuses.AT_BLEEDING_I = {turns = 2, src = "x0000000-0000-0000-0000-000000000009"}
-check("Moc: debuff cudzy nie liczy sie", Power.Apply(host, F.g, "full", "sim") == nil)
+check("Moc: debuff AT_ innego zrodla tez sie liczy", Power.Apply(host, F.g, "full", "sim") == "AT_MOC_DMG")
+local C0 = W_ADD("f0000000-0000-0000-0000-000000000002", {enemy = true})
 
 -- 2. As w rekawie
 check("As: zwrot przy moim debuffie", Ace.OnHit(eg, host) == true and calls("ApplyStatus", hg, "AT_ACE_REFUND") == 1)
-check("As: bez zwrotu na czysty cel", Ace.OnHit(F.g, host) == false)
+check("As: bez zwrotu na czysty cel", Ace.OnHit(C0.g, host) == false)
 
 -- 3. Detonator: 2 DoT-y -> nie gotowy; 3 -> gotowy; cios; zwrot za zabojstwo
 E.statuses.AT_POISONED_I = {turns = 2, src = hg}
@@ -66,10 +67,10 @@ check("licznik: 1 skill w turze (Krok w mroku neutralny)", st and st.skills == 1
 
 -- 5. Publicznosc: zabojstwo celu z moim debuffem, raz na runde
 local G = W_ADD("g0000000-0000-0000-0000-000000000001", {enemy = true, combat = H.combat})
-G.statuses.AT_EXPOSED = {turns = 2, src = hg}
+G.statuses.AT_BANE_I = {turns = 2, src = hg}
 DISPATCH("KilledBy", G.g, host, host, 0)
 local K = W_ADD("k0000000-0000-0000-0000-000000000001", {enemy = true, combat = H.combat})
-K.statuses.AT_SLOWED_I = {turns = 2, src = hg}
+K.statuses.AT_BLEEDING_I = {turns = 2, src = hg}
 DISPATCH("KilledBy", K.g, host, host, 0)
 check("Publicznosc: jeden zwrot w rundzie", calls("ApplyStatus", hg, "AT_AUDIENCE_REFUND") == 1)
 
@@ -105,10 +106,10 @@ check("Wyrocznia: Salwa + Uklon + Szybkie(4) = 4 triki, 0 AP (jest " .. tostring
 local ed = Wt.Expected("AT_Detonator", Wt.CostOf("AT_Detonator"), {bow = true})
 check("Wyrocznia: Detonator z Uklonem = 3 triki (jest " .. tostring(ed.tricks) .. ")", ed.tricks == 3)
 
--- A6 Salwa: 1k6 + premia, bez Zrecznosci
+-- Salwa (zad. 3 przebudowy bez rang, 2026-12-04): 1. strzala 1k4 bez premii (2. i 3. w Mechanics/Volley.lua), bez Zrecznosci
 local vs = Ext.Stats.Get("AT_Volley_BloodMist")
 local ss = vs and tostring(vs.SpellSuccess or "") or ""
-check("A6 Salwa: SpellSuccess ma 1d6+LevelMapValue(AT_SkillBonus)", ss:find("1d6+LevelMapValue(AT_SkillBonus)", 1, true) ~= nil)
+check("Salwa: SpellSuccess ma 1d4 bez AT_SkillBonus", ss:find("1d4", 1, true) ~= nil and ss:find("AT_SkillBonus", 1, true) == nil)
 check("A6 Salwa: SpellSuccess bez DexterityModifier", ss ~= "" and ss:find("DexterityModifier", 1, true) == nil)
 
 -- A10 bez sredniego pancerza

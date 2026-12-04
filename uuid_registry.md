@@ -93,17 +93,14 @@ Przeniesione 1:1 ze starej klasy (plan pkt 1a: wlasne UUID zasobow z prefiksem `
 | MultiEffectInfo AT_Pierce_CastEffect (Przebijajacy strzal, poprawka G2; kopia DA 9055902c-42c1-481a-bd31-7cff322374b8) | a59737e7-fe62-4eb3-9029-1a374dbc96b1 |
 
 
-## Opisy skilli na ekranie awansu przez Tag (2026-12-03, próba poz. 1-2)
-Tag bez działania w Boosts progresji + ProgressionDescription z ExactMatch "Tag(...)"; zastępuje pasywki AT_Info_* (widoczne w karcie postaci).
+## Skille przez AddSpells (2026-12-04, przebudowa bez rang, zadanie 1)
+Nowe listy `AddSpells` (uuid4). Tagi `AT_SKILL_*` i ich 4 wpisy ProgressionDescription (968acd08, baf46b72, 4df2e8a6, 0d4ca98c, 99c0f138, d7ddf2ef, 9ac6981c) usunięte; UUID nie wracają.
 | UUID | Co | Gdzie | Od |
 |---|---|---|---|
-| 968acd08-885e-43f9-b9f8-4f9f0644cfda | Tag `AT_SKILL_LACERATING` (kategoria Code) | `Public/…/Tags/968acd08-….lsx`, Boosts progresji poz. 1 (oba węzły) | opisy awansu |
-| baf46b72-9083-4460-bd3b-fe42e6298dbf | Tag `AT_SKILL_VOLLEY` | `Public/…/Tags/baf46b72-….lsx`, Boosts poz. 2 | opisy awansu |
-| 4df2e8a6-bc71-4eda-9002-4799ec632216 | Tag `AT_SKILL_UMBRALSTEP` | `Public/…/Tags/4df2e8a6-….lsx`, Boosts poz. 2 | opisy awansu |
-| 0d4ca98c-fea7-4d21-b457-c821e6aeafce | ProgressionDescription Rozdanie, poz. 1 (bad0ef40) | `Public/…/Progressions/ProgressionDescriptions.lsx` | opisy awansu |
-| 99c0f138-4da3-42c4-9619-6a13f9d3e4f6 | ProgressionDescription Rozdanie, poz. 1 multiclass (18c96caf) | jw. | opisy awansu |
-| d7ddf2ef-2cc9-44bb-bacf-ddb878044413 | ProgressionDescription Salwa, poz. 2 (65a71734) | jw. | opisy awansu |
-| 9ac6981c-2c7f-4ce4-862c-380e0442f34d | ProgressionDescription Krok w mroku, poz. 2 (65a71734); opis h90d46c7a (18 m bez parametru) | jw. | opisy awansu |
+| 74e64130-c12d-4036-a5e6-9fc9f9adbbd0 | SpellList "AT Arrow Trickster L1 Lacerating" (AddSpells poz. 1, oba węzły: AT_Lacerating) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
+| 7d0ccb84-4351-4b8a-aed1-7a95e21eb4d5 | SpellList "AT Arrow Trickster L2 Volley Umbral Step" (AddSpells poz. 2: AT_Volley, AT_UmbralStep) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
+| fd0f9cb3-a0af-44be-8b75-c3f2020ffa2c | SpellList "AT Arrow Trickster L5 Split" (AddSpells poz. 5: AT_Split) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
+| 4c8b5c63-6f47-4ff0-b925-5eec4cbceb10 | SpellList "AT Arrow Trickster L8 Piercing" (AddSpells poz. 8: AT_Piercing_I) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |
 
 ## Próba: karta jako pocisk (2026-12-03, do usunięcia po próbie)
 | UUID | Co | Gdzie | Od |

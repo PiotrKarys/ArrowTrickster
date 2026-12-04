@@ -3,7 +3,7 @@
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
 
 // ============================================================
-// Przebijajacy strzal (poz. 8 ranga I przez AT_PiercingRank_I; ranga II na 11 przez AT_Ranks_III). Linia 20 m, 2 m szerokosci,
+// Przebijajacy strzal (poz. 8, AddSpells; tylko ranga I od 2026-12-04, nazwa AT_Piercing_I zostaje). Linia 20 m, 2 m szerokosci,
 // bez rzutu na trafienie: jeden rzut celu na Sile (ST 8 + bieglosc + mod Cha). Kosc v4: 1k6 + Zr + premia (do decyzji autora).
 // Porazka rzutu: obrazenia + losowy lekki debuff (Lua: Mechanics/Piercing.lua po znaczniku AT_PIERCE_REQ) + przewrocenie;
 // ranga II dodatkowo przygwozdzenie. Sukces rzutu: pelne obrazenia bez efektow. Moc pelna w obu galeziach (AT_MOC_EV).
@@ -24,7 +24,7 @@ data "SpellFail" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+
 data "TargetConditions" "Character() and not Self() and not Ally() and not Dead()"
 data "Icon" "AT_Icon_Piercing"
 data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;3"
-data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;3"
+data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;4"
 data "TooltipDamageList" "DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing)"
 data "TooltipAttackSave" "Strength"
 data "TooltipStatusApply" "ApplyStatus(AT_PRONE,100,1)"
@@ -52,13 +52,3 @@ data "SpellType" "Zone"
 using "AT_Piercing_Base"
 data "UseCosts" "ActionPoint:1;AT_Tricks:2"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing);ApplyStatus(AT_PIERCE_REQ,100,0);ApplyStatus(AT_PRONE,100,1)"
-
-new entry "AT_Piercing_II"
-type "SpellData"
-data "SpellType" "Zone"
-using "AT_Piercing_I"
-data "Icon" "AT_Icon_Piercing_R2"
-data "UseCosts" "ActionPoint:1;AT_Tricks:2"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing);ApplyStatus(AT_PIERCE_REQ,100,0);ApplyStatus(AT_PRONE,100,1);ApplyStatus(AT_PIERCE_PINNED,100,1)"
-data "DisplayName" "h7bdcd621g6743g4252ga172g6509f151b6fa;3"
-data "Description" "h67eed3a0gd157g511bg8e4bgbe6017ee0e32;3"

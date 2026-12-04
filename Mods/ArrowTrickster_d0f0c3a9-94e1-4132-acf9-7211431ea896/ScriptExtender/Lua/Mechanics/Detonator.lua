@@ -1,20 +1,23 @@
 -- OWNS: Detonator
 -- Detonator (poz. 10, AddSpells; jedna ranga). Decyzje autora (v3/v4, R12; BV2 B6/B7; 2026-12-01 po BV2):
 --   koszt 3 Tricki bez akcji, raz na walke, zasieg 12 m, sztylet w glownej rece (dane),
---   CEL: 3 ROZNE moje DoT-y zadajace obrazenia (Krwawa rana, Toksyna, Rozzarzenie; poziom I albo II) -> znacznik AT_DETONABLE (Lua),
---   CIOS: 2k10 za kazdy moj debuff na celu bez limitu (rodzina lekka I/II = 1, przewrocenie = 1; statusy AT_DETO_D10_1..7),
---         + Moc (Mechanics/Power.lua, przed czyszczeniem) + od razu wszystkie pozostale tiki moich DoT-ow (AT_DETO_TICK_*),
+--   CEL: 3 ROZNE moje DoT-y zadajace obrazenia (Krwawienie, Zatrucie, Rozzarzenie; dowolny poziom I-V) -> znacznik AT_DETONABLE (Lua),
+--   CIOS: 2k10 za kazdy moj debuff na celu bez limitu (rodzina = 1 niezaleznie od poziomu, Zguba = 1, przewrocenie = 1; AT_DETO_D10_1..7),
+--         + Moc (Mechanics/Power.lua, przed czyszczeniem) + od razu wszystkie pozostale tiki moich DoT-ow (AT_DETO_TICK_*;
+--         kosci = poziom DoT-u x pozostale tury, poziom V x 4 tury = 20),
 --         potem zdjecie wszystkich moich debuffow; ZABOJSTWO ciosem zwraca 3 Tricki (status AT_DETO_REFUND, okno M.KILL_MS).
 -- Przebieg (poprawka F4 starej klasy): AT_Detonator = szybki teleport obok celu (dane), po jego CastedSpell Lua rzuca
 --   AT_Detonator_Strike (ruch pchniecia sztyletem, znacznik AT_DETO_HIT); brak ciosu w STRIKE_FALLBACK_MS -> detonacja bez animacji.
--- "Moj" w Detonatorze = zrodlo statusu to postac AT (U.StatusSource; zrodlo nieczytelne = liczymy, licznik w statystykach).
--- Tury DoT-ow dwiema drogami (Osi.GetStatusTurns i Ext.Entity), rozbieznosc = log [AT] i mniejsza wartosc (decyzja autora).
+-- "Moj" w Detonatorze = status z rejestru na celu, bez sprawdzania zrodla (decyzja autora 2026-12-04, jak DebuffRoll.HasMine).
+-- Tury DoT-ow dwiema drogami (Osi.GetStatusTurns i Ext.Entity), rozbieznosc = log [AT] i mniejsza wartosc (decyzja autora);
+-- odczyt wspolny z kubkiem: DebuffRoll.PickTurns / EntityTurns.
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local Power = Ext.Require("Mechanics/Power.lua")
+local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 
 local M = {}
 M.MARK = "AT_DETONABLE"
@@ -26,14 +29,16 @@ M.LIMIT = nil
 M.DMG = {"AT_DETO_D10_1", "AT_DETO_D10_2", "AT_DETO_D10_3", "AT_DETO_D10_4", "AT_DETO_D10_5", "AT_DETO_D10_6", "AT_DETO_D10_7"}
 M.REFUND = "AT_DETO_REFUND"   -- zabojstwo ciosem: +3 Tricki (RestoreResource w danych)
 M.KILL_MS = 3000               -- okno: KilledBy celu po ciosie
--- Tiki DoT-ow (B7). Kosci tiku i typ obrazen = TickFunctors statusow w danych (Status_BOOST.txt: AT_BLEEDING_I 1d4 Slashing itd.;
--- pola funktorow nieczytelne w SE v33, zgodnosc pilnuje test S.BV2.B7.DATA w atrapie offline).
-M.DOTS = {
-    AT_BLEEDING_I = {fam = "BLEED", dice = 1, type = "Slashing"}, AT_BLEEDING_II = {fam = "BLEED", dice = 2, type = "Slashing"},
-    AT_POISONED_I = {fam = "POISON", dice = 1, type = "Poison"}, AT_POISONED_II = {fam = "POISON", dice = 2, type = "Poison"},
-    AT_BURNING_I = {fam = "BURN", dice = 1, type = "Fire"}, AT_BURNING_II = {fam = "BURN", dice = 2, type = "Fire"},
-}
-M.TICK_MAX = 8            -- najwiecej kosci w jednym statusie (statusy _1.._8); wiecej = przyciecie + log
+-- Tiki DoT-ow (B7). Kosci tiku = numer poziomu (rejestr rodziny_debuffow: poziomy, dot.typ; Status_BOOST.txt AT_BLEEDING_I 1d4 ...
+-- AT_BLEEDING_V 5d4); pola funktorow nieczytelne w SE v33, zgodnosc pilnuje test S.BV2.B7.DATA w atrapie offline.
+M.TICK_FAM = {BLEEDING = "BLEED", POISONED = "POISON", BURNING = "BURN"}   -- id rodziny -> czesc nazwy AT_DETO_TICK_<X>_<n>
+M.DOTS = {}
+for _, f in ipairs(R.debuffFamilies or {}) do
+    if f.dot and M.TICK_FAM[f.id] then
+        for i, s in ipairs(f.poziomy or {}) do M.DOTS[s] = {fam = M.TICK_FAM[f.id], dice = i, type = f.dot.typ} end
+    end
+end
+M.TICK_MAX = 20           -- najwiecej kosci w jednym statusie (statusy _1.._20: poziom V x 4 tury); wiecej = przyciecie + log
 M.TICK_FMT = "AT_DETO_TICK_%s_%d"
 -- VERIFY (B7, test w grze): czy GetStatusTurns liczy takze tik biezacej rundy. Pozostale tiki = tury + TICK_OFFSET.
 M.TICK_OFFSET = 0
@@ -51,8 +56,8 @@ M.DOT_GROUPS = {}   -- rodziny z obrazeniami co ture (rejestr rodziny_debuffow.d
 do
     local inFam = {}
     for _, f in ipairs(R.debuffFamilies or {}) do
-        local g = {f.I}
-        if f.II then g[#g + 1] = f.II end
+        local g = {}
+        for _, s in ipairs(f.poziomy or {}) do g[#g + 1] = s end
         M.GROUPS[#M.GROUPS + 1] = g
         if f.dot then M.DOT_GROUPS[#M.DOT_GROUPS + 1] = g end
         for _, s in ipairs(g) do inFam[s] = true end
@@ -93,18 +98,8 @@ end
 -- Nazwa statusu tikow (fam = BLEED/POISON/BURN, n = kosci 1..TICK_MAX).
 function M.TickStatus(fam, n) return M.TICK_FMT:format(fam, n) end
 
--- Pozostale tury z dwoch odczytow (czyste). osi/ent = liczba albo nil. Wynik: tury (nil = brak odczytu), note.
--- Rozbieznosc: mniejsza wartosc (decyzja autora, runda 4). Ujemne (-1 = bez konca) = brak odczytu.
-function M.PickTurns(osi, ent)
-    osi, ent = tonumber(osi), tonumber(ent)
-    if osi ~= nil and osi < 0 then osi = nil end
-    if ent ~= nil and ent < 0 then ent = nil end
-    if osi == nil and ent == nil then return nil, "brak odczytu" end
-    if osi == nil then return ent, "tylko Ext.Entity" end
-    if ent == nil then return osi, "tylko Osiris" end
-    if osi ~= ent then return math.min(osi, ent), ("rozbieznosc osi=%d ent=%d"):format(osi, ent) end
-    return osi, "zgodne"
-end
+-- Pozostale tury z dwoch odczytow (czyste): wspolne z kubkiem (DebuffRoll.PickTurns). Rozbieznosc = mniejsza wartosc.
+M.PickTurns = DR.PickTurns
 
 -- Plan tikow (czyste). dots = lista {status, turns}. Wynik: lista {status (AT_DETO_TICK_*), src, fam, type, dice, turns, capped}.
 -- Status spoza M.DOTS albo 0 tur (+ TICK_OFFSET) = pominiety.
@@ -125,7 +120,7 @@ function M.PlanTicks(dots)
 end
 
 -- ---------------------------------------------------------------- gra
-local stats = {marked = 0, unmarked = 0, unknownSource = 0, checks = 0, hits = 0, cleared = 0, otherTargets = 0, strikes = 0, fallbacks = 0}
+local stats = {marked = 0, unmarked = 0, checks = 0, hits = 0, cleared = 0, otherTargets = 0, strikes = 0, fallbacks = 0}
 local aimed = {}   -- caster guid -> {target, t}
 local hits = {}    -- caster guid -> {target, t}: ostatni cios (zwrot za zabojstwo)
 local fellBack = {} -- caster guid -> {target, t}: detonacja z zapasu; spozniony AT_DETO_HIT na ten cel = pomin (review S3)
@@ -140,28 +135,15 @@ function M.Stats()
     return o
 end
 
--- Tury statusu przez Ext.Entity. VERIFY: entity.ServerCharacter.StatusManager.Statuses[i].StatusId / CurrentLifeTime / LifeTime
--- (wzorzec Tests/Cases/DebuffRoll.lua:38). Czas w sekundach (LifeTime wielokrotnosc 6, np. 12 = 2 tury) albo w turach.
-function M.EntityTurns(target, status)
-    local ok, cur, full = pcall(function()
-        for _, st in pairs(U.Entity(target).ServerCharacter.StatusManager.Statuses) do
-            if st.StatusId == status then return st.CurrentLifeTime, st.LifeTime end
-        end
-    end)
-    cur, full = ok and tonumber(cur) or nil, ok and tonumber(full) or nil
-    if cur == nil then return nil end
-    if cur < 0 then return -1 end
-    if full ~= nil and full >= 6 and full % 6 == 0 then return math.floor(cur / 6 + 0.5) end
-    return math.floor(cur + 0.5)
-end
+-- Tury statusu przez Ext.Entity: wspolne z kubkiem (DebuffRoll.EntityTurns, VERIFY tam).
+M.EntityTurns = function(target, status) return DR.EntityTurns(target, status) end
 
 -- Tury DoT-ow na celu: lista {status, turns}; diagnostyka w `diag`.
 local function dotTurns(target, diag)
     local out = {}
     for s in pairs(M.DOTS) do
         if U.HasStatus(target, s) then
-            local ok, v = U.Osi("GetStatusTurns", target, s)   -- R4 potwierdzone 2026-11-30 (DebuffRoll.StatusTurns)
-            local osi = ok and tonumber(v) or nil
+            local osi = DR.StatusTurns(target, s)   -- R4 potwierdzone 2026-11-30
             local ent = M.EntityTurns(target, s)
             local t, note = M.PickTurns(osi, ent)
             diag[#diag + 1] = ("%s osi=%s ent=%s -> %s (%s)"):format(s, tostring(osi), tostring(ent), tostring(t), note)
@@ -175,15 +157,9 @@ local function dotTurns(target, diag)
     return out
 end
 
--- Czy status na celu jest "moj" (zrodlo = dowolna postac AT).
+-- Czy status na celu jest "moj": status z rejestru na celu, bez zrodla (decyzja autora 2026-12-04).
 local function mine(target, s)
-    if not U.HasStatus(target, s) then return false end
-    local src = U.StatusSource(target, s)
-    if src == nil then
-        stats.unknownSource = stats.unknownSource + 1
-        return true
-    end
-    return TC.IsAT(src) == true
+    return U.HasStatus(target, s) == true
 end
 
 function M.CountOn(target)

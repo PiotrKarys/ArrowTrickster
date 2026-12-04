@@ -5,6 +5,26 @@
         <node id="root">
             <children>
                 <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L1 Lacerating"/>
+                    <attribute id="Spells" type="LSString" value="AT_Lacerating"/>
+                    <attribute id="UUID" type="guid" value="74e64130-c12d-4036-a5e6-9fc9f9adbbd0"/>
+                </node>
+                <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L2 Volley Umbral Step"/>
+                    <attribute id="Spells" type="LSString" value="AT_Volley;AT_UmbralStep"/>
+                    <attribute id="UUID" type="guid" value="7d0ccb84-4351-4b8a-aed1-7a95e21eb4d5"/>
+                </node>
+                <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L5 Split"/>
+                    <attribute id="Spells" type="LSString" value="AT_Split"/>
+                    <attribute id="UUID" type="guid" value="fd0f9cb3-a0af-44be-8b75-c3f2020ffa2c"/>
+                </node>
+                <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L8 Piercing"/>
+                    <attribute id="Spells" type="LSString" value="AT_Piercing_I"/>
+                    <attribute id="UUID" type="guid" value="4c8b5c63-6f47-4ff0-b925-5eec4cbceb10"/>
+                </node>
+                <node id="SpellList">
                     <attribute id="Name" type="FixedString" value="AT Arrow Trickster L10 Detonator"/>
                     <attribute id="Spells" type="LSString" value="AT_Detonator"/>
                     <attribute id="UUID" type="guid" value="9c2258d5-419f-594b-8da8-c371853cb83d"/>

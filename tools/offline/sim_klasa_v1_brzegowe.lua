@@ -153,13 +153,13 @@ do
     T.statuses.AT_BURNING_I = {turns = 2, src = A.g}
     Deto.Refresh(T.g, A.g, "sim")
     check("Detonator: 3 rozne rodziny DoT = gotowy", T.statuses.AT_DETONABLE ~= nil)
-    -- DoT cudzego zrodla (nie-AT) nie liczy sie
+    -- 2026-12-04: zrodlo nie ma znaczenia; DoT spoza AT (vanilla BURNING) nie liczy sie
     local T2 = mkTarget(cmb)
     T2.statuses.AT_BLEEDING_I = {turns = 2, src = A.g}
     T2.statuses.AT_POISONED_I = {turns = 2, src = A.g}
-    T2.statuses.AT_BURNING_I = {turns = 2, src = uuid("x")}
+    T2.statuses.BURNING = {turns = 2, src = uuid("x")}
     Deto.Refresh(T2.g, A.g, "sim")
-    check("Detonator: trzeci DoT cudzego zrodla (nie-AT) nie daje gotowosci", T2.statuses.AT_DETONABLE == nil)
+    check("Detonator: trzeci DoT spoza AT (vanilla) nie daje gotowosci", T2.statuses.AT_DETONABLE == nil)
     -- zdjecie jednego DoT-a zdejmuje znacznik
     T.statuses.AT_BURNING_I = nil
     Deto.Refresh(T.g, A.g, "sim")
@@ -200,7 +200,7 @@ do
     -- plan obrazen dla wielu debuffow (bez limitu 7 statusow, przyciecie do ostatniego)
     check("Detonator: PlanHit(9) przycina do AT_DETO_D10_7 i oznacza over", Deto.PlanHit(9).dmg == "AT_DETO_D10_7" and Deto.PlanHit(9).over == true)
     -- tiki: DoT z 0 tur pominiety, limit kosci
-    local pl = Deto.PlanTicks({{"AT_BLEEDING_I", 0}, {"AT_POISONED_I", 20}})
+    local pl = Deto.PlanTicks({{"AT_BLEEDING_I", 0}, {"AT_POISONED_I", 30}})
     check("Detonator: PlanTicks pomija 0 tur i przycina do TICK_MAX", #pl == 1 and pl[1].capped == true and pl[1].dice == Deto.TICK_MAX)
 end
 
@@ -302,44 +302,44 @@ do
         DISPATCH("KilledBy", victim.g, A.g, A.g, 0)
         return calls("ApplyStatus", A.g, "AT_AUDIENCE_REFUND") - b
     end
-    local V1 = mkEnemy(cmb); V1.statuses.AT_EXPOSED = {turns = 2, src = A.g}
+    local V1 = mkEnemy(cmb); V1.statuses.AT_BANE_I = {turns = 2, src = A.g}
     check("Publicznosc: zabojstwo celu z moim debuffem = +1", kills(V1) == 1)
-    local V2 = mkEnemy(cmb); V2.statuses.AT_EXPOSED = {turns = 2, src = A.g}
+    local V2 = mkEnemy(cmb); V2.statuses.AT_BANE_I = {turns = 2, src = A.g}
     check("Publicznosc: drugie zabojstwo w tej samej rundzie = 0", kills(V2) == 0)
     -- runda 2: znowu mozna
     DISPATCH("TurnEnded", A.g); DISPATCH("CombatRoundStarted", cmb, 2); DISPATCH("TurnStarted", A.g)
-    local V3 = mkEnemy(cmb); V3.statuses.AT_EXPOSED = {turns = 2, src = A.g}
+    local V3 = mkEnemy(cmb); V3.statuses.AT_BANE_I = {turns = 2, src = A.g}
     check("Publicznosc: nowa runda = znowu +1", kills(V3) == 1)
     -- zabojstwo czystego celu
     DISPATCH("TurnEnded", A.g); DISPATCH("CombatRoundStarted", cmb, 3); DISPATCH("TurnStarted", A.g)
     local V4 = mkEnemy(cmb)
     check("Publicznosc: cel bez debuffa = 0", kills(V4) == 0)
     -- debuff cudzy (zrodlo spoza AT)
-    local V5 = mkEnemy(cmb); V5.statuses.AT_EXPOSED = {turns = 2, src = uuid("x")}
-    check("Publicznosc: debuff cudzego zrodla = 0", kills(V5) == 0)
+    local V5 = mkEnemy(cmb); V5.statuses.BLEEDING = {turns = 2, src = uuid("x")}
+    check("Publicznosc: debuff spoza AT (vanilla) = 0", kills(V5) == 0)
     -- debuff zdjety tuz przed smiercia (zapas 2 s)
     local V6 = mkEnemy(cmb)
-    DISPATCH("StatusRemoved", V6.g, "AT_EXPOSED", A.g, 0)
+    DISPATCH("StatusRemoved", V6.g, "AT_BANE_I", A.g, 0)
     CLOCK = CLOCK + 1500
     check("Publicznosc: debuff zdjety 1,5 s przed smiercia (zapas) = +1", kills(V6) == 1)
     DISPATCH("TurnEnded", A.g); DISPATCH("CombatRoundStarted", cmb, 4); DISPATCH("TurnStarted", A.g)
     local V7 = mkEnemy(cmb)
-    DISPATCH("StatusRemoved", V7.g, "AT_EXPOSED", A.g, 0)
+    DISPATCH("StatusRemoved", V7.g, "AT_BANE_I", A.g, 0)
     CLOCK = CLOCK + 2500
     check("Publicznosc: debuff zdjety 2,5 s przed smiercia (po zapasie) = 0", kills(V7) == 0)
     -- sojusznik (nie wrog) z moim debuffem
-    local V8 = W_ADD(uuid("e"), {enemy = false, combat = cmb}); V8.statuses.AT_EXPOSED = {turns = 2, src = A.g}
+    local V8 = W_ADD(uuid("e"), {enemy = false, combat = cmb}); V8.statuses.AT_BANE_I = {turns = 2, src = A.g}
     check("Publicznosc: zabity nie-wrog = 0", kills(V8) == 0)
     -- bez pasywki
     local B = mkAT({}, 5, 30, cmb)
     DISPATCH("CombatRoundStarted", cmb, 5); DISPATCH("TurnStarted", B.g)
-    local V9 = mkEnemy(cmb); V9.statuses.AT_EXPOSED = {turns = 2, src = B.g}
+    local V9 = mkEnemy(cmb); V9.statuses.AT_BANE_I = {turns = 2, src = B.g}
     local b9 = calls("ApplyStatus", B.g, "AT_AUDIENCE_REFUND")
     DISPATCH("KilledBy", V9.g, B.g, B.g, 0)
     check("Publicznosc: bez pasywki = 0", calls("ApplyStatus", B.g, "AT_AUDIENCE_REFUND") - b9 == 0)
     -- zabojstwo poza wlasna tura (tik): atakujacy to ktos inny, wlasciciel = AT
     DISPATCH("TurnEnded", A.g); DISPATCH("CombatRoundStarted", cmb, 6)
-    local V10 = mkEnemy(cmb); V10.statuses.AT_EXPOSED = {turns = 2, src = A.g}
+    local V10 = mkEnemy(cmb); V10.statuses.AT_BANE_I = {turns = 2, src = A.g}
     local b10 = calls("ApplyStatus", A.g, "AT_AUDIENCE_REFUND")
     DISPATCH("KilledBy", V10.g, A.g, V10.g, 0)   -- owner = AT, attacker = np. sam status
     check("Publicznosc: kill tikiem (owner = AT, poza jego tura) = +1", calls("ApplyStatus", A.g, "AT_AUDIENCE_REFUND") - b10 == 1)
@@ -392,7 +392,7 @@ do
     DISPATCH("StatusApplied", T.g, "AT_ACE_EV", A.g, 0)
     check("As: AT_ACE_EV na czystym celu = bez zwrotu", calls("ApplyStatus", A.g, "AT_ACE_REFUND") == b)
     -- debuff dodany w tym samym strzale po AT_ACE_EV (kolejnosc zdarzen): na celu juz jest -> zwrot
-    T.statuses.AT_SLOWED_I = {turns = 2, src = A.g}
+    T.statuses.AT_BLEEDING_I = {turns = 2, src = A.g}
     DISPATCH("StatusApplied", T.g, "AT_ACE_EV", A.g, 0)
     check("As: AT_ACE_EV na celu z moim debuffem = +1", calls("ApplyStatus", A.g, "AT_ACE_REFUND") == b + 1)
     -- bez Atutu sztukmistrza (AT_Moc)
@@ -406,10 +406,10 @@ do
     DISPATCH("StatusApplied", T.g, "AT_ACE_EV", X, 0)
     check("As: zrodlo AT_ACE_EV spoza AT = bez zwrotu", calls("ApplyStatus", X, "AT_ACE_REFUND") == 0)
     -- debuff cudzy
-    local T3 = mkEnemy(cmb); T3.statuses.AT_SLOWED_I = {turns = 2, src = uuid("x")}
+    local T3 = mkEnemy(cmb); T3.statuses.BLEEDING = {turns = 2, src = uuid("x")}
     local b3 = calls("ApplyStatus", A.g, "AT_ACE_REFUND")
     DISPATCH("StatusApplied", T3.g, "AT_ACE_EV", A.g, 0)
-    check("As: cel z cudzym debuffem = bez zwrotu", calls("ApplyStatus", A.g, "AT_ACE_REFUND") == b3)
+    check("As: cel z debuffem spoza AT (vanilla) = bez zwrotu", calls("ApplyStatus", A.g, "AT_ACE_REFUND") == b3)
     -- dwa trafienia pod rzad: kazde daje zwrot (znacznik AT_ACE_MARK jest jednorazowy w danych, nie w Lua)
     local b4 = calls("ApplyStatus", A.g, "AT_ACE_REFUND")
     DISPATCH("StatusApplied", T.g, "AT_ACE_EV", A.g, 0); DISPATCH("StatusApplied", T.g, "AT_ACE_EV", A.g, 0)

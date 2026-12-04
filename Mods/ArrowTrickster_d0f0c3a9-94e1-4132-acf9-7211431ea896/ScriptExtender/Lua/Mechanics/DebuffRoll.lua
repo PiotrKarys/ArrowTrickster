@@ -1,69 +1,60 @@
 -- OWNS: DebuffRoll
--- Rzut k20 lekkich debuffow AT_ (koncept v5 pkt 4; decyzje autora 2026-11-27, decyzje_i_zmiany.md
--- "odpowiedzi autora na pytania o rzut k20 i Tarcze"). Build 1: Lacerating (6 wariantow); build 2: + Salwa (2 zestawy).
+-- Rzut k20 lekkich debuffow AT_ i "kubek" poziomow (przebudowa bez rang 2026-12-04, docs/PRZEBUDOWA_BEZ_RANG.md zad. 2;
+-- decyzje autora: decyzje_i_zmiany.md "rezygnacja z rang" z doprecyzowaniami kubka i Zguby).
 --
 -- Wariant "status-zadanie": SpellSuccess skilla (PO zwrocie i Mocy) naklada na cel ukryty AT_DREQ_<PAKIET> (czas 0,
--- zrodlo = strzelec). Tu: StatusApplied(cel, AT_DREQ_X, strzelec) -> jeden rzut 2 x k20 (wyzszy) na pakiet,
--- sukces od 7 (P = 1 - (6/20)^2 = 0.91) -> kazdy debuff pakietu I albo II; wynik z wartoscia nad celem i w dzienniku
--- walki (status AT_DROLL_OK_<nn> / AT_DROLL_FAIL_<nn>, jeden na wartosc). Salwa: jeden rzut na przeciwnika.
--- Reguly autora: nieudane I -> II zostawia I bez odswiezenia czasu; ponowne Odsloniecie bez rzutu; Echo i Piercing
--- bez rzutu (nie uzywaja AT_DREQ_*); Splitting wola M.RollAndApply. Budowa od zera (2026-12-02): bez Echa; M.HasAnyMine = wspolny
--- warunek "cel ma moj debuff" (D8: tylko Lua) dla Mocy (Mechanics/Power.lua), Asa w rekawie (Ace.lua) i Publicznosci (Audience.lua).
+-- zrodlo = strzelec). Tu: StatusApplied(cel, AT_DREQ_X, strzelec) -> jeden rzut k20 na pakiet (Rozdanie: 2 x k20, wyzszy,
+-- sukces od 7) -> po sukcesie kazda rodzina pakietu idzie przez KUBEK (Salwa: kazda strzala osobno przez M.CupApply,
+-- k20 od 10 bez ulatwienia, Mechanics/Volley.lua):
+--   brak debuffu rodziny            -> poziom I na M.ADD tur (1; z Bis 2: Mechanics/LongShow.lua),
+--   jest debuff                     -> + M.ADD tur (z Bis +2) do pozostalych,
+--   wynik >= M.CUP_UP (4) i poziom < maks. -> poziom + 1 i M.CUP_RESET (2) tury,
+--   na maksimum (DoT V, Zguba II)   -> tury do M.CUP_MAX (4).
+-- Porazka rzutu: nic sie nie zmienia (bez odswiezenia). Czas zawsze jawnie (Osi.ApplyStatus z sekundami), bez StackType Additive.
+-- Wyzszy poziom zdejmuje nizsze w danych (OnApplyFunctors RemoveStatus, tools/stats_src/Status_BOOST.txt).
+-- "Moj debuff" (od 2026-12-04, decyzja autora): sam HasStatus statusu z rejestru (statuses.moj_debuff), BEZ zrodla statusu.
+-- Wspolny warunek M.HasAnyMine: Moc (Power.lua), As w rekawie (Ace.lua), Publicznosc (Audience.lua).
+-- Publiczne API kubka: M.RollAndApply (pakiet), M.CupApply (jedna rodzina: strzala Salwy, Mechanics/Volley.lua), M.Cup (czyste).
 --
--- Warstwy: czyste funkcje (Roll, ShowStatus, Decide) bez Ext/Osi -> testy state bez gry; wykonanie (RollAndApply)
--- czyta swiat przez Core/Util.lua; listener przez Events.On (Core/Events.lua). Zero Osi.* przy ladowaniu pliku.
--- Stan: brak trwalego (rzut jest natychmiastowy). Liczniki i ostatni wynik tylko w pamieci (diagnostyka, !at_droll).
+-- Warstwy: czyste funkcje (Roll, ShowStatus, Cup, Decide, PickTurns) bez Ext/Osi -> testy state bez gry; wykonanie
+-- (RollAndApply) czyta swiat przez Core/Util.lua; listener przez Events.On (Core/Events.lua). Zero Osi.* przy ladowaniu pliku.
+-- Stan: brak trwalego. Pamiec krotkoterminowa kubka (M.PENDING_MS) dla serii nalozen w jednej klatce / z odstepem napisow.
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
+local LS = Ext.Require("Mechanics/LongShow.lua")
 
 local M = {}
 
-M.VERSION = "build2"
+M.VERSION = "cup1"
 M.DC = 7                  -- sukces od 7 (koncept v5 pkt 4)
 M.DIE = 20
-M.TURNS = 2               -- lekkie debuffy: 2 tury (jak ApplyStatus(X,100,2) w danych)
-M.SEC_PER_TURN = 6.0      -- Osi.ApplyStatus: 6 s = 1 tura (Ctx:Apply, Tests/TestRunner.lua:303-306). VERIFY: 12 s = 2 tury
+M.SEC_PER_TURN = 6.0      -- Osi.ApplyStatus: 6 s = 1 tura (Ctx:Apply, Tests/TestRunner.lua:303-306)
 M.SHOW = true             -- pokazuj wynik (status AT_DROLL_*)
 M.NO_STAGGER = false     -- ustawia Tests/TestRunner.lua na czas !at_test (testy sprawdzaja statusy od razu)
-M.STAGGER_MS = 350        -- odstep miedzy napisami nad glowa (gra laczy statusy z tej samej klatki: zgloszenie 2026-11-28, Okulawienie bez napisu)
+M.STAGGER_MS = 350        -- odstep miedzy napisami nad glowa (gra laczy statusy z tej samej klatki: zgloszenie 2026-11-28)
 M.SHOW_SEC = 6.0          -- czas statusu wyniku. VERIFY: czas 0 widoczny nad glowa; plan B 6.0 (status znika po turze)
-M.LONG_SHOW_PASSIVE = "AT_LongShow"   -- Dlugi pokaz (wybor B, v4): 3 tury; reszta zrodel: Mechanics/LongShow.lua
--- Lacerating II (pakiet 2): ranga z ogolnej pasywki rangi (AT_Ranks_II na poz. 6, AT_Ranks_III od 11 zamiast niej)
-M.LACERATING_II_PASSIVES = {"AT_Ranks_II", "AT_Ranks_III"}
--- Lacerating III (poz. 11, P2.2): po strzale przedluza WSZYSTKIE moje debuffy na celu o M.LACERATING_III_EXTRA tur,
--- takze ten z tego strzalu; przy nieudanym k20 tylko wczesniejsze (przedluzenie to cecha rangi, nie wynik rzutu).
-M.LACERATING_III_PASSIVE = "AT_Ranks_III"
-M.LACERATING_III_EXTRA = 1
 
--- Rodziny, ktorych PONOWNE nalozenie (cel ma juz moj status) idzie bez rzutu. Autor: Odsloniecie (Q-A3).
-M.FREE_REFRESH = {EXPOSED = true}
--- Porazka rzutu pakietu, w ktorym jest tez odswiezenie bez rzutu (Salwa Zgnilizna na cel z moim Odslonieciem):
--- false = porazka zabiera caly zestaw, tez odswiezenie (doslownie "porazka zabiera caly zestaw"); true = odswiezenie zostaje.
--- PYTANIE do autora (INTEGRACJA.md P1). W Laceratingu bez znaczenia (pakiet = 1 debuff).
-M.FREE_SURVIVES_FAIL = false
--- Cel ma juz moj II tej rodziny: ponowne nalozenie II tez z rzutem (true) czy bez (false). PYTANIE (P2).
-M.II_REFRESH_ROLLS = false   -- decyzja autora P2.5 (2026-11-30): ponowne II = odswiezenie bez rzutu
+-- Kubek (decyzja autora 2026-12-04).
+M.ADD = 1                 -- tury za udane nalozenie (Bis: LongShow.Add -> 2)
+M.CUP_UP = 4              -- prog skoku poziomu
+M.CUP_RESET = 2           -- tury po skoku
+M.CUP_MAX = 4             -- maks. tur na najwyzszym poziomie
+M.TURNS_UNREAD = 1        -- status jest, tur nie da sie odczytac -> przyjmij tyle (log, licznik unread)
+M.PENDING_MS = 1500       -- wlasny zapis kubka wazniejszy od odczytu z gry przez tyle ms (nalozenie odroczone o STAGGER_MS,
+                          -- kilka strzal Salwy na jeden cel w jednej klatce)
 
--- Pakiety: status-zadanie -> lista id rodzin (R.debuffFamilies, rejestr "moje_debuffy"). Jeden pakiet = jeden rzut.
+-- Pakiety: status-zadanie -> lista id rodzin (R.debuffFamilies). Jeden pakiet = jeden rzut.
 M.PACKS = {
     AT_DREQ_BLEED = {"BLEEDING"},
     AT_DREQ_POISON = {"POISONED"},
     AT_DREQ_BURN = {"BURNING"},
     AT_DREQ_BANE = {"BANE"},
-    AT_DREQ_SLOW = {"SLOWED"},
-    AT_DREQ_EXPOSE = {"EXPOSED"},
-    -- build 2: Salwa, jedno zadanie na zestaw = jeden rzut na przeciwnika; porazka = brak calego zestawu na tym celu
-    AT_DREQ_BLOODMIST = {"BLEEDING", "SLOWED"},   -- AT_Volley_BloodMist (Krwawa mgla)
-    AT_DREQ_ROT = {"POISONED", "EXPOSED"},        -- AT_Volley_Rot (Zgnilizna)
-    AT_DREQ_EMBERBANE = {"BURNING", "BANE"},      -- AT_Volley_III_EmbersBane (Zar i niedola, pakiet 2)
 }
--- BV2 build 8 (B18, decyzja autora runda 4): rzut Salwy BEZ ulatwienia (jeden k20, sukces od 7 = 70%); reszta z ulatwieniem.
-M.NO_ADVANTAGE = {AT_DREQ_BLOODMIST = true, AT_DREQ_ROT = true, AT_DREQ_EMBERBANE = true}
--- Zadania Laceratinga (promocja rangi II dotyczy tylko ich).
-M.LACERATING = {AT_DREQ_BLEED = true, AT_DREQ_POISON = true, AT_DREQ_BURN = true, AT_DREQ_BANE = true,
-    AT_DREQ_SLOW = true, AT_DREQ_EXPOSE = true}
+-- Salwa (zad. 3, 2026-12-04) nie ma pakietow: zadania AT_VREQ_* obsluguje Mechanics/Volley.lua (strzaly przez M.CupApply).
+-- Zadania Laceratinga (Rozdanie; rzut z ulatwieniem).
+M.LACERATING = {AT_DREQ_BLEED = true, AT_DREQ_POISON = true, AT_DREQ_BURN = true, AT_DREQ_BANE = true}
 
 -- ------------------------------------------------------------------ RNG (wstrzykiwany w testach)
 local forced = nil        -- kolejka wymuszonych wynikow pojedynczych k20 (M.ForceRolls); pusta = prawdziwy RNG
@@ -88,7 +79,7 @@ local function liveRng(lo, hi)
 end
 
 -- ------------------------------------------------------------------ czysta logika
--- Jeden rzut z ulatwieniem. opts: {rng = fn(lo, hi), dc = 7, advantage = true}.
+-- Jeden rzut (domyslnie z ulatwieniem). opts: {rng = fn(lo, hi), dc = 7, advantage = true}.
 function M.Roll(opts)
     opts = opts or {}
     local rng = opts.rng or liveRng
@@ -102,60 +93,79 @@ function M.Roll(opts)
     return {a = a, b = b, kept = kept, dc = dc, ok = kept >= dc}
 end
 
--- Nazwa statusu wyniku (dane: gen_droll_data.py). Format w napisie z %, zeby check_mod nie bral go za literal statu.
+-- Nazwa statusu wyniku (dane: Status_BOOST.txt AT_DROLL_*). Format w napisie z %, zeby check_mod nie bral go za literal statu.
 function M.ShowStatus(res)
     return ("AT_DROLL_%s_%02d"):format(res.ok and "OK" or "FAIL", res.kept)
 end
 
--- Decyzja dla pakietu (czysta). fams: mapa id -> rodzina {id, I, II}; ids: lista id pakietu;
--- has: mapa id -> {I = bool, II = bool} (MOJE statusy na celu PRZED nalozeniem);
--- opts: {rng, promote = fn(fam) -> bool (Lacerating II), freeRefresh, freeSurvivesFail, iiRefreshRolls,
---        advantage = false (Salwa, B18; domyslnie z ulatwieniem)}.
--- Zwraca: {rolled = bool, roll = wynik|nil, apply = {nazwy}, lost = {nazwy}, items = {{id, status, kind}}}
---   kind: "new" (I), "promote" (I -> II), "refreshII" (II -> II), "free" (odswiezenie bez rzutu).
+-- Poziomy rodziny (rejestr rodziny_debuffow[].poziomy, od najnizszego).
+function M.Levels(fam) return (fam and fam.poziomy) or {} end
+
+-- Kubek (czysty). level = obecny poziom (0 = brak), turns = pozostale tury (nil = nieczytelne), add = tury za nalozenie,
+-- maxLevel = liczba poziomow rodziny. Wynik: {level, turns, kind}; kind: "new" | "add" | "up" | "cap" (maksimum, przyciete do CUP_MAX).
+function M.Cup(level, turns, add, maxLevel)
+    level = tonumber(level) or 0
+    add = tonumber(add) or M.ADD
+    maxLevel = tonumber(maxLevel) or 1
+    if level <= 0 then
+        local t = add
+        if maxLevel <= 1 and t > M.CUP_MAX then t = M.CUP_MAX end
+        return {level = 1, turns = t, kind = "new"}
+    end
+    if level > maxLevel then level = maxLevel end
+    local now = tonumber(turns)
+    if now == nil then now = M.TURNS_UNREAD end
+    if now < 0 then now = 0 end
+    local t = now + add
+    if level < maxLevel then
+        if t >= M.CUP_UP then return {level = level + 1, turns = M.CUP_RESET, kind = "up"} end
+        return {level = level, turns = t, kind = "add"}
+    end
+    if t > M.CUP_MAX then return {level = level, turns = M.CUP_MAX, kind = "cap"} end
+    return {level = level, turns = t, kind = "add"}
+end
+
+-- Decyzja dla pakietu (czysta). fams: mapa id -> rodzina {id, poziomy}; ids: lista id pakietu;
+-- has: mapa id -> {level = 0..max, turns = n|nil} (stan na celu PRZED nalozeniem);
+-- opts: {rng, dc, advantage = false (bez ulatwienia), add = tury za nalozenie (domyslnie M.ADD), noRoll = true (bez k20)}.
+-- Zwraca: {rolled, roll|nil, apply = {nazwy}, lost = {nazwy}, items = {{id, status, level, turns, kind, from = {level, turns}, applied}}}.
 function M.Decide(fams, ids, has, opts)
     opts = opts or {}
-    local freeRefresh = opts.freeRefresh or M.FREE_REFRESH
-    local survives = opts.freeSurvivesFail
-    if survives == nil then survives = M.FREE_SURVIVES_FAIL end
-    local iiRolls = opts.iiRefreshRolls
-    if iiRolls == nil then iiRolls = M.II_REFRESH_ROLLS end
     local out = {rolled = false, roll = nil, apply = {}, lost = {}, items = {}}
-    local needRoll = false
     for _, id in ipairs(ids) do
         local fam = fams[id]
-        if fam then
+        local lv = M.Levels(fam)
+        if #lv > 0 then
             local h = has[id] or {}
-            local item = {id = id}
-            if fam.II == nil then
-                item.status = fam.I
-                item.kind = (h.I and freeRefresh[id]) and "free" or "new"
-            elseif h.II then
-                item.status = fam.II
-                item.kind = iiRolls and "refreshII" or "free"
-            elseif h.I or (opts.promote and opts.promote(fam)) then
-                item.status = fam.II
-                item.kind = "promote"
-            else
-                item.status = fam.I
-                item.kind = "new"
-            end
-            if item.kind ~= "free" then needRoll = true end
-            out.items[#out.items + 1] = item
+            local c = M.Cup(h.level, h.turns, opts.add, #lv)
+            out.items[#out.items + 1] = {id = id, status = lv[c.level], level = c.level, turns = c.turns, kind = c.kind,
+                from = {level = tonumber(h.level) or 0, turns = h.turns}}
         end
     end
     local ok = true
-    if needRoll then
+    if #out.items > 0 and not opts.noRoll then
         out.rolled = true
-        out.roll = M.Roll({rng = opts.rng, advantage = opts.advantage})
+        out.roll = M.Roll({rng = opts.rng, advantage = opts.advantage, dc = opts.dc})
         ok = out.roll.ok
     end
     for _, item in ipairs(out.items) do
-        local keep = ok or (item.kind == "free" and survives)
-        item.applied = keep
-        if keep then out.apply[#out.apply + 1] = item.status else out.lost[#out.lost + 1] = item.status end
+        item.applied = ok
+        if ok then out.apply[#out.apply + 1] = item.status else out.lost[#out.lost + 1] = item.status end
     end
     return out
+end
+
+-- Pozostale tury z dwoch odczytow (czyste; Detonator.PickTurns = to samo). osi/ent = liczba albo nil.
+-- Rozbieznosc: mniejsza wartosc (decyzja autora, runda 4). Ujemne (-1 = bez konca) = brak odczytu.
+function M.PickTurns(osi, ent)
+    osi, ent = tonumber(osi), tonumber(ent)
+    if osi ~= nil and osi < 0 then osi = nil end
+    if ent ~= nil and ent < 0 then ent = nil end
+    if osi == nil and ent == nil then return nil, "brak odczytu" end
+    if osi == nil then return ent, "tylko Ext.Entity" end
+    if ent == nil then return osi, "tylko Osiris" end
+    if osi ~= ent then return math.min(osi, ent), ("rozbieznosc osi=%d ent=%d"):format(osi, ent) end
+    return osi, "zgodne"
 end
 
 -- Tekst do logu.
@@ -172,7 +182,8 @@ local FAMS = {}
 for _, f in ipairs(R.debuffFamilies or {}) do FAMS[f.id] = f end
 M.FAMS = FAMS
 
-local stats = {requests = 0, rolls = 0, ok = 0, fail = 0, free = 0, noCaster = 0, dead = 0, noShow = 0}
+local stats = {requests = 0, rolls = 0, ok = 0, fail = 0, free = 0, noCaster = 0, dead = 0, noShow = 0,
+    new = 0, add = 0, up = 0, cap = 0, unread = 0, pendingUsed = 0}
 function M.Stats()
     local out = {}
     for k, v in pairs(stats) do out[k] = v end
@@ -186,39 +197,12 @@ function M.Last(target)
     return last[U.Guid(target)]
 end
 
--- Moj status na celu: dane uzywaja HasStatus(...,context.Target,context.Source).
--- VERIFY: U.StatusSource (ST.DEBUFF.*.SOURCE PASS, raport 2026-11-26 22:44); nil = nie da sie odczytac -> samo HasStatus.
+-- "Moj debuff" bez zrodla (decyzja autora 2026-12-04): status z rejestru na celu wystarczy. caster zostaje w sygnaturze (API).
 local function hasMine(target, caster, status)
-    if status == nil or not U.HasStatus(target, status) then return false end
-    local src = U.StatusSource(target, status)
-    if src == nil then return true end
-    return U.Guid(src) == U.Guid(caster)
+    return status ~= nil and U.HasStatus(target, status) == true
 end
 
-local function hasMap(target, caster, ids)
-    local has = {}
-    for _, id in ipairs(ids) do
-        local fam = FAMS[id]
-        if fam then has[id] = {I = hasMine(target, caster, fam.I), II = fam.II ~= nil and hasMine(target, caster, fam.II)} end
-    end
-    return has
-end
-
-local function turnsFor(caster)
-    if M.LONG_SHOW_PASSIVE and U.HasPassive(caster, M.LONG_SHOW_PASSIVE) then return 3 end
-    return M.TURNS
-end
-
--- Lacerating II (poz. 6): "na cel z INNYM moim debuffem nowy debuff wchodzi od razu na II". Nieaktywne, dopoki
--- Aktywne przy dowolnej pasywce z M.LACERATING_II_PASSIVES. Promocja nadal wymaga udanego rzutu.
-local function hasLaceratingII(caster)
-    for _, p in ipairs(M.LACERATING_II_PASSIVES) do
-        if U.HasPassive(caster, p) then return true end
-    end
-    return false
-end
-M._hasLaceratingII = hasLaceratingII
--- "Cel ma moj debuff" (D8): dowolny status z rejestru (statuses.moj_debuff: rodziny lekkie I/II + AT_PRONE) ze zrodlem = caster.
+-- "Cel ma moj debuff" (D8): dowolny status z rejestru (statuses.moj_debuff: poziomy rodzin + AT_PRONE).
 -- except = zbior statusow pomijanych (np. nalozonych tym samym strzalem). Czysta wersja dla testow: M.AnyMine(list, hasFn).
 function M.AnyMine(list, hasFn)
     for _, st in ipairs(list or {}) do
@@ -235,16 +219,77 @@ function M.HasAnyMine(target, caster, except)
 end
 M.HasMine = function(target, caster, status) return hasMine(target, caster, status) end
 
-local function laceratingPromote(caster, target)
-    if not hasLaceratingII(caster) then return nil end
-    return function(fam)
-        for id, other in pairs(FAMS) do
-            if id ~= fam.id and (hasMine(target, caster, other.I) or hasMine(target, caster, other.II)) then return true end
+-- Tury statusu przez Ext.Entity. VERIFY: entity.ServerCharacter.StatusManager.Statuses[i].StatusId / CurrentLifeTime / LifeTime
+-- (wzorzec Tests/Cases/DebuffRoll.lua:38). Czas w sekundach (LifeTime wielokrotnosc 6, np. 12 = 2 tury) albo w turach.
+function M.EntityTurns(target, status)
+    local ok, cur, full = pcall(function()
+        for _, st in pairs(U.Entity(target).ServerCharacter.StatusManager.Statuses) do
+            if st.StatusId == status then return st.CurrentLifeTime, st.LifeTime end
         end
-        return false
-    end
+    end)
+    cur, full = ok and tonumber(cur) or nil, ok and tonumber(full) or nil
+    if cur == nil then return nil end
+    if cur < 0 then return -1 end
+    if full ~= nil and full >= 6 and full % 6 == 0 then return math.floor(cur / 6 + 0.5) end
+    return math.floor(cur + 0.5)
 end
-M._laceratingPromote = laceratingPromote
+
+-- Pozostale tury statusu. Osi.GetStatusTurns(obj, status, _Turns) (Gustav Act1_UND_KuoToaGod_Combat.txt:66; R4 potwierdzone
+-- w grze 2026-11-30). nil = nie da sie odczytac.
+function M.StatusTurns(obj, status)
+    local ok, v = U.Osi("GetStatusTurns", obj, status)
+    return ok and tonumber(v) or nil
+end
+
+-- Tury dwiema drogami (jak Detonator): Osiris i Ext.Entity, rozbieznosc = mniejsza wartosc + log.
+function M.ReadTurns(target, status)
+    local t, note = M.PickTurns(M.StatusTurns(target, status), M.EntityTurns(target, status))
+    if note:find("rozbieznosc", 1, true) then Log.Warn("debuffroll: tury - " .. note, status, "(biore mniejsza)") end
+    return t, note
+end
+
+-- Pamiec kubka: guid celu .. "|" .. id rodziny -> {level, turns, t}. Zapis przy kazdym nalozeniu; wazny M.PENDING_MS.
+local pending = {}
+local function nowMs() return Ext.Utils.MonotonicTime() end
+function M.ClearPending() pending = {} end
+
+-- Stan rodziny na celu: najwyzszy obecny poziom i jego tury.
+function M.FamState(target, famId)
+    local fam = FAMS[famId]
+    local lv = M.Levels(fam)
+    local key = tostring(U.Guid(target)) .. "|" .. tostring(famId)
+    local p = pending[key]
+    if p and (nowMs() - p.t) <= M.PENDING_MS then
+        stats.pendingUsed = stats.pendingUsed + 1
+        return {level = p.level, turns = p.turns, source = "pending"}
+    end
+    pending[key] = nil
+    for i = #lv, 1, -1 do
+        if U.HasStatus(target, lv[i]) then
+            local t = M.ReadTurns(target, lv[i])
+            if t == nil then
+                stats.unread = stats.unread + 1
+                Log.Warn("debuffroll: nie odczytano tur", lv[i], U.Guid(target), "- przyjmuje", M.TURNS_UNREAD)
+            end
+            return {level = i, turns = t, source = "gra"}
+        end
+    end
+    return {level = 0, turns = nil, source = "gra"}
+end
+
+local function remember(target, famId, level, turns)
+    pending[tostring(U.Guid(target)) .. "|" .. tostring(famId)] = {level = level, turns = turns, t = nowMs()}
+end
+
+-- Zdjecie statusu (Detonator, koniec czasu) czysci pamiec rodziny, gdy zdjety jest zapamietany poziom.
+local STATUS_FAM = {}
+for id, f in pairs(FAMS) do for i, s in ipairs(M.Levels(f)) do STATUS_FAM[s] = {id = id, level = i} end end
+M.STATUS_FAM = STATUS_FAM
+
+-- Tury za nalozenie dla strzelca (Bis: Mechanics/LongShow.lua).
+function M.AddFor(caster)
+    return LS.Add(caster) or M.ADD
+end
 
 -- VERIFY: Osi.IsDead(obj) -> 1/0 (Osiris IsDead(_Char, 0|1), Gustav Act1_GOB_SpiderNest.txt:48). Brak = zywy.
 local function isDead(obj)
@@ -257,12 +302,11 @@ local function statExists(name)
     return ok and st ~= nil
 end
 
--- PUBLICZNE (Splitting, migracja 3). Jeden rzut na pakiet `ids` (lista id rodzin) dla pary strzelec -> cel.
--- opts: {why = napis do logu, promote = fn(fam) -> bool, show = bool (domyslnie M.SHOW), turns = liczba tur,
---        advantage = false (bez ulatwienia, Salwa B18),
---        has = mapa id -> {I, II} (stan PRZED nalozeniem; domyslnie odczyt z gry)}.
+-- PUBLICZNE (Splitting, Piercing, Salwa). Jeden rzut na pakiet `ids` (lista id rodzin) dla pary strzelec -> cel, potem kubek.
+-- opts: {why = napis do logu, show = bool (domyslnie M.SHOW), advantage = false (bez ulatwienia), dc = prog (domyslnie 7),
+--        noRoll = true (bez k20: Przebicie), add = tury za nalozenie (domyslnie Bis/M.ADD),
+--        has = mapa id -> {level, turns} (stan PRZED nalozeniem; domyslnie odczyt z gry + pamiec kubka)}.
 -- Zwraca decyzje (M.Decide) z polami: rolled, roll {a, b, kept, dc, ok}, apply, lost, items, show (nazwa statusu|nil).
--- Kontrakt: INTEGRACJA.md "Kontrakt RollAndApply".
 function M.RollAndApply(caster, target, ids, opts)
     opts = opts or {}
     stats.requests = stats.requests + 1
@@ -271,8 +315,13 @@ function M.RollAndApply(caster, target, ids, opts)
         Log.Info(("debuffroll[%s]: cel %s martwy - bez rzutu"):format(tostring(opts.why), tostring(U.Guid(target))))
         return {rolled = false, apply = {}, lost = {}, items = {}, dead = true}
     end
-    local has = opts.has or hasMap(target, caster, ids)
-    local d = M.Decide(FAMS, ids, has, {promote = opts.promote, advantage = opts.advantage})
+    local has = opts.has
+    if has == nil then
+        has = {}
+        for _, id in ipairs(ids) do has[id] = M.FamState(target, id) end
+    end
+    local add = opts.add or M.AddFor(caster)
+    local d = M.Decide(FAMS, ids, has, {advantage = opts.advantage, dc = opts.dc, add = add, noRoll = opts.noRoll})
     if d.rolled then
         stats.rolls = stats.rolls + 1
         if d.roll.ok then stats.ok = stats.ok + 1 else stats.fail = stats.fail + 1 end
@@ -286,59 +335,44 @@ function M.RollAndApply(caster, target, ids, opts)
                 d.show = name
             else
                 stats.noShow = stats.noShow + 1
-                Log.Warn("debuffroll: brak statusu wyniku", name, "(DC zmienione bez gen_droll_data.py?)")
+                Log.Warn("debuffroll: brak statusu wyniku", name)
             end
         end
     else
         stats.free = stats.free + 1
     end
-    local sec = (opts.turns or turnsFor(caster)) * M.SEC_PER_TURN
-    for i, status in ipairs(d.apply) do
-        -- Osi.ApplyStatus(obj, status, durationSec, force, source). II zdejmuje I przez OnApplyFunctors (dane, bez zmian).
-        -- Kolejne statusy z odstepem M.STAGGER_MS, zeby kazdy mial wlasny napis nad glowa (wynik rzutu jest pierwszy).
-        local delay = M.NO_STAGGER and 0 or (i - 1 + (d.show and 1 or 0)) * (M.STAGGER_MS or 0)   -- NO_STAGGER: runner testow
-        local function apply() U.Osi("ApplyStatus", target, status, sec, 1, caster) end
-        if delay <= 0 or not Events.After(delay, apply) then apply() end
+    local i = 0
+    for _, item in ipairs(d.items) do
+        if item.applied then
+            i = i + 1
+            stats[item.kind] = (stats[item.kind] or 0) + 1
+            remember(target, item.id, item.level, item.turns)
+            local sec = item.turns * M.SEC_PER_TURN
+            local status = item.status
+            -- Osi.ApplyStatus(obj, status, durationSec, force, source). Wyzszy poziom zdejmuje nizsze przez OnApplyFunctors (dane).
+            -- VERIFY: ponowne nalozenie tego samego statusu z dluzszym czasem ustawia nowy czas (nie sumuje, nie bierze starego).
+            local delay = M.NO_STAGGER and 0 or (i - 1 + (d.show and 1 or 0)) * (M.STAGGER_MS or 0)   -- NO_STAGGER: runner testow
+            local function apply() U.Osi("ApplyStatus", target, status, sec, 1, caster) end
+            if delay <= 0 or not Events.After(delay, apply) then apply() end
+        end
     end
     local g = U.Guid(target)
-    d.caster, d.target, d.why = U.Guid(caster), g, opts.why
+    d.caster, d.target, d.why, d.add = U.Guid(caster), g, opts.why, add
     last[g] = d
     lastAny = d
-    Log.Info(("debuffroll[%s]: %s -> %s, %s, nalozone: %s, utracone: %s"):format(tostring(opts.why), tostring(d.caster),
-        tostring(g), M.Describe(d.roll), #d.apply > 0 and table.concat(d.apply, ",") or "-",
-        #d.lost > 0 and table.concat(d.lost, ",") or "-"))
+    local parts = {}
+    for _, item in ipairs(d.items) do
+        parts[#parts + 1] = ("%s %s(%s/%s -> %s/%d)"):format(item.applied and "+" or "-", item.id, tostring(item.from.level),
+            tostring(item.from.turns), tostring(item.status), item.turns)
+    end
+    Log.Info(("debuffroll[%s]: %s -> %s, %s, kubek +%d: %s"):format(tostring(opts.why), tostring(d.caster), tostring(g),
+        M.Describe(d.roll), add, #parts > 0 and table.concat(parts, ", ") or "-"))
     return d
 end
 
--- Pozostale tury statusu. VERIFY (R4): Osi.GetStatusTurns(obj, status, _Turns) (Gustav Act1_UND_KuoToaGod_Combat.txt:66);
--- SE zwraca parametr wyjsciowy jako wynik. nil = nie da sie odczytac (wtedy bez przedluzenia, log).
-function M.StatusTurns(obj, status)
-    local ok, v = U.Osi("GetStatusTurns", obj, status)
-    return ok and tonumber(v) or nil
-end
-
--- Lacerating III: przedluza moje debuffy na celu (ponowne ApplyStatus z czasem (tury + extra) * 6 s).
--- Ponowne nalozenie II: OnApplyFunctors zdejmuje I, ktorego juz nie ma (bez skutku). Zwraca liste "status:tury".
-function M.ExtendMine(caster, target, extra)
-    extra = extra or M.LACERATING_III_EXTRA
-    local done, unread = {}, 0
-    for _, fam in pairs(FAMS) do
-        for _, status in ipairs({fam.I, fam.II or false}) do
-            if status and hasMine(target, caster, status) then
-                local t = M.StatusTurns(target, status)
-                if t == nil then
-                    unread = unread + 1
-                elseif t > 0 then
-                    U.Osi("ApplyStatus", target, status, (t + extra) * M.SEC_PER_TURN, 1, caster)
-                    done[#done + 1] = status .. ":" .. t .. "->" .. (t + extra)
-                end
-            end
-        end
-    end
-    stats.extended = (stats.extended or 0) + #done
-    Log.Info(("debuffroll[lacerating III]: %s -> %s, przedluzone: %s%s"):format(tostring(U.Guid(caster)), tostring(U.Guid(target)),
-        #done > 0 and table.concat(done, ",") or "-", unread > 0 and (" (nie odczytano tur: %d, R4)"):format(unread) or ""))
-    return done, unread
+-- PUBLICZNE (Salwa: Mechanics/Volley.lua): jedna rodzina `famId`. opts jak RollAndApply (np. {dc = 10, advantage = false, why = "volley#2"}).
+function M.CupApply(caster, target, famId, opts)
+    return M.RollAndApply(caster, target, {famId}, opts)
 end
 
 -- Obsluga zadania (wydzielona dla testow bez gry).
@@ -354,22 +388,23 @@ function M.OnRequest(obj, status, causee)
         Log.Warn("debuffroll: brak sprawcy", status, "na", tostring(obj), "- pominiete")
         return nil
     end
-    local promote = M.LACERATING[status] and laceratingPromote(causee, obj) or nil
-    local d = M.RollAndApply(causee, obj, ids, {why = status, promote = promote, advantage = not M.NO_ADVANTAGE[status]})
-    if M.LACERATING[status] and not (d and d.dead) and U.HasPassive(causee, M.LACERATING_III_PASSIVE) then
-        -- po nalozeniu debuffa z tego strzalu (z odstepem napisow); NO_STAGGER (testy): od razu
-        local n = d and #d.apply or 0
-        local delay = M.NO_STAGGER and 0 or (n + 1) * (M.STAGGER_MS or 0) + 150
-        local function ext() M.ExtendMine(causee, obj) end
-        if delay <= 0 or not Events.After(delay, ext) then ext() end
-    end
-    return d
+    return M.RollAndApply(causee, obj, ids, {why = status})
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Core/Events.lua (Gustav Act1_CHA_Chapel.txt:2357).
 -- causee = strzelec dla statusu z SpellSuccess na cel (AT_WatchLog 23:01: AT_ACE_MARK, cause = postac AT).
 -- VERIFY F13: StatusApplied przychodzi dla statusu z czasem 0.
 Events.On("StatusApplied", function(obj, status, causee) M.OnRequest(obj, status, causee) end)
+
+-- StatusRemoved (object, status, causee, storyActionID): Act1a_Camp.txt:1766. Zdjety zapamietany poziom = pamiec kubka nieaktualna
+-- (Detonator, koniec czasu). Zdjecie nizszego poziomu przy skoku (OnApplyFunctors) pamieci nie rusza.
+Events.On("StatusRemoved", function(obj, status)
+    local sf = STATUS_FAM[tostring(status)]
+    if sf == nil then return end
+    local key = tostring(U.Guid(obj)) .. "|" .. sf.id
+    local p = pending[key]
+    if p and p.level == sf.level then pending[key] = nil end
+end)
 
 -- !at_droll [n]        n rzutow (domyslnie 1000), odsetek sukcesow (oczekiwane ok. 91%)
 -- !at_droll force a b  nastepne rzuty k20 wymuszone (np. "force 1 1" = porazka nastepnego zadania); "force" = wyczysc
@@ -386,9 +421,13 @@ Events.Command("at_droll", function(sub, ...)
         local d = M.Last()
         Log.Info("at_droll: liczniki", M.Stats())
         if d then
-            Log.Info(("at_droll: ostatnio [%s] %s -> %s: %s, nalozone %s, utracone %s, wynik %s"):format(tostring(d.why),
+            local parts = {}
+            for _, item in ipairs(d.items or {}) do
+                parts[#parts + 1] = ("%s %s/%d (%s)"):format(item.id, tostring(item.status), item.turns, item.kind)
+            end
+            Log.Info(("at_droll: ostatnio [%s] %s -> %s: %s, nalozone %s, utracone %s, kubek %s, wynik %s"):format(tostring(d.why),
                 tostring(d.caster), tostring(d.target), M.Describe(d.roll), table.concat(d.apply, ","),
-                table.concat(d.lost, ","), tostring(d.show)))
+                table.concat(d.lost, ","), table.concat(parts, "; "), tostring(d.show)))
         end
         return
     end

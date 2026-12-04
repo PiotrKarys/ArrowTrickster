@@ -115,12 +115,13 @@ T.AddSync("static", {id = "S.CLASS.CHOICES", name = "wybory A (3, 9) i B (3, 9, 
     return #bad == 0 and "PASS" or "FAIL", "A: 3,9; B: 3,9,13", #bad == 0 and "ok" or table.concat(bad, " ")
 end})
 
-T.AddSync("static", {id = "S.CLASS.RANKS", name = "rangi: I zdejmowane na 6, II na 11 (PassivesRemoved)", layer = "DATA", check = function()
+-- Przebudowa bez rang (2026-12-04): rangi tylko przez Mistrzostwo trikow; II zdejmuje I na 7, III zdejmuje II na 11.
+T.AddSync("static", {id = "S.CLASS.RANKS", name = "rangi: Mistrzostwo I zdejmowane na 7, II na 11 (PassivesRemoved)", layer = "DATA", check = function()
     local r6 = table.concat(P.levels[6].passivesRemoved, ",")
+    local r7 = table.concat(P.levels[7].passivesRemoved, ",")
     local r11 = table.concat(P.levels[11].passivesRemoved, ",")
-    local ok = r6:find("AT_Lacerating_I", 1, true) and r6:find("AT_Unlock_L2", 1, true) and r6:find("AT_Sleight_I", 1, true)
-        and r6:find("AT_Unlock_L5", 1, true) and r11:find("AT_Ranks_II", 1, true) and r11:find("AT_PiercingRank_I", 1, true)
-    return ok and "PASS" or "FAIL", "6: rangi I, 11: rangi II", "6: " .. r6 .. " | 11: " .. r11
+    local ok = r6 == "" and r7 == "AT_Mastery_I" and r11 == "AT_Mastery_II"
+    return ok and "PASS" or "FAIL", "6: -, 7: AT_Mastery_I, 11: AT_Mastery_II", "6: " .. r6 .. " | 7: " .. r7 .. " | 11: " .. r11
 end})
 
 -- Koszt w danych = rejestr (decyzja 1: koszt widoczny i blokada w danych).

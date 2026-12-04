@@ -475,23 +475,6 @@ LUA_LITERAL_EXCEPTIONS |= {attrs['Name'].get('value') for p, nodes in LSX.items(
 # + SelectorId wyborow (ProgressionDescriptions; rejestr: wybory.*.selector -> Registry.lua)
 LUA_LITERAL_EXCEPTIONS |= {attrs['SelectorId'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
                            if nid == 'ProgressionDescription' and 'SelectorId' in attrs}
-# + nazwy tagow moda (Public/<mod>/Tags: zaczepy opisow skilli na ekranie awansu, 2026-12-03)
-LUA_LITERAL_EXCEPTIONS |= {attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes
-                           if nid == 'Tags' and 'Name' in attrs}
-# Tag(AT_...) w Boosts progresji: definicja w Tags i opis ProgressionDescription (ExactMatch) dla kazdego wezla poziomu
-_AT_TAGS = {attrs['Name'].get('value') for p, nodes in LSX.items() for nid, attrs in nodes if nid == 'Tags' and 'Name' in attrs}
-_PD_MATCH = {(attrs.get('ProgressionId', {}).get('value'), attrs['ExactMatch'].get('value')) for p, nodes in LSX.items()
-             for nid, attrs in nodes if nid == 'ProgressionDescription' and 'ExactMatch' in attrs}
-for _p, _nodes in LSX.items():
-    for _nid, _attrs in _nodes:
-        if _nid != 'Progression':
-            continue
-        for _tg in re.findall(r'Tag\((AT_[A-Za-z0-9_]+)\)', _attrs.get('Boosts', {}).get('value', '')):
-            _uid = _attrs.get('UUID', {}).get('value')
-            if _tg not in _AT_TAGS:
-                err(f'Tag({_tg}) w progresji {_uid}: brak definicji w Public/<mod>/Tags')
-            if (_uid, f'Tag({_tg})') not in _PD_MATCH:
-                err(f'Tag({_tg}) w progresji {_uid}: brak ProgressionDescription z ExactMatch')
 # Mechaniki z "-- OWNS: <nazwa>" w Lua -> wykrywacz recznej logiki tej mechaniki w danych (True = jest w danych).
 # Wykrywacze wracaja razem z mechanika (stara wersja: ArrowTrickster_old tools/check_mod.py, OWNS_DATA).
 # ---------------------------------------------------------------- 10a. mechaniki (klasa 1-20, 2026-12-02)
@@ -513,7 +496,7 @@ def _fields(name, keys):
 
 
 _LOGIC_KEYS = ('StatsFunctorContext', 'Conditions', 'StatsFunctors', 'Boosts', 'OnApplyFunctors', 'OnRemoveFunctors', 'TickFunctors')
-_LIGHT = r'AT_(?:BLEEDING|POISONED|BURNING|BANE|SLOWED)_I{1,2}|AT_EXPOSED'
+_LIGHT = r'AT_(?:BLEEDING|POISONED|BURNING)_(?:I|II|III|IV|V)|AT_BANE_I{1,2}'   # kubek (2026-12-04): DoT I-V, Zguba I-II
 _WEAPON_TRICK = re.compile(r'^(?:ApplyStatus\(SELF,AT_TEMPO_ATTACKED,100,-1\)'
                            r'|IF\(not \(IsMiss\(\) or IsCriticalMiss\(\)\)\):ApplyStatus\(SELF,AT_BASIC_HIT,100,0\))$')
 _SPLIT_EV = re.compile(r'ApplyStatus\(AT_SPLIT_EV_(?:HIT|MISS|CRIT),100,0\)|ApplyStatus\(SELF,AT_SPLIT_STOP,100,1\)')
@@ -554,6 +537,19 @@ def _debuffroll_in_data():
         if e['type'] == 'SpellData' and name.startswith(('AT_Lacerating', 'AT_Volley')):
             if any(r.search(resolved(name, k) or '') for k in ('SpellSuccess', 'SpellProperties', 'SpellFail')):
                 return True
+    return False
+
+
+def _volley_in_data():
+    """Salwa (zad. 3, 2026-12-04): 2. i 3. strzala oraz ich k20 w Lua (Mechanics/Volley.lua). W danych tylko 1. strzala."""
+    if _applies('AT_VOLLEY_SHOT_[0-9]+'):
+        return True
+    for name, e in ENTRIES.items():
+        if e['type'] == 'SpellData' and name.startswith('AT_Volley'):
+            for k in ('SpellSuccess', 'SpellProperties', 'SpellFail'):
+                v = resolved(name, k) or ''
+                if v.count('DealDamage(') > 1 or 'SpawnExtraProjectiles' in v:
+                    return True
     return False
 
 
@@ -615,6 +611,7 @@ OWNS_DATA = {
     'Tempo': _tempo_in_data,
     'Shield': _shield_in_data,
     'DebuffRoll': _debuffroll_in_data,
+    'Volley': _volley_in_data,
     'SplitCarry': _split_carry_in_data,
     'SplitSurcharge': _split_surcharge_in_data,
     'SplitHopDamage': _split_hopdamage_in_data,
@@ -624,14 +621,15 @@ OWNS_DATA = {
     'GrandFinale': lambda: _applies('AT_QUICK_COST_0') or _fields('AT_GrandFinale', ('Boosts',)),
     'Showman': _owns_simple('AT_SHOW_(?:ARMED|[1-4]|FINALE|GRAND|TXT_[2-4])'),
     'Ladder': _owns_simple('AT_LADDER_(?:ACTION|BONUS|TRICK)'),
-    'UmbralStep': _owns_simple('AT_STEP_USED_[1-3]'),
+    'UmbralStep': _owns_simple('AT_STEP_USED_[0-9]+'),
     'Sentinel': lambda: any(k in (resolved('AT_Interrupt_Sentinel', 'Properties') or '') for k in ('RemoveStatus', 'RestoreResource', 'AT_Tricks')),
     'Vanish': lambda: any('Teleport' in (resolved(n, k) or '') for n, k in (('AT_Vanish_Step', 'SpellProperties'), ('AT_Interrupt_Vanish', 'Properties'))),
     'Detonator': _owns_simple('AT_DETONABLE|AT_DETO_D10_[0-9]+|AT_DETO_TICK_[A-Z]+_[0-9]+|AT_DETO_REFUND'),
     'PiercingDebuff': lambda: any(re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r')\b', resolved(n, k) or '')
                                   for n in ENTRIES if n.startswith('AT_Piercing') for k in ('SpellSuccess', 'SpellFail')),
     'LastTrick': _owns_simple('AT_LAST_TRICK'),
-    'LongShow': lambda: _any_data(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r'),\d+,(?:[3-9]|\d\d)\)'),
+    # Bis (2026-12-04): +2 tury kubka w Lua; dane nakladajace lekki debuff na 2+ tury = czas poza kubkiem (podpowiedzi maja 1).
+    'LongShow': lambda: _any_data(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r'),\d+,(?:[2-9]|\d\d)\)'),
     'Bow': lambda: _any_data(r'RemoveStatus\((?:SELF,)?AT_BOW_FREE\)'),
     'Audience': lambda: _applies('AT_AUDIENCE_REFUND') or _any_data(r"HasPassive\('AT_Audience'"),
 }
@@ -640,7 +638,8 @@ OWNS_DATA = {
 HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator', 'IgnoreResting'}
 # Statusy pomocnicze (zdarzenia, znaczniki, warianty kosztu bez UI): pulapka silnika ze starej klasy - bez DisableCombatlog
 # pusty wpis w dzienniku, znaczniki takze bez napisu nad glowa i ikony na portrecie (CLAUDE.md, koniec checklisty).
-HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|QUICK_ON|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
+# Progi kosztu AT_QUICK_COST_N i AT_STEP_USED_N tez bez ikony na portrecie (koszt widac na skillu; decyzja autora 2026-12-04).
+HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_\d+|QUICK_ON|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
                               r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
 QUICK_N = (1, 2, 4, 8)
@@ -663,6 +662,21 @@ def _rules_errors(reg_lists, reg=None):
             flags = set((resolved(name, 'StatusPropertyFlags') or '').split(';'))
             if not HELPER_FLAGS <= flags:
                 out.append(f'{name}: status pomocniczy bez flag {sorted(HELPER_FLAGS - flags)}')
+    # --- Migniecie (PRZEBUDOWA_BEZ_RANG.md zad. 4, wariant b): 1. uzycie akcja dodatkowa, kolejne 2 Tricki bez akcji dodatkowej
+    # (w cieniu 1), bez limitu: jeden prog AT_STEP_USED_1 + AT_STEP_SHADOW_1, bez blokady po uzyciu w RequirementConditions.
+    us = 'AT_UmbralStep'
+    if 'AT_STEP_' in (resolved(us, 'RequirementConditions') or ''):
+        out.append(f'{us}.RequirementConditions: bez blokady po uzyciu (AT_STEP_*), kolejne uzycia za Tricki')
+    if resolved(us, 'UseCosts') != 'BonusActionPoint:1':
+        out.append(f'{us}.UseCosts: 1. uzycie = BonusActionPoint:1')
+    step_used = sorted(n for n in ENTRIES if re.match(r'^AT_STEP_(?:USED|SHADOW)_\d+$', n))
+    if step_used != ['AT_STEP_SHADOW_1', 'AT_STEP_USED_1']:
+        out.append(f'Migniecie: progi kosztu {step_used} != [AT_STEP_SHADOW_1, AT_STEP_USED_1] (jeden prog, bez limitu)')
+    bvar = "UnlockSpellVariant(SpellId('AT_UmbralStep'),ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint),ModifyUseCosts(Add,AT_Tricks,{},0),"
+    if not (resolved('AT_STEP_USED_1', 'Boosts') or '').startswith(f'IF(not {Q_SH}):' + bvar.format(2)):
+        out.append('AT_STEP_USED_1.Boosts: poza cieniem akcja dodatkowa 0, +2 Tricki')
+    if not (resolved('AT_STEP_SHADOW_1', 'Boosts') or '').startswith(f'IF({Q_SH}):' + bvar.format(1)):
+        out.append('AT_STEP_SHADOW_1.Boosts: w cieniu akcja dodatkowa 0, +1 Trick')
     # --- Szybkie sztuczki: warstwy kosztu (Uklon > Szybkie sztuczki > cien), kazdy skill QUICK dokladnie raz w statusie (G7)
     quick = set(reg_lists.get('QUICK', []))
     t1, t2 = set(reg_lists.get('QUICK_T1', [])), set(reg_lists.get('QUICK_T2', []))
@@ -840,13 +854,15 @@ def _mechanics_errors():
                     out.append(f'Moc: {t}.{k} ma zaczynac sie od {ev} (rejestr moc={sp.get("moc")})')
                 if not ev and has_ev:
                     out.append(f'Moc: {t}.{k} ma zdarzenie Mocy, a rejestr moc=null')
-        # DebuffRoll: kazdy wariant Laceratinga/Salwy ma dokladnie jedno zadanie AT_DREQ_* na koncu SpellSuccess
+        # DebuffRoll / Volley: kazdy wariant Laceratinga (AT_DREQ_*) i Salwy (AT_VREQ_*, zad. 3) ma dokladnie jedno zadanie na koncu SpellSuccess
         if name.startswith(('AT_Lacerating', 'AT_Volley')):
+            pref = 'AT_VREQ_[A-Z_]+' if name.startswith('AT_Volley') else 'AT_DREQ_[A-Z]+'
             for t in sp.get('warianty') or []:
                 succ = (resolved(t, 'SpellSuccess') or '').replace(' ', '')
-                reqs = re.findall(r'ApplyStatus\((AT_DREQ_[A-Z]+),', succ)
-                if len(reqs) != 1 or not succ.rstrip(';').endswith(f'ApplyStatus({reqs[0] if reqs else "?"},100,0)'):
-                    out.append(f'DebuffRoll: {t}.SpellSuccess ma miec jedno zadanie AT_DREQ_* na koncu, jest {reqs}')
+                reqs = re.findall(r'ApplyStatus\((AT_[DV]REQ_[A-Z_]+),', succ)
+                if (len(reqs) != 1 or not re.fullmatch(pref, reqs[0])
+                        or not succ.rstrip(';').endswith(f'ApplyStatus({reqs[0] if reqs else "?"},100,0)')):
+                    out.append(f'DebuffRoll: {t}.SpellSuccess ma miec jedno zadanie {pref} na koncu, jest {reqs}')
     # Rozszczepiony: progi spawnu = suma doplat (rejestr splitting.koszty_skokow), bramka STOP na skokach
     costs = (reg.get('splitting') or {}).get('koszty_skokow') or []
     chain = [('AT_Split', 'AT_Split_Hop', 2), ('AT_Split_Hop', 'AT_Split_Hop3', 3), ('AT_Split_Hop3', 'AT_Split_Hop4', 4), ('AT_Split_Hop4', 'AT_Split_Hop5', 5)]

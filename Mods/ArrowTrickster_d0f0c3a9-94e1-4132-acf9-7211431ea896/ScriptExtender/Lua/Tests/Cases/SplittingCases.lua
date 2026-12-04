@@ -123,7 +123,7 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
         and not quick["AT_Split_Hop3"], "AT_Split", keys(quick))
     local fams = 0
     for _, f in ipairs(R.debuffFamilies or {}) do if f.split_priorytet then fams = fams + 1 end end
-    ctx:Check("S.SPLIT2.CARRY_FAMILIES", "rodziny do przeniesienia (split_priorytet)", fams == 5, 5, fams)
+    ctx:Check("S.SPLIT2.CARRY_FAMILIES", "rodziny do przeniesienia (split_priorytet)", fams == 4, 4, fams)
     ctx:Check("S.SPLIT2.MODES", "obrazenia skoku: status, Moc: Power.lua", S.DMG_MODE == "status" and S.MOC_MODE == "power", "status/power", s(S.DMG_MODE) .. "/" .. s(S.MOC_MODE))
     local dr = S.GetDebuffRoll()
     ctx:Check("S.SPLIT2.DEBUFFROLL", "DebuffRoll.RollAndApply dostepne (kontrakt)", dr ~= nil and type(dr.RollAndApply) == "function",
@@ -190,21 +190,22 @@ T.Add("state", {id = "ST.SPLIT2.CARRY", name = "Splitting: debuff przenoszony z 
         return S.CarryFamily(R.debuffFamilies, function(n) return set[n] == true end)
     end
     for _, c in ipairs({
-        {"BLEED_FIRST", {"AT_POISONED_I", "AT_BLEEDING_II", "AT_EXPOSED"}, "BLEEDING"},
-        {"POISON_OVER_EXPOSE", {"AT_EXPOSED", "AT_POISONED_I"}, "POISONED"},
+        {"BLEED_FIRST", {"AT_POISONED_I", "AT_BLEEDING_II", "AT_BANE_I"}, "BLEEDING"},
+        {"BLEED_V", {"AT_POISONED_III", "AT_BLEEDING_V"}, "BLEEDING"},
+        {"POISON_OVER_BANE", {"AT_BANE_II", "AT_POISONED_IV"}, "POISONED"},
         {"BURN_OVER_BANE", {"AT_BANE_II", "AT_BURNING_I"}, "BURNING"},
-        {"BANE", {"AT_BANE_I", "AT_SLOWED_II"}, "BANE"},
-        {"EXPOSE_ONLY", {"AT_EXPOSED"}, "EXPOSED"},
-        {"SLOW_NOT_CARRIED", {"AT_SLOWED_I", "AT_SLOWED_II"}, nil},
+        {"BANE", {"AT_BANE_I", "AT_PRONE"}, "BANE"},
+        {"REMOVED_NOT_CARRIED", {"AT_" .. "SLOWED_I", "AT_" .. "EXPOSED"}, nil},
         {"CLEAN", {}, nil},
     }) do
         local got = carry(c[2])
         ctx:Check("ST.SPLIT2.CARRY." .. c[1], table.concat(c[2], "+"), got == c[3], s(c[3]), s(got))
     end
+    -- zad. 2 (2026-12-04): bez bazowego Okulawienia; cel 1 i skok bez przeniesienia = pusty pakiet (bez rzutu)
     local p1, p2, p3 = S.PackFor(1, "BLEEDING"), S.PackFor(2, "BLEEDING"), S.PackFor(3, nil)
     ctx:Check("ST.SPLIT2.CARRY.PACK", "pakiety rzutu: cel 1 / skok z przeniesieniem / skok bez",
-        table.concat(p1, "+") == "SLOWED" and table.concat(p2, "+") == "BLEEDING+SLOWED" and table.concat(p3, "+") == "SLOWED",
-        "SLOWED | BLEEDING+SLOWED | SLOWED", table.concat(p1, "+") .. " | " .. table.concat(p2, "+") .. " | " .. table.concat(p3, "+"))
+        table.concat(p1, "+") == "" and table.concat(p2, "+") == "BLEEDING" and table.concat(p3, "+") == "",
+        "- | BLEEDING | -", table.concat(p1, "+") .. " | " .. table.concat(p2, "+") .. " | " .. table.concat(p3, "+"))
     done()
 end})
 
@@ -221,7 +222,8 @@ T.Add("state", {id = "ST.SPLIT2.HOPDMG", name = "Splitting: obrazenia skoku (sta
     local fams = R.debuffFamilies
     local function any(list) local set = U.SetOf(list) return S.HasAnyOfMine(fams, function(n) return set[n] == true end) end
     ctx:Check("ST.SPLIT2.HOPDMG.MINE_YES", "moj debuff II (Toksyna) liczy sie", any({"AT_POISONED_II"}), true, any({"AT_POISONED_II"}))
-    ctx:Check("ST.SPLIT2.HOPDMG.MINE_EXPOSED", "Odslonieciu tez", any({"AT_EXPOSED"}), true, any({"AT_EXPOSED"}))
+    ctx:Check("ST.SPLIT2.HOPDMG.MINE_V", "poziom V tez", any({"AT_BURNING_V"}), true, any({"AT_BURNING_V"}))
+    ctx:Check("ST.SPLIT2.HOPDMG.MINE_REMOVED", "usuniete Odsloniecie nie", not any({"AT_" .. "EXPOSED"}), false, any({"AT_" .. "EXPOSED"}))
     ctx:Check("ST.SPLIT2.HOPDMG.MINE_NO", "bez mojego debuffa: brak Mocy", not any({}) and not any({"DEBUFF_CUDZY"}), false, any({}))
     done()
 end})
@@ -261,54 +263,54 @@ T.Add("state", {id = "ST.SPLIT2.CHAIN", name = "Splitting: lancuch (reduktor, at
     end
     chk("FULL5", "5 trafien (Tricki 5): doplata 5, koniec max, przeniesienie raz",
         sim({{"hit", "t1"}, {"hit", "t2"}, {"hit", "t3"}, {"hit", "t4"}, {"hit", "t5"}}, {carry = "BLEEDING", tricks = 5}),
-        "hits=5 due=5 reason=max rolls=[1:t1=SLOWED 2:t2=BLEEDING+SLOWED 3:t3=BLEEDING+SLOWED 4:t4=BLEEDING+SLOWED 5:t5=BLEEDING+SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=5 due=5 reason=max rolls=[1:t1= 2:t2=BLEEDING 3:t3=BLEEDING 4:t4=BLEEDING 5:t5=BLEEDING] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("AFTER_MAX", "zdarzenie po 5. celu (pocisk w locie): ignorowane",
         sim({{"hit", "t1"}, {"hit", "t2"}, {"hit", "t3"}, {"hit", "t4"}, {"hit", "t5"}, {"hit", "t6"}}, {tricks = 5}),
-        "hits=5 due=5 reason=max rolls=[1:t1=SLOWED 2:t2=SLOWED 3:t3=SLOWED 4:t4=SLOWED 5:t5=SLOWED] ladder=0 latecrit=0 stray=1 anomaly=0")
+        "hits=5 due=5 reason=max rolls=[1:t1= 2:t2= 3:t3= 4:t4= 5:t5=] ladder=0 latecrit=0 stray=1 anomaly=0")
     local r = sim({{"hit", "t1"}, {"hit", "t2"}, {"hit", "t3"}}, {carry = "POISONED"})
     ctx:Check("ST.SPLIT2.CHAIN.CARRY_ONCE", "odczyt debuffow 1. celu raz na lancuch", r.carryCalls == 1, 1, r.carryCalls)
     chk("HOP_MISS", "pudlo skoku: stop, bez doplaty za pudlo, bez rzutu i obrazen",
         sim({{"hit", "t1"}, {"hit", "t2"}, {"miss", "t3"}}, {tricks = 5}),
-        "hits=2 due=1 reason=miss rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=miss rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("STRAY_AFTER_MISS", "pocisk w locie po pudle (spawn z danych o skok za pozno): trafienie ignorowane",
         sim({{"hit", "t1"}, {"miss", "t2"}, {"hit", "t3"}}, {tricks = 5}),
-        "hits=1 due=0 reason=miss rolls=[1:t1=SLOWED] ladder=0 latecrit=0 stray=1 anomaly=0")
-    chk("FIRST_MISS", "pudlo 1. celu: bez skokow i bez Okulawienia",
+        "hits=1 due=0 reason=miss rolls=[1:t1=] ladder=0 latecrit=0 stray=1 anomaly=0")
+    chk("FIRST_MISS", "pudlo 1. celu: bez skokow",
         sim({{"miss", "t1"}}, {tricks = 5}),
         "hits=0 due=0 reason=first_miss rolls=[] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("FIRST_CRIT", "krytyk 1. celu (samo CRIT) = szczebel drabinki (raz) + trafienie",
         sim({{"crit", "t1"}, {"hit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=SLOWED! 2:t2=SLOWED] ladder=1 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t1=! 2:t2=] ladder=1 latecrit=0 stray=0 anomaly=0")
     chk("FIRST_CRIT_LEGACY", "krytyk 1. celu po HIT (stare dane): drabinka raz, trafienie raz",
         sim({{"hit", "t1"}, {"crit", "t1"}, {"hit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=1 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=1 latecrit=0 stray=0 anomaly=0")
     chk("HOP_CRIT", "krytyk skoku (samo CRIT): trafienie z flaga krytyku, bez drabinki (P2: krytyki skokow zostaja)",
         sim({{"hit", "t1"}, {"crit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=SLOWED 2:t2=SLOWED!] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=!] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("HOP_CRIT_LEGACY", "krytyk skoku po HIT: obrazenia juz poszly bez krytyka (latecrit, dane maja rozlaczac)",
         sim({{"hit", "t1"}, {"hit", "t2"}, {"crit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=1 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=1 stray=0 anomaly=0")
     chk("NO_TRICKS_0", "Tricki 0: tylko 1. cel",
         sim({{"hit", "t1"}}, {tricks = 0}),
-        "hits=1 due=0 reason=no_tricks rolls=[1:t1=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=1 due=0 reason=no_tricks rolls=[1:t1=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("NO_TARGET", "stac na skok, brak wroga w zasiegu",
         sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = 4, remaining = 0}),
-        "hits=2 due=1 reason=no_target rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_target rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("ENGINE", "stac i byl wrog w zasiegu, a silnik nie skoczyl: 'engine' (diagnostyka zatrzymania)",
         sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = 4, remaining = 2}),
-        "hits=2 due=1 reason=engine rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=engine rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("UNKNOWN", "stac, brak diagnostyki (API niedostepne): 'stopped'",
         sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = 4}),
-        "hits=2 due=1 reason=stopped rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=stopped rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("DUPLICATE", "powtorzone zdarzenie tego samego celu: bez skutku",
         sim({{"hit", "t1"}, {"hit", "t1"}, {"hit", "t2"}, {"hit", "t2"}}, {tricks = 2}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("FIRST_EVENT_LOST", "brak zdarzenia 1. celu (pierwsze na t2): 1. cel wywnioskowany",
         sim({{"hit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("NO_TARGET1", "bez UsingSpellOnTarget: 1. cel = pierwsze zdarzenie",
         sim({{"hit", "t9"}, {"hit", "t2"}}, {tricks = 1, target1 = false}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t9=SLOWED 2:t2=SLOWED] ladder=0 latecrit=0 stray=0 anomaly=0")
+        "hits=2 due=1 reason=no_tricks rolls=[1:t9= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     done()
 end})
 
@@ -401,10 +403,9 @@ T.Add("live", {id = "L2.SPLIT2", name = "Splitting: lancuch, obrazenia skokow, d
                     else
                         local bleed = U.HasStatus(g, "AT_BLEEDING_I") or U.HasStatus(g, "AT_BLEEDING_II")
                         local poison = U.HasStatus(g, "AT_POISONED_I") or U.HasStatus(g, "AT_POISONED_II")
-                        local slow = U.HasStatus(g, "AT_SLOWED_I") or U.HasStatus(g, "AT_SLOWED_II")
                         if DR and DR.ForceRolls then
-                            ctx:Check("L2.SPLIT2.CARRY." .. i, ("cel %d (m%s): Krwawa rana + Okulawienie, bez Toksyny"):format(i, idx(g)),
-                                bleed and slow and not poison, "Krwawa+Okul., bez Toksyny", ("Krwawa %s, Okul. %s, Toksyna %s"):format(s(bleed), s(slow), s(poison)))
+                            ctx:Check("L2.SPLIT2.CARRY." .. i, ("cel %d (m%s): Krwawienie, bez Zatrucia"):format(i, idx(g)),
+                                bleed and not poison, "Krwawienie, bez Zatrucia", ("Krwawienie %s, Zatrucie %s"):format(s(bleed), s(poison)))
                         else
                             ctx:Check("L2.SPLIT2.CARRY." .. i, ("cel %d: bez Toksyny (rzut k20 losowy)"):format(i), not poison, "bez Toksyny", s(poison))
                         end

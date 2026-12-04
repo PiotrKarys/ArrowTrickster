@@ -179,7 +179,7 @@ T.Add("combo", {id = "C.BOW_QUICK", name = "Uklon + Szybkie sztuczki: sama dopla
                     ctx:Check("C.BOW_QUICK.LAYER", "prog Szybkich sztuczek trzyma warstwe " .. layer, q, "jest", yn(q))
                     if not ctx:Toggle(QT.PASSIVE) then ctx:Skip("C.BOW_QUICK", "przelacznik", "Osi.TogglePassive niedostepne (VERIFY)") return done() end
                     local a, ap, used0 = ctx:Tricks(), ctx:AP(), Bow.Stats().used or 0
-                    local spell = best(ctx.char, {"AT_Lacerating_III", "AT_Lacerating_II", "AT_Lacerating"}) .. "_Bleed"
+                    local spell = best(ctx.char, {"AT_Lacerating"}) .. "_Bleed"
                     ctx:Wait(500, function()
                         ctx:RawCast(spell, d, CAST_MS, function()
                             ctx.toggled[QT.PASSIVE] = false

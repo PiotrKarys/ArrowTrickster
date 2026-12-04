@@ -41,12 +41,12 @@ local CASES = {
     {"QUICK.BOW_SHADOW", "AT_Lacerating_Bleed", {quick = true, quickCost = 2, bow = true, shadow = true}, "2/0/0"},
     {"QUICK.BOW_DETONATOR_A4", "AT_Detonator", {quick = true, quickCost = 2, bow = true}, "3/0/0"},
     {"QUICK.DETONATOR_NO_BOW", "AT_Detonator", {quick = true, quickCost = 2}, "3/0/0"},
-    {"STEP.2ND_RANK_I", "AT_UmbralStep", {steps = 1}, "0/0/1"},
-    {"STEP.2ND_RANK_II", "AT_UmbralStep_II", {steps = 1}, "2/0/0"},
-    {"STEP.2ND_SHADOW", "AT_UmbralStep_II", {steps = 1, shadow = true}, "1/0/0"},
-    {"STEP.3RD_RANK_II", "AT_UmbralStep_II", {steps = 2}, "0/0/1"},
-    {"STEP.3RD_RANK_III", "AT_UmbralStep_III", {steps = 2}, "3/0/0"},
-    {"STEP.3RD_SHADOW", "AT_UmbralStep_III", {steps = 2, shadow = true}, "2/0/0"},
+    -- Migniecie (zad. 4, wariant b): 2. i kazde nastepne uzycie w turze za 2 Tricki bez akcji dodatkowej, w cieniu 1; Uklon bez wplywu
+    {"STEP.2ND", "AT_UmbralStep", {steps = 1}, "2/0/0"},
+    {"STEP.2ND_SHADOW", "AT_UmbralStep", {steps = 1, shadow = true}, "1/0/0"},
+    {"STEP.2ND_BOW", "AT_UmbralStep", {steps = 1, bow = true}, "2/0/0"},
+    {"STEP.2ND_QUICK", "AT_UmbralStep", {steps = 1, quick = true, quickCost = 4}, "2/0/0"},
+    {"STEP.1ST_SHADOW", "AT_UmbralStep", {shadow = true}, "0/0/1"},
     {"SENTINEL.1", "AT_Interrupt_Sentinel", {sentinelUses = 0}, "2/0/0"},
     {"SENTINEL.2", "AT_Interrupt_Sentinel", {sentinelUses = 1}, "4/0/0"},
 }

@@ -188,3 +188,19 @@ Tabela wersji 4 bez zmian; poniżej liczby i zakresy przyjęte przy audycie (szc
 - **Salwa (A6):** 1k6 + premia z poziomu, bez Zręczności; Przebijający 1k6 + Zr + premia; pozostałe kości bez zmian.
 - **Zatwierdzone jak wdrożone:** Strażnik mroku 2 przechwycenia (2, potem 4 Tricki, kasuje Tempo), Kurtyna (Tarcza jak za 2 Tricki, limit 4 × poziom), Publiczność raz na rundę, Strzał teleportujący (1k4 wrogowi zawsze), As w chwili trafienia, drabinka „4. skill” bez Showmana, Detonator (3 DoT-y od dowolnej postaci AT).
 - **Model (A15, `docs/BALANS_v1.0.md`):** Showman na 3–8 zostaje świadomie słabszy, poz. 5 bez zmian.
+
+## Wersja 5 (decyzje autora 2026-12-04): bez rang — AKTUALNA
+Zastępuje wersję 4 tam, gdzie się różnią. Szczegóły: `docs/PRZEBUDOWA_BEZ_RANG.md`, `decyzje_i_zmiany.md` (wpisy 2026-12-04).
+- Skille przez `AddSpells` (akcje przy awansie, bez pasywek): Rozdanie (1), Deszcz sztuczek + Mignięcie (2), **Rozszczepiony (4)**, Przebicie (8), Detonator (10), Wielki finał (20).
+- **Mistrzostwo trików I / II / III (5 / 7 / 11):** widoczna pasywka, daje Gwóźdź programu i Przetasowanie (jedyne skille z rangami) i podnosi ich rangę. Przetasowanie z 4 na 5. Poz. 6 bez rang.
+- Bez rang: Rozdanie (4 warianty: Krwawienie, Trucizna, Podpalenie, Zguba), Salwa (3 pary DoT-ów, 2–3 strzały po 1k4, k20 od 10 na DoT, pełny Atut), Mignięcie (kolejne użycia w turze za 2 triki), Przebicie.
+- Debuffy: kubek tur (+1 na nałożenie, Bis +2; przy 4 poziom w górę i 2 tury), DoT-y I–V (1k4…5k4), Zguba I–II. Spowolnienie i Odsłonięcie usunięte. „Mój debuff” = dowolny status `AT_` na celu.
+
+| Poz. | Wpisy w panelu (zmiany względem v4) |
+|---|---|
+| 4 | feat, Szybkie sztuczki, Akcje: Rozszczepiony |
+| 5 | Mistrzostwo trików I (Akcje: Gwóźdź programu + Przetasowanie), Większa pula trików |
+| 6 | — |
+| 7 | Mistrzostwo trików II, Cienisty łucznik |
+| 8 | feat, Akcje: Przebicie, Drabinka zwrotów |
+| 11 | Mistrzostwo trików III |

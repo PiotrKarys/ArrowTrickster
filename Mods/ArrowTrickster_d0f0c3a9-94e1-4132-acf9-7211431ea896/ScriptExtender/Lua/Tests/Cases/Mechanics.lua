@@ -45,10 +45,10 @@ end})
 
 T.AddSync("static", {id = "S.MECH.CLASSIFY", name = "licznik tury: klasyfikacja spelli z rejestru", layer = "SE", check = function()
     local cases = {
-        {"AT_Lacerating_Bleed", "skill", "LACERATING"}, {"AT_Lacerating_II", "skill", "LACERATING"}, {"AT_Volley_Rot", "skill", "VOLLEY"},
+        {"AT_Lacerating_Bleed", "skill", "LACERATING"}, {"AT_Lacerating", "skill", "LACERATING"}, {"AT_Volley_Rot", "skill", "VOLLEY"},
         {"AT_Aimed_III", "skill", "AIMED"}, {"AT_Split", "skill", "SPLIT"}, {"AT_Piercing_I", "skill", "PIERCING"},
         {"AT_Detonator", "skill", "DETONATOR"},
-        {"AT_Sleight", "neutral", nil}, {"AT_UmbralStep_II", "neutral", nil}, {"AT_TakeABow", "neutral", nil}, {"AT_GrandFinale", "neutral", nil},
+        {"AT_Sleight", "neutral", nil}, {"AT_UmbralStep", "neutral", nil}, {"AT_TakeABow", "neutral", nil}, {"AT_GrandFinale", "neutral", nil},
         {"AT_Split_Hop3", "internal", nil}, {"AT_Detonator_Strike", "internal", nil}, {"Projectile_MainHandAttack", "other", nil},
     }
     local bad = {}
@@ -59,10 +59,10 @@ T.AddSync("static", {id = "S.MECH.CLASSIFY", name = "licznik tury: klasyfikacja 
     return #bad == 0 and "PASS" or "FAIL", #cases .. " zgodnych", #bad == 0 and "ok" or table.concat(bad, " ")
 end})
 
-T.AddSync("static", {id = "S.MECH.MYDEBUFFS", name = "moje debuffy z rejestru (12: 6 rodzin I/II + przewrocenie)", layer = "SE", check = function()
+T.AddSync("static", {id = "S.MECH.MYDEBUFFS", name = "moje debuffy z rejestru (18: 3 DoT x I-V + Zguba I/II + przewrocenie)", layer = "SE", check = function()
     local n = #(R.myDebuffs or {})
     local dots = #(Deto.DOT_GROUPS or {})
-    return (n == 12 and dots == 3) and "PASS" or "FAIL", "12 / 3 rodziny DoT", ("%d / %d"):format(n, dots)
+    return (n == 18 and dots == 3) and "PASS" or "FAIL", "18 / 3 rodziny DoT", ("%d / %d"):format(n, dots)
 end})
 
 -- ---------------------------------------------------------------- state: licznik tury, Szybkie sztuczki, Wielki final
@@ -126,14 +126,14 @@ T.AddSync("state", {id = "ST.TEMPO.BASIC", name = "zwykly atak: +1 raz na runde,
 end})
 
 -- ---------------------------------------------------------------- state: rzut k20, Moc, As w rekawie
-T.AddSync("state", {id = "ST.DROLL.DECIDE", name = "rzut k20: nowy / promocja / porazka zestawu", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.DROLL.DECIDE", name = "rzut k20 + kubek: I z 3 turami -> II, porazka Salwy bez zmian", layer = "L3", check = function()
     local fams = DR.FAMS
     local seq = {15, 3}
     local function rng() return table.remove(seq, 1) end
-    local d1 = DR.Decide(fams, {"BLEEDING"}, {BLEEDING = {I = true}}, {rng = rng})
-    local d2 = DR.Decide(fams, {"POISONED", "EXPOSED"}, {}, {rng = function() return 2 end, advantage = false})
-    local ok = d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and #d2.apply == 0 and #d2.lost == 2 and d2.roll.b == nil
-    return ok and "PASS" or "FAIL", "I->II po sukcesie; Salwa bez ulatwienia traci zestaw", s(d1.apply[1]) .. " / lost " .. s(#d2.lost)
+    local d1 = DR.Decide(fams, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 3}}, {rng = rng, add = 1})
+    local d2 = DR.Decide(fams, {"POISONED"}, {}, {rng = function() return 2 end, advantage = false})
+    local ok = d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2 and #d2.apply == 0 and #d2.lost == 1 and d2.roll.b == nil
+    return ok and "PASS" or "FAIL", "I(3)->II(2) po sukcesie; Salwa bez ulatwienia traci debuff", s(d1.apply[1]) .. " / lost " .. s(#d2.lost)
 end})
 
 T.AddSync("state", {id = "ST.MOC.DECIDE", name = "Moc: pelna/polowa tylko z pasywka i moim debuffem", layer = "L3", check = function()
@@ -190,14 +190,14 @@ T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga
 end})
 
 -- ---------------------------------------------------------------- state: Detonator
-T.AddSync("state", {id = "ST.DETO.READY", name = "Detonator: 3 rozne moje DoT-y (I albo II), inne debuffy nie licza sie do warunku", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.DETO.READY", name = "Detonator: 3 rozne moje DoT-y (dowolny poziom), inne debuffy nie licza sie do warunku", layer = "L3", check = function()
     local function has(list)
         local set = {}
         for _, x in ipairs(list) do set[x] = true end
         return function(st) return set[st] == true end
     end
-    local a = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_II", "AT_BURNING_I"}))
-    local b = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_I", "AT_BANE_I", "AT_EXPOSED", "AT_PRONE"}))
+    local a = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_IV", "AT_BURNING_V"}))
+    local b = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_I", "AT_BANE_II", "AT_PRONE"}))
     local c = Deto.Ready(has({"AT_BLEEDING_I", "AT_BLEEDING_II", "AT_POISONED_I"}))
     return (a and not b and not c) and "PASS" or "FAIL", "true,false,false", s(a) .. "," .. s(b) .. "," .. s(c)
 end})
@@ -237,14 +237,18 @@ T.AddSync("state", {id = "ST.CHOICES.DUE", name = "wybory: A 1/2 (3, 9), B 1/2/3
     return str == "0,1,2,2,3" and "PASS" or "FAIL", "0,1,2,2,3", str
 end})
 
-T.AddSync("state", {id = "ST.SYNC.EXPECTED", name = "progresja: oczekiwane pasywki na 1 / 6 / 11 / 20 (rangi)", layer = "L3", check = function()
+-- Przebudowa bez rang (2026-12-04): skille z AddSpells (1/2/5/8), Mistrzostwo trikow I 5-6, II 7-10, III od 11.
+T.AddSync("state", {id = "ST.SYNC.EXPECTED", name = "progresja: oczekiwane pasywki i spelle na 1 / 6 / 7 / 20 (Mistrzostwo)", layer = "L3", check = function()
     local e1 = Sync.Expected(nil, 1, false)
     local e6 = Sync.Expected(nil, 6, false)
+    local e7 = Sync.Expected(nil, 7, false)
     local e20 = Sync.Expected(nil, 20, false)
-    local ok = e1.passives.AT_Lacerating_I and e1.passives.AT_Moc and e1.passives.AT_Evasion and not e6.passives.AT_Lacerating_I
-        and e6.passives.AT_Ranks_II and not e20.passives.AT_Ranks_II and e20.passives.AT_Ranks_III and e20.passives.AT_GrandShow
+    local ok = e1.spells.AT_Lacerating and e1.passives.AT_Moc and e1.passives.AT_Evasion and not e1.passives.AT_Mastery_I
+        and e6.passives.AT_Mastery_I and e6.spells.AT_Volley and e6.spells.AT_UmbralStep and e6.spells.AT_Split
+        and e7.passives.AT_Mastery_II and not e7.passives.AT_Mastery_I
+        and not e20.passives.AT_Mastery_II and e20.passives.AT_Mastery_III and e20.passives.AT_GrandShow and e20.spells.AT_Piercing_I
         and e20.spells.AT_GrandFinale and e20.spells.AT_Detonator and e20.poolFromLevel == 8
-    return ok and "PASS" or "FAIL", "rangi I do 5, II 6-10, III od 11; pula 8", "pula " .. s(e20.poolFromLevel)
+    return ok and "PASS" or "FAIL", "Mistrzostwo I 5-6, II 7-10, III od 11; AddSpells 1/2/5/8; pula 8", "pula " .. s(e20.poolFromLevel)
 end})
 
 -- ---------------------------------------------------------------- state: Showman, Ostatni trik, Dlugi pokaz
@@ -261,9 +265,9 @@ T.AddSync("state", {id = "ST.LASTTRICK.GRANT", name = "Ostatni trik: start tury 
     return (a and not b and not c) and "PASS" or "FAIL", "true,false,false", s(a) .. "," .. s(b) .. "," .. s(c)
 end})
 
-T.AddSync("state", {id = "ST.LONGSHOW.PLAN", name = "Dlugi pokaz: 2 tury -> 3, 3+ bez zmian", layer = "L3", check = function()
-    local a, b, c = LongShow.Plan(2), LongShow.Plan(3), LongShow.Plan(nil)
-    return (a == 3 and b == nil and c == nil) and "PASS" or "FAIL", "3, nil, nil", s(a) .. ", " .. s(b) .. ", " .. s(c)
+T.AddSync("state", {id = "ST.LONGSHOW.PLAN", name = "Bis: +2 tury kubka za nalozenie, bez Bis +1", layer = "L3", check = function()
+    local a, b, c = LongShow.Plan(true), LongShow.Plan(false), LongShow.Plan(nil)
+    return (a == 2 and b == 1 and c == 1) and "PASS" or "FAIL", "2, 1, 1", s(a) .. ", " .. s(b) .. ", " .. s(c)
 end})
 
 return true

@@ -3,7 +3,7 @@
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
 
 // ============================================================
-// Rozdzierajaca strzala (poz. 1; rangi II/III na 6/11 jako osobne spelle, D5b). Baza: vanilla Projectile_MainHandAttack
+// Rozdzierajaca strzala / Rozdanie (poz. 1, AddSpells; bez rang od 2026-12-04). Baza: vanilla Projectile_MainHandAttack
 // (Shared Spell_Projectile.txt:1), animacja i efekty: vanilla Projectile_PiercingShot (:616-636). Stala kosc 1k8 + Zr + AT_SkillBonus (v4).
 // SpellSuccess: 1. funktor = zdarzenie Mocy AT_MOC_EV (Lua: Mechanics/Power.lua sprawdza "moj debuff" PRZED debuffem z tego strzalu,
 // ktory naklada Mechanics/DebuffRoll.lua po zadaniu AT_DREQ_* z odstepem napisow). Zwrot Tricka brak (BV2 B4).
@@ -21,7 +21,7 @@ data "TargetConditions" "not Self() and not Dead()"
 data "Trajectories" "4a7e163c-176b-4d6e-af2b-22a1d95f6556,c1be5f20-beee-9526-9ff3-6c06446ad8af,c52a0e2a-1555-3c6c-e004-509e37db88a3"
 data "Icon" "AT_Icon_Lacerating"
 data "DisplayName" "h4eb4d20fgfa76g4f87gad66g4ba93d3c1545;2"
-data "Description" "h799f78cbgcda1g589eg9b65g98ca4f8ce294;2"
+data "Description" "h799f78cbgcda1g589eg9b65g98ca4f8ce294;3"
 data "TooltipDamageList" "DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing)"
 data "TooltipAttackSave" "RangedWeaponAttack"
 data "CastSound" "Action_Cast_PiercingShot"
@@ -44,8 +44,8 @@ data "SpellContainerID" "AT_Lacerating"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_DREQ_BLEED,100,0)"
 data "Icon" "AT_Icon_Lacerating_Bleed"
 data "DisplayName" "h64790d9ag99fcg48fdg8f78gc84ca228a5ce;2"
-data "Description" "h2d5dc6e0g97beg5717gae1dgcd9a0aa52807;2"
-data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,2)"
+data "Description" "h2d5dc6e0g97beg5717gae1dgcd9a0aa52807;3"
+data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,1)"
 
 new entry "AT_Lacerating_Poison"
 type "SpellData"
@@ -55,8 +55,8 @@ data "SpellContainerID" "AT_Lacerating"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_DREQ_POISON,100,0)"
 data "Icon" "AT_Icon_Lacerating_Poison"
 data "DisplayName" "haff8f7b1g9109g40b1gac16g3bee516db64f;2"
-data "Description" "h7ea823cfgf7d1g5d8agbbfcg4b1174e136da;2"
-data "TooltipStatusApply" "ApplyStatus(AT_POISONED_I,100,2)"
+data "Description" "h7ea823cfgf7d1g5d8agbbfcg4b1174e136da;3"
+data "TooltipStatusApply" "ApplyStatus(AT_POISONED_I,100,1)"
 
 new entry "AT_Lacerating_Burn"
 type "SpellData"
@@ -66,8 +66,8 @@ data "SpellContainerID" "AT_Lacerating"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_DREQ_BURN,100,0)"
 data "Icon" "AT_Icon_Lacerating_Burn"
 data "DisplayName" "h90f37fc2gf4ebg439bg8438g50b0358bd5ba;2"
-data "Description" "hf6db2490g4e4dg5356gb7bdgff17924f592a;1"
-data "TooltipStatusApply" "ApplyStatus(AT_BURNING_I,100,2)"
+data "Description" "hf6db2490g4e4dg5356gb7bdgff17924f592a;2"
+data "TooltipStatusApply" "ApplyStatus(AT_BURNING_I,100,1)"
 
 new entry "AT_Lacerating_Bane"
 type "SpellData"
@@ -77,30 +77,8 @@ data "SpellContainerID" "AT_Lacerating"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_DREQ_BANE,100,0)"
 data "Icon" "AT_Icon_Lacerating_Bane"
 data "DisplayName" "h8e430897g3e0ag499agb67fg7c558c25ff80;2"
-data "Description" "h77d73a4ag4f11g5113g83d5g1912de94e1e9;2"
-data "TooltipStatusApply" "ApplyStatus(AT_BANE_I,100,2)"
-
-new entry "AT_Lacerating_Slow"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Base"
-data "SpellContainerID" "AT_Lacerating"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_DREQ_SLOW,100,0)"
-data "Icon" "AT_Icon_Lacerating_Slow"
-data "DisplayName" "h05dc10abgb11eg4065ga0ceg745f962fdc51;2"
-data "Description" "h4a42fe3bgaa4ag5460g96a7g0ce04ddea6ae;1"
-data "TooltipStatusApply" "ApplyStatus(AT_SLOWED_I,100,2)"
-
-new entry "AT_Lacerating_Expose"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Base"
-data "SpellContainerID" "AT_Lacerating"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_DREQ_EXPOSE,100,0)"
-data "Icon" "AT_Icon_Lacerating_Expose"
-data "DisplayName" "hf69d3699g254cg474fgb62dgad4e56aed426;2"
-data "Description" "h96eef1a7g3b12g5b06ga8d2g13c57a11c1d4;1"
-data "TooltipStatusApply" "ApplyStatus(AT_EXPOSED,100,2)"
+data "Description" "h77d73a4ag4f11g5113g83d5g1912de94e1e9;3"
+data "TooltipStatusApply" "ApplyStatus(AT_BANE_I,100,1)"
 
 // Kontener tylko do wyboru wariantu (decyzja R5: klik nie wykonuje zwyklego ataku). Wzorzec wariantu C proby R5 = vanilla
 // Projectile_ChromaticOrb (Shared Spell_Projectile.txt:739-762): bez IsAttack, bez WeaponTypes, TooltipAttackSave, PreviewCursor,
@@ -113,14 +91,14 @@ data "TooltipStatusApply" "ApplyStatus(AT_EXPOSED,100,2)"
 new entry "AT_Lacerating"
 type "SpellData"
 data "SpellType" "Projectile"
-data "ContainerSpells" "AT_Lacerating_Bleed;AT_Lacerating_Poison;AT_Lacerating_Burn;AT_Lacerating_Bane;AT_Lacerating_Slow;AT_Lacerating_Expose"
+data "ContainerSpells" "AT_Lacerating_Bleed;AT_Lacerating_Poison;AT_Lacerating_Burn;AT_Lacerating_Bane"
 data "TargetFloor" "-1"
 data "TargetRadius" "RangedMainWeaponRange"
 data "TargetConditions" "Self() and not Self()"
 data "ProjectileCount" "1"
 data "Icon" "AT_Icon_Lacerating"
 data "DisplayName" "h4eb4d20fgfa76g4f87gad66g4ba93d3c1545;2"
-data "Description" "h799f78cbgcda1g589eg9b65g98ca4f8ce294;2"
+data "Description" "h799f78cbgcda1g589eg9b65g98ca4f8ce294;3"
 data "TooltipDamageList" "DealDamage(1d8+DexterityModifier+LevelMapValue(AT_SkillBonus), Piercing)"
 data "CastTextEvent" "Cast"
 data "CycleConditions" "Enemy() and not Dead()"
@@ -128,108 +106,11 @@ data "UseCosts" "ActionPoint:1;AT_Tricks:1"
 data "DualWieldingUseCosts" "ActionPoint:1;AT_Tricks:1"
 data "SpellFlags" "HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;IsHarmful;IsLinkedSpellContainer"
 
-// Ranga II (poz. 6, AT_Ranks_II): promocja "inny moj debuff na celu -> od razu II" w Mechanics/DebuffRoll.lua. Warianty dziedzicza
-// wszystko z rangi I (nazwy bez cyfr rang, D5b).
-
-new entry "AT_Lacerating_II"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating"
-data "Icon" "AT_Icon_Lacerating_R2"
-data "ContainerSpells" "AT_Lacerating_II_Bleed;AT_Lacerating_II_Poison;AT_Lacerating_II_Burn;AT_Lacerating_II_Bane;AT_Lacerating_II_Slow;AT_Lacerating_II_Expose"
-data "Description" "hba3edfbbg1a58g53d6g963bg4eda1553ad04;2"
-data "UseCosts" "ActionPoint:1;AT_Tricks:1"
-data "DualWieldingUseCosts" "ActionPoint:1;AT_Tricks:1"
-
-new entry "AT_Lacerating_II_Bleed"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Bleed"
-data "SpellContainerID" "AT_Lacerating_II"
-
-new entry "AT_Lacerating_II_Poison"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Poison"
-data "SpellContainerID" "AT_Lacerating_II"
-
-new entry "AT_Lacerating_II_Burn"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Burn"
-data "SpellContainerID" "AT_Lacerating_II"
-
-new entry "AT_Lacerating_II_Bane"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Bane"
-data "SpellContainerID" "AT_Lacerating_II"
-
-new entry "AT_Lacerating_II_Slow"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Slow"
-data "SpellContainerID" "AT_Lacerating_II"
-
-new entry "AT_Lacerating_II_Expose"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_Expose"
-data "SpellContainerID" "AT_Lacerating_II"
-
-// Ranga III (poz. 11, AT_Ranks_III): po strzale Lua przedluza wszystkie moje debuffy na celu o 1 ture (DebuffRoll.ExtendMine).
-
-new entry "AT_Lacerating_III"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II"
-data "Icon" "AT_Icon_Lacerating_R3"
-data "ContainerSpells" "AT_Lacerating_III_Bleed;AT_Lacerating_III_Poison;AT_Lacerating_III_Burn;AT_Lacerating_III_Bane;AT_Lacerating_III_Slow;AT_Lacerating_III_Expose"
-data "Description" "he84926f0g4862g5759ga9c1g840a45212a55;2"
-data "UseCosts" "ActionPoint:1;AT_Tricks:1"
-data "DualWieldingUseCosts" "ActionPoint:1;AT_Tricks:1"
-
-new entry "AT_Lacerating_III_Bleed"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II_Bleed"
-data "SpellContainerID" "AT_Lacerating_III"
-
-new entry "AT_Lacerating_III_Poison"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II_Poison"
-data "SpellContainerID" "AT_Lacerating_III"
-
-new entry "AT_Lacerating_III_Burn"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II_Burn"
-data "SpellContainerID" "AT_Lacerating_III"
-
-new entry "AT_Lacerating_III_Bane"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II_Bane"
-data "SpellContainerID" "AT_Lacerating_III"
-
-new entry "AT_Lacerating_III_Slow"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II_Slow"
-data "SpellContainerID" "AT_Lacerating_III"
-
-new entry "AT_Lacerating_III_Expose"
-type "SpellData"
-data "SpellType" "Projectile"
-using "AT_Lacerating_II_Expose"
-data "SpellContainerID" "AT_Lacerating_III"
-
 // ============================================================
-// Wymierzony strzal (poz. 5, ramka Akcje z Rozszczepionym: AT_Unlock_L5; rangi II/III na 6/11). Koszt akcja + 2 Tricki + 3 m ruchu,
+// Wymierzony strzal / Gwozdz programu (poz. 5; rangi I/II/III przez Mistrzostwo trikow I/II/III na 5/7/11). Koszt akcja + 2 Tricki + 3 m ruchu,
 // raz na ture (Cooldown: vanilla Projectile_SneakAttack Shared Spell_Projectile.txt:128). Obrazenia v4: 1k8 + poziom + 2x Zr + kosci
 // celowania 2k8/3k8/4k8 (bez AT_SkillBonus). Unieruchomienie strzelca: SpellProperties + SELF (wzorzec RECKLESS_ATTACK Shared
-// Spell_Target.txt:532). Animacja i efekty: vanilla Projectile_SneakAttack (:135-153). Kara -1 (ranga I): AT_Unlock_L5 (Passive.txt).
+// Spell_Target.txt:532). Animacja i efekty: vanilla Projectile_SneakAttack (:135-153). Kara -1 (ranga I): AT_Mastery_I (Passive.txt).
 // ============================================================
 
 new entry "AT_Aimed"
@@ -275,7 +156,7 @@ data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;2"
 data "TooltipDamageList" "DealDamage(1d8+Level+DexterityModifier+DexterityModifier+4d8, Piercing)"
 
 // ============================================================
-// Rozszczepiony strzal (poz. 5, bez rang; UnlockSpell w AT_Unlock_L5, potem w AT_Ranks_II/III). Lancuch silnika (vanilla
+// Rozszczepiony strzal (poz. 5, bez rang; AddSpells w progresji). Lancuch silnika (vanilla
 // Projectile_ArrowOfRicochet Shared Spell_Projectile.txt:2446-2486), skoki = pociski bez obrazen w danych (wariant A): obrazenia skoku
 // (1k8 - 2 + Zr + premia), polowa Mocy, debuffy i doplaty robi Mechanics/Splitting.lua po zdarzeniu z haka AT_Split_Track.
 // Progi doplat w danych: HasActionResource = suma doplat 0/1/3/5/5 (rejestr splitting.koszty_skokow).
@@ -291,7 +172,7 @@ data "WeaponTypes" "None"
 data "SpellFail" ""
 data "Icon" "AT_Icon_Split"
 data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"
-data "Description" "ha7c45840gc702g5e47ga090g412607294ca6;3"
+data "Description" "ha7c45840gc702g5e47ga090g412607294ca6;4"
 data "DescriptionParams" "Distance(9)"
 data "TooltipDamageList" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing)"
 data "CastSound" "Proj_Arr_Cast_Arrow_Ricochet"
@@ -306,7 +187,6 @@ data "SpellProperties" "ApplyStatus(AT_SPLIT_VISITED,100,1)"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing);ExecuteWeaponFunctors(MainHand);IF(HasActionResource('AT_Tricks',1,0,false,false,context.Source)):SpawnExtraProjectiles(AT_Split_Hop)"
 data "UseCosts" "ActionPoint:1;AT_Tricks:1"
 data "DualWieldingUseCosts" "ActionPoint:1;AT_Tricks:1"
-data "TooltipStatusApply" "ApplyStatus(AT_SLOWED_I,100,2)"
 data "SpellFlags" "IsAttack;HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;IsHarmful;IgnorePreviouslyPickedEntities"
 
 // Skok (cel 2; AT_Split_Hop3/4/5 = cele 3/4/5): tylko pocisk z prawdziwym rzutem i spawnem nastepnego. SpellSuccess skoku idzie tez

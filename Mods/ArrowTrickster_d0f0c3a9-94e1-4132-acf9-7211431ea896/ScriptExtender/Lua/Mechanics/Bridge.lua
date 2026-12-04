@@ -49,6 +49,7 @@ M.WHITELIST = {
     at_ladder = {files = {"AT_TurnLog.json", LOGF}},
     at_tempo  = {files = {"AT_TempoLog.json", LOGF}},
     at_droll  = {files = {LOGF}},
+    at_volley = {files = {LOGF}},
     at_moc    = {files = {LOGF}},
     at_ace    = {files = {LOGF}},
     at_split  = {files = {LOGF}},

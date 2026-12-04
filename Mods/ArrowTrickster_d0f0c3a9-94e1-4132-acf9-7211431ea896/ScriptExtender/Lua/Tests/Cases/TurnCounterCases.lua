@@ -24,10 +24,10 @@ end})
 
 T.AddSync("static", {id = "S.TURN2.CLASSIFY_RANKS", name = "licznik: rangi i warianty = grupa kontenera", layer = "SE", check = function()
     local cases = {
-        {"AT_Lacerating_II_Bleed", "skill", "LACERATING"}, {"AT_Lacerating_III_Expose", "skill", "LACERATING"},
-        {"AT_Volley_III_EmbersBane", "skill", "VOLLEY"}, {"AT_Volley_II", "skill", "VOLLEY"},
-        {"AT_Aimed_II", "skill", "AIMED"}, {"AT_Piercing_II", "skill", "PIERCING"},
-        {"AT_Sleight_II", "neutral", nil}, {"AT_UmbralStep_III", "neutral", nil}, {"AT_Vanish_Step", "internal", nil},
+        {"AT_Lacerating_Bleed", "skill", "LACERATING"}, {"AT_Lacerating_Bane", "skill", "LACERATING"},
+        {"AT_Volley_Rot", "skill", "VOLLEY"}, {"AT_Volley", "skill", "VOLLEY"},
+        {"AT_Aimed_II", "skill", "AIMED"}, {"AT_Aimed_III", "skill", "AIMED"}, {"AT_Piercing_I", "skill", "PIERCING"},
+        {"AT_Sleight_II", "neutral", nil}, {"AT_Sleight_III", "neutral", nil}, {"AT_UmbralStep", "neutral", nil}, {"AT_Vanish_Step", "internal", nil},
         {"AT_Sentinel_Shot", "internal", nil}, {"AT_Split_Hop5", "internal", nil}, {"AT_Detonator_Strike", "internal", nil},
     }
     local bad = {}
@@ -111,7 +111,7 @@ T.Add("state", {id = "ST.TURN2.SHOWSEQ", name = "licznik: decyzja Showmana w cia
         {"ATTACK_OTHER", "Projectile_MainHandAttack", "none", 2, true},
         {"L_VARIANT_REPEAT", "AT_Lacerating_Poison", "reset", 0, false},
         {"V_NEW_CHAIN_1", "AT_Volley_BloodMist", "add", 1, false},
-        {"L_AFTER_RESET", "AT_Lacerating_Slow", "add", 2, true},
+        {"L_AFTER_RESET", "AT_Lacerating_Burn", "add", 2, true},
         {"T3_PIERCING", "AT_Piercing_I", "add", 3, true},
         {"S4_FINALE", "AT_Split", "add", 4, true},
         {"A5_ARMED", "AT_Aimed", "add", 5, true},

@@ -48,14 +48,6 @@ data "StatsFunctors" "ApplyStatus(SELF,AT_TRICK_SPENT,100,0)"
 
 // Rangi I: widoczna pasywka z UnlockSpell (wzorzec vanilla RageUnlock, Shared Passive.txt:1272), zdejmowana PassivesRemoved na 6.
 
-new entry "AT_Lacerating_I"
-type "PassiveData"
-data "DisplayName" "h0ec82330g9182g41begbb5eg6dc039d86ed5;3"
-data "Description" "h1674c9cagfe11g49c2gbc7bg2cbb4c0aa1a2;4"
-data "Icon" "AT_Icon_Lacerating"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Lacerating)"
-
 // Atut sztukmistrza: znacznik + opis (Moc 1k4/2k4/3k4 z AT_Moc; As w rekawie). Logika: Mechanics/Power.lua, Mechanics/Ace.lua.
 
 new entry "AT_Moc"
@@ -100,14 +92,6 @@ data "Properties" "Highlighted"
 data "Boosts" "AreaDamageEvade()"
 
 // Poz. 2: jedna ramka "Akcje" (panel rysuje ramke dla kazdej widocznej pasywki z UnlockSpell; stara klasa build 12). Zdejmowana na 6.
-
-new entry "AT_Unlock_L2"
-type "PassiveData"
-data "DisplayName" "h68b79538g32bdg418fgb76dgf9e380a67fba;2"
-data "Description" "h1ed088dcgc754g4674ga251g1a75e0f1bd58;4"
-data "Icon" "AT_Icon_Volley"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Volley);UnlockSpell(AT_UmbralStep)"
 
 // ============================================================
 // Poz. 3: Tarcza ze sztuczek; wybor A (Tempo / Showman) i wybor B (Kurtyna / Uklon / Publicznosc / Dlugi pokaz): SelectPassives
@@ -159,7 +143,7 @@ data "Properties" "Highlighted"
 new entry "AT_LongShow"
 type "PassiveData"
 data "DisplayName" "h0afec3ebg8059g4fbeg85a5g96153d29026d;2"
-data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;3"
+data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;4"
 data "Icon" "AT_Icon_LongShow"
 data "Properties" "Highlighted"
 data "Boosts" "UnlockSpell(AT_TakeABow)"
@@ -189,25 +173,6 @@ data "ToggleOnEffect" "VFX_Spells_Cast_Sorcerer_Metamagic_Quickened_HeadFX_01:Du
 data "ToggleOffContext" "OnCastResolved"
 data "ToggleGroup" "AT_QuickTricks"
 
-new entry "AT_Sleight_I"
-type "PassiveData"
-data "DisplayName" "hdfb0d1d3gbc33g4c1dg8037g5c05d855b9b5;3"
-data "Description" "hef0d5c96g5ab1g4cd2ga3c7g83e96bd5b6d9;5"
-data "Icon" "AT_Icon_Sleight"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Sleight)"
-
-// Poz. 5: jedna ramka "Akcje" (R7): Wymierzony + Rozszczepiony; kara -1 Wymierzonego rangi I (wzorzec SharedDev Passive.txt:2280
-// "IF(SpellId(...)):RollBonus(...)"). Zdejmowana na 6; Rozszczepiony wraca w AT_Ranks_II/III (UnlockSpell).
-
-new entry "AT_Unlock_L5"
-type "PassiveData"
-data "DisplayName" "h757aaccbg32d3g58f0gbc92gcf8dbef1d8d3;2"
-data "Description" "ha9727645ga19dg5204g8324g60953d4a510a;3"
-data "Icon" "AT_Icon_Split"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Split);IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,-1)"
-
 // Hak lancucha Splittinga (OnAttack kazdego pocisku): HIT / CRIT / MISS na cel, przy pudle AT_SPLIT_STOP na strzelcu (bramka spawnu).
 
 new entry "AT_Split_Track"
@@ -219,23 +184,29 @@ data "Conditions" "SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT
 data "StatsFunctors" "IF(not (IsMiss() or IsCriticalMiss()) and not IsCritical()):ApplyStatus(AT_SPLIT_EV_HIT,100,0);IF(IsCritical()):ApplyStatus(AT_SPLIT_EV_CRIT,100,0);IF(IsMiss() or IsCriticalMiss()):ApplyStatus(AT_SPLIT_EV_MISS,100,0);IF(IsMiss() or IsCriticalMiss()):ApplyStatus(SELF,AT_SPLIT_STOP,100,1)"
 
 // ============================================================
-// Poz. 6 / 11: Mistrzostwo trikow II/III (widoczne, opis zmian; wzorzec Nightbringer SummonNightEyeII_NB438) + ukryte AT_Ranks_II/III
-// (UnlockSpell spelli rangi; Lua czyta range z nich). Rangi I zdejmuje PassivesRemoved (poz. 6), rangi II - poz. 11.
+// Poz. 5 / 7 / 11: Mistrzostwo trikow I / II / III (przebudowa bez rang, autor 2026-12-04). Widoczne pasywki z UnlockSpell (proba 5
+// 2026-12-04: widoczna pasywka z UnlockSpell rysuje ramke "Akcje"; wzorzec vanilla OneWithShadows / nasz Bis), jedyne nosniki rang:
+// Gwozdz programu (AT_Aimed) i Przetasowanie (AT_Sleight). II zdejmuje I (PassivesRemoved poz. 7), III zdejmuje II (poz. 11).
+// Kara -1 Gwozdzia rangi I: wzorzec SharedDev Passive.txt:2280 "IF(SpellId(...)):RollBonus(...)".
 // ============================================================
+
+new entry "AT_Mastery_I"
+type "PassiveData"
+data "DisplayName" "h3b1e7c52g9a4dg4f10gb6e2g7c1d0a9e4f31;1"
+data "Description" "h5c8a2f17gd3e6g4b9agb041g2e7f96c1a8d5;1"
+data "DescriptionParams" "max(1,CharismaModifier)"
+data "Icon" "AT_Icon_Aimed"
+data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Sleight);IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,-1)"
 
 new entry "AT_Mastery_II"
 type "PassiveData"
 data "DisplayName" "h0edd40a2gbeafg4b21g956ag056916acb53c;1"
-data "Description" "h62496e16g0088g561agb014g47a94d7a0bbe;3"
+data "Description" "h62496e16g0088g561agb014g47a94d7a0bbe;4"
+data "DescriptionParams" "max(1,CharismaModifier)"
 data "Icon" "AT_Icon_Mastery_R2"
 data "Properties" "Highlighted"
-
-new entry "AT_Ranks_II"
-type "PassiveData"
-data "DisplayName" "h0edd40a2gbeafg4b21g956ag056916acb53c;1"
-data "Icon" "AT_Icon_Mastery_R2"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Lacerating_II);UnlockSpell(AT_Volley_II);UnlockSpell(AT_UmbralStep_II);UnlockSpell(AT_Sleight_II);UnlockSpell(AT_Aimed_II);UnlockSpell(AT_Split)"
+data "Boosts" "UnlockSpell(AT_Aimed_II);UnlockSpell(AT_Sleight_II)"
 
 new entry "AT_ShadowArcher"
 type "PassiveData"
@@ -248,15 +219,7 @@ data "Boosts" "DarkvisionRangeMin(18);StatusImmunity(BLINDED_DARKNESS);IgnoreSur
 data "StatsFunctorContext" "OnMovedDistance;OnObscurityChanged"
 data "StatsFunctors" "IF(context.HasContextFlag(StatsFunctorContext.OnMovedDistance) and (not HasObscuredState(ObscuredState.Clear,context.Source) or HasObscuredState(ObscuredState.HeavilyObscured,context.Source) or HasObscuredState(ObscuredState.LightlyObscured,context.Source))):ApplyStatus(SELF,AT_IN_SHADOW,100,-1);IF(context.HasContextFlag(StatsFunctorContext.OnMovedDistance) and HasObscuredState(ObscuredState.Clear,context.Source) and not HasObscuredState(ObscuredState.HeavilyObscured,context.Source) and not HasObscuredState(ObscuredState.LightlyObscured,context.Source)):RemoveStatus(SELF,AT_IN_SHADOW);IF(context.HasContextFlag(StatsFunctorContext.OnObscurityChanged) and (not HasObscuredState(ObscuredState.Clear,context.Source) or HasObscuredState(ObscuredState.HeavilyObscured,context.Source) or HasObscuredState(ObscuredState.LightlyObscured,context.Source))):ApplyStatus(SELF,AT_IN_SHADOW,100,-1);IF(context.HasContextFlag(StatsFunctorContext.OnObscurityChanged) and HasObscuredState(ObscuredState.Clear,context.Source) and not HasObscuredState(ObscuredState.HeavilyObscured,context.Source) and not HasObscuredState(ObscuredState.LightlyObscured,context.Source)):RemoveStatus(SELF,AT_IN_SHADOW)"
 
-// Poz. 8: Przebijajacy strzal ranga I (zdejmowana na 11), Drabinka zwrotow + hak krytyka (lista ACE).
-
-new entry "AT_PiercingRank_I"
-type "PassiveData"
-data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;3"
-data "Description" "h225789dfg10e7g547bgaa2dg8830641d7764;3"
-data "Icon" "AT_Icon_Piercing"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Piercing_I)"
+// Poz. 8: Drabinka zwrotow + hak krytyka (lista ACE). Przebicie AT_Piercing_I przez AddSpells w progresji.
 
 new entry "AT_Ladder"
 type "PassiveData"
@@ -290,16 +253,11 @@ data "ToggleGroup" "AT_Sentinel"
 new entry "AT_Mastery_III"
 type "PassiveData"
 data "DisplayName" "hf91b6a78gd314g42b7gbc4cg557264370e65;1"
-data "Description" "hf10e01c3gb7d6g5ffag8507g4573122b1472;3"
+data "Description" "hf10e01c3gb7d6g5ffag8507g4573122b1472;4"
+data "DescriptionParams" "max(1,CharismaModifier)"
 data "Icon" "AT_Icon_Mastery_R3"
 data "Properties" "Highlighted"
-
-new entry "AT_Ranks_III"
-type "PassiveData"
-data "DisplayName" "hf91b6a78gd314g42b7gbc4cg557264370e65;1"
-data "Icon" "AT_Icon_Mastery_R3"
-data "Properties" "IsHidden"
-data "Boosts" "UnlockSpell(AT_Lacerating_III);UnlockSpell(AT_Volley_III);UnlockSpell(AT_UmbralStep_III);UnlockSpell(AT_Sleight_III);UnlockSpell(AT_Aimed_III);UnlockSpell(AT_Piercing_II);UnlockSpell(AT_Split)"
+data "Boosts" "UnlockSpell(AT_Aimed_III);UnlockSpell(AT_Sleight_III)"
 
 // Poz. 12: Basniowa lowczyni (krytyk od 19, kazdy atak). Wzorzec SharedDev Passive.txt:2496 ImprovedCritical.
 
@@ -341,33 +299,3 @@ data "Properties" "Highlighted"
 // Bez Boosts i bez dzialania: nazwa, opis i ikona skilla (te same uchwyty co spell). Dochodza na poziomie skilla, progresja zdejmuje
 // je na nastepnym poziomie (PassivesRemoved), wiec w karcie postaci sa tylko do kolejnego awansu. Skill nadaje ukryty nosnik.
 // ============================================================
-
-new entry "AT_Info_Sleight"
-type "PassiveData"
-data "DisplayName" "h13590466g78a9g44d0gaae9g574a52135357;2"
-data "Description" "h0ec1a7e1gf80dg42b2g87a9ga013a92ea418;2"
-data "DescriptionParams" "max(1,CharismaModifier)"
-data "Icon" "AT_Icon_Sleight"
-data "Properties" "Highlighted"
-
-new entry "AT_Info_Aimed"
-type "PassiveData"
-data "DisplayName" "h467cfeeega9a8g41cag9ca8gdac0ef0602b4;2"
-data "Description" "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021;1"
-data "Icon" "AT_Icon_Aimed"
-data "Properties" "Highlighted"
-
-new entry "AT_Info_Split"
-type "PassiveData"
-data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"
-data "Description" "ha7c45840gc702g5e47ga090g412607294ca6;3"
-data "DescriptionParams" "Distance(9)"
-data "Icon" "AT_Icon_Split"
-data "Properties" "Highlighted"
-
-new entry "AT_Info_Piercing"
-type "PassiveData"
-data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;3"
-data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;3"
-data "Icon" "AT_Icon_Piercing"
-data "Properties" "Highlighted"

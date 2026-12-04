@@ -3,7 +3,7 @@
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenia AT_MOC_EV / AT_MOC_HALF_EV.
 
 // ============================================================
-// Szybka reka (poz. 4; rangi II/III na 6/11): akcja dodatkowa, raz na walke, odnawia max(1, mod Cha) Trickow; neutralna dla Showmana.
+// Szybka reka / Przetasowanie (poz. 5; rangi I/II/III przez Mistrzostwo trikow I/II/III na 5/7/11): akcja dodatkowa, raz na walke, odnawia max(1, mod Cha) Trickow; neutralna dla Showmana.
 // II: + premia 1k4 do testow ataku (ty i sojusznicy 6 m, 2 tury); III: nastepny skill w tej turze bez powtorki (Lua: TurnCounter).
 // ============================================================
 

@@ -38,15 +38,20 @@ local function best(char, list)
 end
 
 local function lac(char, fam)
-    return best(char, {"AT_Lacerating_III", "AT_Lacerating_II", "AT_Lacerating"}) .. "_" .. fam
+    return best(char, {"AT_Lacerating"}) .. "_" .. fam
 end
 
+-- Od 2026-12-04 rodzina ma poziomy (DoT I-V, Zguba I-II); I/II to skroty do poziomow 1 i 2 (Apply w testach).
 local FAM = {}
-for _, f in ipairs(R.debuffFamilies or {}) do FAM[f.id] = f end
+for _, f in ipairs(R.debuffFamilies or {}) do
+    local lv = f.poziomy or {}
+    FAM[f.id] = {id = f.id, poziomy = lv, I = lv[1], II = lv[2]}
+end
 local function famOn(d, id)
     local f = FAM[id]
     if f == nil then return false end
-    return U.HasStatus(d, f.I) or (f.II ~= nil and U.HasStatus(d, f.II))
+    for _, n in ipairs(f.poziomy) do if U.HasStatus(d, n) then return true end end
+    return false
 end
 
 local function snap() return {ladder = Ladder.Stats().granted or 0} end
@@ -175,60 +180,57 @@ T.Add("live", {id = "L5.AUDIENCE", name = "Publicznosc: zabojstwo celu z moim de
         }, function() resetTC(ctx) done() end)
     end})
 
--- ---------------------------------------------------------------- Dlugi pokaz (wybor B, poz. 3): lekkie debuffy trwaja 3 tury
--- (1) z rzutu k20 (Lua, DebuffRoll.RollAndApply): od razu 3 tury (+1 przy Rozdzierajacej III: DR.ExtendMine),
--- (2) status nalozony z danych/testem na 2 tury (ctx:Apply, zrodlo = postac): LongShow przedluza do 3.
-T.Add("live", {id = "L5.LONGSHOW", name = "Dlugi pokaz: debuff z rzutu k20 i z ctx:Apply trwa 3 tury", layer = "L3", needsAT = true,
+-- ---------------------------------------------------------------- Bis (wybor B, poz. 3): kubek +2 tury
+-- Bis (2026-12-04): kubek laduje +2 tury za nalozenie. (1) czysty cel, rzut k20 = 20 -> Krwawienie I na 2 tury;
+-- (2) cel z Zatruciem I na 1 ture (ctx:Apply), rzut -> Zatrucie I na 3 tury (1 + 2).
+T.Add("live", {id = "L5.LONGSHOW", name = "Bis: kubek +2 (nowy debuff 2 tury, istniejacy +2)", layer = "L3", needsAT = true,
     minLevel = T.Lvl(LS.PASSIVE), timeout = 45000,
     run = function(ctx, done)
         if not U.HasPassive(ctx.char, LS.PASSIVE) then
-            ctx:Skip("L5.LONGSHOW", "Dlugi pokaz", "postac nie ma Dlugiego pokazu (wybor B)")
+            ctx:Skip("L5.LONGSHOW", "Bis", "postac nie ma Bis (wybor B)")
             return done()
         end
         local d
-        local function turnsOf(fam)
-            local st = (fam.II and U.HasStatus(d, fam.II)) and fam.II or fam.I
-            return DR.StatusTurns(d, st), st
+        local function check(id, what, famId, wantLevel, wantTurns, after)
+            DR.ClearPending()
+            ctx:Wait(1500, function()
+                local fam = FAM[famId]
+                local st = fam.poziomy[wantLevel]
+                if not famOn(d, famId) then
+                    ctx:Skip(id, what, "debuff nie wszedl mimo wymuszonego k20 = 20 (pudlo?)")
+                elseif not U.HasStatus(d, st) then
+                    ctx:Check(id, what, false, st, "inny poziom")
+                else
+                    local t = DR.StatusTurns(d, st)
+                    if t == nil then ctx:Skip(id, what, "Osi.GetStatusTurns nieczytelne (R4)")
+                    else ctx:Check(id, what, t == wantTurns, wantTurns, t, st) end
+                end
+                DR.ForceRolls(nil)
+                after()
+            end)
         end
         T.Seq(ctx, {
             function(nxt) ctx:Dummies(1, function(l, why)
-                if not l then ctx:Skip("L5.LONGSHOW", "Dlugi pokaz", why) return done() end
+                if not l then ctx:Skip("L5.LONGSHOW", "Bis", why) return done() end
                 d = l[1] nxt() end) end,
-            function(nxt)   -- (1) rzut k20 -> Krwawa rana
+            function(nxt)
                 ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
-                DR.ForceRolls({20, 20})
+                DR.ClearPending() DR.ForceRolls({20, 20})
                 ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function(ok, why)
-                    if not ok then ctx:Skip("L5.LONGSHOW.ROLL", "rzut", why) return nxt() end
-                    ctx:Wait(1500, function()
-                        local t, st = turnsOf(FAM.BLEEDING)
-                        local want = 3 + (U.HasPassive(ctx.char, DR.LACERATING_III_PASSIVE) and DR.LACERATING_III_EXTRA or 0)
-                        if not famOn(d, "BLEEDING") then
-                            ctx:Skip("L5.LONGSHOW.ROLL", "debuff z rzutu", "Krwawa rana nie weszla mimo wymuszonego k20 = 20 (pudlo? naturalna 1)")
-                        elseif t == nil then
-                            ctx:Skip("L5.LONGSHOW.ROLL", "debuff z rzutu", "Osi.GetStatusTurns nieczytelne (R4)")
-                        else
-                            ctx:Check("L5.LONGSHOW.ROLL", "debuff z rzutu k20: 3 tury" .. (want > 3 and " (+1 Rozdzierajaca III)" or ""),
-                                t == want, want, t, st)
-                        end
-                        DR.ForceRolls(nil)
-                        nxt()
-                    end)
+                    if not ok then ctx:Skip("L5.LONGSHOW.NEW", "rzut", why) return nxt() end
+                    check("L5.LONGSHOW.NEW", "Bis: nowy debuff I na 2 tury", "BLEEDING", 1, 2, nxt)
                 end)
             end,
-            function(nxt)   -- (2) ctx:Apply na 2 tury -> przedluzenie do 3 (droga 2)
-                ctx:CleanDummy(d)
-                local e0 = LS.Stats().extended or 0
-                ctx:Apply(d, FAM.POISONED.I, 2)
-                ctx:Wait(1200, function()
-                    local t, st = turnsOf(FAM.POISONED)
-                    if t == nil then
-                        ctx:Skip("L5.LONGSHOW.EXTEND", "przedluzenie", "Osi.GetStatusTurns nieczytelne (R4)")
-                    else
-                        ctx:Check("L5.LONGSHOW.EXTEND", "status naniesiony na 2 tury: LongShow przedluza do 3", t == 3, 3, t,
-                            ("%s; przedluzenia %d -> %d"):format(s(st), e0, LS.Stats().extended or 0))
-                    end
-                    ctx:Unforce()
-                    nxt()
+            function(nxt)
+                ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
+                DR.ClearPending()
+                ctx:Apply(d, FAM.POISONED.I, 1)
+                ctx:Wait(800, function()
+                    DR.ForceRolls({20, 20})
+                    ctx:RawCast(lac(ctx.char, "Poison"), d, CAST_MS, function(ok, why)
+                        if not ok then ctx:Skip("L5.LONGSHOW.ADD", "rzut", why) return nxt() end
+                        check("L5.LONGSHOW.ADD", "Bis: istniejacy I/1 -> I/3", "POISONED", 1, 3, function() ctx:Unforce() nxt() end)
+                    end)
                 end)
             end,
         }, function() DR.ForceRolls(nil) done() end)
@@ -310,8 +312,8 @@ T.Add("combo", {id = "C2.LASTTRICK", name = "Ostatni trik: start tury z 0 Tricko
 -- AT_SHOW_GRAND od 5. skilla), powtorka grupy zeruje. Stan licznika zerowany przed testem (resetTC).
 local function skillList(char)
     local aimed = best(char, {"AT_Aimed_III", "AT_Aimed_II", "AT_Aimed"})
-    local volley = best(char, {"AT_Volley_III", "AT_Volley_II", "AT_Volley"})
-    local pierce = best(char, {"AT_Piercing_II", "AT_Piercing_I"})
+    local volley = best(char, {"AT_Volley"})
+    local pierce = best(char, {"AT_Piercing_I"})
     local all = {
         {group = "LACERATING", spell = lac(char, "Bleed"), has = true, ms = 3500},
         {group = "AIMED", spell = aimed, has = U.HasSpell(char, aimed), ms = 3500},
@@ -580,70 +582,79 @@ T.Add("combo", {id = "C2.FINALE", name = "Wielki final: Szybkie sztuczki 0, 0, 0
         end)
     end})
 
--- ---------------------------------------------------------------- Krok w mroku: licznik uzyc w turze (AT_STEP_USED_1/2/3)
--- Rzut na pozycje: Osi.UseSpellAtPosition(caster, spell, x, y, z) (Gustav: Target_UND_MushroomHunter_MistyStep, Act1_GLO_Baelen).
--- VERIFY: CanStand, zasieg i wolne miejsce; brak statusu po 1. rzucie = SKIP z powodem.
-T.Add("combo", {id = "C2.STEP", name = "Krok w mroku: licznik uzyc w turze 1, 2, 3 (AT_STEP_USED_N), reset", layer = "L2", needsAT = true,
+-- ---------------------------------------------------------------- Migniecie: kolejne uzycia w turze (AT_STEP_USED_1; zad. 4, wariant b)
+-- 1. uzycie: akcja dodatkowa, potem status AT_STEP_USED_1; 2. i 3.: bez akcji dodatkowej (BAP = 0 przy 3.), po 2 Tricki (w cieniu 1),
+-- status zostaje; nowa tura zdejmuje. Rzut na pozycje: Osi.UseSpellAtPosition(caster, spell, x, y, z)
+-- (Gustav: Target_UND_MushroomHunter_MistyStep, Act1_GLO_Baelen).
+-- VERIFY: CanStand, zasieg i wolne miejsce; brak statusu po 1. rzucie = SKIP z powodem; zwroty trikow innych mechanik w oknie pomiaru.
+T.Add("combo", {id = "C2.STEP", name = "Migniecie: 1. uzycie za akcje dodatkowa, kolejne za 2 Tricki bez limitu, reset", layer = "L2", needsAT = true,
     minLevel = T.Lvl("AT_UmbralStep"), timeout = 45000 + 90000,
     run = function(ctx, done)
-        local sp = best(ctx.char, {"AT_UmbralStep_III", "AT_UmbralStep_II", "AT_UmbralStep"})
+        local sp = best(ctx.char, {"AT_UmbralStep"})
         local pos = savePos(ctx)
         if not pos[1] then
-            ctx:Skip("C2.STEP", "Krok w mroku", "Osi.GetPosition nieudane")
+            ctx:Skip("C2.STEP", "Migniecie", "Osi.GetPosition nieudane")
             return done()
         end
+        local BAP = C.VANILLA_RESOURCES.BonusActionPoint
         local seen = 0
-        local function use(i)
+        local function use(i, dx, dz)
             return function(nxt)
                 if i > 1 and seen < i - 1 then
-                    ctx:Skip("C2.STEP." .. i, "uzycie " .. i, "poprzednie uzycie bez statusu")
+                    ctx:Skip("C2.STEP." .. i, "uzycie " .. i, "poprzednie uzycie nie doszlo")
                     return nxt()
                 end
                 local x, y, z = U.Position(ctx.char)
-                U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.BonusActionPoint)
-                local ok, err = U.Osi("UseSpellAtPosition", ctx.char, sp, x + 1.5, y, z - 1.5)
+                local _, max = U.GetResource(ctx.char)
+                U.SetResource(ctx.char, math.max(tonumber(max) or 0, 4))
+                -- 1. i 2. uzycie z akcja dodatkowa (2. nie moze jej zjesc), 3. bez niej (wariant kosztu nie wymaga BAP)
+                U.SetResource(ctx.char, i == 3 and 0 or 1, BAP)
+                local t0 = U.GetResource(ctx.char) or 0
+                local shadow = U.HasStatus(ctx.char, "AT_IN_SHADOW")
+                local ok, err = U.Osi("UseSpellAtPosition", ctx.char, sp, x + dx, y, z + dz)
                 if not ok then
                     ctx:Skip("C2.STEP." .. i, "rzut na pozycje", "Osi.UseSpellAtPosition nieudane: " .. s(err))
                     return nxt()
                 end
-                local want = US.USED[math.min(i, #US.USED)]
-                ctx:Poll(6000, function() return U.HasStatus(ctx.char, want) end, function(has)
-                    if not has then
-                        local n = US.Count({[US.USED[1]] = U.HasStatus(ctx.char, US.USED[1]), [US.USED[2]] = U.HasStatus(ctx.char, US.USED[2]),
-                            [US.USED[3]] = U.HasStatus(ctx.char, US.USED[3])})
-                        if i == 1 then
-                            ctx:Skip("C2.STEP.1", "uzycie 1", "po UseSpellAtPosition brak " .. want .. " (rzut nie doszedl: CanStand/zasieg/API; licznik " .. n .. ")")
+                local want = US.USED[1]
+                if i == 1 then
+                    ctx:Poll(6000, function() return U.HasStatus(ctx.char, want) end, function(has)
+                        if not has then
+                            ctx:Skip("C2.STEP.1", "uzycie 1", "po UseSpellAtPosition brak " .. want .. " (rzut nie doszedl: CanStand/zasieg/API)")
                         else
-                            ctx:Check("C2.STEP." .. i, ("%d. uzycie w turze: %s"):format(i, want), false, want, "brak (licznik " .. n .. ")")
+                            seen = 1
+                            local bap = U.GetResource(ctx.char, BAP) or -1
+                            ctx:Check("C2.STEP.1", "1. uzycie: " .. want .. ", akcja dodatkowa zuzyta, Tricki bez zmian",
+                                bap == 0 and (U.GetResource(ctx.char) or 0) == t0, "BAP 0, Tricki " .. t0,
+                                ("BAP %s, Tricki %s"):format(s(bap), s(U.GetResource(ctx.char))))
                         end
-                    else
-                        seen = i
-                        ctx:Check("C2.STEP." .. i, ("%d. uzycie w turze: %s"):format(i, want), true, want, "jest")
-                    end
+                        ctx:Wait(1200, nxt)
+                    end)
+                    return
+                end
+                local cost = US.NextCost(1, shadow).tricks
+                ctx:Poll(6000, function() return (U.GetResource(ctx.char) or 0) <= t0 - cost end, function(paid)
+                    local t1 = U.GetResource(ctx.char) or 0
+                    local bap = U.GetResource(ctx.char, BAP) or -1
+                    local bapWant = (i == 3) and 0 or 1
+                    if paid then seen = i end
+                    ctx:Check("C2.STEP." .. i, ("%d. uzycie w turze: %d Tricki%s, bez akcji dodatkowej, status zostaje"):format(i, cost, shadow and " (cien)" or ""),
+                        paid and t0 - t1 == cost and bap == bapWant and U.HasStatus(ctx.char, want),
+                        ("Tricki -%d, BAP %d, %s"):format(cost, bapWant, want),
+                        ("Tricki -%s, BAP %s, %s %s"):format(s(t0 - t1), s(bap), want, yn(U.HasStatus(ctx.char, want))))
                     ctx:Wait(1200, nxt)
                 end)
             end
         end
         T.Seq(ctx, {
             function(nxt) US.Reset(ctx.char, "test") ctx:Wait(300, nxt) end,
-            use(1), use(2), use(3),
-            function(nxt)   -- 4. uzycie zostaje na progu 3
-                if seen < 3 then return nxt() end
-                local x, y, z = U.Position(ctx.char)
-                U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.BonusActionPoint)
-                U.Osi("UseSpellAtPosition", ctx.char, sp, x - 1.5, y, z + 1.5)
-                ctx:Wait(3500, function()
-                    ctx:Check("C2.STEP.CAP", "4. uzycie: prog zostaje AT_STEP_USED_3", US.Count({[US.USED[3]] = U.HasStatus(ctx.char, US.USED[3])}) == 3, US.USED[3],
-                        yn(U.HasStatus(ctx.char, US.USED[3])))
-                    nxt()
-                end)
-            end,
-            function(nxt)   -- nowa tura zdejmuje licznik
+            use(1, 1.5, -1.5), use(2, -1.5, 1.5), use(3, 1.5, -1.5),
+            function(nxt)   -- nowa tura zdejmuje prog
                 if seen < 1 then return nxt() end
                 ctx:NextTurn(function(ok, why)
-                    if not ok then ctx:Skip("C2.STEP.RESET", "reset licznika", why) return nxt() end
-                    local any = U.HasStatus(ctx.char, US.USED[1]) or U.HasStatus(ctx.char, US.USED[2]) or U.HasStatus(ctx.char, US.USED[3])
-                    ctx:Check("C2.STEP.RESET", "poczatek nowej tury: licznik zdjety", not any, "brak", yn(any))
+                    if not ok then ctx:Skip("C2.STEP.RESET", "reset progu", why) return nxt() end
+                    local any = U.HasStatus(ctx.char, US.USED[1])
+                    ctx:Check("C2.STEP.RESET", "poczatek nowej tury: prog zdjety", not any, "brak", yn(any))
                     nxt()
                 end)
             end,
@@ -660,7 +671,7 @@ T.Add("combo", {id = "C2.STEP", name = "Krok w mroku: licznik uzyc w turze 1, 2,
 T.Add("combo", {id = "C2.SHADOW", name = "Cienisty lucznik: AT_IN_SHADOW, Salwa kosztuje 1 zamiast 2", layer = "L2", needsAT = true,
     minLevel = math.max(T.Lvl(SA.PASSIVE), T.Lvl("AT_Volley")), timeout = 45000,
     run = function(ctx, done)
-        local vol = best(ctx.char, {"AT_Volley_III", "AT_Volley_II", "AT_Volley"})
+        local vol = best(ctx.char, {"AT_Volley"})
         if not U.HasSpell(ctx.char, vol) then
             ctx:Skip("C2.SHADOW", "Salwa", "postac nie ma Salwy")
             return done()
