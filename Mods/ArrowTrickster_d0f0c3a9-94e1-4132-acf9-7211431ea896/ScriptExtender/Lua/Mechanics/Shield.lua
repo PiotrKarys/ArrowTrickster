@@ -94,7 +94,8 @@ function M.Plan(st, spent, now)
     local granted = tonumber(st.granted) or 0
     local cur = math.max(0, tonumber(now.temp) or 0)
     local mine = M.Reconcile(st.mine, st.lastTemp, cur, now.policy)
-    local nst = {granted = granted, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0}
+    -- W8 (przeglad 2026-12-05): znacznik Kurtyny przechodzi dalej; bez tego kazdy wydany Trick go kasowal i Kurtyna wracala co ture
+    local nst = {granted = granted, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0, curtain = st.curtain}
     spent = math.max(0, tonumber(spent) or 0)
     local room = math.max(0, (now.cap or 0) - granted)
     local add = math.min(spent * (now.per or 0), room)
@@ -292,7 +293,7 @@ function M.EndCombat(char, why)
     local g = U.Guid(char)
     local st = M.Load(g)
     if not hasState(st) then
-        if st.combat ~= nil then M.Clear(g) end
+        if st.combat ~= nil or st.curtain ~= nil then M.Clear(g) end   -- W8: znacznik Kurtyny tez schodzi po walce
         return "none"
     end
     local temp, maxTemp = env.temp(char)
@@ -406,13 +407,16 @@ end)
 -- ------------------------------------------------------------------ Kurtyna (wybor B, v4)
 -- "Na poczatku kazdej walki tymczasowe HP z Tarczy jak za 2 wydane Tricki, limit Tarczy 4 x poziom (zamiast 3 x)". Wymaga Tarczy
 -- (oba od poz. 3). Raz na walke (pole curtain = guid walki). VERIFY: EnteredCombat przychodzi, gdy U.InCombat jest juz prawdziwe.
+M.CURTAIN_ANY = "any"   -- Kurtyna dana w biezacej walce o nieczytelnym guidzie (czyszczone przez EndCombat)
 function M.Curtain(char, combat, why)
     local env = M.env
     if not env.hasPassive(char) or not env.curtain(char) then return "none" end
     local g = U.Guid(char)
     local st = M.Load(g)
     combat = combat or env.combat(char)
-    if combat ~= nil and st.curtain == combat then return "done" end
+    -- W8 (test 2026-12-04): przy TurnStarted guid walki bywa nieczytelny (nil) - wtedy kazde zapisane pole curtain = "dana".
+    -- Inny znany guid niz zapisany = nowa walka bez zamkniecia poprzedniej (Kurtyna znowu).
+    if st.curtain ~= nil and (combat == nil or st.curtain == combat) then return "done" end
     local reason = M.OnSpent(char, M.CURTAIN_TRICKS, why or "kurtyna")
     -- review O3: odmowa (InCombat jeszcze falszywe, brak zdrowia) nie zuzywa Kurtyny; ponowienie na poczatku tury
     if reason == "outOfCombat" or reason == "noHealth" then
@@ -420,7 +424,7 @@ function M.Curtain(char, combat, why)
         return reason
     end
     local st2 = M.Load(g)
-    st2.curtain = combat
+    st2.curtain = combat or M.CURTAIN_ANY
     M.Save(g, st2)
     stats.curtain = (stats.curtain or 0) + 1
     return reason

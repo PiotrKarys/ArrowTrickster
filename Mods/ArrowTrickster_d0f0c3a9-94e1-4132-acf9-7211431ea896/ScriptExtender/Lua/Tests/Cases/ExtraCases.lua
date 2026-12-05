@@ -60,6 +60,12 @@ T.Add("state", {id = "ST.EXTRA.AUDIENCE", name = "Publicznosc: kolejnosc powodow
     eq(ctx, I .. "ENEMY_NIL", "enemy nil: zwrot (nieznane = przyjmij)", Audience.Decide(true, true, nil, nil, "c#1"), true)
     eq(ctx, I .. "KEY_NIL", "key nil: bez limitu rundy", Audience.Decide(true, true, true, "c#1", nil), true)
     eq(ctx, I .. "BOTH_NIL", "lastKey i key nil", Audience.Decide(true, true, true, nil, nil), true)
+    -- zapas 2 (2026-12-05): debuff nalozony i niezdjety = byl na ofierze w chwili smierci
+    eq(ctx, I .. "HELD.NO_SEEN", "bez nalozenia: nie", Audience.HeldAtDeath(nil, nil), false)
+    eq(ctx, I .. "HELD.NO_REMOVE", "nalozony, bez zdjecia: tak", Audience.HeldAtDeath(100, nil), true)
+    eq(ctx, I .. "HELD.REMOVED_AFTER", "zdjety po nalozeniu: nie", Audience.HeldAtDeath(100, 1000), false)
+    eq(ctx, I .. "HELD.REFRESH", "zdjecie 8 ms po nalozeniu (odswiezenie): nadal tak", Audience.HeldAtDeath(100, 108), true)
+    eq(ctx, I .. "HELD.REAPPLIED", "zdjety, potem nalozony znowu: tak", Audience.HeldAtDeath(300, 200), true)
     -- ostra regula pasywki i debuffa (tylko prawdziwe true)
     eq(ctx, I .. "PASSIVE_NIL", "passive nil: brak zwrotu", Audience.Decide(nil, true, true, nil, "c#1"), false)
     eq(ctx, I .. "PASSIVE_STR", "passive \"true\" (napis): brak zwrotu", Audience.Decide("true", true, true, nil, "c#1"), false)
@@ -126,6 +132,15 @@ T.Add("state", {id = "ST.EXTRA.LASTTRICK", name = "Ostatni trik / 1. skill / Uko
         {"NOPASS", false, 0, false}, {"PASS_NIL", nil, 0, false}, {"PASS_STR", "true", 0, false}, {"PASS_NUM", 1, 0, false},
     }
     for _, c in ipairs(g) do eq(ctx, I .. "GRANT." .. c[1], "Grant(" .. s(c[2]) .. ", " .. s(c[3]) .. ")", LastTrick.Grant(c[2], c[3]), c[4]) end
+    -- decyzja autora 2026-12-05: liczy sie koniec poprzedniej tury (Trick z tury wroga nie odbiera ulatwienia); bez zapisu: start
+    eq(ctx, I .. "TRICKS_FOR.END", "koniec 0, start 1 (atak okazyjny w turze wroga) -> 0", LastTrick.TricksFor({tricksEnd = 0, before = 1}), 0)
+    eq(ctx, I .. "TRICKS_FOR.END_SOME", "koniec 2, start 2 -> 2", LastTrick.TricksFor({tricksEnd = 2, before = 2}), 2)
+    eq(ctx, I .. "TRICKS_FOR.NO_END", "bez zapisu konca -> start", LastTrick.TricksFor({before = 0}), 0)
+    eq(ctx, I .. "GRANT.OFFTURN", "Grant po turze wroga z +1", LastTrick.Grant(true, LastTrick.TricksFor({tricksEnd = 0, before = 1})), true)
+    -- Tempo: atak blokuje odzysk tylko we wlasnej turze
+    eq(ctx, I .. "TEMPO_COUNTS.IN_TURN", "atak we wlasnej turze blokuje", Tempo.CountsAttack(true), true)
+    eq(ctx, I .. "TEMPO_COUNTS.OFF_TURN", "atak poza tura (okazyjny) nie blokuje", Tempo.CountsAttack(false), false)
+    eq(ctx, I .. "TEMPO_COUNTS.NIL", "stan nieznany: nie blokuje", Tempo.CountsAttack(nil), false)
     -- Consumes: tylko kind=skill z grupa
     local cc = {
         {"NIL", nil, false}, {"EMPTY", {}, false}, {"NOGROUP", {kind = "skill"}, false},
@@ -302,14 +317,14 @@ T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodzin
     local function lo() return 9 end
     for _, f in ipairs(fams) do
         local d1 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
-        local d2 = DR.Decide(DR.FAMS, {f.id}, {[f.id] = {level = 1, turns = 3}}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
+        local d2 = DR.Decide(DR.FAMS, {f.id}, {[f.id] = {level = 1, turns = 4}}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
         local d0 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = 1, rng = lo})
         if not d1.rolled or d1.apply[1] ~= f.poziomy[1] or d1.items[1].turns ~= 1 then bad[#bad + 1] = f.id .. "/czysty" end
         if #d0.apply ~= 0 then bad[#bad + 1] = f.id .. "/k20=9" end
         if d2.apply[1] ~= f.poziomy[2] or d2.items[1].turns ~= 2 then bad[#bad + 1] = f.id .. "/skok" end
         if not K.has(R.myDebuffs, d1.apply[1]) then bad[#bad + 1] = f.id .. "/nie-moj" end
     end
-    ctx:Check(I .. "CUP", "k20 10: czysty -> I/1, I(3) -> II/2; k20 9: nic", #bad == 0, "brak", table.concat(bad, ","))
+    ctx:Check(I .. "CUP", "k20 10: czysty -> I/1, I(4) -> II/2; k20 9: nic", #bad == 0, "brak", table.concat(bad, ","))
     done()
 end})
 
@@ -753,7 +768,10 @@ T.Add("state", {id = "ST.EXTRA.DETO", name = "Detonator: liczenie grup, gotowosc
     eq(ctx, I .. "COUNT.DOT_ONLY", "Count(DOT_GROUPS): tylko DoT-y", Deto.Count(hasSet("AT_BLEEDING_IV", "AT_PRONE", "AT_BANE_II"), Deto.DOT_GROUPS), 1)
     eq(ctx, I .. "COUNT.EMPTYGROUPS", "Count(pusta lista grup)", Deto.Count(function() return true end, {}), 0)
     -- gotowosc: 3 rozne DoT-y; I/II dowolnie; reszta debuffow nie pomaga
-    eq(ctx, I .. "READY.2DOT", "2 DoT-y + wszystko inne: nie gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_PRONE", "AT_BANE_I", "AT_BANE_II")), false)
+    eq(ctx, I .. "READY.2DOT", "2 DoT-y + przewrocenie: nie gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_PRONE")), false)
+    eq(ctx, I .. "READY.BANE", "Z4: 2 DoT-y + Zguba: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_BANE_I")), true)
+    eq(ctx, I .. "READY.BANE_DUP", "Z4: Zguba I+II + 1 DoT: nie gotowy (Zguba = 1 rodzina)", Deto.Ready(hasSet("AT_BANE_I", "AT_BANE_II", "AT_BURNING_I")), false)
+    eq(ctx, I .. "READYGROUPS", "Z4: grupy gotowosci = 3 DoT + Zguba", #Deto.READY_GROUPS, 4)
     eq(ctx, I .. "READY.3DOT_I", "3 DoT-y poziomu I: gotowy", Deto.Ready(hasSet("AT_BLEEDING_I", "AT_POISONED_I", "AT_BURNING_I")), true)
     eq(ctx, I .. "READY.3DOT_II", "3 DoT-y poziomu II: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_II", "AT_BURNING_II")), true)
     eq(ctx, I .. "READY.MIX", "mieszane I/II: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_I", "AT_BURNING_II")), true)
@@ -1034,7 +1052,7 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     -- stale (decyzje: sukces od 7, k20; kubek 2026-12-04: +1, skok od 4 do 2 tur, maks. 4 na najwyzszym)
     eq(ctx, I .. "DC", "sukces od 7", DR.DC, 7)
     eq(ctx, I .. "DIE", "kosc k20", DR.DIE, 20)
-    eq(ctx, I .. "CUP", "kubek: ADD/UP/RESET/MAX", DR.ADD .. "/" .. DR.CUP_UP .. "/" .. DR.CUP_RESET .. "/" .. DR.CUP_MAX, "1/4/2/4")
+    eq(ctx, I .. "CUP", "kubek: ADD/UP/RESET/MAX", DR.ADD .. "/" .. DR.CUP_UP .. "/" .. DR.CUP_RESET .. "/" .. DR.CUP_MAX, "1/5/2/4")
     -- Roll: liczba wywolan RNG i granice
     local r1 = DR.Roll({rng = counter(10)})
     eq(ctx, I .. "ROLL.ADV_CALLS", "z ulatwieniem: 2 wywolania RNG", calls, 2)
@@ -1101,12 +1119,12 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     eq(ctx, I .. "K.NEW", "czysty cel: I na 1 ture", kinds(dec({"POISONED"}, {}, {rng = counter(20)})), "POISONED:new:1/1")
     eq(ctx, I .. "K.NEW_BIS", "czysty cel z Bis (add 2): I na 2 tury", kinds(dec({"POISONED"}, {}, {rng = counter(20), add = 2})), "POISONED:new:1/2")
     eq(ctx, I .. "K.ADD", "I/1 -> I/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 1}}, {rng = counter(20)})), "POISONED:add:1/2")
-    eq(ctx, I .. "K.UP", "I/3 -> II/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 3}}, {rng = counter(20)})), "POISONED:up:2/2")
-    eq(ctx, I .. "K.UP_BIS", "I/2 + Bis -> II/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 2}}, {rng = counter(20), add = 2})), "POISONED:up:2/2")
+    eq(ctx, I .. "K.UP", "I/4 -> II/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 4}}, {rng = counter(20)})), "POISONED:up:2/2")
+    eq(ctx, I .. "K.UP_BIS", "I/3 + Bis -> II/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 3}}, {rng = counter(20), add = 2})), "POISONED:up:2/2")
     eq(ctx, I .. "K.CAP", "V/4 -> V/4", kinds(dec({"POISONED"}, {POISONED = {level = 5, turns = 4}}, {rng = counter(20)})), "POISONED:cap:5/4")
     eq(ctx, I .. "K.BANE_CAP", "Zguba II/4 -> II/4 (maks.)", kinds(dec({"BANE"}, {BANE = {level = 2, turns = 4}}, {rng = counter(20)})), "BANE:cap:2/4")
     -- statusy wynikowe
-    local ap = dec({"BLEEDING", "POISONED", "BANE"}, {BLEEDING = {level = 2, turns = 3}, BANE = {level = 1, turns = 1}}, {rng = counter(20)})
+    local ap = dec({"BLEEDING", "POISONED", "BANE"}, {BLEEDING = {level = 2, turns = 4}, BANE = {level = 1, turns = 1}}, {rng = counter(20)})
     eq(ctx, I .. "APPLY", "statusy wyniku: Krwawienie II->III, Zatrucie I, Zguba I", table.concat(ap.apply, ","), "AT_BLEEDING_III,AT_POISONED_I,AT_BANE_I")
     local lost = dec({"BLEEDING", "BURNING"}, {}, {rng = counter(1)})
     eq(ctx, I .. "LOST", "porazka: nic nie wchodzi, oba w lost", #lost.apply .. "/" .. table.concat(lost.lost, ","), "0/AT_BLEEDING_I,AT_BURNING_I")

@@ -88,12 +88,15 @@ function M.Plan(pair, rng)
     return {shots = n, fams = fams}
 end
 
--- Rzut na trafienie: d20 + bonus przeciw ac. 20 = trafienie krytyczne, 1 = pudlo (zasady 5e/BG3).
+-- Rzut na trafienie: d20 + bonus przeciw ac. d20 >= critMin (domyslnie 20) = trafienie krytyczne, 1 = pudlo (zasady 5e/BG3).
+-- critMin 19: Basniowa lowczyni (AT_FabledHuntress, ReduceCriticalAttackThreshold(1); W10 planu naprawczego 2026-12-05).
 -- Wynik: {d20, bonus, total, ac, hit, crit}.
-function M.HitRoll(d20, bonus, ac)
+M.CRIT_PASSIVE = "AT_FabledHuntress"
+function M.CritMin(hasHuntress) return hasHuntress and 19 or 20 end
+function M.HitRoll(d20, bonus, ac, critMin)
     d20, bonus, ac = tonumber(d20) or 1, tonumber(bonus) or 0, tonumber(ac) or M.FALLBACK_AC
     local total = d20 + bonus
-    local crit = d20 >= 20
+    local crit = d20 >= (tonumber(critMin) or 20)
     local hit = crit or (d20 > 1 and total >= ac)
     return {d20 = d20, bonus = bonus, total = total, ac = ac, hit = hit, crit = crit}
 end
@@ -165,7 +168,7 @@ local function shoot(caster, target, p, k, opts)
     local res = {fam = p.fams[k]}
     p.results[k] = res
     if k < 2 then return cupShot(caster, target, p, k, opts, res) end
-    local h = M.HitRoll((opts.hitDie or hitDie)(), p.bonus, p.ac)
+    local h = M.HitRoll((opts.hitDie or hitDie)(), p.bonus, p.ac, p.critMin)
     res.hit = h
     Log.Info(("volley#%d: trafienie k20 %d %+d = %d przeciw KP %d%s -> %s"):format(k, h.d20, h.bonus, h.total, h.ac,
         p.acSource and "" or " (zapas)", h.crit and "KRYTYK" or (h.hit and "trafienie" or "pudlo")))
@@ -208,6 +211,7 @@ function M.Fire(caster, target, pair, opts)
             ac = M.FALLBACK_AC
         end
         p.bonus, p.bonusWhy, p.ac, p.acSource = bonus, why, ac, src
+        p.critMin = opts.critMin or M.CritMin(U.HasPassive(caster, M.CRIT_PASSIVE))
     end
     stats.targets = stats.targets + 1
     if p.shots == 3 then stats.shots3 = stats.shots3 + 1 else stats.shots2 = stats.shots2 + 1 end

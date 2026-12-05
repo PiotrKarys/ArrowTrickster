@@ -8,7 +8,7 @@
 -- k20 od 10 bez ulatwienia, Mechanics/Volley.lua):
 --   brak debuffu rodziny            -> poziom I na M.ADD tur (1; z Bis 2: Mechanics/LongShow.lua),
 --   jest debuff                     -> + M.ADD tur (z Bis +2) do pozostalych,
---   wynik >= M.CUP_UP (4) i poziom < maks. -> poziom + 1 i M.CUP_RESET (2) tury,
+--   wynik >= M.CUP_UP (5) i poziom < maks. -> poziom + 1 i M.CUP_RESET (2) tury,
 --   na maksimum (DoT V, Zguba II)   -> tury do M.CUP_MAX (4).
 -- Porazka rzutu: nic sie nie zmienia (bez odswiezenia). Czas zawsze jawnie (Osi.ApplyStatus z sekundami), bez StackType Additive.
 -- Wyzszy poziom zdejmuje nizsze w danych (OnApplyFunctors RemoveStatus, tools/stats_src/Status_BOOST.txt).
@@ -39,7 +39,7 @@ M.SHOW_SEC = 6.0          -- czas statusu wyniku. VERIFY: czas 0 widoczny nad gl
 
 -- Kubek (decyzja autora 2026-12-04).
 M.ADD = 1                 -- tury za udane nalozenie (Bis: LongShow.Add -> 2)
-M.CUP_UP = 4              -- prog skoku poziomu
+M.CUP_UP = 5              -- prog skoku poziomu (decyzja autora 2026-12-05: 1 wiecej, na pasku widac jeszcze 4 tury)
 M.CUP_RESET = 2           -- tury po skoku
 M.CUP_MAX = 4             -- maks. tur na najwyzszym poziomie
 M.TURNS_UNREAD = 1        -- status jest, tur nie da sie odczytac -> przyjmij tyle (log, licznik unread)
@@ -96,6 +96,16 @@ M.FAIL_STATUS = "AT_DROLL_FAIL"
 function M.ShowStatus(res)
     if res == nil or res.ok then return nil end
     return M.FAIL_STATUS
+end
+
+-- W2 (plan naprawczy 2026-12-05): wpis wyniku w dzienniku walki z liczba k20 ("Trik udany (14)" / "Trik nieudany (4)"),
+-- bez napisu nad celem (dane: AT_DROLL_OK_07..20, AT_DROLL_FAIL_01..09; DisableOverhead). VERIFY: czy wpis nie jest pusty
+-- (stara klasa 2026-11-28); gdy pusty - M.LOG_ROLL = false.
+M.LOG_ROLL = true
+M.LOG_SEC = 6.0
+function M.LogStatus(res)
+    if res == nil or res.kept == nil then return nil end
+    return ("AT_DROLL_%s_%02d"):format(res.ok and "OK" or "FAIL", res.kept)
 end
 
 -- Poziomy rodziny (rejestr rodziny_debuffow[].poziomy, od najnizszego).
@@ -221,17 +231,24 @@ M.HasMine = function(target, caster, status) return hasMine(target, caster, stat
 
 -- Tury statusu przez Ext.Entity. VERIFY: entity.ServerCharacter.StatusManager.Statuses[i].StatusId / CurrentLifeTime / LifeTime
 -- (wzorzec Tests/Cases/DebuffRoll.lua:38). Czas w sekundach (LifeTime wielokrotnosc 6, np. 12 = 2 tury) albo w turach.
+-- Czas statusu z Ext.Entity -> tury (czyste). W7a (test 2026-12-04: osi=2 ent=1 przy Prestizu): zaokraglenie do najblizszej
+-- zanizalo czesc tury (np. 8,9 s = 1,48 -> 1), a Osiris i portret licza kazda rozpoczeta ture (2). Teraz w gore (z tolerancja).
+function M.SecToTurns(cur, full)
+    cur, full = tonumber(cur), tonumber(full)
+    if cur == nil then return nil end
+    if cur < 0 then return -1 end
+    if full ~= nil and full >= 6 and full % 6 == 0 then return math.max(0, math.ceil(cur / 6 - 0.01)) end
+    return math.max(0, math.ceil(cur - 0.01))
+end
+
 function M.EntityTurns(target, status)
     local ok, cur, full = pcall(function()
         for _, st in pairs(U.Entity(target).ServerCharacter.StatusManager.Statuses) do
             if st.StatusId == status then return st.CurrentLifeTime, st.LifeTime end
         end
     end)
-    cur, full = ok and tonumber(cur) or nil, ok and tonumber(full) or nil
-    if cur == nil then return nil end
-    if cur < 0 then return -1 end
-    if full ~= nil and full >= 6 and full % 6 == 0 then return math.floor(cur / 6 + 0.5) end
-    return math.floor(cur + 0.5)
+    if not ok then return nil end
+    return M.SecToTurns(cur, full)
 end
 
 -- Pozostale tury statusu. Osi.GetStatusTurns(obj, status, _Turns) (Gustav Act1_UND_KuoToaGod_Combat.txt:66; R4 potwierdzone
@@ -325,6 +342,15 @@ function M.RollAndApply(caster, target, ids, opts)
     if d.rolled then
         stats.rolls = stats.rolls + 1
         if d.roll.ok then stats.ok = stats.ok + 1 else stats.fail = stats.fail + 1 end
+        if M.LOG_ROLL then
+            local logName = M.LogStatus(d.roll)
+            if logName and statExists(logName) then
+                U.Osi("ApplyStatus", target, logName, M.LOG_SEC, 1, caster)
+                d.log = logName
+            elseif logName then
+                stats.noLog = (stats.noLog or 0) + 1
+            end
+        end
         local show = opts.show
         if show == nil then show = M.SHOW end
         if show then

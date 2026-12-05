@@ -102,7 +102,7 @@ function W.Expected(spell, base, f)
         if SET.QUICK[spell] then
             e.ap = 0
             local n = tonumber(f.quickCost) or 1
-            if f.bow then e.tricks, e.layer = n, "uklon+szybkie (doplata)"                         -- AT_QUICK_BOW_N
+            if f.bow then e.tricks, e.layer = 0, "uklon+szybkie (Uklon wygrywa)"                   -- AT_QUICK_BOW_N: 0 (autor 2026-12-05)
             elseif f.shadow and n >= 1 then e.tricks, e.layer = base.tricks + n - 1, "szybkie+cien"  -- AT_QUICK_SHADOW_N: doplata N-1
             elseif f.shadow then                                                                  -- AT_QUICK_SHADOW_0 (Wielki final)
                 e.tricks, e.layer = SET.QUICK_T2[spell] and 1 or base.tricks, "szybkie(0)+cien"
@@ -110,7 +110,7 @@ function W.Expected(spell, base, f)
         end                                     -- Detonator: poza Uklonem (A4) i poza Szybkimi sztuczkami (bez akcji)
         return e
     end
-    if f.bow and SET.TRICKS[spell] then e.tricks, e.layer = 0, "uklon"                             -- AT_BOW_FREE
+    if f.bow and SET.TRICKS[spell] then e.tricks, e.ap, e.layer = 0, 0, "uklon"                    -- AT_BOW_FREE: 0 Trickow, 0 akcji
     elseif f.shadow and SET.QUICK_T2[spell] then e.tricks, e.layer = 1, "cien" end                 -- AT_IN_SHADOW: 2 -> 1
     return e
 end
@@ -182,6 +182,21 @@ local function flagsOf(caster, g)
     return f
 end
 
+-- Zwroty z tego samego rzutu (W6, test 2026-12-04): status -> ile Trikow przywraca (RestoreResource w Status_BOOST.txt).
+-- Zwrot wpadajacy przed pobraniem doplaty podnosi minimum, wiec koszt "przed - minimum" wychodzi za niski.
+W.REFUNDS = {AT_ACE_REFUND = 1, AT_AUDIENCE_REFUND = 1, AT_DETO_REFUND = 3}
+
+function W.SameCastRefund(statuses, caster)
+    local n = 0
+    for _, s in ipairs(statuses or {}) do
+        local v = W.REFUNDS[tostring(s.status)]
+        if v and s.target == caster then n = n + v end
+    end
+    return n
+end
+
+W.FlagsOf = flagsOf   -- Tests/Cases/SweepCases.lua: warstwy kosztu przed rzutem
+
 -- ---------------------------------------------------------------- domkniecie wpisu
 local function finalize(rec, why)
     if rec.closed then return end
@@ -213,7 +228,13 @@ local function finalize(rec, why)
     if before.tricks and tMin and after.tricks then
         e.tricks.cost = before.tricks - tMin
         e.tricks.refund = after.tricks - tMin
-        e.tricks.verdict = (not cost.known) and "n/d (spoza rejestru)" or (e.tricks.cost == tExp and "OK" or "ZLY KOSZT")
+        local rf = W.SameCastRefund(rec.statuses, rec.caster)
+        e.tricks.sameCastRefund = rf
+        if not cost.known then e.tricks.verdict = "n/d (spoza rejestru)"
+        elseif e.tricks.cost == tExp then e.tricks.verdict = "OK"
+        elseif rf > 0 and e.tricks.cost + rf >= tExp and e.tricks.cost <= tExp then
+            e.tricks.verdict = ("OK (zwrot +%d w tym rzucie)"):format(rf)
+        else e.tricks.verdict = "ZLY KOSZT" end
     else
         e.tricks.verdict = "n/d (brak zasobu AT_Tricks)"
     end

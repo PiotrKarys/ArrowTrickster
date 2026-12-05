@@ -199,6 +199,8 @@ T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, pelna Moc na celach z m
                 ctx:PrepTricks() ctx:ForceHit()
                 DR.ForceRolls({1, 1, 1, 1, 1, 1, 1, 1, 1})
                 local a, p0, sn = ctx:Tricks(), Power.Stats(), snap()
+                local hpv = {}
+                for i, d in ipairs(ds) do hpv[i] = hp(d) end
                 ctx:Cast(sp, ds[2], CAST_MS, function(ok, why)
                     if not ok then ctx:Skip("L2.VOLLEY", "rzut", why) return done() end
                     ctx:Wait(1000, function()
@@ -206,9 +208,17 @@ T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, pelna Moc na celach z m
                         local dk, dc = (p1[kind] or 0) - (p0[kind] or 0), (p1.clean or 0) - (p0.clean or 0)
                         ctx:CheckCost("L2.VOLLEY.COST", "koszt 2 Tricki (" .. sp .. ")", ctx:Tricks() == a - 2, a - 2, ctx:Tricks())
                         balance(ctx, "L2.VOLLEY.NO_REFUND", "bilans -2 (Salwa bez zwrotu)", a - 2, sn)
-                        ctx:Check("L2.VOLLEY.MOC", ("Moc (%s) na 2 celach z moim debuffem, czysty cel bez Mocy"):format(kind),
-                            dk == 2 and dc >= 1, kind .. " +2, bez Mocy +1", ("%s +%d, bez Mocy +%d"):format(kind, dk, dc),
-                            "mniej = strefa nie objela manekina albo pudlo (wymuszone trafienie, naturalna 1?)")
+                        -- V5 (test 2026-12-04): strefa Deszczu nie zawsze obejmuje wszystkie manekiny; oczekiwania z faktycznie trafionych
+                        local wantK, wantC = 0, 0
+                        for i, d in ipairs(ds) do
+                            local h = hp(d)
+                            if h and hpv[i] and h < hpv[i] then
+                                if i <= 2 then wantK = wantK + 1 else wantC = wantC + 1 end
+                            end
+                        end
+                        ctx:Check("L2.VOLLEY.MOC", ("Moc (%s) na trafionych celach z moim debuffem (%d), czyste bez Mocy (%d)"):format(kind, wantK, wantC),
+                            wantK >= 1 and dk == wantK and dc >= wantC, ("%s +%d, bez Mocy +%d"):format(kind, wantK, wantC),
+                            ("%s +%d, bez Mocy +%d"):format(kind, dk, dc), "trafione liczone po spadku PW manekina")
                         ctx:Unforce()
                         nxt()
                     end)
@@ -240,7 +250,7 @@ T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej
                     return done()
                 end
                 local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
-                ctx:Wait(500, function()
+                ctx:Poll(3000, function() return U.HasStatus(ctx.char, QT.ON) end, function()   -- V6: rzut dopiero z AT_QUICK_ON
                     local on = U.HasStatus(ctx.char, QT.ON)
                     ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
                         ctx.toggled[QT.PASSIVE] = false   -- dane: przelacznik gasnie po rzucie (ToggleOffContext)
@@ -327,8 +337,9 @@ T.Add("live", {id = "L3.CURTAIN", name = "Kurtyna: Tarcza przy wejsciu do walki,
         end
         local combat = SH.env.combat(ctx.char)
         local st = SH.Load(U.Guid(ctx.char))
-        ctx:Check("L3.CURTAIN.ON_ENTER", "Kurtyna policzona przy wejsciu do tej walki", combat ~= nil and st.curtain == combat, s(combat), s(st.curtain))
-        local again = SH.Curtain(ctx.char, combat, "test")
+        ctx:Check("L3.CURTAIN.ON_ENTER", "Kurtyna policzona w tej walce (guid walki albo \"any\")",
+            st.curtain ~= nil and (combat == nil or st.curtain == combat or st.curtain == SH.CURTAIN_ANY), "guid/any", s(st.curtain))
+        local again = SH.Curtain(ctx.char, nil, "test")
         ctx:Check("L3.CURTAIN.ONCE", "drugie wywolanie w tej samej walce: bez Tarczy", again == "done", "done", s(again))
         local cap = SH.Cap(ctx.classLevel, true)
         ctx:Check("L3.CURTAIN.CAP", "limit Tarczy 4 x poziom", cap == 4 * ctx.classLevel, 4 * ctx.classLevel, s(cap))
@@ -405,7 +416,8 @@ T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki
                     ctx:Check("L4.DETO.TWO_DOTS", "2 DoT-y: bez Gotowy do detonacji", not primed(), "brak", yn(primed()))
                     ctx:Apply(d, FAM.BANE.I, 3)
                     ctx:Wait(800, function()
-                        ctx:Check("L4.DETO.BANE_NOT_DOT", "2 DoT-y + Niedola: dalej bez znacznika (Niedola bez obrazen co ture)", not primed(), "brak", yn(primed()))
+                        -- Z4 (decyzja autora 2026-12-05): Zguba liczy sie do gotowosci Prestizu (3 z 4 rodzin)
+                        ctx:Check("L4.DETO.BANE_COUNTS", "2 DoT-y + Zguba: Gotowy do detonacji (Z4)", primed(), "jest", yn(primed()))
                         ctx:Apply(d, FAM.BURNING.I, 3)
                         ctx:Poll(3000, primed, function(ok)
                             ctx:Check("L4.DETO.PRIMED", "3 rozne DoT-y: Gotowy do detonacji", ok, "jest", yn(ok))
@@ -508,7 +520,34 @@ T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii,
                                 partial[#partial + 1] = ("m%d: lekki debuff %s, powalenie %s"):format(i, yn(light), yn(prone))
                             end
                         end
-                        ctx:Check("L4.PIERCE.HIT_ALL", "obrazenia na kazdym manekinie w linii (bez rzutu ataku)", hit == #l, #l, hit)
+                        -- V5 (test 2026-12-04): manekiny nie zawsze stoja w linii; oczekiwane = te w strefie Square
+                        -- (Base 2 = szerokosc 2 m, Range 20, FrontOffset 1: Spell_Zone.txt AT_Piercing_Base) + zapas 0.5 m na obrys
+                        local want, inside = 0, {}
+                        -- strefa Base 2 = +-1,0 m od osi (gra 2026-12-05: manekin 1,03 m w bok bez obrazen)
+                        for i, d in ipairs(l) do inside[i] = U.InZoneLine and U.InZoneLine(ctx.char, l[2], d, 1.0, 1, 21) or nil end
+                        for i, d in ipairs(l) do
+                            if inside[i] == nil then want = #l break end   -- brak pozycji: stare zalozenie
+                            if inside[i] then want = want + 1 end
+                        end
+                        local hitIn = 0
+                        for i, d in ipairs(l) do
+                            local h = hp(d)
+                            if (inside[i] ~= false) and h and hp0[i] and h < hp0[i] then hitIn = hitIn + 1 end
+                            -- diagnostyka strefy (2026-12-05: 2 z 4 w strefie trafione): odleglosc wzdluz linii i w bok od osi
+                            local ax, _, az = U.Position(ctx.char)
+                            local bx, _, bz = U.Position(l[2])
+                            local dx, _, dz = U.Position(d)
+                            if ax and bx and dx then
+                                local ux, uz = bx - ax, bz - az
+                                local len = math.max(0.01, math.sqrt(ux * ux + uz * uz))
+                                ux, uz = ux / len, uz / len
+                                local px, pz = dx - ax, dz - az
+                                ctx:Diag("L4.PIERCE: m%d wzdluz %.2f m, w bok %.2f m, w strefie %s, PW %s -> %s", i, px * ux + pz * uz,
+                                    math.abs(px * uz - pz * ux), yn(inside[i]), s(hp0[i]), s(h))
+                            end
+                        end
+                        ctx:Check("L4.PIERCE.HIT_ALL", ("obrazenia na kazdym manekinie w strefie linii (%d z %d w linii)"):format(want, #l),
+                            hitIn == want and want >= 1, want, hitIn)
                         ctx:Check("L4.PIERCE.ALL_OR_NOTHING", "efekty w komplecie albo wcale (rzut na Sile)", #partial == 0, "komplet/brak",
                             #partial == 0 and ("nieudany rzut: " .. failed .. "/" .. #l) or table.concat(partial, "; "))
                         if failed == 0 then
@@ -612,6 +651,56 @@ T.Add("live", {id = "L4.VANISH", name = "Znikajacy lucznik: niewidzialnosc, tele
                 end)
             end,
         }, done)
+    end})
+
+-- ---------------------------------------------------------------- As w rekawie przy strzale zabijajacym (VERIFY 2026-12-05)
+-- Pudlo w cel z moim debuffem (znacznik Asa), potem trafienie, ktore zabija (PW 1): czy As zwraca +1, mimo ze smierc czysci statusy.
+-- Tylko pomiar (zwrot Asa i bilans w logu); bez poprawki do decyzji autora.
+T.Add("live", {id = "L2.ACE.KILL", name = "As w rekawie: trafienie zabijajace oznaczony cel z moim debuffem (pomiar)", layer = "L2",
+    needsAT = true, minLevel = T.Lvl("AT_Lacerating"), timeout = 60000,
+    run = function(ctx, done)
+        local d, a
+        T.Seq(ctx, {
+            function(nxt) ctx:Dummies(1, function(l, why)
+                if not l then ctx:Skip("L2.ACE.KILL", "As zabija", why) return done() end
+                d = l[1] nxt() end) end,
+            function(nxt)
+                ctx:CleanDummy(d) ctx:Apply(d, FAM.POISONED.I, 3) ctx:PrepTricks()
+                ctx:ForceMiss(d, function(okMiss, info)
+                    if not okMiss then
+                        ctx:Skip("L2.ACE.KILL", "As zabija", "wymuszone pudlo niepotwierdzone: " .. info)
+                        return done()
+                    end
+                    ctx:Cast(lac(ctx.char, "Burn"), d, CAST_MS, function()
+                        if not U.HasStatus(d, "AT_ACE_MARK") then
+                            ctx:Skip("L2.ACE.KILL", "As zabija", "brak znacznika Asa po pudle (naturalna 20?)")
+                            return done()
+                        end
+                        nxt()
+                    end)
+                end)
+            end,
+            function(nxt)
+                ctx:PrepTricks() ctx:ForceHit()
+                U.Osi("SetHitpoints", d, 1)
+                local r0, k0, sn = Ace.Stats().refunds or 0, (TC.Stats() or {}).kills or 0, snap()
+                a = ctx:Tricks()
+                ctx:Cast(lac(ctx.char, "Burn"), d, CAST_MS, function()
+                    ctx:Wait(1500, function()
+                        local dead = ((TC.Stats() or {}).kills or 0) > k0 or (hp(d) or 1) <= 0
+                        if not dead then
+                            ctx:Skip("L2.ACE.KILL", "As zabija", "cel przezyl strzal (PW " .. s(hp(d)) .. ")")
+                        else
+                            local r1 = Ace.Stats().refunds or 0
+                            balance(ctx, "L2.ACE.KILL", "trafienie zabijajace oznaczony cel z debuffem: -1 +1 (As w rekawie)", a, sn,
+                                ("zwroty Asa %d -> %d, ostatnio %s"):format(r0, r1, s((Ace.Last() or {}).why)))
+                        end
+                        ctx:Unforce()
+                        nxt()
+                    end)
+                end)
+            end,
+        }, function() DR.ForceRolls(nil) done() end)
     end})
 
 return true

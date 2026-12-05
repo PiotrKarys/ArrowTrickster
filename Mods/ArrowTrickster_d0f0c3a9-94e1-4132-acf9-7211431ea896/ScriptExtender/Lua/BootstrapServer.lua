@@ -30,7 +30,7 @@ Ext.Require("Mechanics/Volley.lua")              -- Deszcz sztuczek: 2-3 strzaly
 Ext.Require("Mechanics/LongShow.lua")            -- Bis (OWNS: LongShow)
 Ext.Require("Mechanics/LastTrick.lua")           -- Ostatni trik (OWNS: LastTrick)
 Ext.Require("Mechanics/GrandFinale.lua")         -- Wielki final (OWNS: GrandFinale)
-Ext.Require("Mechanics/ShadowArcher.lua")        -- Cienisty lucznik: diagnostyka (logika w danych)
+Ext.Require("Mechanics/ShadowArcher.lua")        -- Cienisty lucznik: diagnostyka !at_shadow (cien liczy pasywka w danych)
 -- Audyt D5: narzedzia deweloperskie (most plikowy, testy, diagnostyka) tylko poza wydaniem; build.ps1 -Release usuwa
 -- je z paka (Tests/, Mechanics/Bridge.lua), a BuildInfo.release = true w paku pomija ich ladowanie.
 local BuildInfo = Ext.Require("Core/BuildInfo.lua")
@@ -53,6 +53,7 @@ if BuildInfo.release ~= true then
     Ext.Require("Tests/Cases/BalansCases.lua")
     Ext.Require("Tests/Cases/Live.lua")         -- live: kluczowe mechaniki v1.0 na manekinach (Moc, As, Salwa, Szybkie 1/2/4, Detonator...)
     Ext.Require("Tests/Cases/Combo.lua")        -- combo: As + Wymierzony, Szybkie sztuczki x skill, Uklon + Szybkie
+    Ext.Require("Tests/Cases/SweepCases.lua")   -- combo: przeglad wszystkich skilli postaci (CastedSpell, czas, koszt, akcja, obrazenia)
     Ext.Require("Tests/Cases/LiveMore.lua")     -- live/combo: Publicznosc, Bis, Showman, drabinka, Wielki final...
     Ext.Require("Tests/CombatLog.lua")      -- !at_clog: dziennik walki (obrazenia, HP, statusy, Tricki) do AT_ScriptLog
     Ext.Require("Tests/Watch.lua")          -- !at_watch: dziennik prawdziwych rzutow (koszt, akcja, cooldown)

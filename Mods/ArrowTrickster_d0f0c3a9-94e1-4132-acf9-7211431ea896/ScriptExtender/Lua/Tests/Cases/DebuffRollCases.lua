@@ -131,29 +131,31 @@ local CUP = {
     {"NEW_BIS", 0, nil, 2, 5, 1, 2, "new"},
     {"ADD", 1, 1, 1, 5, 1, 2, "add"},
     {"ADD_3", 1, 2, 1, 5, 1, 3, "add"},
-    {"UP_AT_4", 1, 3, 1, 5, 2, 2, "up"},
-    {"UP_II_III", 2, 3, 1, 5, 3, 2, "up"},
-    {"UP_IV_V", 4, 3, 1, 5, 5, 2, "up"},
+    {"ADD_4", 1, 3, 1, 5, 1, 4, "add"},
+    {"UP_AT_5", 1, 4, 1, 5, 2, 2, "up"},
+    {"UP_II_III", 2, 4, 1, 5, 3, 2, "up"},
+    {"UP_IV_V", 4, 4, 1, 5, 5, 2, "up"},
     {"MAX_ADD", 5, 2, 1, 5, 5, 3, "add"},
     {"MAX_4", 5, 3, 1, 5, 5, 4, "add"},
     {"MAX_CAP", 5, 4, 1, 5, 5, 4, "cap"},
     {"BIS_ADD", 1, 1, 2, 5, 1, 3, "add"},
-    {"BIS_UP", 1, 2, 2, 5, 2, 2, "up"},
+    {"BIS_ADD_4", 1, 2, 2, 5, 1, 4, "add"},
+    {"BIS_UP", 1, 3, 2, 5, 2, 2, "up"},
     {"BIS_MAX_CAP", 5, 3, 2, 5, 5, 4, "cap"},
-    {"BANE_UP", 1, 3, 1, 2, 2, 2, "up"},
+    {"BANE_UP", 1, 4, 1, 2, 2, 2, "up"},
     {"BANE_MAX", 2, 3, 1, 2, 2, 4, "add"},
     {"BANE_MAX_CAP", 2, 4, 1, 2, 2, 4, "cap"},
     {"UNREAD_AS_1", 1, nil, 1, 5, 1, 2, "add"},
     {"ZERO_TURNS", 1, 0, 1, 5, 1, 1, "add"},
 }
-T.Add("state", {id = "ST.DROLL2.CUP", name = "kubek: +1 tura, skok przy 4 na 2 tury, maksimum V/II do 4 tur, Bis +2", layer = "L2", run = function(ctx, done)
+T.Add("state", {id = "ST.DROLL2.CUP", name = "kubek: +1 tura, skok przy 5 na 2 tury, maksimum V/II do 4 tur, Bis +2", layer = "L2", run = function(ctx, done)
     for _, c in ipairs(CUP) do
         local r = DR.Cup(c[2], c[3], c[4], c[5])
         local want = ("%d/%d %s"):format(c[6], c[7], c[8])
         local got = ("%s/%s %s"):format(s(r.level), s(r.turns), s(r.kind))
         ctx:Check("ST.DROLL2.CUP." .. c[1], c[1], want == got, want, got)
     end
-    -- sekwencje z czystego celu (bez zmiany tur miedzy nalozeniami): bez Bis I1 I2 I3 II2 II3 III2; z Bis I2 II2 III2 IV2 V2 V4
+    -- sekwencje z czystego celu (bez zmiany tur miedzy nalozeniami): bez Bis I1 I2 I3 I4 II2 II3; z Bis I2 I4 II2 II4 III2 III4
     local function run(add, n, maxL)
         local lv, t, out = 0, nil, {}
         for _ = 1, n do
@@ -164,10 +166,10 @@ T.Add("state", {id = "ST.DROLL2.CUP", name = "kubek: +1 tura, skok przy 4 na 2 t
         return table.concat(out, " ")
     end
     local a, b = run(1, 6, 5), run(2, 6, 5)
-    ctx:Check("ST.DROLL2.CUP.SEQ", "6 nalozen bez Bis", a == "1:1 1:2 1:3 2:2 2:3 3:2", "1:1 1:2 1:3 2:2 2:3 3:2", a)
-    ctx:Check("ST.DROLL2.CUP.SEQ_BIS", "6 nalozen z Bis", b == "1:2 2:2 3:2 4:2 5:2 5:4", "1:2 2:2 3:2 4:2 5:2 5:4", b)
-    local c = run(1, 11, 5)
-    ctx:Check("ST.DROLL2.CUP.SEQ_V", "11 nalozen bez Bis: V od 10. (5:2), potem 5:3", c:sub(-7) == "5:2 5:3", "... 5:2 5:3", c)
+    ctx:Check("ST.DROLL2.CUP.SEQ", "6 nalozen bez Bis", a == "1:1 1:2 1:3 1:4 2:2 2:3", "1:1 1:2 1:3 1:4 2:2 2:3", a)
+    ctx:Check("ST.DROLL2.CUP.SEQ_BIS", "6 nalozen z Bis", b == "1:2 1:4 2:2 2:4 3:2 3:4", "1:2 1:4 2:2 2:4 3:2 3:4", b)
+    local c = run(1, 15, 5)
+    ctx:Check("ST.DROLL2.CUP.SEQ_V", "15 nalozen bez Bis: V od 14. (5:2), potem 5:3", c:sub(-7) == "5:2 5:3", "... 5:2 5:3", c)
     done()
 end})
 
@@ -179,13 +181,13 @@ local DECIDE = {
     {"CLEAN_FAIL",        {B}, {},                          {1, 6},   nil, {},                   {"AT_BLEEDING_I"},  true},
     {"ADD_OK",            {B}, {[B] = {level = 1, turns = 1}}, {3, 7}, nil, {"AT_BLEEDING_I/2"},  {},                 true},
     {"ADD_FAIL",          {B}, {[B] = {level = 1, turns = 2}}, {6, 6}, nil, {},                   {"AT_BLEEDING_I"},  true},
-    {"UP_OK",             {P}, {[P] = {level = 1, turns = 3}}, {9, 9}, nil, {"AT_POISONED_II/2"}, {},                 true},
-    {"UP_FAIL",           {P}, {[P] = {level = 1, turns = 3}}, {1, 2}, nil, {},                   {"AT_POISONED_II"}, true},
+    {"UP_OK",             {P}, {[P] = {level = 1, turns = 4}}, {9, 9}, nil, {"AT_POISONED_II/2"}, {},                 true},
+    {"UP_FAIL",           {P}, {[P] = {level = 1, turns = 4}}, {1, 2}, nil, {},                   {"AT_POISONED_II"}, true},
     {"V_CAP",             {BU}, {[BU] = {level = 5, turns = 4}}, {20, 1}, nil, {"AT_BURNING_V/4"}, {},                 true},
-    {"BANE_UP",           {BN}, {[BN] = {level = 1, turns = 3}}, {8, 1}, nil, {"AT_BANE_II/2"},   {},                 true},
+    {"BANE_UP",           {BN}, {[BN] = {level = 1, turns = 4}}, {8, 1}, nil, {"AT_BANE_II/2"},   {},                 true},
     {"BANE_II_ADD",       {BN}, {[BN] = {level = 2, turns = 2}}, {8, 1}, nil, {"AT_BANE_II/3"},   {},                 true},
     {"BIS_NEW",           {B}, {},                          {20, 20}, {add = 2}, {"AT_BLEEDING_I/2"}, {},              true},
-    {"BIS_UP",            {B}, {[B] = {level = 1, turns = 2}}, {20, 20}, {add = 2}, {"AT_BLEEDING_II/2"}, {},          true},
+    {"BIS_UP",            {B}, {[B] = {level = 1, turns = 3}}, {20, 20}, {add = 2}, {"AT_BLEEDING_II/2"}, {},          true},
     {"NOROLL",            {B}, {[B] = {level = 2, turns = 1}}, {},     {noRoll = true}, {"AT_BLEEDING_II/2"}, {},      false},
     -- Salwa (B18): jeden k20 bez ulatwienia, sukces od 7
     {"VOLLEY_NOADV_OK",   {B}, {},                          {7},      {advantage = false}, {"AT_BLEEDING_I/1"}, {}, true, 1},
@@ -269,7 +271,7 @@ end})
 
 -- ---------------------------------------------------------------- state: zadanie na manekinie (gra)
 -- AT_DREQ_* nakladane przez Osi.ApplyStatus (czas 0, zrodlo = postac), RNG wymuszony. Kubek: I na M.ADD tur (Bis 2), +tura,
--- skok przy 4 na 2 tury, maksimum 4 tury; porazka bez zmian. Pamiec kubka czyszczona przed recznym nalozeniem (DR.ClearPending).
+-- skok przy 5 na 2 tury, maksimum 4 tury; porazka bez zmian. Pamiec kubka czyszczona przed recznym nalozeniem (DR.ClearPending).
 T.Add("state", {id = "ST.DROLL2.REQUEST", name = "zadanie AT_DREQ_*: kubek (I, +tura, skok, maksimum), porazka bez zmian",
     layer = "L2", needsAT = true, timeout = 30000, run = function(ctx, done)
     local d
@@ -406,5 +408,30 @@ T.Add("live", {id = "L2.DROLL2.LACERATING", name = "Lacerating: porazka rzutu (c
     end})
 
 -- Salwa (zad. 3, 2026-12-04): Tests/Cases/VolleyCases.lua (L2.VOLLEY3.*).
+
+
+-- W7a (plan naprawczy 2026-12-05): przeliczenie czasu statusu z Ext.Entity na tury w gore (jak Osiris / portret)
+T.AddSync("static", {id = "S.DROLL.SEC_TO_TURNS", name = "Ext.Entity: sekundy -> tury w gore (8,9 s z 12 s = 2, 6 s = 1, 12 s = 2, -1 = bez konca)", layer = "L2", check = function()
+    local got = table.concat({tostring(DR.SecToTurns(8.9, 12)), tostring(DR.SecToTurns(6, 12)), tostring(DR.SecToTurns(12, 12)),
+        tostring(DR.SecToTurns(0.5, 12)), tostring(DR.SecToTurns(-1, 12)), tostring(DR.SecToTurns(1.4, 2)), tostring(DR.SecToTurns(nil, 12))}, ",")
+    local want = "2,1,2,1,-1,2,nil"
+    return got == want and "PASS" or "FAIL", want, got
+end})
+
+
+-- W2 (plan naprawczy 2026-12-05): wpis wyniku rzutu w dzienniku - nazwa statusu z liczba k20, wpisy w danych dla kazdego wyniku
+T.AddSync("static", {id = "S.DROLL.LOG", name = "wpis dziennika: AT_DROLL_OK_nn (7-20) / AT_DROLL_FAIL_nn (1-9), bez napisu nad celem", layer = "L2", check = function()
+    local miss = {}
+    for k = 1, 20 do
+        for _, dc in ipairs({7, 10}) do
+            local n = DR.LogStatus({kept = k, ok = k >= dc})
+            if Ext.Stats.Get(n) == nil then miss[#miss + 1] = n end
+        end
+    end
+    local f = (Ext.Stats.Get(DR.LogStatus({kept = 14, ok = true})) or {}).StatusPropertyFlags
+    local txt = type(f) == "table" and table.concat(f, ";") or tostring(f)
+    local ok = #miss == 0 and txt:find("DisableOverhead", 1, true) and not txt:find("DisableCombatlog", 1, true)
+    return ok and "PASS" or "FAIL", "komplet, DisableOverhead, bez DisableCombatlog", ("brak %s, flagi %s"):format(table.concat(miss, "/"), txt)
+end})
 
 return true

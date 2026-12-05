@@ -1,12 +1,14 @@
 -- OWNS: Detonator
 -- Detonator (poz. 10, AddSpells; jedna ranga). Decyzje autora (v3/v4, R12; BV2 B6/B7; 2026-12-01 po BV2):
 --   koszt 3 Tricki bez akcji, raz na walke, zasieg 12 m, sztylet w glownej rece (dane),
---   CEL: 3 ROZNE moje DoT-y zadajace obrazenia (Krwawienie, Zatrucie, Rozzarzenie; dowolny poziom I-V) -> znacznik AT_DETONABLE (Lua),
+--   CEL: 3 ROZNE moje rodziny z 4: Krwawienie, Zatrucie, Rozzarzenie, Zguba (Z4 2026-12-05; dowolny poziom) -> znacznik AT_DETONABLE (Lua),
 --   CIOS: 2k10 za kazdy moj debuff na celu bez limitu (rodzina = 1 niezaleznie od poziomu, Zguba = 1, przewrocenie = 1; AT_DETO_D10_1..7),
 --         + Moc (Mechanics/Power.lua, przed czyszczeniem) + od razu wszystkie pozostale tiki moich DoT-ow (AT_DETO_TICK_*;
 --         kosci = poziom DoT-u x pozostale tury, poziom V x 4 tury = 20),
 --         potem zdjecie wszystkich moich debuffow; ZABOJSTWO ciosem zwraca 3 Tricki (status AT_DETO_REFUND, okno M.KILL_MS).
--- Przebieg (poprawka F4 starej klasy): AT_Detonator = szybki teleport obok celu (dane), po jego CastedSpell Lua rzuca
+-- Przebieg: AT_Detonator = sama oprawa (dane, bez teleportu). Po jego CastedSpell Lua teleportuje postac na wolny punkt
+--   M.TP_DIST od celu (FindValidPosition + TeleportToPosition, wzorzec Vanish.lua; decyzja autora 2026-12-05, wariant (a):
+--   teleport z danych ladowal za blisko celu, gra wypychala postac, atak okazyjny przerywal cios), potem rzuca
 --   AT_Detonator_Strike (ruch pchniecia sztyletem, znacznik AT_DETO_HIT); brak ciosu w STRIKE_FALLBACK_MS -> detonacja bez animacji.
 -- "Moj" w Detonatorze = status z rejestru na celu, bez sprawdzania zrodla (decyzja autora 2026-12-04, jak DebuffRoll.HasMine).
 -- Tury DoT-ow dwiema drogami (Osi.GetStatusTurns i Ext.Entity), rozbieznosc = log [AT] i mniejsza wartosc (decyzja autora);
@@ -46,13 +48,31 @@ M.TICK_OFFSET = 0
 M.SPELL = "AT_Detonator"
 M.STRIKE = "AT_Detonator_Strike"
 M.TARGET_MS = 15000
+-- 1:1 z old (repo ArrowTrickster_old, F4). Proba C.DETO_STRIKE 2026-12-05 (50 ms = brak ciosu) szla razem ze sprawdzeniem cienia
+-- 300 ms po teleporcie (W4, wycofane decyzja autora 2026-12-05): status na postaci w trakcie ciosu = podejrzana przyczyna.
 M.STRIKE_DELAY_MS = 50          -- odstep po zakonczeniu teleportu
+-- Teleport z Lua (wariant (a), 2026-12-05). Punkt na linii cel -> postac, TP_DIST od celu; zajete = obrot o TP_ANGLES.
+-- Akceptowany punkt: w poziomie TP_MIN..TP_MAX od celu (zasieg sztyletu 1,5 m, cios TargetRadius 4).
+-- Gra 2026-12-05: przy 1,5 m animacja ciosu cofala postac do ~2,2 m; decyzja autora: blizej (1,0 m).
+M.TP_DIST = 1.0
+M.TP_SEARCH = 1.0               -- promien FindValidPosition
+M.TP_MIN = 0.5
+M.TP_MAX = 1.8
+-- Bez ataku okazyjnego od teleportu do konca ciosu (decyzja autora 2026-12-05): status z IgnoreLeaveAttackRange().
+M.NOAOO = "AT_DETO_NOAOO"
+M.NOAOO_SEC = 6                 -- zapas w danych; Lua zdejmuje po ciosie
+M.NOAOO_TAIL_MS = 800           -- zdjecie po detonacji (koniec animacji ciosu)
+M.TP_ANGLES = {0, math.pi / 4, -math.pi / 4, math.pi / 2, -math.pi / 2}
+M.TP_WAIT_STEP_MS = 100         -- cios dopiero gdy pozycja po teleporcie widoczna (odleglosc <= TP_MAX + 0.3)
+M.TP_WAIT_TRIES = 8
 M.STRIKE_FALLBACK_MS = 3000     -- brak AT_DETO_HIT po tym czasie -> detonacja z Lua
 
 -- Grupy liczenia: rodziny lekkie (I/II) + kazdy ciezki debuff osobno. Zbior wszystkich "moich" statusow.
 M.GROUPS = {}
 M.MINE = {}
 M.DOT_GROUPS = {}   -- rodziny z obrazeniami co ture (rejestr rodziny_debuffow.dot): Krwawa rana, Toksyna, Rozzarzenie
+M.READY_FAMILIES = {BANE = true}   -- Z4 (decyzja autora 2026-12-05): Zguba liczy sie do gotowosci obok rodzin DoT
+M.READY_GROUPS = {}
 do
     local inFam = {}
     for _, f in ipairs(R.debuffFamilies or {}) do
@@ -60,6 +80,7 @@ do
         for _, s in ipairs(f.poziomy or {}) do g[#g + 1] = s end
         M.GROUPS[#M.GROUPS + 1] = g
         if f.dot then M.DOT_GROUPS[#M.DOT_GROUPS + 1] = g end
+        if f.dot or M.READY_FAMILIES[f.id] then M.READY_GROUPS[#M.READY_GROUPS + 1] = g end
         for _, s in ipairs(g) do inFam[s] = true end
     end
     for _, s in ipairs(R.myDebuffs or {}) do
@@ -80,8 +101,9 @@ function M.Count(has, groups)
     return n
 end
 
--- Czy cel jest gotowy do detonacji (v4/R12): co najmniej M.MIN_DOTS roznych rodzin DoT.
-function M.Ready(has) return M.Count(has, M.DOT_GROUPS) >= M.MIN_DOTS end
+-- Czy cel jest gotowy do detonacji (v4/R12; Z4 2026-12-05): co najmniej M.MIN_DOTS roznych rodzin z M.READY_GROUPS
+-- (Krwawienie, Zatrucie, Rozzarzenie, Zguba; dowolny poziom).
+function M.Ready(has) return M.Count(has, M.READY_GROUPS) >= M.MIN_DOTS end
 
 -- Zwrot za zabojstwo (czyste): rec = {target, t} ostatniego ciosu strzelca, victim = guid ofiary, nowMs.
 function M.KillRefund(rec, victim, nowMs)
@@ -191,6 +213,7 @@ end
 -- potem zdjecie WSZYSTKICH moich debuffow i znacznika gotowosci (BV2: bez przeskoku).
 -- Osi.ApplyStatus(obj, status, durationSec, force, source): Mechanics/Shield.lua:172.
 function M.OnHit(target, caster)
+    if caster ~= nil then M.NoAooOff(caster) end
     local n = M.CountOn(target)
     local p = M.PlanHit(n)
     if p.over then Log.Warn("detonator: wiecej debuffow niz statusow obrazen", n, #M.DMG) end
@@ -246,13 +269,75 @@ function M.IsLateHit(rec, targetG, nowMs)
     return rec ~= nil and rec.target == targetG and (nowMs - rec.t) <= M.LATE_HIT_MS
 end
 
+-- Status bez ataku okazyjnego: nalozenie przed teleportem, zdjecie NOAOO_TAIL_MS po detonacji (cios albo zapas).
+-- ApplyStatus / RemoveStatus jak reszta mechanik (Ace.lua, Bow.lua).
+function M.NoAooOn(caster)
+    U.Osi("ApplyStatus", caster, M.NOAOO, M.NOAOO_SEC, 1, caster)
+    if M.TraceNote then M.TraceNote("nalozony " .. M.NOAOO .. " (bez ataku okazyjnego)") end
+end
+function M.NoAooOff(caster)
+    local function off()
+        U.Osi("RemoveStatus", caster, M.NOAOO)
+        if M.TraceNote then M.TraceNote("zdjety " .. M.NOAOO) end
+    end
+    if not Events.After(M.NOAOO_TAIL_MS, off) then off() end
+end
+
+-- Punkt dist od celu (tx, ty, tz) w strone postaci (cx, cz), obrocony o angle w poziomie (os Y = gora). Postac na celu -> +X.
+function M.Beside(cx, cy, cz, tx, ty, tz, dist, angle)
+    local dx, dz = cx - tx, cz - tz
+    local len = math.sqrt(dx * dx + dz * dz)
+    if len < 1e-3 then dx, dz, len = 1, 0, 1 end
+    dx, dz = dx / len, dz / len
+    local c, sn = math.cos(angle or 0), math.sin(angle or 0)
+    local rx, rz = dx * c - dz * sn, dx * sn + dz * c
+    return tx + rx * dist, ty, tz + rz * dist
+end
+
+-- Czy punkt (x, z) lezy w poziomie TP_MIN..TP_MAX od celu.
+function M.SpotOk(x, z, tx, tz)
+    local d = math.sqrt((x - tx) ^ 2 + (z - tz) ^ 2)
+    return d >= M.TP_MIN and d <= M.TP_MAX, d
+end
+
+-- Teleport postaci obok celu. FindValidPosition / TeleportToPosition: Gustav Act1b_CRE_Brewery.txt:197/199 (jak Vanish.lua,
+-- S6 potwierdzone w grze). Zwraca true/false, opis.
+function M.TeleportTo(caster, target)
+    local cx, cy, cz = U.Position(caster)
+    local tx, ty, tz = U.Position(target)
+    if cx == nil or tx == nil then return false, "brak pozycji" end
+    for i, ang in ipairs(M.TP_ANGLES) do
+        local x, y, z = M.Beside(cx, cy, cz, tx, ty, tz, M.TP_DIST, ang)
+        local ok, vx, vy, vz = U.Osi("FindValidPosition", x, y, z, M.TP_SEARCH, caster, 0)
+        if ok and type(vx) == "number" then
+            local good, d = M.SpotOk(vx, vz, tx, tz)
+            if good then
+                U.Osi("TeleportToPosition", caster, vx, vy, vz, "", 0, 0, 0, 0, 1)
+                -- obrot twarza do celu od razu (gra 2026-12-05: postac po teleporcie tylem do celu, obrot w trakcie ciosu
+                -- cofal ja o ~0,6 m poza zasieg wroga -> atak okazyjny przerywal cios). SteerTo(postac, cel, 1 = natychmiast):
+                -- Gustav GLO_HagHonourMode.txt:269
+                U.Osi("SteerTo", caster, target, 1)
+                stats.teleports = (stats.teleports or 0) + 1
+                local msg = ("teleport proba %d, %.2f m od celu -> %.2f %.2f %.2f, SteerTo do celu"):format(i, d, vx, vy, vz)
+                TC.Journal("deto_teleport", U.Guid(caster), {try = i, d = d, x = vx, y = vy, z = vz})
+                Log.Info("detonator: " .. msg)
+                return true, msg
+            end
+            if M.TraceNote then M.TraceNote(("punkt proby %d odrzucony: %.2f m od celu"):format(i, d)) end
+        end
+    end
+    stats.noSpot = (stats.noSpot or 0) + 1
+    Log.Warn("detonator: brak wolnego miejsca obok celu - cios bez teleportu", target)
+    return false, "brak miejsca"
+end
+
 -- UsingSpellOnTarget (caster, target, spell, spellType, spellElement, storyActionID): Gustav Act1_DEN_HarpyMeal.txt:555.
 Events.On("UsingSpellOnTarget", function(caster, target, spell)
     if tostring(spell) ~= M.SPELL or not TC.IsAT(caster) then return end
     aimed[U.Guid(caster)] = {target = U.Guid(target), t = Ext.Utils.MonotonicTime()}
 end)
 
--- Po teleporcie (CastedSpell AT_Detonator): cios sztyletem. Osi.UseSpell(caster, spell, target): Gustav Act1_DEN_HarpyMeal.txt:444
+-- Po oprawie (CastedSpell AT_Detonator): teleport z Lua, potem cios sztyletem. Osi.UseSpell(caster, spell, target): Gustav Act1_DEN_HarpyMeal.txt:444
 -- (jak Tests/TestRunner.lua RawCast). Zapas: brak znacznika AT_DETO_HIT po STRIKE_FALLBACK_MS -> M.OnHit bez animacji.
 -- CastedSpell (caster, spell, ...): Act1_DEN_AttackOnDen_Combat.txt:595.
 Events.On("CastedSpell", function(caster, spell)
@@ -260,18 +345,32 @@ Events.On("CastedSpell", function(caster, spell)
     local g = U.Guid(caster)
     local rec = aimed[g]
     if rec == nil then return Log.Warn("detonator: teleport bez zapisanego celu - brak ciosu") end
+    M.NoAooOn(caster)
+    local tpOk, tpMsg = M.TeleportTo(caster, rec.target)
+    if M.TraceNote then M.TraceNote("teleport z Lua: " .. tostring(tpMsg)) end
     local function strike()
-        U.Osi("UseSpell", caster, M.STRIKE, rec.target)
+        local ok, err = U.Osi("UseSpell", caster, M.STRIKE, rec.target)
         stats.strikes = stats.strikes + 1
+        if M.TraceNote then M.TraceNote("wydany cios Osi.UseSpell " .. M.STRIKE .. (ok and "" or (" BLAD " .. tostring(err)))) end
     end
-    if not Events.After(M.STRIKE_DELAY_MS, strike) then strike() end
+    -- cios dopiero gdy gra pokazuje postac w nowym miejscu (UseSpell z dalekiej pozycji = podejscie do celu)
+    local tries = 0
+    local function waitAndStrike()
+        local d = U.Distance(caster, rec.target)
+        if not tpOk or (d and d <= M.TP_MAX + 0.3) or tries >= M.TP_WAIT_TRIES then return strike() end
+        tries = tries + 1
+        if not Events.After(M.TP_WAIT_STEP_MS, waitAndStrike) then strike() end
+    end
+    if not Events.After(M.STRIKE_DELAY_MS, waitAndStrike) then waitAndStrike() end
     Events.After(M.STRIKE_FALLBACK_MS, function()
         if aimed[g] ~= rec then return end          -- cios juz byl (OnHit czysci zapis)
         aimed[g] = nil
         fellBack[g] = {target = rec.target, t = Ext.Utils.MonotonicTime()}
         stats.fallbacks = stats.fallbacks + 1
         Log.Warn("detonator: brak ciosu po " .. M.STRIKE_FALLBACK_MS .. " ms - detonacja bez animacji", rec.target)
+        if M.TraceNote then M.TraceNote("ZAPAS: brak ciosu po " .. M.STRIKE_FALLBACK_MS .. " ms, detonacja bez animacji") end
         M.OnHit(rec.target, caster)
+        if M.TraceEnd then M.TraceEnd("zapas") end
     end)
 end)
 
@@ -327,8 +426,124 @@ TC.Subscribe("Kill", function(char, victim)
     Log.Info("detonator: zabojstwo ciosem -> +3 Tricki")
 end)
 
--- ---------------------------------------------------------------- konsola: !at_deto
-Events.Command("at_deto", function()
+-- ---------------------------------------------------------------- slad Prestizu (diagnostyka, prosba autora 2026-12-05)
+-- Od UsingSpell AT_Detonator do konca skilla (cios / zapas + M.TRACE_TAIL_MS): w konsoli [AT] "deto-trace +ms ..." kazde zdarzenie
+-- postaci, celu i kazdej innej postaci (rzuty wrogow = atak okazyjny / reakcja), statusy na postaci i celu, trafienia (AttackedBy),
+-- co M.TRACE_STEP_MS pozycja postaci, przesuniecie od poprzedniej probki i odleglosc do celu. Wylacznie log (zero wplywu na gre).
+-- Wylaczenie do wydania: M.TRACE = false albo !at_deto trace off.
+M.TRACE = true
+M.TRACE_STEP_MS = 100
+M.TRACE_MAX_MS = 8000
+M.TRACE_TAIL_MS = 1500
+local trace = nil   -- {g, caster, target, t0, last = {x,y,z}, endAt}
+
+local function tnow() return Ext.Utils.MonotonicTime() end
+local function tlog(fmt, ...)
+    if trace == nil then return end
+    Log.Info(("deto-trace +%d ms " .. fmt):format(tnow() - trace.t0, ...))
+end
+local function short(g) return tostring(U.Guid(g) or g):sub(1, 8) end
+local function who(g)
+    local x = U.Guid(g)
+    if trace and x == trace.g then return "POSTAC" end
+    if trace and x == trace.target then return "CEL" end
+    return "inny " .. short(g)
+end
+local function pos(g)
+    local x, y, z = U.Position(g)
+    if x == nil then return nil end
+    return {x, y, z}
+end
+local function d3(a, b)
+    if not (a and b) then return -1 end
+    return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
+end
+
+local function traceStep()
+    if trace == nil then return end
+    local p = pos(trace.caster)
+    local moved = d3(trace.last, p)
+    -- obrot: Osi.GetRotation(obj) -> x, y, z (Gustav Act1b_CRE_StatuePuzzle.txt:223); kierunek do celu = atan2(dx, dz) w stopniach.
+    -- VERIFY: konwencja kata Y w grze (porownac rotY z "do celu" przy postaci zwroconej twarza do celu).
+    local okR, _, ry = U.Osi("GetRotation", trace.caster)
+    local tp = pos(trace.target)
+    local bearing = (p and tp) and math.deg(math.atan(tp[1] - p[1], tp[3] - p[3])) or nil
+    local rot = (okR and type(ry) == "number") and ("%.0f"):format(ry) or "?"
+    if moved >= 0.05 or trace.ticks % 5 == 0 or rot ~= trace.lastRot then
+        tlog("pozycja %.2f %.2f %.2f, przesuniecie %.2f m, do celu %.2f m, obrot Y %s, kierunek do celu %s", p and p[1] or 0, p and p[2] or 0,
+            p and p[3] or 0, moved, U.Distance(trace.caster, trace.target) or -1, rot, bearing and ("%.0f"):format(bearing) or "?")
+    end
+    trace.lastRot = rot
+    if p then trace.last = p end
+    trace.ticks = trace.ticks + 1
+    local t = tnow()
+    if (trace.endAt and t >= trace.endAt) or t - trace.t0 >= M.TRACE_MAX_MS then
+        tlog("KONIEC sladu (cios %d, zapas %d)", stats.hits, stats.fallbacks)
+        trace = nil
+        return
+    end
+    Events.After(M.TRACE_STEP_MS, traceStep)
+end
+
+local function traceEnd(why)
+    if trace == nil then return end
+    tlog("koniec skilla: %s", why)
+    trace.endAt = trace.endAt or (tnow() + M.TRACE_TAIL_MS)
+end
+M.TraceEnd = traceEnd
+M.TraceNote = function(msg) tlog("%s", tostring(msg)) end
+
+-- UsingSpellOnTarget (caster, target, spell, ...): start sladu dla Prestizu; dla innych postaci tylko wpis.
+Events.On("UsingSpellOnTarget", function(caster, target, spell)
+    if not M.TRACE then return end
+    spell = tostring(spell)
+    if spell == M.SPELL and TC.IsAT(caster) then
+        local p = pos(caster)
+        trace = {g = U.Guid(caster), caster = caster, target = U.Guid(target), t0 = tnow(), last = p, ticks = 0}
+        tlog("START %s -> CEL %s, pozycja %.2f %.2f %.2f, do celu %.2f m", spell, short(target), p and p[1] or 0, p and p[2] or 0,
+            p and p[3] or 0, U.Distance(caster, target) or -1)
+        Events.After(M.TRACE_STEP_MS, traceStep)
+        return
+    end
+    if trace then tlog("UsingSpellOnTarget %s: %s -> %s", who(caster), spell, who(target)) end
+end)
+Events.On("UsingSpell", function(caster, spell)
+    if trace then tlog("UsingSpell %s: %s", who(caster), tostring(spell)) end
+end)
+Events.On("CastedSpell", function(caster, spell)
+    if trace == nil then return end
+    tlog("CastedSpell %s: %s, do celu %.2f m", who(caster), tostring(spell), U.Distance(trace.caster, trace.target) or -1)
+    if tostring(spell) == M.STRIKE and U.Guid(caster) == trace.g then traceEnd("CastedSpell ciosu") end
+end)
+-- AttackedBy (defender, attackerOwner, attacker, damageType, damageAmount, damageCause, storyActionID): Act1a_FOR_Courier.txt:54
+Events.On("AttackedBy", function(defender, owner, attacker, dmgType, amount, cause)
+    if trace == nil then return end
+    local d = U.Guid(defender)
+    if d ~= trace.g and d ~= trace.target then return end
+    tlog("AttackedBy %s <- %s: %s %s (%s)", who(defender), who(attacker), tostring(amount), tostring(dmgType), tostring(cause))
+end)
+local function traceStatus(kind, obj, status, causee)
+    if trace == nil then return end
+    local o = U.Guid(obj)
+    if o ~= trace.g and o ~= trace.target then return end
+    tlog("%s %s: %s (sprawca %s)", kind, who(obj), tostring(status), causee and who(causee) or "-")
+    if kind == "status+" and tostring(status) == M.HIT then traceEnd("znacznik ciosu " .. M.HIT) end
+end
+-- Tylko wybrane statusy (audyt D3: bez handlerow na kazdy status gry): cios, gotowosc, obrazenia, zwrot, moje debuffy.
+do
+    local names = {[M.HIT] = true, [M.MARK] = true, [M.REFUND] = true, AT_AIMED_ROOTED = true, AT_IN_SHADOW = true, [M.NOAOO] = true}
+    for _, st in ipairs(M.DMG) do names[st] = true end
+    for st in pairs(M.MINE) do names[st] = true end
+    Events.OnStatus("StatusApplied", names, function(obj, status, causee) traceStatus("status+", obj, status, causee) end)
+    Events.OnStatus("StatusRemoved", names, function(obj, status, causee) traceStatus("status-", obj, status, causee) end)
+end
+
+-- ---------------------------------------------------------------- konsola: !at_deto [trace on|off]
+Events.Command("at_deto", function(a, b)
+    if a == "trace" then
+        if b == "on" then M.TRACE = true elseif b == "off" then M.TRACE = false end
+        return Log.Info("detonator: slad", M.TRACE and "wlaczony" or "wylaczony")
+    end
     Log.Info("detonator: grupy", #M.GROUPS, "liczniki", M.Stats())
     Log.Info("detonator: ostatni cios", last)
 end)

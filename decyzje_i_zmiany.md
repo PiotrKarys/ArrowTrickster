@@ -2731,3 +2731,223 @@ Pola oprawy przepisane z vanilli (wartości czytane skryptem z `UnpackedData` z 
 - Czytelność testuje tylko autor; uwagi graczy po publikacji.
 - Deklaracje zgodności w `docs/WYDANIE_v2.0.md`: Patch 8, tryb Honor, multiclass (premie od poziomu postaci), inne mody klas. Honor i multiclass sprawdzić w teście dymnym wydania.
 - Obszary 1, 5, 6, 8 z `docs/PLAN_PO_AUDYCIE.md`: commit + push przed testem w grze (decyzja autora); przy złym wyniku testu commit do cofnięcia (`git revert`).
+
+## 2026-12-05: po teście w grze 2026-12-04, decyzje autora (plan: `docs/PLAN_NAPRAWCZY_2026-12-05.md`)
+- **Animacje:** wszystkie skille wracają do animacji ze starej klasy (`ArrowTrickster_old`, tam działały bez 6 s opóźnienia). Bez próby A/B (W3). Skille bez odpowiednika w starej klasie: `AT_TakeABow` (Ukłon) zostaje jak jest; `AT_Volley_Embers` dziedziczy po `AT_Volley_Base`.
+- **Mignięcie (W4):** stan cienia sprawdzany po zatrzymaniu postaci (po teleporcie), przed atakiem; tak jak w starej klasie. Znacznik `AT_IN_SHADOW` nie może zostać z poprzedniej pozycji.
+- **Wyparowanie (W13):** koszt 1 Trik (stan obecny poprawny; poprawić oczekiwanie w `at_watch`/testach).
+- **Rzut k20 debuffa (W2):** decyzja oddana Claude: **wariant (a)**, wpis w dzienniku walki z liczbami k20 (status pomocniczy z opisem, bez nakładki nad celem); zgodne z zasadą wydania „wszystkie zdarzenia skilli w dzienniku walki”.
+- **Zguba (Z4):** `AT_BANE` liczy się do gotowości Prestiżu (4. rodzina obok BLEEDING, BURNING, POISONED).
+- **Lecące strzały w Deszczu (V3):** odłożone do czasu, gdy wszystko inne działa.
+- **Wyparowanie, częstotliwość:** zostaje raz na walkę (`OncePerCombat`, reakcja, wyzwalacz `OnPreDamage`). Poprawić opis i diagnostykę, żeby było jasne, czemu nie wchodzi przy każdym ataku.
+- **Prestiż (W7):** skill = teleport do celu + cios, nic więcej. Skill sam nie może przesuwać postaci po teleporcie (dziś ląduje „kawałek” od celu i podchodzi/odchodzi, co prowokuje atak okazyjny). Atak okazyjny tylko po ruchu gracza. Do naprawy: miejsce lądowania w zasięgu ciosu, cios bez ruchu, animacja ze starej klasy.
+- **Ukłon (Z1):** następny skill bez Tricków i bez akcji; przy włączonych Szybkich sztuczkach Ukłon wygrywa (brak dopłaty, próg nie rośnie).
+- **Tempo (Z2):** status na turę „Tempo +N” (N = zwrócone Tricki 1/2/3) na portrecie, znika na koniec tury, wpis w dzienniku walki.
+- **Szybkie sztuczki (Z3):** status na portrecie z bieżącą dopłatą (1/2/4/8, w cieniu o 1 mniej), opis mówi, ile Tricków trzeba.
+- **Komórka „Sztuczki” na pasku (U20):** zamknięte. Pochodzi z rasy (wysoki elf dostaje sztuczkę), nie z klasy.
+- **Seria:** bez zmian (pudło w 1. cel kończy łańcuch).
+- **Ostatni trik (W11):** ułatwienie tylko na pierwszy skill w turze; sprawdzić i naprawić zdejmowanie.
+- **Porównanie z `ArrowTrickster_old` (polecenie autora: old jako wzorzec, tam wszystko działało):** 6 s opóźnienia wprowadził commit `083a25f` (obszar 6, „animacje A”: Shadow Strike / Shadow Step / Arcane Shot itd.). Stara klasa miała ten sam problem przy Shadow Strike i usunęła go poprawką F4 (old `decyzje_i_zmiany.md:2060`). Lua Prestiżu i Mignięcia jest prawie taka sama jak w old, różni się oprawa w danych. Wraca oprawa z old dla: `AT_Detonator_Strike`, `AT_UmbralStep`, `AT_Piercing_Base`, `AT_GrandFinale`, `AT_Vanish_Step`, `AT_Sleight`, `AT_Sentinel_Shot`, `AT_Lacerating_*`, `AT_Split_Base` (pełna tabela: `docs/PLAN_NAPRAWCZY_2026-12-05.md`, Etap 1). Wpis „animacje A” z obszaru 6 (2026-12-04) wycofany.
+
+## 2026-12-05: wdrożenie planu naprawczego (po teście w grze 2026-12-04)
+Polecenie autora: „Tak, wdrażaj”. Jeden build na całą paczkę.
+
+**Dane**
+- Oprawa skilli 1:1 ze starej klasy (W3, W7, W13, V4); szczegóły w `docs/PLAN_NAPRAWCZY_2026-12-05.md`, Etap 1.
+- `AT_BOW_FREE`: także `ActionPoint 0`. `AT_QUICK_BOW_n`: `Replace,AT_Tricks,0`, czyli Ukłon wygrywa z Szybkimi sztuczkami (Z1).
+- Progi Szybkich sztuczek (`AT_QUICK_COST/SHADOW/BOW`) mają wspólne StackId z Overwrite.
+  - `AT_QUICK_COST_n` są widoczne na portrecie i mają opis (Z3).
+  - `check_mod` wyłącza je z reguły statusów pomocniczych.
+- `AT_SHADOW_CHECK` (Honour, `Status_BOOST.txt:814`): `IF(HasObscuredState)` nakłada albo zdejmuje `AT_IN_SHADOW` (W4).
+- Nowe statusy:
+  - `AT_TEMPO_TXT_0..3`: Tempo na turę (Z2).
+  - `AT_DROLL_OK_07..20` i `AT_DROLL_FAIL_01..09`: wpis k20 w dzienniku walki (W2, uchwyty z `083a25f^`).
+- Opisy EN/PL: Prestiż (Zguba się liczy), Ukłon, przełącznik Szybkich, Salwa (krytyk 19 z Sokolim okiem).
+
+**Lua**
+- `TurnCounter.lua`: użycie bez `CastedSpell` cofane po `ABORT_MS` tylko wtedy, gdy nic nie zmieniło. W przeciwnym razie czeka do `LATE_MS` 15 s (`stats.late`).
+- `Shield.lua` (W8): Kurtyna raz na walkę także bez identyfikatora walki (`CURTAIN_ANY`). `EndCombat` czyści znacznik.
+- `ShadowArcher.lua` (`-- OWNS: ShadowRecheck`): `AT_SHADOW_CHECK` 300 ms po teleporcie (Mignięcie, Znikanie, Prestiż) i na początku tury. Nowa komenda `!at_shadow check`.
+- `LastTrick.lua` (W11): stan w pamięci, zdjęcie zawsze po 1. skillu.
+- `Volley.lua` (W10): próg krytyka 19 z `AT_FabledHuntress`.
+- `Detonator.lua` (Z4): gotowość przy 3 z 4 rodzin (z Zgubą).
+- `DebuffRoll.lua`:
+  - W7a: sekundy → tury zaokrąglane w górę.
+  - W2: status wpisu do dziennika.
+- `QuickTricks.lua` (Z1): przy `AT_BOW_FREE` licznik pominięty (`stats.bowSkip`).
+- `Tempo.lua` (Z2): status `AT_TEMPO_TXT_n` po wypłacie.
+- `Splitting.lua` (W5):
+  - `przeniesione` pokazuje faktyczny wynik k20 na skokach.
+  - Przy `no_event` w logu: co zamknęło łańcuch i jaki był 1. cel.
+
+**Testy i diagnostyka**
+- V1: SKIP przy polu nil, `check_mod` sprawdza funktory `AT_STEP_USED_1`.
+- V2: dowolny poziom rodziny w `L2.VOLLEY3.DOTS`.
+- V5:
+  - `L4.PIERCE.HIT_ALL`: oczekiwane z geometrii strefy Square (`U.InZoneLine`).
+  - `L2.VOLLEY.MOC`: oczekiwane z faktycznie trafionych manekinów (spadek PW).
+  - `L2.VOLLEY3.SHOTS`: liczony plan tego celu (`Volley.Last`).
+- V6: rzut dopiero po pojawieniu się `AT_QUICK_ON` (Combo, Live, LiveMore).
+- V7: `L2.SHIELD2.ONE` sprawdza nadanie Tarczy i zapis gry, a nie odczyt sprzed rzutu.
+- W6: `at_watch` dolicza zwroty z tego samego rzutu (`W.REFUNDS`, `W.SameCastRefund`).
+- `Watch.lua`, `WatchCases`, `C.BOW_QUICK`: oczekiwania „Ukłon wygrywa” (0/0/0).
+
+**Wynik:** `check_mod` PASS, offline static 1291/0, state 1196/0, `build.ps1` PASS.
+
+**Otwarte**
+- U21: do decyzji autora.
+- VERIFY w grze: niepusty wpis dziennika walki dla DROLL i Tempo; `dtUse` ≤ 2,5 s; Prestiż bez kroku po teleporcie.
+
+## 2026-12-05: U21 i Szybkie sztuczki: przełącznik zawsze dostępny, dopłata tylko w podpowiedzi skilla (decyzja autora)
+- **Diagnoza U21** (log `142079101`): to nie kontener.
+  - Po 3 użyciach Szybkich sztuczek dopłata wynosiła 8, a postać miała 2 Tricki, więc Rozdanie i Seria były szare.
+  - Klik w szary skill nic nie wybiera, a klik we wroga to zwykły atak (UI gry).
+  - Kontenery (R5, `Self() and not Self()`) bez zmian.
+- **Decyzja autora:**
+  - Szybkie sztuczki zostają włączone, skille są wtedy niedostępne, a dopłatę widać po najechaniu na skill.
+  - Przełącznik można zawsze włączyć i wyłączyć.
+  - Informacji o dopłacie nie ma przy portrecie.
+- **Zmiany:**
+  - `AT_QuickTricks` bez `EnabledConditions` i `EnabledContext`.
+  - `AT_QUICK_COST_n` znów z `DisablePortraitIndicator`, czyli Z3 cofnięte; opis `hf1c7e504` v5 = tekst v3.
+  - `check_mod`: `QUICK_COST` znów w statusach pomocniczych, a nowa reguła zabrania blokady przełącznika.
+  - Testy `S.QUICK2.TOGGLE.ALWAYS` i `S.P3N.COST_HIDDEN` (z progami `QUICK_COST`); usunięty `S.P5N.FINALE.ENABLED`.
+  - Wspólne StackId progów (jeden próg naraz) zostaje.
+- **Wynik:** `check_mod` PASS, offline static 1284/0, state 1196/0, build zainstalowany.
+
+## 2026-12-05: przegląd wszystkich skilli w jednym przebiegu (prośba autora)
+- Nowy plik `Tests/Cases/SweepCases.lua`, poziom `combo`, w walce; filtr `!at_test combo sweep`.
+- **Zakres:** każdy skill postaci, osobny przypadek `C.SWEEP.<spell>`.
+  - Najwyższa posiadana ranga, a kontener = każdy wariant.
+  - Bez spelli wewnętrznych i przerwań.
+  - Wielki finał na końcu.
+- **Sprawdzane:** `CAST` (przyszło CastedSpell), `DT` (≤ 2500 ms), `NO_ABORT`, `COST` (minimum w oknie wg warstw `at_watch`), `AP`/`BAP`, `DMG` (spadek PW przy `zadaje_obrazenia`), `LUA` (brak nowych linii `E` w logu).
+- **Przygotowanie przed każdym skillem:**
+  - pełna pula Tricków, akcja i bonusowa 1;
+  - bez Ukłonu, Szybkich sztuczek i unieruchomienia;
+  - przed Prestiżem 3 DoT-y na manekinie;
+  - teleporty (Mignięcie, Prestiż) wracają na pozycję sprzed rzutu.
+- `W.FlagsOf` udostępnione z `Tests/Watch.lua`.
+- Test state `ST.SWEEP` sprawdza plan z rejestru (rangi, warianty, cele, kolejność) oraz funkcje `FindDt` i `CountErrors`.
+- **Wynik:** `check_mod` PASS, offline static 1284/0, state 1204/0, build zainstalowany.
+
+## 2026-12-05: pierwsze przebiegi automatów przez most (poz. 20, świeża postać, build 01:03)
+- `static`: 1150 PASS, 0 FAIL.
+- `combo sweep`: 70 PASS, 2 FAIL, a COST/AP/BAP = N/A (`cost=runner`: `Osi.UseSpell` nie pobiera kosztu).
+  - **Wszystkie 15 skilli kończy rzut w 0,3–1,8 s** (było ok. 6 s): W3 potwierdzone w grze.
+- **Prestiż (W7, nadal otwarte):**
+  - teleport działa, ale cios `AT_Detonator_Strike` zaczyna się (UsingSpell) i silnik go nie kończy (brak CastedSpell);
+  - po 3 s zapas z Lua zadaje obrażenia bez animacji;
+  - dane ciosu, teleportu i kod Lua są 1:1 ze starą klasą, a sztylet jest w ręku (`at_snap`);
+  - nowa próba `C.DETO_STRIKE`: sam cios oraz Prestiż z odstępem 50 / 800 / 1500 ms;
+  - w przeglądzie Prestiż ma okno 5,6 s i sprawdzenie `STRIKE` (cios bez zapasu).
+- `live`: 80 PASS, 4 FAIL.
+  - **Kurtyna (W8), prawdziwy błąd:** `Shield.M.Plan` budował nowy stan bez pola `curtain`, więc każdy wydany Trick kasował znacznik i Kurtyna odpalała się na każdym początku tury (w teście ograniczał to limit Tarczy). Poprawka: `nst.curtain = st.curtain`; testy `ST.SHIELD2.CURTAIN.AFTER_SPEND` i `.PLAN_KEEPS`.
+  - **Tempo `AFTER_ONE`, błąd testu:** wynik tury przychodził po powrocie `NextTurn`, krok go pomijał, a następny czytał stary wynik. Teraz czeka do 4 s na nowy wynik.
+  - **Przebicie `HIT_ALL` (do sprawdzenia w grze):** geometria strefy obejmuje 3 manekiny, a trafiony jest 1. Strefa (Square, Base 2, FrontOffset 1, Range 20) jest taka sama jak w old.
+- `combo` pełne: 96 PASS, 30 FAIL.
+  - Większość to jeden problem testowy: po `NextTurn` (runda 1 → 2) przez ok. 80 s żaden `UseSpell` się nie wykonał (`casted 48 -> 48`), potem rzuty poszły hurtem.
+  - Dotyczy `C.QUICK_X.*` (COUNTED), `C.BOW_QUICK` i `C.SWEEP.*` od Rozdania do Serii. Do zbadania: gotowość postaci po `NextTurn`.
+- Pozostałe FAIL do oceny po naprawie powyższego: `C2.LASTTRICK.CONSUMED`, `C2.STEP.1/2` (BAP przy `ap=runner`).
+- **Prestiż (W7), przyczyna znaleziona (próba `C.DETO_STRIKE`, poz. 20):**
+  - sam cios działa (CastedSpell po 1,4 s);
+  - po teleporcie odstęp 50 ms = gra nie kończy ciosu, a 800 i 1500 ms = cios z animacją (odległość po teleporcie 2 m).
+  - Animacja i dane ciosu zostają 1:1 ze starej klasy, zmienia się tylko `Detonator.STRIKE_DELAY_MS`: 50 → 800 ms.
+  - Wymaga builda i powtórki w grze.
+- **`live` po buildzie 01:42:**
+  - Tempo 6/6 PASS.
+  - Kurtyna nie wraca już co turę (poprawka `Shield.Plan` działa). FAIL `L3.CURTAIN` to artefakt testu: `L2.SHIELD2` woła `EndCombat` w trakcie walki i kasował znacznik. Test teraz go przywraca.
+  - `L4.DETO.BANE_NOT_DOT` zastąpione `L4.DETO.BANE_COUNTS` (Z4).
+  - Do oceny: `L4.PIERCE.HIT_ALL` (0 z 3), `L5.AUDIENCE.REFUND/COUNT` (flaky).
+
+## 2026-12-05: Prestiż — porównanie z old pole po polu, W4 wycofane (decyzja autora)
+- Wzorzec: repo `ArrowTrickster_old` (łuk + rapier na starcie; kopia z 30.11 w `BG3Mods/Nowy folder` ma ten sam cios i 50 ms).
+- Dane `AT_Detonator` i `AT_Detonator_Strike`: identyczne z old (różnią się tylko ikona i nazwa). Lua ciosu też, poza odstępem 800 ms (próba).
+- Różnica tylko w new: W4 (`ShadowArcher.lua`, `AT_SHADOW_CHECK`) nakładał status na postać 300 ms po teleporcie Prestiżu, w trakcie ciosu. Wszystkie nieudane ciosy z 2026-12-05 były z W4.
+- **Decyzja autora:** cień sprawdzany tylko w chwili rzutu skilla (pasywka w danych, jak w old), nie po dotarciu do celu. W4 usunięte w całości: `ShadowArcher.lua` = wersja sprzed W4 (tylko `!at_shadow`), bez `AT_SHADOW_CHECK` i reguły `check_mod` `ShadowRecheck`.
+- `Detonator.STRIKE_DELAY_MS` z powrotem 50 ms (1:1 old).
+- Próba `AT_Probe_Strike_*` + test `C.DETO_PROBE` (warianty bez `WeaponTypes Melee`, pomiar ruchu postaci) zostaje do testu w grze; usunąć po próbie.
+- VERIFY w grze: Prestiż = teleport, cios z animacją bez kroku, bez zapasu (`C.DETO_STRIKE`, `C.DETO_PROBE`, `C.SWEEP.AT_Detonator`).
+- **Wynik próby `C.DETO_PROBE` (gra, poz. 20, build 02:27):**
+  - cios z `WeaponTypes Melee`: brak CastedSpell, zapas po 3 s (także ręczny rzut autora: postać „odchodzi”, dostaje atak okazyjny);
+  - oba warianty z `WeaponTypes None`: CastedSpell po 1,2 s, cios bez zapasu; odległość przy ciosie 1,3 m.
+  - Ruch 0,71 m po wydaniu ciosu w każdym wariancie (także udanym), przyczyna nieznana: do oceny na oko.
+- **Zmiana (autor: „możemy zmienić animację, ważne żeby logika była zachowana”):** `AT_Detonator_Strike` `WeaponTypes "None"` (wzorzec GustavX `Spell_Target.txt:998` `Target_RightBehindYou_Specter`); animacja pchnięcia, `Sheathing Melee`, logika bez zmian. Próba `AT_Probe_Strike_*` usunięta; `C.DETO_PROBE` sprawdza teraz sam Prestiż (cios z CastedSpell, ruch w logu).
+- Jeśli autor zapisał save z nadanymi spellami próby: znikną po buildzie (wpisy usunięte).
+
+## 2026-12-05: kubek debuffów: próg skoku 5 tur (decyzja autora)
+- **Decyzja autora:** skok poziomu o 1 turę później. Na pasku widać jeszcze 4 tury, przy 5 rośnie poziom.
+- `DebuffRoll.CUP_UP` 4 → 5. `CUP_RESET` (2) i `CUP_MAX` (4 na najwyższym poziomie) bez zmian.
+- Skutek: bez Bis skok co 4 nałożenia (od I), z Bis co 2. DoT V bez Bis od 14. nałożenia (było 10.).
+- Loca EN/PL: 19 opisów „przy 4 turach” → „przy 5 turach” (wersje uchwytów +1, odwołania w stats_src/lsx też).
+- Testy offline: 20 przypadków przestawionych na próg 5 (tury startowe 3 → 4, z Bis 2 → 3; sekwencje kubka i Salwy z Bis).
+- Zguba liczy się do detonacji Prestiżu (Z4, bez zmian).
+
+## 2026-12-05: Prestiż — w grze ręcznie cios dalej nie wychodzi; ślad do konsoli
+- Gra ręczna autora (po `WeaponTypes None`): po teleporcie postać dalej się odsuwa, dostaje atak okazyjny, cios przez zapas. W testach na manekinach cios wychodzi (manekiny pewnie bez ataku okazyjnego).
+- Hipoteza: teleport ląduje za blisko/na celu, silnik wypycha postać (~0,5–0,7 m, zgodne z pomiarem 0,71 m), wyjście z zasięgu wroga = atak okazyjny przerywa cios.
+- Warianty naprawy (do decyzji autora): (a) teleport z Lua na wolny punkt obok celu (`FindValidPosition` + `TeleportToPosition`, wzorzec `Vanish.lua`); (b) krótki status z `IgnoreLeaveAttackRange()` na czas ciosu (wzorzec Shared `Status_BOOST.txt:81` DISENGAGE).
+- **Ślad (prośba autora):** `Detonator.lua` loguje do konsoli i `AT_ScriptLog` linie `deto-trace +N ms` od startu Prestiżu do końca ciosu: pozycje postaci i celu co 100 ms (przesunięcie, odległość), UsingSpell/CastedSpell, ataki (AttackedBy), statusy Prestiżu, wydanie ciosu, zapas. Domyślnie włączone; `!at_deto trace on|off`. Diagnostyka, do wyłączenia przed wydaniem.
+
+## 2026-12-05: drobne poprawki po pełnym przebiegu testów
+- `Audience.lua`: zdjęcie statusu bez sprawcy AT (np. koniec czasu) też liczy się do okna zabójstwa (klucz `*`, GRACE 2 s) — flaky `L5.AUDIENCE.*`.
+- `Live.lua` `L4.PIERCE`: diagnostyka na manekin (odległość wzdłuż/w poprzek strefy, w strefie, HP przed/po) — do oceny `HIT_ALL`.
+- `LiveMore.lua` `C2.STEP`: sprawdza status i licznik użyć zamiast kosztu (runner omija koszt i BAP).
+
+## 2026-12-05: Prestiż — teleport z Lua na wolny punkt obok celu (decyzja autora: wariant (a))
+- `AT_Detonator` w danych bez `GROUND:TeleportSource(true,true)` (sama oprawa: animacja, dźwięki, efekty, koszt, cel bez zmian).
+- `Detonator.lua` po `CastedSpell` Prestiżu: `M.TeleportTo` = punkt `TP_DIST` 1,5 m od celu w stronę postaci (`M.Beside`), `FindValidPosition` (promień 1 m), punkt przyjęty tylko 0,9–2,4 m od celu w poziomie (`M.SpotOk`); zajęty → obrót ±45°, ±90°; brak miejsca → cios bez teleportu z logiem. `TeleportToPosition` jak `Vanish.lua` (Gustav `Act1b_CRE_Brewery.txt:197/199`, S6 potwierdzone). Dziennik `deto_teleport`.
+- Cios (`Osi.UseSpell`) dopiero gdy gra widzi postać ≤ 2,7 m od celu (sprawdzenie co 100 ms, maks. 8 razy), żeby UseSpell nie liczył drogi ze starej pozycji.
+- Logika ciosu, zapas 3 s i ślad `deto-trace` bez zmian; ślad loguje też wynik teleportu i odrzucone punkty.
+- `check_mod` `OWNS Detonator`: Teleport w `AT_Detonator` = podwójna implementacja (FAIL). Testy: `S.P4N.DETO.NO_LUA_TP` → `LUA_TP`, nowe `BESIDE`, `SPOT`.
+- VERIFY w grze: ręczny Prestiż na wroga z atakiem okazyjnym — postać nie odsuwa się, cios bez zapasu (ślad `deto-trace`).
+- **Gra po wariancie (a):** teleport ląduje dobrze (1,5–1,8 m od celu), ale po `UsingSpell` ciosu postać cofa się o ~0,6 m (do 2,25 m), wróg rzuca `Target_UnarmedAttack` (atak okazyjny), cios przepada, zapas po 3 s. Autor: postać ląduje tyłem do celu. Poprawka: po `TeleportToPosition` od razu `SteerTo(postać, cel, 1)` (Gustav `GLO_HagHonourMode.txt:269`). Ślad loguje obrót Y (`GetRotation`, `Act1b_CRE_StatuePuzzle.txt:223`) i kierunek do celu. Zapas, gdyby nie pomogło: wariant (b) (`IgnoreLeaveAttackRange` na czas ciosu) — decyzja autora.
+- **Gra po SteerTo:** bez zmian. Ślad: obrót przed rzutem i po teleporcie ten sam (-105 przy kierunku do celu 75, czyli postać zwrócona do celu w konwencji gry); dopiero animacja ciosu obraca i cofa postać o ~0,7 m (1,50 → 2,21 m), potem `Target_UnarmedAttack` wroga i zapas.
+- **Decyzja autora:** wyłączyć atak okazyjny wrogów na czas ruchu i teleport bliżej.
+  - Nowy status `AT_DETO_NOAOO` (`Boosts IgnoreLeaveAttackRange()`, wzorzec Shared `Status_BOOST.txt` `DISENGAGE`, ukryty): Lua nakłada przed teleportem, zdejmuje 800 ms po detonacji (cios albo zapas); 6 s w danych jako zapas. `check_mod`: status w danych = FAIL (Lua).
+  - Teleport `TP_DIST` 1,5 → 1,0 m; punkt przyjęty 0,5–1,8 m od celu.
+  - SteerTo zostaje (nie szkodzi).
+
+## 2026-12-05: pełny przebieg testów po naprawie Prestiżu (build 14:58)
+- Prestiż w grze ręcznej autora działa: teleport 1,0 m, bez ruchu, bez ataku okazyjnego, cios 1,4 s po teleporcie, bez zapasu.
+- `static` 1153/0, `state` 1238/0. `live` w całości 25 FAIL, ale blok L2 padł w jednym oknie ~80 s bez rzutów (zastój jak wcześniej); osobno: L2 54/2 (Rozszczepiony 2 z 3 manekinów, łańcuch `stopped`), L3 6/0, L4 22/1, L5 7/2. `combo` 134/6 (było 96/30).
+- **Publiczność (błąd mechaniki):** zabójstwo celu z moim debuffem bez zwrotu („ofiara bez mojego debuffa”, zapas grace też nie zadziałał) — śmierć czyści statusy bez `StatusRemoved`. Poprawka: `Audience.lua` pamięta ostatnie nałożenie mojego debuffa (`StatusApplied`); nałożenie bez późniejszego zdjęcia = debuff był w chwili śmierci (`M.HeldAtDeath`, licznik `held`). Test `ST.EXTRA.AUDIENCE.HELD.*`. Wymaga builda i `live L5`.
+- **Przebicie `HIT_ALL` (błąd testu):** strefa `Base 2` = ±1,0 m od osi; manekin 1,03 m w bok słusznie bez obrażeń. Test liczył ±1,5 m → ±1,0 m.
+- **`C.DETO_STRIKE.D1500` (artefakt próby):** odstęp 1500 ms + teleport z Lua przekracza zapas 3 s; wariant usunięty (D50 = bieżący przebieg, PASS).
+- Do zbadania (prawdopodobnie test, nie skill): `C.QUICK_X` — po `NextTurn` dwa pierwsze rzuty z Szybkimi sztuczkami nie liczą się (pierwszy bez śladu rzutu, drugi bez `quick: uzycie`), kolejne tak; `C2.LASTTRICK.GRANTED` — tura zaczęła się z 1 Trickiem zamiast 0 (przygotowanie testu).
+- **Przyczyna zastoju ~80 s i `C2.LASTTRICK` (combo 2026-12-05):** w turze manekina AI się rusza, postać wyprowadza atak okazyjny (`Target_MainHandAttack`): reakcja czeka na gracza, a Tempo liczy ją jak zwykły atak (+1 Trick, tura zaczyna się z 1 zamiast 0). Poprawka tylko w testach: `Ctx:Dummies` nakłada manekinom `C.DUMMY_FREEZE` (`ActionResourceBlock` ruchu, akcji, akcji dodatkowej, reakcji; wzorzec Shared `Status_BOOST.txt:266` SURPRISED, przez `Osi.AddBoosts`, bez nowych danych). Żaden test nie każe manekinowi atakować (Tempo symuluje znacznik ręcznie).
+- **`C.QUICK_X.*.COUNTED`:** licznik Szybkich sztuczek liczy z opóźnieniem ~1,2 s (defer, zgodnie z projektem); test sprawdzał od razu. Teraz czeka do 3 s.
+- **Rozszczepiony `L2.SPLIT2.HITS`:** powtórka 17/0 (3 cele); w nieudanym przebiegu m3 stał 0,6 m wyżej (teren). Bez zmian.
+- Otwarte pytanie do autora: czy atak okazyjny w turze wroga ma dawać +1 Trick z Tempa jak zwykły atak (teraz daje). VERIFY: As w rękawie przy strzale zabijającym (śmierć czyści statusy bez `StatusRemoved`, jak przy Publiczności).
+
+## 2026-12-05: wyniki testów w grze po buildzie 15:38 (sesja testowa)
+- `static` 1153/0. `state` 1242/0. `combo` 141/0, 7 SKIP, 82 N/A (290 s; było 134/6): `C.QUICK_X.*` i `C2.LASTTRICK.GRANTED` PASS, czyli oba były błędem testu.
+- `live` w całości: 66 PASS, 5 FAIL, 140 s (zastój ~80 s zniknął, manekiny zamrożone `C.DUMMY_FREEZE` działają). `L4.PIERCE.HIT_ALL` PASS (±1,0 m; m4 1,66 m w bok poza strefą, bez obrażeń).
+- `L2.VOLLEY3.SHOTS/DOTS`: FAIL w pełnym przebiegu (1 cel z 3, 2 strzały), osobno `live L2.VOLLEY3` 3/0 PASS: niestabilność terenu/ułożenia manekinów, nie skill.
+- **`L5.AUDIENCE` dalej FAIL** (CLEAN_COUNT 1→2, REFUND 9 zamiast 10, COUNT 2 zamiast 3). Log pełnego przebiegu: 1. zabójstwo (m2, czysty cel) dało „+1 Trick”, kolejne dwa (m3, m4 z moim debuffem) „bez zwrotu (ofiara bez mojego debuffa)”. Poprawka `M.HeldAtDeath` nie wystarcza lub działa na nieaktualnym `seen`. Dodana diagnostyka `publicznosc[diag]` w `OnKill` (hasAny, wiek `seen`, wiek zdjęcia) do ustalenia przyczyny; osobny przebieg `live L5.AUDIENCE` dał SKIP (teren: m3 1,7 m wyżej, autor musi stać na płaskim).
+- Dodany test `L2.ACE.KILL` (As w rękawie przy strzale zabijającym; sam pomiar, bez poprawki).
+- Atak okazyjny a Tempo: bez zmian, czeka na decyzję autora.
+
+## 2026-12-05: Publiczność — diagnostyka z gry i poprawka (build 15:55)
+- Ślad `publicznosc[diag]` (pełny `live`): zabójstwo czystego m2: `seen` 14,5 s temu, zdjęcie 810 ms temu → zapas grace dał zwrot. To **błąd testu**: `CleanDummy` zdejmuje statusy 800 ms przed zabójstwem. Test czeka teraz `GRACE_MS + 700`.
+- m3/m4 (moj debuff nałożony `ctx:Apply`): `seen` −2585 ms, zdjęcie −2577 ms, czyli `StatusRemoved` 8 ms **po** `StatusApplied` (odświeżenie statusu); `HeldAtDeath` uznawał debuff za zdjęty. **Błąd mechaniki:** zdjęcie w oknie `M.REFRESH_MS` (250 ms) po nałożeniu nie liczy się. Testy state: `HELD.REFRESH`, `HELD.REMOVED_AFTER` (odstęp 900 ms).
+- Pełny `live` (build 15:55): 87 PASS, 5 FAIL (te same: VOLLEY3 ×2 flaky, AUDIENCE ×3 przed poprawką), 10 SKIP.
+- `LayoutProblem`: limit 7,0 m od m1 był za mały dla 4 manekinów (m4 stoi 7,5 m), więc `L5.AUDIENCE` zawsze SKIP przy osobnym przebiegu; limit zależy teraz od `n`.
+- `L2.ACE.KILL` i `L2.ACE.*` (pudło Asa): SKIP „strzał trafił mimo KP 110” także w istniejącym teście `L2.LACERATING`, czyli wymuszenie pudła (`AC(100)` na manekinie) nie działa dla tego skilla. Pomiar Asa przy zabójstwie niewykonany, do zbadania osobno.
+
+## 2026-12-05: wynik po poprawce Publiczności (build 16:xx, gra)
+- `live L5.AUDIENCE` osobno: 7 PASS, 0 FAIL (CLEAN, CLEAN_COUNT, REFUND, COUNT, ONCE, ONCE_COUNT). Ślad: czysty cel bez zwrotu; cel z debuffem `seen` −4485 ms, brak zdjęcia → +1 Trick; trzeci „już w tej rundzie”.
+- Pełny `live`: 102 PASS, 2 FAIL, 8 SKIP, 10 N/A. Zostaje tylko `L2.VOLLEY3.SHOTS/DOTS` (1 cel z 3 trafiony, 2 strzały); osobno `live L2.VOLLEY3` 3/0 PASS, w pełnym przebiegu pada za każdym razem (3 z 3) — zależność od stanu po poprzednich testach (ułożenie manekinów lub tura), nie od skilla; do zbadania osobno.
+- Do zrobienia: `L2.ACE.*` pudło (wymuszone `AC(100)` nie daje pudła), przez to As przy zabójstwie niezbadany; diagnostyka `publicznosc[diag]` i `deto-trace` do wyłączenia przed wydaniem.
+
+## 2026-12-05: atak okazyjny, Tempo i Ostatni trik (decyzje autora)
+- **Atak okazyjny** liczy się jak zwykły atak: +1 Trick (B17, raz na rundę) i zeruje Rytm (Show). **Nie blokuje odzysku Tempa** na początku następnej tury: `Tempo.lua` zdejmuje znacznik `AT_TEMPO_ATTACKED` nałożony poza turą postaci (`M.CountsAttack(inTurn)`, stan `inTurn`), Osiris (`atkOsi`) też go nie liczy. Wcześniej atak okazyjny w turze wroga dawał +1, a odbierał +2/+3 odzysku.
+- **Ostatni trik:** liczy się koniec poprzedniej własnej tury (0 Tricków), nie start tury: Trick zdobyty w turze wroga nie odbiera ułatwienia. `Tempo` podaje subskrybentom `tricksEnd`, `LastTrick.TricksFor` (bez zapisu końca tury, np. pierwsza tura walki: stan przed wypłatą Tempo).
+- **Opisy:** Ostatni trik EN/PL (v4) wg nowej reguły. Tempo EN/PL (v5): usunięte „albo przechwycenie Odwrócenia uwagi” — opis przeczył kodowi i decyzji z 2026-12-03 (Strażnik mroku bez wpływu na Tempo). Bez wzmianki o ataku okazyjnym (decyzja autora).
+- Testy state: `ST.EXTRA.*TRICKS_FOR.*`, `GRANT.OFFTURN`, `TEMPO_COUNTS.*`. `check_mod` PASS, offline static 1287/0, state 1220/0.
+- **Wersja grywalna (decyzja autora):** wydanie bez logów (`build.ps1 -Release`; diagnostyka wyłączona przez `BuildInfo.release`, bez `Tests/` i mostu). Najpierw build deweloperski i testy w grze.
+
+## 2026-12-05: testy w grze po zmianach Tempa / Ostatniego triku (build 16:41, sesja testowa)
+- `static` 1153/0, `state` 1250/0, `live` 102/2 (tylko `L2.VOLLEY3.SHOTS/DOTS`, jak wcześniej; osobno 3/0), `combo` 141/0 (295 s). Brak regresji Tempa i Ostatniego triku (`C2.LASTTRICK.*`, `C.QUICK_X.*`, Tempo w combo PASS).
+- Scenariusz „atak okazyjny w turze wroga” nie jest pokryty testem w grze: manekiny zamrożone (`C.DUMMY_FREEZE`) nie ruszają się, więc okazyjnego ataku nie ma; w logu 0 linii „tempo: atak poza tura”. Pokrycie: testy state (`GRANT.OFFTURN`, `TEMPO_COUNTS.*`). Do sprawdzenia ręcznie przez autora.
+- Otwarte bez zmian: `L2.VOLLEY3` w pełnym przebiegu; As przy zabójstwie (wymuszone pudło nie działa).

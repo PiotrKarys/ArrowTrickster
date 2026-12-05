@@ -110,6 +110,15 @@ T.AddSync("static", {id = "S.VOLLEY3.HITROLL", name = "trafienie: k20 + premia >
     return (got == want and Volley.FALLBACK_AC == 13) and "PASS" or "FAIL", want .. ", zapas 13", got .. ", zapas " .. s(Volley.FALLBACK_AC)
 end})
 
+-- W10 (plan naprawczy 2026-12-05): Basniowa lowczyni = krytyk od 19 takze na wlasnym rzucie 2. i 3. strzaly Deszczu
+T.AddSync("static", {id = "S.VOLLEY3.CRIT19", name = "Basniowa lowczyni: krytyk 2./3. strzaly od 19 (bez pasywki od 20)", layer = "L2", check = function()
+    local a = Volley.HitRoll(19, 0, 30, Volley.CritMin(true))
+    local b = Volley.HitRoll(19, 0, 30, Volley.CritMin(false))
+    local c = Volley.HitRoll(18, 0, 30, Volley.CritMin(true))
+    local got = ("%s/%s/%s"):format(a.crit and "C" or "-", b.crit and "C" or "-", c.crit and "C" or "-")
+    return got == "C/-/-" and "PASS" or "FAIL", "C/-/-", got
+end})
+
 T.AddSync("static", {id = "S.VOLLEY3.PROF", name = "premia z bieglosci wg poziomu postaci (1:2, 4:2, 5:3, 9:4, 13:5, 17:6, 20:6)", layer = "L2", check = function()
     local got = {}
     for _, l in ipairs({1, 4, 5, 9, 13, 17, 20}) do got[#got + 1] = s(U.ProficiencyBonus(l)) end
@@ -174,15 +183,15 @@ T.Add("state", {id = "ST.VOLLEY3.SHOTS", name = "Salwa (bez gry): 2-3 strzaly, o
         "2: POISONED,POISONED; AT_VOLLEY_SHOT_2", ("%s: %s; %s"):format(s(p2.shots), join(p2.fams), join(w2.hits)))
     ctx:Check(I .. "N2.CUP", "Zatrucie I/2 po 2 sukcesach", w2.has.POISONED and w2.has.POISONED.level == 1 and w2.has.POISONED.turns == 2, "1/2",
         w2.has.POISONED and ("%s/%s"):format(s(w2.has.POISONED.level), s(w2.has.POISONED.turns)) or "brak")
-    -- Bis (+2): 3 sukcesy na tej samej rodzinie: I/2, 2+2=4 -> II/2, 2+2=4 -> III/2
+    -- Bis (+2): 3 sukcesy na tej samej rodzinie: I/2, 2+2=4 -> I/4, 4+2=6 -> II/2 (prog 5)
     local w3 = fakeWorld(2)
     Volley.Force({3, 1, 1, 1})
     DR.ForceRolls({12, 12, 12})
     local p3 = Volley.Fire("S_VolleyCaster", "S_VolleyTarget", pair, fopts(w3))
     local k3 = {}
     for k = 1, p3.shots do k3[#k3 + 1] = ("%s/%s/%s"):format(s(p3.results[k].status), s(p3.results[k].turns), s(p3.results[k].kind)) end
-    ctx:Check(I .. "BIS", "Bis: I/2 new, II/2 up, III/2 up", join(k3) == "AT_BLEEDING_I/2/new,AT_BLEEDING_II/2/up,AT_BLEEDING_III/2/up",
-        "AT_BLEEDING_I/2/new,AT_BLEEDING_II/2/up,AT_BLEEDING_III/2/up", join(k3))
+    ctx:Check(I .. "BIS", "Bis: I/2 new, I/4 add, II/2 up", join(k3) == "AT_BLEEDING_I/2/new,AT_BLEEDING_I/4/add,AT_BLEEDING_II/2/up",
+        "AT_BLEEDING_I/2/new,AT_BLEEDING_I/4/add,AT_BLEEDING_II/2/up", join(k3))
     -- audyt B3: pudlo 2. strzaly (9 + 5 = 14 < 15) = bez obrazen i bez k20 triku; krytyk 3. strzaly (20) = 2k4 i k20 triku
     local w5 = fakeWorld(1)
     Volley.Force({3, 1, 1, 1})
@@ -295,15 +304,24 @@ T.Add("live", {id = "L2.VOLLEY3", name = "Salwa: 3 strzaly w cel, Krwawienie i R
                 Volley.Force({3, 1, 2, 1})
                 DR.ForceRolls({20, 20, 20})
                 Volley.ForceHits({20, 20})   -- trafienia 2. i 3. strzaly (audyt B3): 20 = zawsze trafia
-                local s0 = Volley.Stats()
+                local s0, p0 = Volley.Stats(), Volley.Last(d)
                 ctx:Cast("AT_Volley_Embers", d, CAST_MS, function(ok, why)
                     if not ok then ctx:Skip("L2.VOLLEY3", "rzut", why) return done() end
                     ctx:Wait(1500, function()
                         local s1 = Volley.Stats()
-                        ctx:Check("L2.VOLLEY3.SHOTS", "3 strzaly na cel (wymuszone)", s1.shots - s0.shots == 3 and s1.shots3 - s0.shots3 == 1, "+3, 1 cel",
-                            ("+%d, %d cel"):format(s1.shots - s0.shots, s1.shots3 - s0.shots3), "0 = pudlo albo zadanie AT_VREQ_* nie doszlo")
-                        ctx:Check("L2.VOLLEY3.DOTS", "Krwawienie i Rozzarzenie na celu", U.HasStatus(d, "AT_BLEEDING_I") and U.HasStatus(d, "AT_BURNING_I"),
-                            "oba", ("%s/%s"):format(yn(U.HasStatus(d, "AT_BLEEDING_I")), yn(U.HasStatus(d, "AT_BURNING_I"))))
+                        -- V5 (test 2026-12-04: "+5, 2 cele"): strefa Deszczu moze objac inny manekin, wiec liczymy plan TEGO celu
+                        local p1 = Volley.Last(d)
+                        local fresh = p1 ~= nil and p1 ~= p0
+                        ctx:Check("L2.VOLLEY3.SHOTS", "3 strzaly na cel (wymuszone; inne cele w strefie nie licza sie)", fresh and p1.shots == 3, "nowy plan, 3",
+                            ("%s, %s (lacznie +%d strzal, %d cel z 3)"):format(fresh and "nowy plan" or "brak planu", tostring(p1 and p1.shots),
+                                s1.shots - s0.shots, s1.shots3 - s0.shots3), "brak planu = pudlo albo zadanie AT_VREQ_* nie doszlo")
+                        -- V2 (test 2026-12-04): z Bisem dwa Krwawienia daja od razu II, wiec dowolny poziom rodziny (I-V)
+                        local function famOn(fam)
+                            for _, st in ipairs((FAMS[fam] or {}).poziomy or {}) do if U.HasStatus(d, st) then return true end end
+                            return false
+                        end
+                        ctx:Check("L2.VOLLEY3.DOTS", "Krwawienie i Rozzarzenie na celu (dowolny poziom)", famOn("BLEEDING") and famOn("BURNING"),
+                            "oba", ("%s/%s"):format(yn(famOn("BLEEDING")), yn(famOn("BURNING"))))
                         Volley.Force(nil) Volley.ForceHits(nil)
                         ctx:Unforce()
                         nxt()

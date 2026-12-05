@@ -361,6 +361,23 @@ function U.Position(guid)
     return nil
 end
 
+-- Czy obiekt d lezy w prostokacie wzdluz linii a -> b (plaszczyzna XZ): odleglosc od osi <= halfW, rzut na os w [from, to] m.
+-- nil = brak pozycji. Uzywane przez testy strefy Square (Przebijajacy strzal).
+function U.InZoneLine(a, b, d, halfW, from, to)
+    local ax, _, az = U.Position(a)
+    local bx, _, bz = U.Position(b)
+    local dx, _, dz = U.Position(d)
+    if not (ax and bx and dx) then return nil end
+    local ux, uz = bx - ax, bz - az
+    local len = math.sqrt(ux * ux + uz * uz)
+    if len < 0.01 then return nil end
+    ux, uz = ux / len, uz / len
+    local px, pz = dx - ax, dz - az
+    local along = px * ux + pz * uz
+    local perp = math.abs(px * uz - pz * ux)
+    return perp <= halfW and along >= from and along <= to
+end
+
 -- Osi.GetDistanceTo(a, b) -> dystans (Gustav Act1a_FOR_Courier.txt:58); zapas: z pozycji
 function U.Distance(a, b)
     local ok, d = U.Osi("GetDistanceTo", a, b)

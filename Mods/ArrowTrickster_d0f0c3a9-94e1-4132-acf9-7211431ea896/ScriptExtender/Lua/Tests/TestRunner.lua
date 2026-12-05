@@ -291,6 +291,10 @@ function Ctx:Dummies(n, cb)
             table.insert(self.dummies, g)
             -- VERIFY: Osi.AddBoosts(target, boosts, cause, source); IncreaseMaxHP = boost vanilli
             U.Osi("AddBoosts", g, "IncreaseMaxHP(500)", C.TEST_BOOST_CAUSE, g)
+            -- 2026-12-05: manekin bez ruchu, akcji i reakcji (tylko testy). W turze manekina AI ruszalo sie, postac wyprowadzala
+            -- atak okazyjny (reakcja: gra czekala ~80 s na gracza, Tempo dawalo +1 Trick i psulo C2.LASTTRICK).
+            -- Wzorzec boostow: Shared Status_BOOST.txt:266 SURPRISED. Zaden test nie kaze manekinowi atakowac.
+            U.Osi("AddBoosts", g, C.DUMMY_FREEZE, C.TEST_BOOST_CAUSE, g)
             if self.hostile then self:MakeHostile(g) end   -- wrogi dopiero, gdy test potrzebuje walki
         end
     end
@@ -315,7 +319,7 @@ function Ctx:LayoutProblem(n)
             return ("m%d %.1f m wyzej/nizej od postaci"):format(i, y - cy)
         end
         local d1 = i > 1 and U.Distance(self.dummies[1], d) or 0
-        if d1 and d1 > Ctx.LAYOUT_MAX_D1 then return ("m%d %.1f m od m1"):format(i, d1) end
+        if d1 and d1 > math.max(Ctx.LAYOUT_MAX_D1, 2.5 * (n - 1) + 0.5) then return ("m%d %.1f m od m1"):format(i, d1) end
     end
     return nil
 end

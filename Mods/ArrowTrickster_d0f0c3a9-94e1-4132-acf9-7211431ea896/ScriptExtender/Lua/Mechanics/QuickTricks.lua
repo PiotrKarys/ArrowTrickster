@@ -1,7 +1,7 @@
 -- OWNS: QuickTricks
 -- Szybkie sztuczki (poz. 4): doplata 1/2/4/8 w turze (tabela w TurnCounter.QuickCost; Wielki final: 0/0/0/1/4/8, A2) (stara klasa:
 -- pakiet 1, build 2; docs/projekt_licznik_tury.md v2 pkt 4). Rozped (poz. 16 starej klasy) usuniety (R13: feat na 16).
--- Dane: przelacznik AT_QuickTricks (ToggleOn/Off -> AT_QUICK_ON, OnCast -> znacznik AT_QUICK_EV, EnabledConditions wg progu)
+-- Dane: przelacznik AT_QuickTricks (ToggleOn/Off -> AT_QUICK_ON, OnCast -> znacznik AT_QUICK_EV, zawsze dostepny; blokada przez koszt skilla z doplata)
 --       i statusy progu AT_QUICK_COST_1/2/4/8 (Boosts: IF(HasStatus('AT_QUICK_ON')):UnlockSpellVariant(..., +N Trickow, akcja 0)).
 -- Lua (tu): trzyma na postaci dokladnie jeden status progu zgodny z licznikiem tury (Mechanics/TurnCounter.lua, pole quick).
 --   Start tury, koniec tury, nowa runda/walka, koniec walki, wczytanie save'a: prog 1 (licznik wraca do stanu startowego).
@@ -22,6 +22,7 @@ local M = {}
 M.PASSIVE = "AT_QuickTricks"
 M.ON = "AT_QUICK_ON"
 M.EV = "AT_QUICK_EV"
+M.BOW = "AT_BOW_FREE"   -- Uklon (Mechanics/Bow.lua): uzycie bez doplaty i bez liczenia (Z1)
 M.COST_STATUS = {[1] = "AT_QUICK_COST_1", [2] = "AT_QUICK_COST_2", [4] = "AT_QUICK_COST_4", [8] = "AT_QUICK_COST_8"}
 M.COST_STATUS_FINALE = "AT_QUICK_COST_0"   -- Wielki final (pakiet 5 build 10, D9): doplata 0
 M.COST_STATUS[0] = M.COST_STATUS_FINALE
@@ -143,6 +144,14 @@ Events.OnStatus("StatusApplied", {M.EV, M.ON}, function(obj, status)
     if not ok then return end
     if status == M.EV then
         stats.ev = stats.ev + 1
+        -- Z1 (decyzja autora 2026-12-05): Uklon wygrywa z Szybkimi sztuczkami - skill po Uklonie bez doplaty (dane: AT_QUICK_BOW_N
+        -- = Tricki 0) i bez podnoszenia progu (tu: licznik bez zmian). AT_BOW_FREE schodzi dopiero po CastedSpell (Bow.lua).
+        if U.HasStatus(obj, M.BOW) then
+            stats.bowSkip = (stats.bowSkip or 0) + 1
+            TC.Journal("quick_bow", g, {})
+            Log.Info("quick: uzycie z Uklonem - bez doplaty, prog bez zmian")
+            return
+        end
         local paid = M.CurrentCost(obj)
         local t = now()
         if M.SWAP == "defer" then

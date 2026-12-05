@@ -1,7 +1,8 @@
 -- OWNS: Bow
--- Uklon (akcja z pasywki Bis, wybor B; autor 2026-12-03): akcja dodatkowa, raz na walke, nastepny skill w tej turze bez kosztu Trickow.
+-- Uklon (akcja z pasywki Bis, wybor B; autor 2026-12-03): akcja dodatkowa, raz na walke, nastepny skill w tej turze bez kosztu Trickow
+-- i bez akcji (Z1, decyzja autora 2026-12-05).
 -- Dane: spell AT_TakeABow (UnlockSpell w pasywce AT_LongShow = Bis) naklada na siebie AT_BOW_FREE (1 tura, TickType EndTurn); status trzyma
---   warianty kosztu 0 (AT_BOW_FREE bez Szybkich sztuczek; z nimi AT_QUICK_BOW_N: sama doplata N, decyzja autora 2026-12-02;
+--   warianty kosztu 0 i akcji 0 (AT_BOW_FREE bez Szybkich sztuczek; z nimi AT_QUICK_BOW_N: tez 0, Uklon wygrywa - Z1 2026-12-05;
 --   Status_BOOST.txt). Koszt i blokada w danych.
 -- Tu: zdjecie AT_BOW_FREE po pierwszym skillu (CastedSpell skilla z grupa Showmana: licznik tury SkillDone; sam Uklon jest neutralny),
 --   na koncu tury i po walce.

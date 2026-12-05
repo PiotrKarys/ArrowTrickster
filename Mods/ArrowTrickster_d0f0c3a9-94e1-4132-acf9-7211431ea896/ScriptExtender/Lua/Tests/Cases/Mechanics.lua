@@ -128,14 +128,14 @@ T.AddSync("state", {id = "ST.TEMPO.BASIC", name = "zwykly atak: +1 raz na runde,
 end})
 
 -- ---------------------------------------------------------------- state: rzut k20, Moc, As w rekawie
-T.AddSync("state", {id = "ST.DROLL.DECIDE", name = "rzut k20 + kubek: I z 3 turami -> II, porazka Salwy bez zmian", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.DROLL.DECIDE", name = "rzut k20 + kubek: I z 4 turami -> II, porazka Salwy bez zmian", layer = "L3", check = function()
     local fams = DR.FAMS
     local seq = {15, 3}
     local function rng() return table.remove(seq, 1) end
-    local d1 = DR.Decide(fams, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 3}}, {rng = rng, add = 1})
+    local d1 = DR.Decide(fams, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 4}}, {rng = rng, add = 1})
     local d2 = DR.Decide(fams, {"POISONED"}, {}, {rng = function() return 2 end, advantage = false})
     local ok = d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2 and #d2.apply == 0 and #d2.lost == 1 and d2.roll.b == nil
-    return ok and "PASS" or "FAIL", "I(3)->II(2) po sukcesie; Salwa bez ulatwienia traci debuff", s(d1.apply[1]) .. " / lost " .. s(#d2.lost)
+    return ok and "PASS" or "FAIL", "I(4)->II(2) po sukcesie; Salwa bez ulatwienia traci debuff", s(d1.apply[1]) .. " / lost " .. s(#d2.lost)
 end})
 
 T.AddSync("state", {id = "ST.MOC.DECIDE", name = "Moc: pelna/polowa tylko z pasywka i moim debuffem", layer = "L3", check = function()
@@ -192,14 +192,14 @@ T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga
 end})
 
 -- ---------------------------------------------------------------- state: Detonator
-T.AddSync("state", {id = "ST.DETO.READY", name = "Detonator: 3 rozne moje DoT-y (dowolny poziom), inne debuffy nie licza sie do warunku", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.DETO.READY", name = "Detonator: 3 rozne z Krwawienie/Zatrucie/Rozzarzenie/Zguba (Z4), przewrocenie sie nie liczy", layer = "L3", check = function()
     local function has(list)
         local set = {}
         for _, x in ipairs(list) do set[x] = true end
         return function(st) return set[st] == true end
     end
     local a = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_IV", "AT_BURNING_V"}))
-    local b = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_I", "AT_BANE_II", "AT_PRONE"}))
+    local b = Deto.Ready(has({"AT_BLEEDING_I", "AT_POISONED_I", "AT_PRONE"}))
     local c = Deto.Ready(has({"AT_BLEEDING_I", "AT_BLEEDING_II", "AT_POISONED_I"}))
     return (a and not b and not c) and "PASS" or "FAIL", "true,false,false", s(a) .. "," .. s(b) .. "," .. s(c)
 end})

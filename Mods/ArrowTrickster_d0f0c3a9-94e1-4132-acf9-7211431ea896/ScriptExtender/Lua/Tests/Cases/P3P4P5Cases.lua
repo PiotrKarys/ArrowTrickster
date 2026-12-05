@@ -30,8 +30,10 @@ local Sync = Ext.Require("Mechanics/QoL_ProgressionSync.lua")
 local s, has, field, checkField = K.s, K.has, K.field, K.checkField
 local contains = K.contains
 
+-- V1 (test 2026-12-04): pole funktorow bywa nieczytelne w Ext.Stats (nil) -> SKIP jak K.checkField (pilnuje check_mod)
 local function eqField(ctx, id, name, key, want)
-    local v = field(name, key)
+    local v, ex = field(name, key)
+    if ex and v == nil then return ctx:Skip(id, name .. "." .. key, "pole nieczytelne w Ext.Stats (VERIFY; pilnuje check_mod)") end
     ctx:Check(id, name .. "." .. key, s(v) == want, want, s(v))
 end
 
@@ -93,8 +95,9 @@ T.Add("static", {id = "S.P3N.STEP", name = "Migniecie (jeden spell, koszt 1. i k
     done()
 end})
 
--- Statusy progow kosztu bez ikony na portrecie (koszt widac na skillu; decyzja autora 2026-12-04). Mechanika Szybkich sztuczek bez zmian.
-T.Add("static", {id = "S.P3N.COST_HIDDEN", name = "Statusy progow kosztu: DisablePortraitIndicator", layer = "P3", run = function(ctx, done)
+-- Statusy progow kosztu bez ikony na portrecie (koszt widac na skillu; decyzja autora 2026-12-04). Wyjatek Z3 (decyzja autora 2026-12-05):
+-- AT_QUICK_COST_N widoczny na portrecie ("Szybkie sztuczki: doplata N"), bez napisu nad glowa i bez wpisu w dzienniku.
+T.Add("static", {id = "S.P3N.COST_HIDDEN", name = "Statusy progow kosztu: DisablePortraitIndicator (doplata tylko w podpowiedzi skilla)", layer = "P3", run = function(ctx, done)
     local names = {"AT_STEP_USED_1", "AT_STEP_SHADOW_1"}
     for _, q in ipairs({0, 1, 2, 4, 8}) do
         for _, p in ipairs({"QUICK_COST_", "QUICK_SHADOW_", "QUICK_BOW_"}) do names[#names + 1] = "AT_" .. p .. q end
@@ -304,14 +307,14 @@ T.Add("state", {id = "ST.P4N.PIERCE_PICK", name = "F3: losowa rodzina debuffu Pi
     ctx:Check("ST.P4N.PIERCE_PICK.ALL", "kazda rodzina osiagalna (" .. n .. ")", #seen == n and n == 4, 4, table.concat(seen, ","))
     ctx:Check("ST.P4N.PIERCE_PICK.EDGE", "r = 0 / 0.999: pierwsza / ostatnia rodzina", PIE.Pick(0) == PIE.FAMS[1].id and PIE.Pick(0.999) == PIE.FAMS[n].id,
         PIE.FAMS[1].id .. "/" .. PIE.FAMS[n].id, s(PIE.Pick(0)) .. "/" .. s(PIE.Pick(0.999)))
-    -- audyt B2 (2026-12-04): k20 od PIE.DC (10) bez ulatwienia, potem kubek: I(3) -> II(2), czysty cel I(1)
+    -- audyt B2 (2026-12-04): k20 od PIE.DC (10) bez ulatwienia, potem kubek: I(4) -> II(2), czysty cel I(1)
     ctx:Check("ST.P4N.PIERCE_PICK.DC", "Przebicie: k20 od 10", PIE.DC == 10, 10, s(PIE.DC))
     local function fixed(v) return function() return v end end
     local o = {dc = PIE.DC, advantage = false, add = 1}
-    local d1 = DR.Decide(DR.FAMS, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 3}}, {dc = o.dc, advantage = false, add = 1, rng = fixed(10)})
+    local d1 = DR.Decide(DR.FAMS, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 4}}, {dc = o.dc, advantage = false, add = 1, rng = fixed(10)})
     local d2 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = 1, rng = fixed(20)})
     local d3 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = 1, rng = fixed(9)})
-    ctx:Check("ST.P4N.PIERCE_PICK.CUP", "k20 10: I(3) -> II/2, k20 20: czysty -> I/1", d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2
+    ctx:Check("ST.P4N.PIERCE_PICK.CUP", "k20 10: I(4) -> II/2, k20 20: czysty -> I/1", d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2
         and d2.apply[1] == "AT_BANE_I" and d2.items[1].turns == 1, "AT_BLEEDING_II/2, AT_BANE_I/1",
         s(d1.apply[1]) .. "/" .. s(d1.items[1] and d1.items[1].turns) .. ", " .. s(d2.apply[1]) .. "/" .. s(d2.items[1] and d2.items[1].turns))
     ctx:Check("ST.P4N.PIERCE_PICK.FAIL9", "k20 9: bez debuffu, jeden rzut (bez ulatwienia)", d3.rolled and #d3.apply == 0 and d3.roll.b == nil,
@@ -338,7 +341,19 @@ T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy 
     ctx:Check("S.P4N.DETO.STRIKE_INTERNAL", "cios AT_Detonator_Strike = wewnetrzny (Showman liczy sam Detonator)", TC.Classify(DET.STRIKE).kind == "internal", "internal", s(TC.Classify(DET.STRIKE).kind))
     local sc = s(field(DET.STRIKE, "UseCosts") or "")
     ctx:Check("S.P4N.DETO.STRIKE_FREE", "cios bez kosztu", sc == "" or sc == "nil", "brak", sc)
-    ctx:Check("S.P4N.DETO.NO_LUA_TP", "bez teleportu z Lua", DET.TeleportTo == nil and DET.Beside == nil and DET.Jump == nil and DET.PickJump == nil, "brak", "jest")
+    -- wariant (a) 2026-12-05: teleport z Lua, w danych bez TeleportSource
+    local sp = s(field("AT_Detonator", "SpellProperties") or "")
+    ctx:Check("S.P4N.DETO.LUA_TP", "teleport z Lua (TeleportTo, Beside), bez Teleport w danych", type(DET.TeleportTo) == "function" and type(DET.Beside) == "function"
+        and not sp:find("Teleport"), "Lua / brak w danych", sp)
+    local D = DET.TP_DIST
+    local bx, _, bz = DET.Beside(10, 0, 0, 0, 0, 0, D, 0)
+    local sx, _, sz = DET.Beside(0, 0, 0, 0, 0, 0, D, math.pi / 2)
+    ctx:Check("S.P4N.DETO.BESIDE", "punkt TP_DIST (1,0 m) od celu w strone postaci; obrot 90 st.; postac na celu -> +X",
+        D == 1.0 and math.abs(bx - D) < 1e-6 and math.abs(bz) < 1e-6 and math.abs(sx) < 1e-6 and math.abs(sz - D) < 1e-6,
+        "1.0,0 / 0,1.0", ("%.2f,%.2f / %.2f,%.2f"):format(bx, bz, sx, sz))
+    ctx:Check("S.P4N.DETO.SPOT", "punkt 0,3 m odrzucony, 1,0 m ok, 2,2 m odrzucony",
+        not DET.SpotOk(0.3, 0, 0, 0) and DET.SpotOk(1.0, 0, 0, 0) and not DET.SpotOk(2.2, 0, 0, 0), "nie/tak/nie", "inaczej")
+    checkField(ctx, "S.P4N.DETO.NOAOO", DET.NOAOO, "Boosts", {"IgnoreLeaveAttackRange()"})
     ctx:Check("S.P4N.DETO.MIN_DOTS", "gotowy przy 3 rodzinach DoT", DET.MIN_DOTS == 3 and #DET.DOT_GROUPS == 3, "3 / 3", s(DET.MIN_DOTS) .. " / " .. #DET.DOT_GROUPS)
     ctx:Check("S.P4N.DETO.DMG_N", "statusy obrazen >= liczba grup debuffow (" .. #DET.GROUPS .. ")", #DET.DMG >= #DET.GROUPS, ">= " .. #DET.GROUPS, #DET.DMG)
     for k, n in ipairs(DET.DMG) do
@@ -378,7 +393,8 @@ T.Add("state", {id = "ST.P4N.DETO", name = "Detonator: liczenie moich debuffow, 
     end
     local function ready(set) return DET.Ready(function(st) return set[st] == true end) end
     ctx:Check("ST.P4N.DETO.READY.3DOT", "3 rozne DoT-y (poziomy mieszane): gotowy", ready({AT_BLEEDING_II = true, AT_POISONED_I = true, AT_BURNING_V = true}), true, "nie")
-    ctx:Check("ST.P4N.DETO.READY.2DOT", "2 DoT-y + inne debuffy: niegotowy", not ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_BANE_II = true, AT_PRONE = true}), false, "tak")
+    ctx:Check("ST.P4N.DETO.READY.2DOT", "2 DoT-y + przewrocenie: niegotowy", not ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_PRONE = true}), false, "tak")
+    ctx:Check("ST.P4N.DETO.READY.BANE", "Z4: 2 DoT-y + Zguba: gotowy", ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_BANE_II = true}), true, "nie")
     ctx:Check("ST.P4N.DETO.READY.SAME_FAMILY", "ta sama rodzina I+II to jeden DoT: niegotowy", not ready({AT_BLEEDING_I = true, AT_BLEEDING_II = true, AT_POISONED_I = true}), false, "tak")
     local plans = {
         {"ONE", 1, "1/AT_DETO_D10_1/false"},
@@ -460,9 +476,9 @@ T.Add("state", {id = "ST.P5N.LONGSHOW", name = "Bis: tury kubka za nalozenie (cz
         local r = LS.Plan(c[2])
         ctx:Check("ST.P5N.LONGSHOW.PLAN_" .. c[1], ("Bis %s -> +%s"):format(s(c[2]), s(c[3])), r == c[3], s(c[3]), s(r))
     end
-    -- jedno nalozenie wiecej: pierwsze 2 tury, kolejne +2 (I(2) + 2 = 4 -> II na 2)
-    local a, b = DR.Cup(0, nil, LS.Plan(true), 5), DR.Cup(1, 2, LS.Plan(true), 5)
-    ctx:Check("ST.P5N.LONGSHOW.CUP", "Bis: nowe I/2, I(2) -> II/2", a.level == 1 and a.turns == 2 and b.level == 2 and b.turns == 2, "1/2, 2/2",
+    -- jedno nalozenie wiecej: pierwsze 2 tury, kolejne +2 (I(3) + 2 = 5 -> II na 2)
+    local a, b = DR.Cup(0, nil, LS.Plan(true), 5), DR.Cup(1, 3, LS.Plan(true), 5)
+    ctx:Check("ST.P5N.LONGSHOW.CUP", "Bis: nowe I/2, I(3) -> II/2", a.level == 1 and a.turns == 2 and b.level == 2 and b.turns == 2, "1/2, 2/2",
         ("%s/%s, %s/%s"):format(s(a.level), s(a.turns), s(b.level), s(b.turns)))
     done()
 end})
@@ -496,7 +512,6 @@ T.Add("static", {id = "S.P5N.FINALE", name = "Wielki final (poz. 20): spell, sta
     ctx:Check("S.P5N.FINALE.CLASSIFY", "licznik: kind neutral", TC.Classify(GF.SPELL).kind == "neutral", "neutral", TC.Classify(GF.SPELL).kind)
     for _, n in ipairs({GF.STATUS, "AT_QUICK_COST_0", "AT_QUICK_SHADOW_0"}) do K.exists(ctx, "S.P5N.FINALE.EXISTS." .. n, n) end
     ctx:Check("S.P5N.FINALE.STATUS0", "QuickTricks: prog 0 -> AT_QUICK_COST_0", QT.StatusFor(0) == "AT_QUICK_COST_0", "AT_QUICK_COST_0", QT.StatusFor(0))
-    checkField(ctx, "S.P5N.FINALE.ENABLED", "AT_QuickTricks", "EnabledConditions", {"HasStatus('AT_QUICK_COST_0',context.Source)"})
     ctx:Check("S.P5N.FINALE.FIELD", "pola finale / finaleAt w stanie tury (Save/Load)", has(TC.FIELDS, "finale") and has(TC.FIELDS, "finaleAt"), "tak", "nie")
     done()
 end})

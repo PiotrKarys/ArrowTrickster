@@ -74,18 +74,9 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 
         ctx:Check("S.QUICK2.TOGGLE", "AT_QuickTricks istnieje", false, "istnieje", "brak")
     else
         ctx:Check("S.QUICK2.TOGGLE.NO_VARIANT", "AT_QuickTricks bez UnlockSpellVariant (warianty w progach)", K.empty(b) or not has(b, "UnlockSpellVariant"), "puste", s(b))
-        local ec = K.field("AT_QuickTricks", "EnabledConditions")
-        if ec == nil then
-            ctx:Skip("S.QUICK2.TOGGLE.ENABLED", "EnabledConditions wg progu", "pole nieczytelne w Ext.Stats (VERIFY)")
-        else
-            local miss = {}
-            for cost, n in pairs(QT.COST_STATUS) do
-                if cost > 0 and (not has(ec, "HasStatus('" .. n .. "'") or not has(ec, "HasActionResource('AT_Tricks'," .. cost .. ",")) then miss[#miss + 1] = n end
-            end
-            ctx:Check("S.QUICK2.TOGGLE.ENABLED", "EnabledConditions: kazdy prog z wlasna doplata", #miss == 0, "4 progi", #miss == 0 and "ok" or table.concat(miss, ","))
-            ctx:Check("S.QUICK2.TOGGLE.FREE", "EnabledConditions: prog 0 bez wymogu zasobu, Uklon nie zwalnia z doplaty", has(ec, "HasStatus('AT_QUICK_COST_0'") and not has(ec, "or HasStatus('AT_BOW_FREE'") and has(ec, "not HasStatus('AT_BOW_FREE'"),
-                "prog 0 tak, Uklon nie", has(ec, "or HasStatus('AT_BOW_FREE'") and "Uklon zwalnia" or "ok")
-        end
+        -- Przelacznik zawsze dostepny (decyzja autora 2026-12-05): blokada tylko przez koszt skilla z doplata
+        local ec, ctxE = K.field("AT_QuickTricks", "EnabledConditions"), K.field("AT_QuickTricks", "EnabledContext")
+        ctx:Check("S.QUICK2.TOGGLE.ALWAYS", "przelacznik bez EnabledConditions (zawsze wl./wyl.)", K.empty(ec) and K.empty(ctxE), "puste", s(ec))
         K.checkField(ctx, "S.QUICK2.TOGGLE.HOOK", "AT_QuickTricks", "StatsFunctors", {"ApplyStatus(SELF,AT_QUICK_EV,100,0)"})
         K.checkField(ctx, "S.QUICK2.TOGGLE.ON", "AT_QuickTricks", "ToggleOnFunctors", {"AT_QUICK_ON"})
     end

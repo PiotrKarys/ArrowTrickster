@@ -9,7 +9,9 @@
 -- TurnStarted wzgledem innych zdarzen nie ma znaczenia. (Budowa od zera, 2026-12-02: Strzala echa i Rozped usuniete z klasy;
 -- pole skills = liczba skilli w turze (Strzal teleportujacy: 1. skill), finaleAt = uzycia Szybkich sztuczek przed Wielkim finalem.)
 -- Reset Show przez zwykly atak: znacznik AT_TEMPO_ATTACKED (ten sam sygnal co Tempo, B6), bez drugiego detektora.
--- Przerwany rzut: brak CastedSpell w M.ABORT_MS po UsingSpell = cofniecie zmian Show tego uzycia (kazde cofniecie = WARN).
+-- Przerwany rzut: brak CastedSpell w M.ABORT_MS po UsingSpell = rzut "spozniony" (bez cofania; plan naprawczy 2026-12-05, W3:
+-- animacje dawaly 6 s i licznik cofal Show). Cofniecie zmian Show dopiero, gdy rzut na pewno przepadl: kolejne UsingSpell
+-- postaci przed CastedSpell spoznionego albo M.LATE_MS bez CastedSpell (kazde cofniecie = WARN).
 -- Stan w ModVars AT_State: klucze AT_Turn_<pole>_<uuid>, wartosci proste. Czasy w ms (Ext.Utils.MonotonicTime).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
@@ -20,6 +22,7 @@ local M = {}
 
 -- ---------------------------------------------------------------- pokretla
 M.ABORT_MS = 5000         -- P1-A 2026-11-30: skille AT UsingSpell -> CastedSpell 1,2-1,6 s (max 1568 ms, n=8), x3 z zapasem
+M.LATE_MS = 15000         -- plan naprawczy 2026-12-05 (W3): spozniony rzut cofany najpozniej po tym czasie
 M.DUP_WINDOW_MS = 3000    -- nieznana runda (po wczytaniu save'a): drugi poczatek tury w tym oknie = duplikat (podwojny TurnStarted, E11)
 M.LOG_FILE = "AT_TurnLog.json"
 M.LOG_MAX = 200
@@ -338,7 +341,7 @@ end
 M.Journal = J   -- wspolny dziennik dla mechanik pakietu 1 (QuickTricks)
 
 -- ---------------------------------------------------------------- diagnostyka
-local stats = {uses = 0, casted = 0, aborted = 0, undone = 0, dup = 0, starts = 0, kills = 0, attackResets = 0,
+local stats = {uses = 0, casted = 0, aborted = 0, late = 0, undone = 0, dup = 0, starts = 0, kills = 0, attackResets = 0,
                unmatchedCast = 0, dtMax = 0, dtSum = 0, dtN = 0}
 local dtRecent = {}
 
@@ -511,10 +514,42 @@ end)
 
 -- UsingSpell (caster, spell, spellType, spellElement, storyActionID): Act1_FOR_BottomlessWell_Combat.txt:39.
 -- Zmierzone 2026-11-28: ok. 0,93 s przed rzutem na trafienie (projekt pkt 2). Tu decyduje Showman (build 3).
+-- Cofniecie zmian Show uzycia p, ktorego rzut przepadl (brak CastedSpell). why = powod do logu.
+local function abortUse(caster, g, p, why0)
+    if p.casted or p.aborted then return end
+    p.aborted = true
+    local list = pending[g] or {}
+    for i = #list, 1, -1 do
+        if list[i] == p then table.remove(list, i) end
+    end
+    stats.aborted = stats.aborted + 1
+    if not p.changed then
+        Log.Warn(("turn: brak CastedSpell dla %s (#%d, %s), bez zmian Show"):format(p.spell, p.seq, why0))
+        J("abort", g, {spell = p.spell, seq = p.seq, undone = false, why = "bez zmian", src = why0})
+        return
+    end
+    local cur = M.Load(g)
+    local back, did, why = M.Undo(cur, p.snap, p.seq)
+    if did then
+        stats.undone = stats.undone + 1
+        commit(caster, g, cur, back, "cofniecie " .. p.spell, true)
+    end
+    Log.Warn(("turn: przerwany rzut, brak CastedSpell dla %s (#%d, %s): %s (Show %s -> %s)"):format(
+        p.spell, p.seq, why0, why, tostring(cur.show), tostring(back.show)))
+    J("abort", g, {spell = p.spell, seq = p.seq, undone = did, why = why, src = why0, show = back.show, chain = back.chain})
+end
+M._AbortUse = abortUse   -- testy
+
 Events.On("UsingSpell", function(caster, spell)
     local ok, g = isAT(caster)
     if not ok then return end
     spell = tostring(spell)
+    -- spoznione rzuty tej postaci bez CastedSpell: nowy rzut = tamte przepadly (cofniecie przed nowym uzyciem)
+    local open = {}
+    for _, q in ipairs(pending[g] or {}) do open[#open + 1] = q end
+    for _, q in ipairs(open) do
+        if q.late and not q.casted then abortUse(caster, g, q, "kolejne uzycie") end
+    end
     local st = ensured(caster, g)
     local cls = M.Classify(spell)
     local new, res = M.OnUse(st, cls)
@@ -535,26 +570,13 @@ Events.On("UsingSpell", function(caster, spell)
     emit("SkillUse", caster, spell, cls, res, new)
     if res.action == "reset" then emit("ShowReset", caster, "powtorka", new) end
     Events.After(M.ABORT_MS, function()
-        if p.casted then return end
-        local list = pending[g] or {}
-        for i = #list, 1, -1 do
-            if list[i] == p then table.remove(list, i) end
-        end
-        stats.aborted = stats.aborted + 1
-        if not p.changed then
-            Log.Warn(("turn: brak CastedSpell po %d ms dla %s (#%d), bez zmian Show"):format(M.ABORT_MS, spell, seq))
-            J("abort", g, {spell = spell, seq = seq, undone = false, why = "bez zmian"})
-            return
-        end
-        local cur = M.Load(g)
-        local back, did, why = M.Undo(cur, p.snap, seq)
-        if did then
-            stats.undone = stats.undone + 1
-            commit(caster, g, cur, back, "cofniecie " .. spell, true)
-        end
-        Log.Warn(("turn: przerwany rzut? brak CastedSpell po %d ms dla %s (#%d): %s (Show %s -> %s)"):format(
-            M.ABORT_MS, spell, seq, why, tostring(cur.show), tostring(back.show)))
-        J("abort", g, {spell = spell, seq = seq, undone = did, why = why, show = back.show, chain = back.chain})
+        if p.casted or p.aborted then return end
+        if not p.changed then return abortUse(caster, g, p, M.ABORT_MS .. " ms") end
+        p.late = true
+        stats.late = stats.late + 1
+        Log.Info(("turn: rzut %s (#%d) bez CastedSpell po %d ms - czekam (bez cofania Show)"):format(spell, seq, M.ABORT_MS))
+        J("late", g, {spell = spell, seq = seq})
+        Events.After(math.max(1000, M.LATE_MS - M.ABORT_MS), function() abortUse(caster, g, p, M.LATE_MS .. " ms") end)
     end)
 end)
 

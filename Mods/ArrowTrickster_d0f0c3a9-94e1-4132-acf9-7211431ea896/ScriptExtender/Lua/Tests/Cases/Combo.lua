@@ -129,7 +129,7 @@ for _, name in ipairs((R.lists or {}).QUICK or {}) do
                         if not ctx:Toggle(QT.PASSIVE) then ctx:Skip(id, name, "Osi.TogglePassive niedostepne (VERIFY)") return done() end
                         local a, ap, u0 = ctx:Tricks(), ctx:AP(), quickUses(ctx)
                         local surcharge = QT.CurrentCost(ctx.char) or 1
-                        ctx:Wait(500, function()
+                        ctx:Poll(3000, function() return U.HasStatus(ctx.char, QT.ON) end, function()   -- V6: rzut dopiero z AT_QUICK_ON
                             ctx:RawCast(name, d, CAST_MS, function()
                                 ctx.toggled[QT.PASSIVE] = false   -- dane: przelacznik gasnie po rzucie
                                 local ap1 = ctx:AP()
@@ -137,11 +137,14 @@ for _, name in ipairs((R.lists or {}).QUICK or {}) do
                                 ctx:CheckAction(id .. ".NO_ACTION", name .. ": bez kosztu akcji", ap1 == ap, ap, ap1)
                                 ctx:CheckCost(id .. ".TRICKS", ("%s: koszt %d + doplata %d"):format(name, cost, surcharge), refund >= 0 and refund <= 1,
                                     a - cost - surcharge, ctx:Tricks(), "dopuszczalny zwrot +1 (drabinka, Showman, debuff sprzed strzalu)")
-                                local u1 = quickUses(ctx)
-                                ctx:Check(id .. ".COUNTED", name .. ": licznik uzyc +1", u1 == u0 + 1, u0 + 1, u1)
-                                unroot(ctx)
-                                ctx:Unforce()
-                                done()
+                                -- licznik Szybkich liczy z opoznieniem (defer, ~1,2 s po rzucie w grze 2026-12-05): czekaj do 3 s
+                                ctx:Poll(3000, function() return quickUses(ctx) >= u0 + 1 end, function()
+                                    local u1 = quickUses(ctx)
+                                    ctx:Check(id .. ".COUNTED", name .. ": licznik uzyc +1", u1 == u0 + 1, u0 + 1, u1)
+                                    unroot(ctx)
+                                    ctx:Unforce()
+                                    done()
+                                end)
                             end)
                         end)
                     end
@@ -159,7 +162,7 @@ end
 -- ---------------------------------------------------------------- Uklon + Szybkie sztuczki (wybor B + poz. 4)
 -- Prog AT_QUICK_COST_N naklada AT_QUICK_BOW_N: przy Uklonie i wlaczonych Szybkich sztuczkach skill kosztuje sama doplate N
 -- (decyzja autora 2026-12-02) i bez akcji; Uklon zuzyty po skillu. AT_BOW_FREE nakladany jak przez AT_TakeABow (1 tura).
-T.Add("combo", {id = "C.BOW_QUICK", name = "Uklon + Szybkie sztuczki: sama doplata, bez akcji (AT_QUICK_BOW_N)", layer = "L3",
+T.Add("combo", {id = "C.BOW_QUICK", name = "Uklon + Szybkie sztuczki: Uklon wygrywa, 0 Trickow, bez akcji, bez doplaty (AT_QUICK_BOW_N)", layer = "L3",
     needsAT = true, minLevel = math.max(T.Lvl("AT_TakeABow"), T.Lvl(QT.PASSIVE)), timeout = 30000 + 90000,
     run = function(ctx, done)
         if not U.HasPassive(ctx.char, "AT_LongShow") then   -- Bis daje Uklon (autor 2026-12-03)
@@ -178,13 +181,16 @@ T.Add("combo", {id = "C.BOW_QUICK", name = "Uklon + Szybkie sztuczki: sama dopla
                     local q = U.HasStatus(ctx.char, layer)
                     ctx:Check("C.BOW_QUICK.LAYER", "prog Szybkich sztuczek trzyma warstwe " .. layer, q, "jest", yn(q))
                     if not ctx:Toggle(QT.PASSIVE) then ctx:Skip("C.BOW_QUICK", "przelacznik", "Osi.TogglePassive niedostepne (VERIFY)") return done() end
-                    local a, ap, used0 = ctx:Tricks(), ctx:AP(), Bow.Stats().used or 0
+                    local a, ap, used0, skip0 = ctx:Tricks(), ctx:AP(), Bow.Stats().used or 0, QT.Stats().bowSkip or 0
                     local spell = best(ctx.char, {"AT_Lacerating"}) .. "_Bleed"
-                    ctx:Wait(500, function()
+                    ctx:Poll(3000, function() return U.HasStatus(ctx.char, QT.ON) end, function()   -- V6: rzut dopiero z AT_QUICK_ON
                         ctx:RawCast(spell, d, CAST_MS, function()
                             ctx.toggled[QT.PASSIVE] = false
                             local ap1 = ctx:AP()
-                            ctx:CheckCost("C.BOW_QUICK.SURCHARGE", "koszt skilla 0, doplata " .. n .. " platna", ctx:Tricks() == a - n, a - n, ctx:Tricks())
+                            -- Uklon wygrywa z Szybkimi sztuczkami (autor 2026-12-05): 0 Trickow, bez doplaty, licznik bez zmian
+                            ctx:CheckCost("C.BOW_QUICK.SURCHARGE", "koszt 0 (Uklon wygrywa, doplata " .. n .. " nie pobrana)", ctx:Tricks() == a, a, ctx:Tricks())
+                            local skip1 = QT.Stats().bowSkip or 0
+                            ctx:Check("C.BOW_QUICK.NO_COUNT", "licznik Szybkich pominiety przy Uklonie", skip1 == skip0 + 1, skip0 + 1, skip1)
                             ctx:CheckAction("C.BOW_QUICK.NO_ACTION", "bez kosztu akcji", ap1 == ap, ap, ap1)
                             local still, used1 = U.HasStatus(ctx.char, Bow.STATUS), Bow.Stats().used or 0
                             ctx:Check("C.BOW_QUICK.CONSUMED", "Uklon zuzyty po skillu", not still and used1 == used0 + 1, "brak, uzycia +1",

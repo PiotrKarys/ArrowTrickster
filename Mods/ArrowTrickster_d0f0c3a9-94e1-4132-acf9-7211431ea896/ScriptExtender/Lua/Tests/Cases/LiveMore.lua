@@ -126,7 +126,8 @@ T.Add("live", {id = "L5.AUDIENCE", name = "Publicznosc: zabojstwo celu z moim de
                 end
                 U.PVSet("Audience_key_" .. tostring(U.Guid(ctx.char)), nil)   -- runda mogla byc juz zuzyta przez inny przypadek (Detonator)
                 ctx:PrepTricks()
-                ctx:Wait(800, function()
+                ctx:Wait(Audience.GRACE_MS + 700,   -- po zapasie grace: zdjecie statusow przez CleanDummy nie moze liczyc sie jako zabojstwo z debuffem
+                 function()
                     a, sn = ctx:Tricks(), snap()
                     local r0 = au().refunds or 0
                     kill(ctx, ds[2], function(killed)
@@ -525,7 +526,7 @@ T.Add("combo", {id = "C2.FINALE", name = "Wielki final: Szybkie sztuczki 0, 0, 0
                     return done()
                 end
                 local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
-                ctx:Wait(500, function()
+                ctx:Poll(3000, function() return U.HasStatus(ctx.char, QT.ON) end, function()   -- V6: rzut dopiero z AT_QUICK_ON
                     ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
                         ctx.toggled[QT.PASSIVE] = false   -- dane: przelacznik gasnie po rzucie
                         ctx:CheckAction(id .. ".NO_ACTION", "bez kosztu akcji", ctx:AP() == ap, ap, ctx:AP())
@@ -624,24 +625,31 @@ T.Add("combo", {id = "C2.STEP", name = "Migniecie: 1. uzycie za akcje dodatkowa,
                         else
                             seen = 1
                             local bap = U.GetResource(ctx.char, BAP) or -1
-                            ctx:Check("C2.STEP.1", "1. uzycie: " .. want .. ", akcja dodatkowa zuzyta, Tricki bez zmian",
-                                bap == 0 and (U.GetResource(ctx.char) or 0) == t0, "BAP 0, Tricki " .. t0,
-                                ("BAP %s, Tricki %s"):format(s(bap), s(U.GetResource(ctx.char))))
+                            -- combo 2026-12-05: przy ap=runner/cost=runner UseSpell nie pobiera akcji ani Trikow -> N/A, nie FAIL
+                            ctx:Check("C2.STEP.1", "1. uzycie: " .. want .. ", Tricki bez zmian",
+                                (U.GetResource(ctx.char) or 0) == t0, "Tricki " .. t0, "Tricki " .. s(U.GetResource(ctx.char)))
+                            ctx:CheckAction("C2.STEP.1.BAP", "1. uzycie: akcja dodatkowa zuzyta", bap == 0, 0, bap)
                         end
                         ctx:Wait(1200, nxt)
                     end)
                     return
                 end
                 local cost = K.StepNextCost(1, shadow).tricks
-                ctx:Poll(6000, function() return (U.GetResource(ctx.char) or 0) <= t0 - cost end, function(paid)
+                local runner = ctx.costPath ~= "game"
+                local u0 = US.Stats().uses or 0
+                ctx:Poll(6000, function()
+                    if runner then return U.HasStatus(ctx.char, want) and (US.Stats().uses or 0) > u0 end
+                    return (U.GetResource(ctx.char) or 0) <= t0 - cost
+                end, function(paid)
                     local t1 = U.GetResource(ctx.char) or 0
                     local bap = U.GetResource(ctx.char, BAP) or -1
                     local bapWant = (i == 3) and 0 or 1
                     if paid then seen = i end
-                    ctx:Check("C2.STEP." .. i, ("%d. uzycie w turze: %d Tricki%s, bez akcji dodatkowej, status zostaje"):format(i, cost, shadow and " (cien)" or ""),
-                        paid and t0 - t1 == cost and bap == bapWant and U.HasStatus(ctx.char, want),
-                        ("Tricki -%d, BAP %d, %s"):format(cost, bapWant, want),
-                        ("Tricki -%s, BAP %s, %s %s"):format(s(t0 - t1), s(bap), want, yn(U.HasStatus(ctx.char, want))))
+                    ctx:Check("C2.STEP." .. i, ("%d. uzycie w turze: status %s zostaje"):format(i, want),
+                        paid and U.HasStatus(ctx.char, want), want, ("%s %s"):format(want, yn(U.HasStatus(ctx.char, want))))
+                    ctx:CheckCost("C2.STEP." .. i .. ".COST", ("%d. uzycie: %d Tricki%s"):format(i, cost, shadow and " (cien)" or ""),
+                        t0 - t1 == cost, cost, t0 - t1)
+                    ctx:CheckAction("C2.STEP." .. i .. ".BAP", ("%d. uzycie: bez akcji dodatkowej"):format(i), bap == bapWant, bapWant, bap)
                     ctx:Wait(1200, nxt)
                 end)
             end

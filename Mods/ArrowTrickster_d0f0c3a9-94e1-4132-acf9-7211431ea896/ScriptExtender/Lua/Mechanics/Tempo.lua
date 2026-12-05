@@ -6,6 +6,9 @@
 -- Regula (v4, bez rang): na poczatku tury w walce, jesli w poprzedniej turze nie bylo zwyklego ataku: +3 gdy poprzednia tura
 --   skonczyla sie z 0 Trickow, +2 gdy z 1 lub wiecej. Pierwsza tura walki: +1. Kasuje: zwykly atak (Straznik mroku nie kasuje, autor 2026-12-03).
 --   Tempo II i Przeplyw usuniete (decyzje autora 2026-12-01).
+-- Atak poza wlasna tura (decyzja autora 2026-12-05): atak okazyjny w turze wroga daje +1 Trick (B17) i zeruje Show
+--   (TurnCounter, ten sam znacznik), ale NIE blokuje odzysku na poczatku nastepnej tury: znacznik AT_TEMPO_ATTACKED
+--   nalozony poza tura postaci (stan inTurn) Lua zdejmuje od razu; Osiris (atkOsi) tez go nie liczy.
 -- Zwykly atak = +1 Trick (BV2 B17): w walce, raz na runde walki, tylko przy trafieniu, od poz. 1 (hak AT_WeaponTrick, znacznik
 --   AT_BASIC_HIT). Atak (takze pudlo) nadal kasuje Tempo, gdy postac je ma. Poza walka bez zwrotu. Nigdy ponad maksimum puli.
 -- R6 (blad starej klasy, poprawiony): pierwszy TurnStarted postaci potrafi wyprzedzic EnteredCombat (~20 ms: walka otwarta
@@ -33,6 +36,15 @@ M.DETECT = "status"
 -- Zwykly atak: +1 Trick (B17).
 M.BASIC_PASSIVE = "AT_WeaponTrick"
 M.BASIC_GAIN = 1
+-- Z2: napis "Tempo +N" (dane: AT_TEMPO_TXT_0..3, TickType EndTurn). Osi.ApplyStatus: 6 s = 1 tura (Mechanics/DebuffRoll.lua SEC_PER_TURN).
+M.TEXTS = {[0] = "AT_TEMPO_TXT_0", "AT_TEMPO_TXT_1", "AT_TEMPO_TXT_2", "AT_TEMPO_TXT_3"}
+M.TEXT_SEC = 6.0
+function M.TextFor(gain)
+    gain = math.floor(tonumber(gain) or 0)
+    if gain < 0 then gain = 0 end
+    if gain > 3 then gain = 3 end
+    return M.TEXTS[gain]
+end
 M.BASIC_HIT = "AT_BASIC_HIT"   -- znacznik trafienia zwyklym atakiem (dane: hak AT_WeaponTrick)
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state bez gry)
@@ -76,6 +88,9 @@ function M.Evaluate(st, now)
     return {skip = false, reason = reason, gain = gain, newAmount = M.Clamp(now.amount, gain, now.max),
             tricksEnd = tricksEnd, tricksSrc = src, attacked = attacked, st = nst}
 end
+
+-- Czy atak blokuje odzysk Tempo: tylko we wlasnej turze (inTurn ze stanu postaci).
+function M.CountsAttack(inTurn) return inTurn == true end
 
 -- Zwykly atak (B17, czyste): zwrot tylko w walce i raz na runde (lastKey = runda ostatniego zwrotu, key = biezaca).
 function M.BasicRefund(inCombat, lastKey, key)
@@ -127,7 +142,7 @@ local function combatOf(char, st)
 end
 
 -- ---------------------------------------------------------------- diagnostyka (testy live, !at_tempo)
-local stats = {turns = 0, granted = 0, dup = 0, noResource = 0, atkStatus = 0, atkOsi = 0, mismatch = 0}
+local stats = {turns = 0, granted = 0, dup = 0, noResource = 0, atkStatus = 0, atkOsi = 0, mismatch = 0, offTurn = 0}
 local last = {}     -- uuid -> ostatni wynik (kopia do testow)
 
 function M.Stats()
@@ -144,7 +159,8 @@ end
 
 -- ---------------------------------------------------------------- punkty zaczepienia (inne mechaniki)
 -- Szyna zdarzen logiki klasy (nie listener silnika; decyzja autora 2026-12-04, audyt E: zostaje obok Core/Events.lua).
--- Subskrypcja poczatku tury: fn(char, info), info = {before = Tricki PRZED wyplata Tempo, after, gain, reason}.
+-- Subskrypcja poczatku tury: fn(char, info), info = {before = Tricki PRZED wyplata Tempo, after, gain, reason,
+--   tricksEnd = Tricki na koncu poprzedniej tury postaci (brak zapisu / pierwsza tura: = before)}.
 -- Wolana po wyplacie (nie przy duplikacie). Ostatni trik (pakiet 5 build 6, D5) czyta `before`.
 local subs = {}
 function M.Subscribe(fn) subs[#subs + 1] = fn end
@@ -176,6 +192,7 @@ end
 function M.MarkAttack(char, spell)
     local g = U.Guid(char)
     if g == nil then return end
+    if not M.CountsAttack(U.PVGet(pvKey(g, "inTurn"), false)) then return end   -- atak poza tura (okazyjny): bez blokady
     if U.PVGet(pvKey(g, "atkOsi"), false) ~= true then
         U.PVSet(pvKey(g, "atkOsi"), true)
         stats.atkOsi = stats.atkOsi + 1
@@ -233,7 +250,10 @@ local function onTurnStarted(char)
     Log.Info(("tempo: %s %s +%d (%s), Tricki %d -> %d / %s, koniec poprzedniej tury %s (%s), atak status=%s osiris=%s"):format(
         g, now.roundKey, res.gain, res.reason, amount, res.newAmount, tostring(max), tostring(res.tricksEnd), res.tricksSrc,
         tostring(atkStatus), tostring(st.atkOsi == true)))
-    local info = {before = amount, after = res.newAmount, gain = res.gain, reason = res.reason}
+    -- Z2 (decyzja autora 2026-12-05): status informacyjny "Tempo +N" na te ture (N = faktycznie zwrocone Tricki, 0-3)
+    local txt = M.TextFor(res.newAmount - amount)
+    if txt then U.Osi("ApplyStatus", char, txt, M.TEXT_SEC, 1, char) end
+    local info = {before = amount, after = res.newAmount, gain = res.gain, reason = res.reason, tricksEnd = res.tricksEnd}
     for _, fn in ipairs(subs) do
         local ok, err = pcall(fn, char, info)
         if not ok then Log.Error("tempo: subskrybent blad:", err) end
@@ -334,6 +354,18 @@ local function onBasicAttack(caster, status)
     Log.Info(("tempo: zwykly atak %s (%s) -> +%d Trick, %d -> %d / %s"):format(g, tostring(spell), M.BASIC_GAIN, amount, new, tostring(max)))
 end
 Events.OnStatus("StatusApplied", M.BASIC_HIT, function(obj, status) onBasicAttack(obj, status) end)
+
+-- Znacznik ataku poza tura postaci (atak okazyjny w turze wroga): zdjecie, odzysk Tempo zostaje (decyzja autora 2026-12-05).
+-- Reset Show przez TurnCounter dzieje sie na tym samym StatusApplied (przed zdjeciem). RemoveStatus jak w onTurnStarted.
+Events.OnStatus("StatusApplied", M.MARK, function(obj, status)
+    if tostring(status) ~= M.MARK or not relevant(obj) or not U.InCombat(obj) then return end
+    local g = U.Guid(obj)
+    if g == nil or M.CountsAttack(U.PVGet(pvKey(g, "inTurn"), false)) then return end
+    U.Osi("RemoveStatus", obj, M.MARK)
+    stats.offTurn = stats.offTurn + 1
+    J("attack_off_turn", {g = g})
+    Log.Info("tempo: atak poza tura (np. okazyjny) - bez blokady odzysku", g)
+end)
 
 -- ---------------------------------------------------------------- konsola: !at_tempo
 Events.Command("at_tempo", function(arg)

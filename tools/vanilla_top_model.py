@@ -2,7 +2,8 @@
 # 4 tury, 1 cel, wartosci oczekiwane, KP 13/14/15/16 (poz. 1-4/5-8/9-11/12+), bron +0/+1/+2/+3 (1/5/9/12),
 # bez Haste, eliksirow i przedmiotow "przy trafieniu". Poz. 13-20: dalej poziomy Wojownika (UnlockLevelCurve).
 
-def ac(l): return 13 if l <= 4 else 14 if l <= 8 else 15 if l <= 11 else 16
+ACS = 0   # premia KP celu (boss: +3); ustawia tools/balance_v6.py
+def ac(l): return (13 if l <= 4 else 14 if l <= 8 else 15 if l <= 11 else 16) + ACS
 def ench(l): return 0 if l < 5 else 1 if l < 9 else 2 if l < 12 else 3
 def prof(l): return 2 + (l - 1) // 4
 
@@ -159,28 +160,29 @@ AT_SS = {4: 17.0, 5: 29.1, 6: 38.5, 7: 38.7, 8: 44.5, 9: 57.7, 10: 83.6, 11: 93.
 AT_T1 = {1: 6.6, 3: 22.7, 4: 25.9, 5: 49.6, 6: 60.1, 7: 61.1, 8: 67.4, 9: 109.2, 10: 133.0, 11: 138.4, 12: 155.2,
          13: 169.8, 14: 170.7, 15: 171.7, 16: 195.4, 17: 197.6, 18: 199.2, 19: 200.2, 20: 341.3}
 
-print("poz | AT old | AT nerf | Throw | Gloom | Monk | Fight | F+Haste | top* | old/top | nerf/top | nerf/F+H | T1 nerf | T1 top* | T1 F+H")
-for l in range(1, 21):
-    bl = {'throw': throwzerker(l), 'gloom': gloom(l), 'monk': monk(l), 'fight': fighter(l)}
-    fh = fighter(l, haste=True)
-    avg = {k: sum(v) / 4 for k, v in bl.items()}
-    top = max(avg.values())
-    t1top = max(v[0] for v in bl.values())
-    old = max(AT[l], AT_SS.get(l, 0))
-    nerf = AT_NERF[l]
-    print(f"{l:3} | {old:6.1f} | {nerf:7.1f} | {avg['throw']:5.1f} | {avg['gloom']:5.1f} | {avg['monk']:4.1f} | {avg['fight']:5.1f} | "
-          f"{sum(fh)/4:7.1f} | {top:5.1f} | {old/top*100:6.0f}% | {nerf/top*100:7.0f}% | {nerf/(sum(fh)/4)*100:7.0f}% | "
-          f"{AT_NERF_T1[l]:7.1f} | {t1top:6.1f} | {fh[0]:6.1f}")
-print("* top = najlepszy z 4 buildow bez Haste")
-print()
-print("== Decyzja v2: AT vs 4 topki vanilli i Nightbringer ==")
-print("poz | AT v2 | top4 | v2/top4 | F+Haste | v2/F+H | NB   | NB boss | v2/NB | T1 v2 | T1 top4")
-for l in range(1, 21):
-    bl = [throwzerker(l), gloom(l), monk(l), fighter(l)]
-    top = max(sum(v) / 4 for v in bl)
-    t1 = max(v[0] for v in bl)
-    fh = sum(fighter(l, haste=True)) / 4
-    nb, nbb = sum(nightbringer(l)) / 4, sum(nightbringer(l, boss=True)) / 4
-    v = AT_V2[l]
-    print(f"{l:3} | {v:5.1f} | {top:4.1f} | {v/top*100:6.0f}% | {fh:7.1f} | {v/fh*100:5.0f}% | {nb:4.1f} | {nbb:7.1f} | "
-          f"{v/nb*100:4.0f}% | {AT_V2_T1[l]:5.1f} | {t1:6.1f}")
+if __name__ == '__main__':
+    print("poz | AT old | AT nerf | Throw | Gloom | Monk | Fight | F+Haste | top* | old/top | nerf/top | nerf/F+H | T1 nerf | T1 top* | T1 F+H")
+    for l in range(1, 21):
+        bl = {'throw': throwzerker(l), 'gloom': gloom(l), 'monk': monk(l), 'fight': fighter(l)}
+        fh = fighter(l, haste=True)
+        avg = {k: sum(v) / 4 for k, v in bl.items()}
+        top = max(avg.values())
+        t1top = max(v[0] for v in bl.values())
+        old = max(AT[l], AT_SS.get(l, 0))
+        nerf = AT_NERF[l]
+        print(f"{l:3} | {old:6.1f} | {nerf:7.1f} | {avg['throw']:5.1f} | {avg['gloom']:5.1f} | {avg['monk']:4.1f} | {avg['fight']:5.1f} | "
+              f"{sum(fh)/4:7.1f} | {top:5.1f} | {old/top*100:6.0f}% | {nerf/top*100:7.0f}% | {nerf/(sum(fh)/4)*100:7.0f}% | "
+              f"{AT_NERF_T1[l]:7.1f} | {t1top:6.1f} | {fh[0]:6.1f}")
+    print("* top = najlepszy z 4 buildow bez Haste")
+    print()
+    print("== Decyzja v2: AT vs 4 topki vanilli i Nightbringer ==")
+    print("poz | AT v2 | top4 | v2/top4 | F+Haste | v2/F+H | NB   | NB boss | v2/NB | T1 v2 | T1 top4")
+    for l in range(1, 21):
+        bl = [throwzerker(l), gloom(l), monk(l), fighter(l)]
+        top = max(sum(v) / 4 for v in bl)
+        t1 = max(v[0] for v in bl)
+        fh = sum(fighter(l, haste=True)) / 4
+        nb, nbb = sum(nightbringer(l)) / 4, sum(nightbringer(l, boss=True)) / 4
+        v = AT_V2[l]
+        print(f"{l:3} | {v:5.1f} | {top:4.1f} | {v/top*100:6.0f}% | {fh:7.1f} | {v/fh*100:5.0f}% | {nb:4.1f} | {nbb:7.1f} | "
+              f"{v/nb*100:4.0f}% | {AT_V2_T1[l]:5.1f} | {t1:6.1f}")

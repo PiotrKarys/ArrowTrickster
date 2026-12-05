@@ -626,7 +626,8 @@ OWNS_DATA = {
     'UmbralStep': _owns_simple('AT_STEP_USED_[0-9]+'),
     'Sentinel': lambda: any(k in (resolved('AT_Interrupt_Sentinel', 'Properties') or '') for k in ('RemoveStatus', 'RestoreResource', 'AT_Tricks')),
     'Vanish': lambda: any('Teleport' in (resolved(n, k) or '') for n, k in (('AT_Vanish_Step', 'SpellProperties'), ('AT_Interrupt_Vanish', 'Properties'))),
-    'Detonator': _owns_simple('AT_DETONABLE|AT_DETO_D10_[0-9]+|AT_DETO_TICK_[A-Z]+_[0-9]+|AT_DETO_REFUND'),
+    'Detonator': lambda: _applies('AT_DETONABLE|AT_DETO_D10_[0-9]+|AT_DETO_TICK_[A-Z]+_[0-9]+|AT_DETO_REFUND|AT_DETO_NOAOO')
+                         or 'Teleport' in (resolved('AT_Detonator', 'SpellProperties') or ''),   # teleport z Lua (2026-12-05)
     'PiercingDebuff': lambda: any(re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r')\b', resolved(n, k) or '')
                                   for n in ENTRIES if n.startswith('AT_Piercing') for k in ('SpellSuccess', 'SpellFail')),
     'LastTrick': _owns_simple('AT_LAST_TRICK'),
@@ -641,6 +642,7 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 # Statusy pomocnicze (zdarzenia, znaczniki, warianty kosztu bez UI): pulapka silnika ze starej klasy - bez DisableCombatlog
 # pusty wpis w dzienniku, znaczniki takze bez napisu nad glowa i ikony na portrecie (CLAUDE.md, koniec checklisty).
 # Progi kosztu AT_QUICK_COST_N i AT_STEP_USED_N tez bez ikony na portrecie (koszt widac na skillu; decyzja autora 2026-12-04).
+# Z3 cofniete (autor 2026-12-05): doplata tylko w podpowiedzi skilla, AT_QUICK_COST_N znow pomocnicze.
 HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_ON|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
                               r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
@@ -679,6 +681,9 @@ def _rules_errors(reg_lists, reg=None):
         out.append('AT_STEP_USED_1.Boosts: poza cieniem akcja dodatkowa 0, +2 Tricki')
     if not (resolved('AT_STEP_SHADOW_1', 'Boosts') or '').startswith(f'IF({Q_SH}):' + bvar.format(1)):
         out.append('AT_STEP_SHADOW_1.Boosts: w cieniu akcja dodatkowa 0, +1 Trick')
+    # V1 (plan naprawczy 2026-12-05): funktory progu (w grze nieczytelne w Ext.Stats, test static robi SKIP)
+    if resolved('AT_STEP_USED_1', 'OnApplyFunctors') != 'ApplyStatus(SELF,AT_STEP_SHADOW_1,100,-1)'             or resolved('AT_STEP_USED_1', 'OnRemoveFunctors') != 'RemoveStatus(AT_STEP_SHADOW_1)':
+        out.append('AT_STEP_USED_1: OnApply naklada AT_STEP_SHADOW_1, OnRemove go zdejmuje')
     # --- Szybkie sztuczki: warstwy kosztu (Uklon > Szybkie sztuczki > cien), kazdy skill QUICK dokladnie raz w statusie (G7)
     quick = set(reg_lists.get('QUICK', []))
     t1, t2 = set(reg_lists.get('QUICK_T1', [])), set(reg_lists.get('QUICK_T2', []))
@@ -690,10 +695,10 @@ def _rules_errors(reg_lists, reg=None):
         out.append(f'{q}: ToggleOn = AT_QUICK_ON, OnCast -> AT_QUICK_EV (wzorzec Metamagic_Twinned)')
     if t1 | t2 != quick or t1 & t2:
         out.append('listy QUICK_T1 + QUICK_T2 maja dzielic QUICK (koszt bazowy 1 albo 2 Tricki)')
-    ec = resolved(q, 'EnabledConditions') or ''
+    # Przelacznik zawsze dostepny (decyzja autora 2026-12-05): bez EnabledConditions; blokada = koszt skilla z doplata
+    if resolved(q, 'EnabledConditions') or resolved(q, 'EnabledContext'):
+        out.append(f'{q}: przelacznik ma byc zawsze dostepny (bez EnabledConditions/EnabledContext)')
     bow_ids = set()
-    if re.search(r"(?<!not )HasStatus\('AT_BOW_FREE'", ec):
-        out.append(f'{q}.EnabledConditions: Uklon nie zwalnia z doplaty (decyzja 2026-12-02)')
     for n in (0,) + QUICK_N:
         st, sh = f'AT_QUICK_COST_{n}', f'AT_QUICK_SHADOW_{n}'
         if st not in ENTRIES or sh not in ENTRIES:
@@ -710,12 +715,12 @@ def _rules_errors(reg_lists, reg=None):
         if resolved(st, 'OnApplyFunctors') != f'ApplyStatus(SELF,{sh},100,-1);ApplyStatus(SELF,{bw},100,-1)' \
                 or resolved(st, 'OnRemoveFunctors') != f'RemoveStatus({sh});RemoveStatus({bw})':
             out.append(f'{st}: OnApply/OnRemove ma nakladac/zdejmowac {sh} i {bw}')
-        # Uklon + Szybkie sztuczki (decyzja autora 2026-12-02): koszt skilla 0, doplata N platna, akcja 0
+        # Uklon + Szybkie sztuczki (decyzja autora 2026-12-05, Z1: Uklon wygrywa): Tricki 0 (bez doplaty), akcja 0
         bb = resolved(bw, 'Boosts') or ''
         if bw not in ENTRIES or bb.count('UnlockSpellVariant(') != 1 or not bb.startswith(f'IF({Q_ON} and {Q_BOW}):') \
-                or set(_ids(bb)) != quick or f'ModifyUseCosts(Replace,AT_Tricks,{n},0,AT_Tricks)' not in bb \
+                or set(_ids(bb)) != quick or 'ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks)' not in bb \
                 or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in bb:
-            out.append(f'{bw}: jeden wariant QUICK przy Uklonie i Szybkich sztuczkach: Tricki = {n}, akcja 0')
+            out.append(f'{bw}: jeden wariant QUICK przy Uklonie i Szybkich sztuczkach: Tricki 0 (Uklon wygrywa, Z1), akcja 0')
         bow_ids |= set(_ids(bb))
         sb = resolved(sh, 'Boosts') or ''
         seen = _ids(sb)
@@ -725,18 +730,14 @@ def _rules_errors(reg_lists, reg=None):
             out.append(f'{sh}.Boosts: kazdy wariant ma wymagac Szybkich sztuczek, cienia i braku Uklonu')
         if n >= 2 and f'ModifyUseCosts(Add,AT_Tricks,{n - 1},0)' not in sb:
             out.append(f'{sh}.Boosts: brak doplaty +{n - 1} (cien: N-1)')
-        if f"HasStatus('{st}',context.Source)" not in ec:
-            out.append(f'{q}.EnabledConditions: brak progu {st}')
-        if n >= 2 and f"HasStatus('{st}',context.Source) and {Q_SH} and not {Q_BOW} and HasActionResource('AT_Tricks',{n - 1}," not in ec:
-            out.append(f'{q}.EnabledConditions: prog {n} w cieniu (N-1) tylko bez Uklonu')
     if 'ModifyUseCosts(Add,' in (resolved('AT_QUICK_SHADOW_0', 'Boosts') or '') or 'ModifyUseCosts(Add,' in (resolved('AT_IN_SHADOW', 'Boosts') or ''):
         out.append('cien: zniżka tylko przez Replace (ujemny Add nie dziala, G6)'.replace('ż', 'z'))
     if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2:
         out.append('AT_IN_SHADOW: wariant tylko dla skilli za 2 Tricki (QUICK_T2; Detonator bez zniżki)'.replace('ż', 'z'))
     tricks = set(reg_lists.get('TRICKS', []))
     bf = resolved('AT_BOW_FREE', 'Boosts') or ''
-    if set(_ids(bf)) != tricks or not bf.startswith(f'IF(not {Q_ON}):'):
-        out.append('AT_BOW_FREE: wariant bez Szybkich sztuczek dla listy TRICKS')
+    if set(_ids(bf)) != tricks or not bf.startswith(f'IF(not {Q_ON}):') or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in bf:
+        out.append('AT_BOW_FREE: wariant bez Szybkich sztuczek dla listy TRICKS, Tricki 0 i akcja 0 (Z1)')
     if tricks - quick:
         out.append(f'Uklon: skille TRICKS spoza QUICK {sorted(tricks - quick)} nie maja warstwy przy Szybkich sztuczkach')
     if 'AT_BOW_FREE_Q' in ENTRIES or 'AT_BOW_FREE_Q' in (resolved('AT_BOW_FREE', 'OnApplyFunctors') or ''):

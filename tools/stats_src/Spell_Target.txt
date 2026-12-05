@@ -21,7 +21,7 @@ data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);Execu
 data "SpellFail" ""
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;8"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;9"
 data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
 data "TooltipDamageList" "DealDamage(1d4, Piercing)"
 data "TooltipAttackSave" "RangedWeaponAttack"
@@ -82,7 +82,7 @@ data "SpellProperties" ""
 data "TargetConditions" "Self() and not Self()"
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;8"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;9"
 data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
 data "TooltipDamageList" "DealDamage(1d4, Piercing)"
 data "CastTextEvent" "Cast"
@@ -96,7 +96,7 @@ data "SpellFlags" "HasHighGroundRangeExtension;IsHarmful;IsLinkedSpellContainer"
 // Po 1. uzyciu Mechanics/UmbralStep.lua naklada AT_STEP_USED_1 (wariant kosztu w Status_BOOST). Blokada: tylko AT_AIMED_ROOTED.
 // ============================================================
 
-// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Target_ShadowStep (Shared/Public/SharedDev/Stats/Generated/Data/Spell_Target.txt:10691)
+// Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).
 new entry "AT_UmbralStep"
 type "SpellData"
 data "SpellType" "Target"
@@ -108,29 +108,28 @@ data "DescriptionParams" "Distance(18)"
 data "SpellProperties" "GROUND:TeleportSource();"
 data "TargetConditions" "CanStand('')"
 data "Icon" "AT_Icon_UmbralStep"
-data "PrepareSound" "Vocal_Component_Shadow_Monk"
-data "CastSound" "Spell_Cast_Monk_ShadowStep_L1to3"
-data "TargetSound" "Spell_Impact_Monk_ShadowStep_L1to3"
+data "PrepareSound" "Action_Prepare_Sorcerer_HoundOfIllOmen"
+data "CastSound" "Action_Cast_Sorcerer_ShadowWalk"
+data "TargetSound" "Action_Impact_Sorcerer_ShadowWalk"
 data "PreviewCursor" "Cast"
 data "CastTextEvent" "Cast"
 data "UseCosts" "BonusActionPoint:1"
-data "SpellAnimation" "85c2d091-d84a-44c1-8361-20c5ce7149f1,,;,,;e329fa49-fa97-41a5-9b37-5157bb17d398,,;5527380a-aa1c-4b96-9321-c9da23af7396,,;c70b4b2a-0a53-47e2-a455-b8cf2e7cd862,,;,,;992158f7-2b13-4519-95de-868325b57443,,;,,;,,"
+data "SpellAnimation" "dd86aa43-8189-4d9f-9a5c-454b5fe4a197,,;,,;39daf365-ec06-49a8-81f3-9032640699d7,,;5c400e93-0266-499c-a2e1-75d53358460f,,;cc5b0caf-3ed1-4711-a50d-11dc3f1fdc6a,,;,,;1715b877-4512-472e-9bd0-fd568a112e90,,;,,;,,"
 data "VerbalIntent" "Utility"
 data "SpellStyleGroup" "Class"
 data "SpellFlags" "HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;Invisible;IgnoreVisionBlock;Stealth"
 data "LineOfSightFlags" "AddSourceHeight"
-data "PrepareEffect" "a0458d31-f8ef-419a-8708-5715c81e91d3"
-data "CastEffect" "52af7a1d-d5d9-4506-85ce-d124f1ef9ea5"
+data "PrepareEffect" "c51584c2-c129-49bf-8573-0a7d89a23abb"
+data "CastEffect" "8dcf9b62-7935-40bd-86aa-499a12b388ff"
 data "PositionEffect" "ead9f36d-5087-47f9-adf1-3d6f406213ef"
 data "Sheathing" "Sheathed"
-data "VocalComponentSound" "Vocal_Component_Stop"
-data "PrepareLoopSound" ""
+data "PrepareLoopSound" "Action_Loop_Sorcerer_HoundOfIllOmen"
 
 // Oprawa przechwycenia Straznika mroku: ruch strzalu z luku w atakujacego, BEZ obrazen (nie jest zwyklym atakiem: rejestr zwykle_ataki).
 // Rzuca ja przerwanie AT_Interrupt_Sentinel (UseSpell(OBSERVER_SOURCE,...), wzorzec DA Interrupt.txt:19). Efekty: vanilla GustavX
 // Spell_Target.txt:993-994 (Target_OminousBite). VERIFY: czy przed animacja wroga.
 
-// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Projectile_DreadAmbusher (Shared/Public/SharedDev/Stats/Generated/Data/Spell_Projectile.txt:191)
+// Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).
 new entry "AT_Sentinel_Shot"
 type "SpellData"
 data "SpellType" "Target"
@@ -148,11 +147,10 @@ data "SpellAnimationIntentType" "Aggressive"
 data "SpellFlags" "HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;IgnoreSilence;IgnoreVisionBlock;RangeIgnoreBlindness"
 data "HitAnimationType" "None"
 data "Sheathing" "Ranged"
-data "CastSound" "Action_Cast_Ranger_DreadAmbusherRanged"
+data "CastSound" "Action_Impact_PinDown"
 data "TargetSound" "Action_Impact_ArcaneArcher_BurstingArrow"
-data "CastEffect" "69d6d668-a6a4-4873-908e-4f10e37376fa"
-data "PrepareEffect" "bd8d0897-7a0d-487b-b5ad-08e33ba0940b"
-data "TargetEffect" ""
+data "CastEffect" "a4ba1204-ac57-4933-b9aa-7adda1ba6aa8"
+data "TargetEffect" "2459f848-ce37-419c-aeaf-065e12305109"
 
 // ============================================================
 // Detonator (poz. 10, AddSpells; jedna ranga). Decyzje autora (v3/v4, R12): 3 Tricki, bez akcji, raz na walke, 12 m, sztylet,
@@ -163,18 +161,18 @@ data "TargetEffect" ""
 // Sztylet: IsWeaponOfProficiencyGroup (VERIFY R1). Cooldown OncePerCombat: wzorzec SharedDev Interrupt.txt:1230.
 // ============================================================
 
+// Bez teleportu w danych (decyzja autora 2026-12-05, wariant (a)): teleport na wolny punkt obok celu robi Detonator.lua.
 new entry "AT_Detonator"
 type "SpellData"
 data "SpellType" "Target"
 data "Cooldown" "OncePerCombat"
-data "SpellProperties" "GROUND:TeleportSource(true,true)"
 data "TargetRadius" "12"
 data "TargetConditions" "Character() and not Self() and not Dead() and HasStatus('AT_DETONABLE')"
 data "RequirementConditions" "not HasStatus('AT_AIMED_ROOTED',context.Source) and IsWeaponOfProficiencyGroup('Daggers', GetItemInEquipmentSlot(EquipmentSlot.MeleeMainHand))"
 data "RequirementEvents" "OnEquip;OnUnequip"
 data "Icon" "AT_Icon_Detonator"
 data "DisplayName" "h47bf9aebg2cd1g4f42ga089g839c6f95f379;2"
-data "Description" "he9930d28g1fcfg51deg8629ga8e6f1007cec;3"
+data "Description" "he9930d28g1fcfg51deg8629ga8e6f1007cec;4"
 data "DescriptionParams" "DealDamage(2d10,Force)"
 data "TooltipDamageList" "DealDamage(2d10,Force)"
 data "PrepareSound" "Action_Prepare_Sorcerer_HoundOfIllOmen"
@@ -193,7 +191,10 @@ data "CastEffect" "8dcf9b62-7935-40bd-86aa-499a12b388ff"
 data "PositionEffect" "ead9f36d-5087-47f9-adf1-3d6f406213ef"
 data "Sheathing" "Melee"
 
-// Oprawa (obszar 6, wariant A, docs/ANIMACJE_PROPOZYCJE.md): Target_ShadowStrike_Instant (Shared/Public/SharedDev/Stats/Generated/Data/Spell_Target.txt:4623)
+// Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).
+// W7 (proba C.DETO_PROBE w grze 2026-12-05): z WeaponTypes Melee gra nie konczy ciosu po teleporcie (atak bronia = ustawienie
+// na pozycje ataku, atak okazyjny przerywa); WeaponTypes None = cios z animacja po 1,2 s. Wzorzec: GustavX Spell_Target.txt:998
+// Target_RightBehindYou_Specter (teleport + cios bez WeaponTypes). Animacja pchniecia sztyletem bez zmian.
 new entry "AT_Detonator_Strike"
 type "SpellData"
 data "SpellType" "Target"
@@ -202,19 +203,13 @@ data "TargetRadius" "4"
 data "TargetConditions" "not Self() and not Dead()"
 data "Icon" "AT_Icon_Detonator"
 data "DisplayName" "hd85c8565g27efg4e8ag92a6gf55c685c155a;2"
-data "CastSound" "Action_Cast_Monk_ShadowStrike,MAINHAND"
-data "TargetSound" "Action_Impact_Monk_ShadowStrike"
+data "CastSound" "Action_Cast_PiercingThrust"
+data "TargetSound" "Action_Impact_PiercingThrust"
 data "CastTextEvent" "Cast"
 data "UseCosts" ""
-data "SpellAnimation" "8b8bb757-21ce-4e02-a2f3-97d55cf2f90b,,;797bcc36-1943-49e0-b8ec-3ee432162f0e,,;7be4c380-e234-4db6-8158-a05802b99bd6,,;8baa4751-7212-4c0f-8012-c5f461118fff,,;7bb52cd4-0b1c-4926-9165-fa92b75876a3,,;,,;0b07883a-08b8-43b6-ac18-84dc9e84ff50,,;,,;,,"
+data "SpellAnimation" "2ba949b7-0329-4190-992c-11b0d29183c5,,;9583ecee-cf6c-4735-86db-7ebf1df15eae,,;de006e3f-70fb-4eb7-a98d-d845d15b20e8,,;50696db7-d931-4734-915d-32d038ba99a5,,;a0503ad0-c1b1-449c-b431-4ac6c39c58d7,,;c36ed247-2272-492b-99c2-2ca10b014670,,;0b07883a-08b8-43b6-ac18-84dc9e84ff50,,;,,;,,"
 data "VerbalIntent" "Damage"
-data "WeaponTypes" "Melee"
+data "WeaponTypes" "None"
 data "SpellFlags" "IsHarmful;Invisible;IgnoreVisionBlock"
 data "SpellAnimationIntentType" "Aggressive"
 data "Sheathing" "Melee"
-
-data "PrepareEffect" "5707b660-f623-4508-9153-f0ff8d1007e0"
-data "CastEffect" "ea2c25a8-f11c-4a81-8609-b1c5c17bfbda"
-data "HitEffect" "f4d31c0c-89f9-42e2-b194-5ffa7fb6ec5a"
-data "PrepareSound" "Vocal_Component_Shadow_Monk"
-data "VocalComponentSound" "Vocal_Component_Stop"

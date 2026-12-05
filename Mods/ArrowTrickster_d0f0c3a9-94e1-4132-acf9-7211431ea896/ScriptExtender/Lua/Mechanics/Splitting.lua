@@ -419,7 +419,7 @@ local function scheduleClose(ch, ms)
         local c = chains[caster]
         if c == nil or c.id ~= id or c.closed then return end
         -- nowsze zdarzenie zaplanowalo wlasny licznik: ten jest nieaktualny
-        if now() - c.tLast >= ms - 50 then finalize(c) end
+        if now() - c.tLast >= ms - 50 then c.closeBy = c.closeBy or "cisza" finalize(c) end
     end)
 end
 
@@ -483,9 +483,27 @@ finalize = function(ch)
         stop = diag, crit1 = ch.crit[1] == true, ms = now() - ch.t0, t = now()}
     last[ch.caster] = summary
     chains[ch.caster] = nil
+    -- W5 (test 2026-12-04): "przeniesione" = faktyczny wynik k20 na skokach, nie sama zaplanowana rodzina
+    local hops, landed = 0, 0
+    for _, r in ipairs(ch.rolls or {}) do
+        if (r.index or 0) >= 2 then
+            hops = hops + 1
+            if type(r.result) == "table" and r.result.ok == true then landed = landed + 1 end
+        end
+    end
+    summary.carryLanded, summary.carryHops = landed, hops
+    local carried = (ch.carry and landed > 0) and ("%s (%d/%d skokow)"):format(tostring(ch.carry), landed, hops)
+        or (hops > 0 and ("- (0/%d skokow)"):format(hops) or "-")
     Log.Info(("split: #%d %s, cele %d (%s), doplata %d/%d, Tricki %s -> %s, przeniesione %s"):format(
         ch.id, ch.reason, #ch.order, table.concat(outcomes, ","), charged, ch.due, tostring(tricks),
-        tostring(U.GetResource(ch.caster)), tostring(ch.carry or "-")))
+        tostring(U.GetResource(ch.caster)), carried))
+    if ch.reason == "no_event" then
+        -- W5 (#9, test 2026-12-04): rzut bez zdarzenia trafienia/pudla; co zamknelo lancuch i jaki byl 1. cel
+        local t1 = ch.target1
+        Log.Warn(("split:   no_event: zamkniete przez %s po %d ms, 1. cel %s (%s m), poza zdarzeniem trafienia/pudla - zasieg/linia strzalu?"):format(
+            tostring(ch.closeBy or "?"), now() - ch.t0, t1 and tostring(t1):sub(1, 8) or "brak",
+            t1 and ("%.1f"):format(U.Distance(ch.caster, t1) or -1) or "?"))
+    end
     if diag then
         local l = {}
         for _, c in ipairs(diag.left) do l[#l + 1] = ("%s %.1f m (od strzelca %s)"):format(tostring(c.g):sub(1, 8), c.d, tostring(c.dCaster and ("%.1f"):format(c.dCaster) or "?")) end
@@ -497,7 +515,7 @@ end
 local function startChain(caster, target1, implicit)
     local g = U.Guid(caster)
     local old = chains[g]
-    if old then finalize(old) end   -- drugi Splitting w tej samej chwili (Szybkie sztuczki): najpierw rozlicz poprzedni
+    if old then old.closeBy = old.closeBy or "nowy rzut" finalize(old) end   -- drugi Splitting w tej samej chwili (Szybkie sztuczki): najpierw rozlicz poprzedni
     seq = seq + 1
     local ch = M.NewChain(g, target1 and U.Guid(target1) or nil, now(), seq)
     chains[g] = ch
@@ -547,7 +565,7 @@ end)
 -- Koniec tury: rozlicz otwarty lancuch (zapas, normalnie zamyka go cisza CLOSE_MS).
 Events.On("TurnEnded", function(char)
     local ch = chains[U.Guid(char)]
-    if ch and not ch.closed then finalize(ch) end
+    if ch and not ch.closed then ch.closeBy = ch.closeBy or "koniec tury" finalize(ch) end
 end)
 
 -- ---------------------------------------------------------------- konsola: !at_split [close|diag on|off|dmg status|off|moc status|off]

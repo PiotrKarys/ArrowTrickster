@@ -169,13 +169,16 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
                 local t0 = lastOr().t
                 ctx:NextTurn(function(ok, why)
                     if not ok then ctx:Skip(id, name, why) return done() end
-                    local l = lastOr()
-                    if l.t == nil or l.t == t0 then
-                        ctx:Skip(id, name, "brak nowego wyniku Tempo po TurnStarted (listener nie odpalil?)")
-                        return nxt()
-                    end
-                    check(l)
-                    nxt()
+                    -- przeglad 2026-12-05: wynik Tempo bywa chwile po powrocie NextTurn; bez czekania krok go pomijal,
+                    -- a nastepny krok czytal ten spozniony wynik (AFTER_ONE: +3 z tury "po 0")
+                    ctx:Poll(4000, function() local t = lastOr().t return t ~= nil and t ~= t0 end, function(fresh)
+                        if not fresh then
+                            ctx:Skip(id, name, "brak nowego wyniku Tempo po TurnStarted w 4 s (listener nie odpalil?)")
+                            return nxt()
+                        end
+                        check(lastOr())
+                        nxt()
+                    end)
                 end)
             end
         end
@@ -230,5 +233,15 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
             end,
         }, done)
     end})
+
+
+-- Z2 (plan naprawczy 2026-12-05): widoczne Tempo - status "Tempo +N" wg faktycznie zwroconych Trickow
+T.AddSync("static", {id = "S.TEMPO.TXT", name = "Tempo +N: status wg zwrotu (0-3, przyciete), wpisy w danych", layer = "L2", check = function()
+    local got = table.concat({Tempo.TextFor(0), Tempo.TextFor(2), Tempo.TextFor(3), Tempo.TextFor(5), Tempo.TextFor(-1)}, ",")
+    local want = "AT_TEMPO_TXT_0,AT_TEMPO_TXT_2,AT_TEMPO_TXT_3,AT_TEMPO_TXT_3,AT_TEMPO_TXT_0"
+    local missing = {}
+    for n = 0, 3 do if Ext.Stats.Get(Tempo.TEXTS[n]) == nil then missing[#missing + 1] = n end end
+    return (got == want and #missing == 0) and "PASS" or "FAIL", want .. ", wpisy 0-3", got .. ", brak " .. table.concat(missing, "/")
+end})
 
 return true
