@@ -22,7 +22,7 @@ data "SpellFail" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d6+DexterityModifier+
 data "TargetConditions" "Character() and not Self() and not Ally() and not Dead()"
 data "Icon" "AT_Icon_Piercing"
 data "DisplayName" "h46625e3fg8abdg4649g81bcg40a412636379;3"
-data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;5"
+data "Description" "hfdb6380eg283eg5789gac53g45822bed9a85;6"
 data "TooltipDamageList" "DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing)"
 data "TooltipAttackSave" "Strength"
 data "TooltipStatusApply" "ApplyStatus(AT_PRONE,100,1)"

@@ -2951,3 +2951,9 @@ Polecenie autora: „Tak, wdrażaj”. Jeden build na całą paczkę.
 - `static` 1153/0, `state` 1250/0, `live` 102/2 (tylko `L2.VOLLEY3.SHOTS/DOTS`, jak wcześniej; osobno 3/0), `combo` 141/0 (295 s). Brak regresji Tempa i Ostatniego triku (`C2.LASTTRICK.*`, `C.QUICK_X.*`, Tempo w combo PASS).
 - Scenariusz „atak okazyjny w turze wroga” nie jest pokryty testem w grze: manekiny zamrożone (`C.DUMMY_FREEZE`) nie ruszają się, więc okazyjnego ataku nie ma; w logu 0 linii „tempo: atak poza tura”. Pokrycie: testy state (`GRANT.OFFTURN`, `TEMPO_COUNTS.*`). Do sprawdzenia ręcznie przez autora.
 - Otwarte bez zmian: `L2.VOLLEY3` w pełnym przebiegu; As przy zabójstwie (wymuszone pudło nie działa).
+
+## 2026-12-05 — tooltipy w stylu vanilli (polecenie autora)
+- Opisy EN/PL skrócone, bez żargonu (Show → Rytm, dopłata → koszt, debuff → condition / efekt); zasady przeniesione z opisów skilli tylko tam, gdzie zmieniają decyzję gracza. Usunięte „There is more to come / Na tym się nie kończy” z progresji.
+- Nazwy EN dopasowane do motywu scenicznego PL (PL bez zmian): Aimed Shot → Showstopper, Lacerating Arrow → Dealer's Choice, Detonator → The Prestige, Umbral Step → Flicker, Umbral Sentinel → Misdirection, Shadow Archer → Lights Out, Fabled Huntress → Hawkeye, Trickster's Edge → Trump Card, Vanishing Archer → Vanishing Act, Refund Ladder → Standing Ovation, Last Trick → Nothing Up My Sleeve, Long Show → Encore, Audience → Applause, Sleight of Hand → Shuffle; statusy Show N → Rhythm N, Surcharge → Cost; PL: Show → Rytm, Zwrot → Owacja, dopłata → koszt.
+- 128 uchwytów z podbitą wersją; check_mod PASS, offline static/state PASS.
+- Autor zatwierdził nowe nazwy EN (2026-12-05).
