@@ -132,7 +132,7 @@ function M.OnKill(char, victim, st)
     U.Osi("ApplyStatus", char, M.REFUND, 0, 1, char)
     stats.refunds = stats.refunds + 1
     TC.Journal("audience_refund", g, {victim = victim, key = key})
-    Log.Info("publicznosc: zabojstwo celu z moim debuffem -> +1 Trick")
+    Log.Info(("publicznosc: zabojstwo celu z moim debuffem -> +%d Trick"):format(R.balance.TRICKS_AUDIENCE_REFUND))
     return true
 end
 TC.Subscribe("Kill", function(char, victim, st) M.OnKill(char, victim, st) end)

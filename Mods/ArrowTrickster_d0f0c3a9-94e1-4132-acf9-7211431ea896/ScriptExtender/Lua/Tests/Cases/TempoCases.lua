@@ -8,6 +8,7 @@ local K = Ext.Require("Tests/CaseUtil.lua")
 local Tempo = Ext.Require("Mechanics/Tempo.lua")
 
 local s, empty = K.s, K.empty
+local B = R.balance
 
 -- ---------------------------------------------------------------- static
 T.Add("static", {id = "S.TEMPO2", name = "Tempo: dane = UI + hak AT_WeaponTrick, logika w Lua", layer = "L1", run = function(ctx, done)
@@ -34,8 +35,11 @@ T.Add("static", {id = "S.TEMPO2", name = "Tempo: dane = UI + hak AT_WeaponTrick,
     K.exists(ctx, "S.TEMPO2.BASIC_HIT", Tempo.BASIC_HIT)
     ctx:Check("S.TEMPO2.BASIC_LIST", "rejestr: lista zwyklych atakow niepusta", #(R.basicAttacks or {}) >= 2, ">= 2", #(R.basicAttacks or {}))
     ctx:Check("S.TEMPO2.DETECT", "zrodlo wykrycia ataku", Tempo.DETECT == "status" or Tempo.DETECT == "osiris", "status|osiris", s(Tempo.DETECT))
-    ctx:Check("S.TEMPO2.TABLE", "tabela v4: 1. tura 1, po 0 Trickow 3, po 1+ 2", Tempo.FIRST_TURN_GAIN == 1 and Tempo.GAIN.zero == 3 and Tempo.GAIN.some == 2,
-        "1/3/2", ("%s/%s/%s"):format(s(Tempo.FIRST_TURN_GAIN), s(Tempo.GAIN.zero), s(Tempo.GAIN.some)))
+    ctx:Check("S.TEMPO2.TABLE", "tabela Tempo pochodzi z balans.json",
+        Tempo.FIRST_TURN_GAIN == B.TRICKS_TEMPO_FIRST_TURN and Tempo.GAIN.zero == B.TRICKS_TEMPO_EMPTY
+            and Tempo.GAIN.some == B.TRICKS_TEMPO_NONEMPTY,
+        ("%s/%s/%s"):format(s(B.TRICKS_TEMPO_FIRST_TURN), s(B.TRICKS_TEMPO_EMPTY), s(B.TRICKS_TEMPO_NONEMPTY)),
+        ("%s/%s/%s"):format(s(Tempo.FIRST_TURN_GAIN), s(Tempo.GAIN.zero), s(Tempo.GAIN.some)))
     ctx:Check("S.TEMPO2.NO_REMOVED", "bez Przeplywu i rang Tempo (usuniete)", Tempo.FLOW_PASSIVE == nil and Tempo.FLOW_ENABLED == nil
         and Tempo.RANK1_PASSIVE == nil and Tempo.RANK2_PASSIVE == nil, "brak pol", "sa")
     done()
@@ -44,18 +48,18 @@ end})
 -- ---------------------------------------------------------------- state: funkcje czyste
 -- {id, tricksAtEnd, attacked, firstTurn, level, opts, oczekiwany zwrot}
 local GAIN_CASES = {
-    {"ZERO",              0, false, false, 1,  nil, 3},
-    {"ONE",               1, false, false, 1,  nil, 2},
-    {"MANY",              5, false, false, 8,  nil, 2},
-    {"NEGATIVE_AS_ZERO", -1, false, false, 1,  nil, 3},
-    {"NIL_AS_ZERO",     nil, false, false, 1,  nil, 3},
+    {"ZERO",              0, false, false, 1,  nil, B.TRICKS_TEMPO_EMPTY},
+    {"ONE",               1, false, false, 1,  nil, B.TRICKS_TEMPO_NONEMPTY},
+    {"MANY",              5, false, false, 8,  nil, B.TRICKS_TEMPO_NONEMPTY},
+    {"NEGATIVE_AS_ZERO", -1, false, false, 1,  nil, B.TRICKS_TEMPO_EMPTY},
+    {"NIL_AS_ZERO",     nil, false, false, 1,  nil, B.TRICKS_TEMPO_EMPTY},
     {"ATTACK_ZERO",       0, true,  false, 1,  nil, 0},
     {"ATTACK_MANY",       3, true,  false, 1,  nil, 0},
-    {"FIRST",             0, false, true,  1,  nil, 1},
-    {"FIRST_MANY",        6, false, true,  1,  nil, 1},
-    {"FIRST_IGNORES_ATTACK", 0, true, true, 1, nil, 1},
-    {"STALE_CANCEL",      0, false, false, 1,  {cancelled = true}, 3},   -- Straznik nie kasuje Tempa (autor 2026-12-03)
-    {"HIGH_LEVEL_SAME",   0, false, false, 20, nil, 3},
+    {"FIRST",             0, false, true,  1,  nil, B.TRICKS_TEMPO_FIRST_TURN},
+    {"FIRST_MANY",        6, false, true,  1,  nil, B.TRICKS_TEMPO_FIRST_TURN},
+    {"FIRST_IGNORES_ATTACK", 0, true, true, 1, nil, B.TRICKS_TEMPO_FIRST_TURN},
+    {"STALE_CANCEL",      0, false, false, 1,  {cancelled = true}, B.TRICKS_TEMPO_EMPTY},
+    {"HIGH_LEVEL_SAME",   0, false, false, 20, nil, B.TRICKS_TEMPO_EMPTY},
 }
 
 T.Add("state", {id = "ST.TEMPO2.GAIN", name = "Tempo: zwrot (funkcja czysta, v4)", layer = "L1", run = function(ctx, done)
@@ -92,36 +96,39 @@ T.Add("state", {id = "ST.TEMPO2.SEQ", name = "Tempo: sekwencja tur (Evaluate, be
         return r
     end
     local function endTurn(amount) st.tricksEnd, st.inTurn = amount, false end
-    turn("T1_FIRST", 3, false, "C#1", 1, 4)
+    turn("T1_FIRST", 3, false, "C#1", B.TRICKS_TEMPO_FIRST_TURN,
+        Tempo.Clamp(3, B.TRICKS_TEMPO_FIRST_TURN, max))
     endTurn(0)
-    turn("T2_AFTER_ZERO", 0, false, "C#2", 3, 3)
+    turn("T2_AFTER_ZERO", 0, false, "C#2", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
     endTurn(1)
-    turn("T3_AFTER_ONE", 1, false, "C#3", 2, 3)
+    turn("T3_AFTER_ONE", 1, false, "C#3", B.TRICKS_TEMPO_NONEMPTY, Tempo.Clamp(1, B.TRICKS_TEMPO_NONEMPTY, max))
     endTurn(2)
     turn("T4_ATTACKED", 2, true, "C#4", 0, 2)
     endTurn(6)
-    turn("T5_AT_MAX", 6, false, "C#5", 2, 6)
+    turn("T5_AT_MAX", 6, false, "C#5", B.TRICKS_TEMPO_NONEMPTY, 6)
     -- duplikat TurnStarted w tej samej rundzie (E11)
     local dup = Tempo.Evaluate(st, {amount = 6, max = max, level = 5, roundKey = "C#5", atkStatus = false})
     ctx:Check("ST.TEMPO2.SEQ.DUP_SAME_ROUND", "drugi TurnStarted bez TurnEnded: pominiety", dup.skip == true, "skip", dup.skip and "skip" or ("+" .. s(dup.gain)))
     -- brak TurnEnded, ale nowa runda: zwrot (Tricki biezace)
     st.tricksEnd = nil
     local r = Tempo.Evaluate(st, {amount = 0, max = max, level = 5, roundKey = "C#6", atkStatus = false})
-    ctx:Check("ST.TEMPO2.SEQ.MISSED_END_NEW_ROUND", "brak TurnEnded, nowa runda: +3 z biezacych 0", (not r.skip) and r.gain == 3 and r.tricksSrc == "now",
-        "+3 (now)", r.skip and "skip" or ("+%d (%s)"):format(r.gain, r.tricksSrc))
+    ctx:Check("ST.TEMPO2.SEQ.MISSED_END_NEW_ROUND", "brak TurnEnded, nowa runda: Tempo z biezacych 0",
+        (not r.skip) and r.gain == B.TRICKS_TEMPO_EMPTY and r.tricksSrc == "now",
+        ("+%d (now)"):format(B.TRICKS_TEMPO_EMPTY), r.skip and "skip" or ("+%d (%s)"):format(r.gain, r.tricksSrc))
     st = r.st
     -- Straznik mroku nie kasuje Tempa (autor 2026-12-03): kolejne tury normalnie
     endTurn(0)
-    turn("T7_AFTER_ZERO", 0, false, "C#7", 3, 3)
+    turn("T7_AFTER_ZERO", 0, false, "C#7", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
     endTurn(0)
-    turn("T8_NEXT", 0, false, "C#8", 3, 3)
+    turn("T8_NEXT", 0, false, "C#8", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
     -- DETECT = osiris: decyduje flaga z Lua, status ignorowany
     Tempo.DETECT = "osiris"
     endTurn(1)
     st.atkOsi = true
     turn("T9_OSIRIS_ATTACK", 1, false, "C#9", 0, 1)
     endTurn(1)
-    turn("T10_OSIRIS_STATUS_IGNORED", 1, true, "C#10", 2, 3)
+    turn("T10_OSIRIS_STATUS_IGNORED", 1, true, "C#10", B.TRICKS_TEMPO_NONEMPTY,
+        Tempo.Clamp(1, B.TRICKS_TEMPO_NONEMPTY, max))
     Tempo.DETECT = saved
     ctx:Check("ST.TEMPO2.SEQ.STATE_RESET", "po turze: first/atkOsi wyzerowane", st.first == false and st.atkOsi == false,
         "false/false", ("%s/%s"):format(s(st.first), s(st.atkOsi)))
@@ -147,8 +154,10 @@ T.AddSync("state", {id = "ST.TEMPO2.BASIC_CLAMP", name = "zwykly atak: +1 Trick,
     local first = Tempo.BasicRefund(true, nil, "C#1")
     local nextRound = Tempo.BasicRefund(true, "C#1", "C#2")
     local noKey = Tempo.BasicRefund(true, nil, nil)
-    local ok = a == 4 and b == 4 and first and nextRound and not noKey
-    return ok and "PASS" or "FAIL", "4,4,true,true,false", ("%s,%s,%s,%s,%s"):format(s(a), s(b), s(first), s(nextRound), s(noKey))
+    local wantB = Tempo.Clamp(3, B.TRICKS_BASIC_ATTACK_GAIN, 4)
+    local ok = a == 4 and b == wantB and first and nextRound and not noKey
+    return ok and "PASS" or "FAIL", ("4,%s,true,true,false"):format(s(wantB)),
+        ("%s,%s,%s,%s,%s"):format(s(a), s(b), s(first), s(nextRound), s(noKey))
 end})
 
 -- ---------------------------------------------------------------- live (flaky): prawdziwe tury
@@ -191,24 +200,32 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
                     if max == nil or max < 4 then ctx:Skip("L1.TEMPO", "Tempo w walce", "pula < 4 (" .. s(max) .. ")") return done() end
                     local l = lastOr()
                     if l.first then
-                        ctx:Check("L1.TEMPO.FIRST", "1. tura walki: +1", l.gain == 1, "+1", ("+%s (%s)"):format(s(l.gain), s(l.reason)))
+                        ctx:Check("L1.TEMPO.FIRST", "1. tura walki: zwrot z balans.json",
+                            l.gain == B.TRICKS_TEMPO_FIRST_TURN, "+" .. s(B.TRICKS_TEMPO_FIRST_TURN),
+                            ("+%s (%s)"):format(s(l.gain), s(l.reason)))
                     else
                         ctx:Skip("L1.TEMPO.FIRST", "1. tura walki", "walka trwala przed testem albo brak wyniku 1. tury")
                     end
                     nxt()
                 end)
             end,
-            step("L1.TEMPO.AFTER_ZERO", "po turze z 0: +3", function()
+            step("L1.TEMPO.AFTER_ZERO", "po turze z 0: zwrot z balans.json", function()
                 U.Osi("RemoveStatus", ctx.char, Tempo.MARK)
                 U.SetResource(ctx.char, 0)
             end, function(l)
-                ctx:Check("L1.TEMPO.AFTER_ZERO", "po turze z 0: +3", l.gain == 3 and l.after == 3 and l.tricksSrc == "end",
-                    "+3, 0 -> 3, koniec z TurnEnded", ("+%s, %s -> %s, %s, %s"):format(s(l.gain), s(l.before), s(l.after), s(l.reason), s(l.tricksSrc)))
+                local want = Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max)
+                ctx:Check("L1.TEMPO.AFTER_ZERO", "po turze z 0: zwrot z balans.json",
+                    l.gain == B.TRICKS_TEMPO_EMPTY and l.after == want and l.tricksSrc == "end",
+                    ("+%s, 0 -> %s, koniec z TurnEnded"):format(s(B.TRICKS_TEMPO_EMPTY), s(want)),
+                    ("+%s, %s -> %s, %s, %s"):format(s(l.gain), s(l.before), s(l.after), s(l.reason), s(l.tricksSrc)))
             end),
-            step("L1.TEMPO.AFTER_ONE", "po turze z 1: +2", function()
+            step("L1.TEMPO.AFTER_ONE", "po turze z 1: zwrot z balans.json", function()
                 U.SetResource(ctx.char, 1)
             end, function(l)
-                ctx:Check("L1.TEMPO.AFTER_ONE", "po turze z 1: +2", l.gain == 2 and l.after == l.before + 2, "+2",
+                local want = Tempo.Clamp(1, B.TRICKS_TEMPO_NONEMPTY, max)
+                ctx:Check("L1.TEMPO.AFTER_ONE", "po turze z 1: zwrot z balans.json",
+                    l.gain == B.TRICKS_TEMPO_NONEMPTY and l.after == want,
+                    ("+%s, po zwrocie %s"):format(s(B.TRICKS_TEMPO_NONEMPTY), s(want)),
                     ("+%s, %s -> %s (%s)"):format(s(l.gain), s(l.before), s(l.after), s(l.reason)))
             end),
             -- znacznik nakladany recznie (symulacja haka AT_WeaponTrick); prawdziwy strzal: scenariusz autora w grze

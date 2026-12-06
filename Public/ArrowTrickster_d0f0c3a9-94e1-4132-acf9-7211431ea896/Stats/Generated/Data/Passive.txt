@@ -7,7 +7,7 @@
 // Atut sztukmistrza (Moc + As w rekawie), Odskok. Ukryte haki: AT_WeaponTrick, AT_TrickSpent_Track, AT_Ace, AT_Ace_Miss.
 // ============================================================
 
-// Hak zwyklego ataku (OnAttack): AT_TEMPO_ATTACKED (Tempo, Showman: zwykly atak) + AT_BASIC_HIT przy trafieniu (+1 Trick, Tempo.lua).
+// Hak zwyklego ataku (OnAttack): AT_TEMPO_ATTACKED (Tempo, Showman: zwykly atak) + AT_BASIC_HIT przy trafieniu (zwrot wg TRICKS_BASIC_ATTACK_GAIN).
 // Wzorzec OnAttack + IF(not IsMiss): stara klasa AT_Tempo_Track (sprawdzony w grze BV2). Zwykle ataki = rejestr zwykle_ataki.
 
 new entry "AT_WeaponTrick"

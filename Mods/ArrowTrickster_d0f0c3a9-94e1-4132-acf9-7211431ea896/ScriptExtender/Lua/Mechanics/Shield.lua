@@ -23,6 +23,7 @@ local Log = Ext.Require("Core/Log.lua")
 local C = Ext.Require("Core/Constants.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
+local R = Ext.Require("Core/Registry.lua")
 
 local M = {}
 
@@ -33,11 +34,11 @@ M.SPENT_STATUS = "AT_TRICK_SPENT"
 -- BACKEND "health" (jedyny, Q-B3): zapis Health.TemporaryHp / MaxTemporaryHp wprost + Replicate("Health");
 --   Tarcza DOKLADA SIE do tymczasowego HP z innych zrodel. Wariant "tiers" (statusy AT_SHIELD_TEMPHP_<n>) usuniety (audyt E).
 M.BACKEND = "health"
-M.PER_TRICK_MIN = 1      -- Q-B2
-M.CAP_PER_LEVEL = 3      -- Q-B1: suma nadana w walce <= 3 x poziom
+M.PER_TRICK_MIN = R.balance.SHIELD_MIN_THP_PER_TRICK
+M.CAP_PER_LEVEL = R.balance.SHIELD_CAP_PER_LEVEL
 M.CURTAIN_PASSIVE = "AT_Curtain"   -- Kurtyna (wybor B, v4)
-M.CURTAIN_CAP_PER_LEVEL = 4        -- Kurtyna: limit 4 x poziom
-M.CURTAIN_TRICKS = 2               -- Kurtyna: Tarcza na start walki jak za 2 wydane Tricki
+M.CURTAIN_CAP_PER_LEVEL = R.balance.CURTAIN_CAP_PER_LEVEL
+M.CURTAIN_TRICKS = R.balance.CURTAIN_START_TRICKS
 -- Co zdjac po walce (Q-B4: silnik ma JEDNA pule TemporaryHp, wiec czesc Tarczy to zalozenie). PYTANIE DO AUTORA:
 --   "shield_last"  (domyslnie): obrazenia zjadaja najpierw inne zrodla, Tarcze na koncu -> po walce zdejmujemy
 --                  min(Tarcza, temp HP); Tarcza nigdy nie przechodzi do nastepnej walki, inne zrodla moga stracic.

@@ -25,8 +25,8 @@ M.PASSIVE = "AT_Tempo"
 M.MARK = "AT_TEMPO_ATTACKED"
 
 -- ---------------------------------------------------------------- tabela (pokretla playtestu)
-M.FIRST_TURN_GAIN = 1
-M.GAIN = {zero = 3, some = 2}   -- v4: poprzednia tura skonczona z 0 Trickow / z 1+
+M.FIRST_TURN_GAIN = R.balance.TRICKS_TEMPO_FIRST_TURN
+M.GAIN = {zero = R.balance.TRICKS_TEMPO_EMPTY, some = R.balance.TRICKS_TEMPO_NONEMPTY}
 -- Zrodlo wykrycia zwyklego ataku:
 --   "status" (domyslnie): znacznik AT_TEMPO_ATTACKED z hooka w danych (OnAttack + SpellId; dzialalo w tescie 17:58),
 --   "osiris": Lua po CastedSpell/UsingSpell ze spellem z R.basicAttacks (rejestr: zwykle_ataki; bez hooka w danych).
@@ -35,7 +35,7 @@ M.DETECT = "status"
 
 -- Zwykly atak: +1 Trick (B17).
 M.BASIC_PASSIVE = "AT_WeaponTrick"
-M.BASIC_GAIN = 1
+M.BASIC_GAIN = R.balance.TRICKS_BASIC_ATTACK_GAIN
 -- Z2: napis "Tempo +N" (dane: AT_TEMPO_TXT_0..3, TickType EndTurn). Osi.ApplyStatus: 6 s = 1 tura (Mechanics/DebuffRoll.lua SEC_PER_TURN).
 M.TEXTS = {[0] = "AT_TEMPO_TXT_0", "AT_TEMPO_TXT_1", "AT_TEMPO_TXT_2", "AT_TEMPO_TXT_3"}
 M.TEXT_SEC = 6.0

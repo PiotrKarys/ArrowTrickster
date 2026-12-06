@@ -245,12 +245,14 @@ T.AddSync("state", {id = "ST.SYNC.EXPECTED", name = "progresja: oczekiwane pasyw
     local e6 = Sync.Expected(nil, 6, false)
     local e7 = Sync.Expected(nil, 7, false)
     local e20 = Sync.Expected(nil, 20, false)
+    local pool = 5 * R.balance.TRICKS_PER_LEVEL
     local ok = e1.spells.AT_Lacerating and e1.passives.AT_Moc and e1.passives.AT_Evasion and not e1.passives.AT_Mastery_I
         and e6.passives.AT_Mastery_I and e6.spells.AT_Volley and e6.spells.AT_UmbralStep and e6.spells.AT_Split
         and e7.passives.AT_Mastery_II and not e7.passives.AT_Mastery_I
         and not e20.passives.AT_Mastery_II and e20.passives.AT_Mastery_III and e20.passives.AT_GrandShow and e20.spells.AT_Piercing_I
-        and e20.spells.AT_GrandFinale and e20.spells.AT_Detonator and e20.poolFromLevel == 8
-    return ok and "PASS" or "FAIL", "Mistrzostwo I 5-6, II 7-10, III od 11; AddSpells 1/2/5/8; pula 8", "pula " .. s(e20.poolFromLevel)
+        and e20.spells.AT_GrandFinale and e20.spells.AT_Detonator and e20.poolFromLevel == pool
+    return ok and "PASS" or "FAIL", "Mistrzostwo I 5-6, II 7-10, III od 11; AddSpells 1/2/5/8; pula " .. s(pool),
+        "pula " .. s(e20.poolFromLevel)
 end})
 
 -- ---------------------------------------------------------------- state: Showman, Ostatni trik, Dlugi pokaz

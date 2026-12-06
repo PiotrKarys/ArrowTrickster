@@ -2,6 +2,8 @@
 -- Zrodlo prawdy: tools/at_registry.json (build.ps1 regeneruje przed pakowaniem).
 return {
     balance = {
+        CURTAIN_CAP_PER_LEVEL = 4,
+        CURTAIN_START_TRICKS = 2,
         DMG_AIMED_I = "MainRangedWeapon+Level+2d8,MainRangedWeaponDamageType",
         DMG_AIMED_II = "MainRangedWeapon+Level+3d8,MainRangedWeaponDamageType",
         DMG_AIMED_III = "MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType",
@@ -13,7 +15,23 @@ return {
         DMG_VOLLEY_FIRST = "MainRangedWeapon,MainRangedWeaponDamageType",
         DMG_VOLLEY_FOLLOWUP = "1d4,Piercing",
         DMG_VOLLEY_FOLLOWUP_CRIT = "2d4,Piercing",
+        SHIELD_CAP_PER_LEVEL = 3,
+        SHIELD_MIN_THP_PER_TRICK = 1,
+        TRICKS_ACE_REFUND = 1,
+        TRICKS_AUDIENCE_REFUND = 1,
+        TRICKS_BASIC_ATTACK_GAIN = 1,
+        TRICKS_LADDER_REFUND = 1,
         TRICKS_PER_LEVEL = 3,
+        TRICKS_POOL_GAIN = 1,
+        TRICKS_POOL_THRESHOLD_1 = 4,
+        TRICKS_POOL_THRESHOLD_2 = 8,
+        TRICKS_POOL_THRESHOLD_3 = 12,
+        TRICKS_POOL_THRESHOLD_4 = 16,
+        TRICKS_POOL_THRESHOLD_5 = 20,
+        TRICKS_SHORT_REST_PERCENT = 50,
+        TRICKS_TEMPO_EMPTY = 3,
+        TRICKS_TEMPO_FIRST_TURN = 1,
+        TRICKS_TEMPO_NONEMPTY = 2,
     },
     basicAttacks = {
         "Projectile_MainHandAttack",

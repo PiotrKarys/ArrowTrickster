@@ -56,6 +56,25 @@ def load_registry():
             raise ValueError(f'balans.json: {k} = {v!r} (liczba albo niepusty tekst ASCII bez cudzyslowow)')
     if not isinstance(reg['_balans'].get('TRICKS_PER_LEVEL'), int) or reg['_balans']['TRICKS_PER_LEVEL'] < 1:
         raise ValueError('balans.json: TRICKS_PER_LEVEL musi byc liczba calkowita >= 1')
+    required_ints = {
+        'TRICKS_POOL_THRESHOLD_1': 1, 'TRICKS_POOL_THRESHOLD_2': 1, 'TRICKS_POOL_THRESHOLD_3': 1,
+        'TRICKS_POOL_THRESHOLD_4': 1, 'TRICKS_POOL_THRESHOLD_5': 1, 'TRICKS_POOL_GAIN': 1,
+        'TRICKS_SHORT_REST_PERCENT': 0, 'TRICKS_TEMPO_FIRST_TURN': 0, 'TRICKS_TEMPO_EMPTY': 0,
+        'TRICKS_TEMPO_NONEMPTY': 0, 'TRICKS_BASIC_ATTACK_GAIN': 0, 'TRICKS_ACE_REFUND': 0,
+        'TRICKS_AUDIENCE_REFUND': 0, 'TRICKS_LADDER_REFUND': 0, 'SHIELD_MIN_THP_PER_TRICK': 1,
+        'SHIELD_CAP_PER_LEVEL': 1, 'CURTAIN_CAP_PER_LEVEL': 1, 'CURTAIN_START_TRICKS': 1,
+    }
+    for key, minimum in required_ints.items():
+        value = reg['_balans'].get(key)
+        if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
+            raise ValueError(f'balans.json: {key} musi byc liczba calkowita >= {minimum}')
+    thresholds = [reg['_balans'][f'TRICKS_POOL_THRESHOLD_{i}'] for i in range(1, 6)]
+    if thresholds != sorted(set(thresholds)):
+        raise ValueError('balans.json: progi TRICKS_POOL_THRESHOLD_1..5 musza byc rosnace')
+    if reg['_balans']['TRICKS_SHORT_REST_PERCENT'] > 100:
+        raise ValueError('balans.json: TRICKS_SHORT_REST_PERCENT musi byc w zakresie 0..100')
+    if max(reg['_balans'][key] for key in ('TRICKS_TEMPO_FIRST_TURN', 'TRICKS_TEMPO_EMPTY', 'TRICKS_TEMPO_NONEMPTY')) > 3:
+        raise ValueError('balans.json: wartosci Tempo musza byc w zakresie 0..3 (dostepne opisy statusow 0..3)')
     return reg
 
 
@@ -238,6 +257,20 @@ TRICKS_LOCA = {
     'ha406df1fg77b6g5c75g8b31g9a1b08269e60': [r'(pool of )(\d+)( Tricks)', r'(pulę )(\d+)( trików)'],
     'h6b8ca297g8309g4364g9ea8g8d22f23596eb': [r'(increase by )(\d+)(\.)', r'(rośnie o )(\d+)(\.)'],
 }
+def replace_loca_content(body, handle, text, lang, errors):
+    match = re.search(r'(<content contentuid="' + handle + r'"[^>]*>)(.*?)(</content>)', body)
+    if not match:
+        errors.append(f'loca {lang}: brak uchwytu {handle}')
+        return body
+    return body[:match.start(2)] + text + body[match.end(2):]
+
+
+def polish_tricks(n):
+    if n == 1:
+        return 'trik'
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return 'triki'
+    return 'trik\u00f3w'
 
 
 def gen_tricks_per_level(reg, errors):
@@ -272,6 +305,116 @@ def gen_tricks_per_level(reg, errors):
                 errors.append(f'loca {lang}: {handle} - nie znalazlem liczby trikow do podmiany')
                 continue
             body = body[:m.start(2)] + text + body[m.end(2):]
+        balance = reg['_balans']
+        thresholds = [balance[f'TRICKS_POOL_THRESHOLD_{i}'] for i in range(1, 6)]
+        if lang.startswith('English'):
+            threshold_text = ', '.join(map(str, thresholds[:-1])) + ', and ' + str(thresholds[-1])
+            tempo_text = (
+                f"At the start of your turn in combat, regain {balance['TRICKS_TEMPO_NONEMPTY']} Tricks, "
+                f"or {balance['TRICKS_TEMPO_EMPTY']} if you ended your previous turn with none. "
+                f"You regain nothing if you made a basic attack in your previous turn. "
+                f"On your first turn in combat, regain {balance['TRICKS_TEMPO_FIRST_TURN']} "
+                f"{'Trick' if balance['TRICKS_TEMPO_FIRST_TURN'] == 1 else 'Tricks'}."
+            )
+            pool_text = (
+                f"Your pool of Tricks increases by {balance['TRICKS_POOL_GAIN']} for each combined "
+                f"Dexterity and Charisma modifier threshold met: {threshold_text}."
+            )
+        else:
+            threshold_text = ', '.join(map(str, thresholds[:-1])) + ' oraz ' + str(thresholds[-1])
+            first = balance['TRICKS_TEMPO_FIRST_TURN']
+            nonempty = balance['TRICKS_TEMPO_NONEMPTY']
+            empty = balance['TRICKS_TEMPO_EMPTY']
+            tempo_text = (
+                f"Na początku tury w walce odzyskujesz {nonempty} {polish_tricks(nonempty)}, "
+                f"a {empty} {polish_tricks(empty)}, jeśli poprzednią turę skończyłeś bez trików. "
+                f"Nic nie odzyskujesz, jeśli w poprzedniej turze wykonałeś zwykły atak. "
+                f"W pierwszej turze walki odzyskujesz {first} {polish_tricks(first)}."
+            )
+            pool_text = (
+                f"Twoja pula trików zwiększa się o {balance['TRICKS_POOL_GAIN']} za każdy osiągnięty "
+                f"próg sumy modyfikatorów Zręczności i Charyzmy: {threshold_text}."
+            )
+        short_rest = balance['TRICKS_SHORT_REST_PERCENT']
+        basic_gain = balance['TRICKS_BASIC_ATTACK_GAIN']
+        ace_refund = balance['TRICKS_ACE_REFUND']
+        audience_refund = balance['TRICKS_AUDIENCE_REFUND']
+        ladder_refund = balance['TRICKS_LADDER_REFUND']
+        if lang.startswith('English'):
+            resource_text = (
+                "Resource of the Arrow Trickster. Spent on trick shots. "
+                f"Fully restored on a Long Rest; a Short Rest restores {short_rest}%."
+            )
+            short_rest_text = f"A Short Rest restores {short_rest}% of your Tricks."
+            class_text = (
+                f"You gain a pool of {n} Tricks, the resource of your abilities, plus {balance['TRICKS_POOL_GAIN']} "
+                f"for each combined Dexterity and Charisma modifier threshold met: {threshold_text}. "
+                f"A Long Rest restores all of them; a Short Rest restores {short_rest}% of the pool. "
+                f"In combat, your first basic weapon attack that hits each round restores {basic_gain} "
+                f"{'Trick' if basic_gain == 1 else 'Tricks'}."
+            )
+            ace_text = (
+                "Your abilities deal an extra [1] to targets that already have one of your conditions."
+                "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;Ace in the Hole&lt;/LSTag&gt;: when you miss a target "
+                "with an ability, your next attack against it has &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;Advantage&lt;/LSTag&gt;. "
+                "If that attack is an ability that hits a target with one of your conditions, "
+                f"regain {ace_refund} {'Trick' if ace_refund == 1 else 'Tricks'}."
+            )
+            audience_text = (
+                "When you kill an enemy that has one of your conditions, "
+                f"regain {audience_refund} {'Trick' if audience_refund == 1 else 'Tricks'}. Once per round."
+            )
+            ladder_text = (
+                "On your turn, a &lt;LSTag Tooltip=&quot;CriticalHit&quot;&gt;Critical Hit&lt;/LSTag&gt; with an ability, killing an enemy, "
+                "and your fourth ability in Rhythm each grant one ovation per turn. The first ovation restores an "
+                "&lt;LSTag Tooltip=&quot;Action&quot;&gt;Action&lt;/LSTag&gt;, the second a "
+                "&lt;LSTag Type=&quot;ActionResource&quot; Tooltip=&quot;BonusActionPoint&quot;&gt;Bonus Action&lt;/LSTag&gt;, "
+                f"and the third restores {ladder_refund} {'Trick' if ladder_refund == 1 else 'Tricks'}."
+            )
+        else:
+            resource_text = (
+                "Zasób sztukmistrza łuku. Wydawany na trikowe strzały. "
+                f"Długi odpoczynek przywraca całość, a krótki {short_rest}% zasobu."
+            )
+            short_rest_text = (
+                f"&lt;LSTag Tooltip=&quot;ShortRest&quot;&gt;Krótki odpoczynek&lt;/LSTag&gt; "
+                f"przywraca {short_rest}% twoich trików."
+            )
+            class_text = (
+                f"Zyskujesz pulę {n} trików, zasobu twoich zdolności, plus {balance['TRICKS_POOL_GAIN']} za każdy "
+                f"osiągnięty próg sumy modyfikatorów Zręczności i Charyzmy: {threshold_text}. "
+                f"Długi odpoczynek przywraca całość, a krótki {short_rest}% puli. "
+                f"W walce pierwszy trafiony zwykły atak bronią w rundzie przywraca {basic_gain} "
+                f"{polish_tricks(basic_gain)}."
+            )
+            ace_text = (
+                "Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich negatywnych efektów."
+                "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, "
+                "następny atak przeciwko niemu ma &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;ułatwienie&lt;/LSTag&gt;. "
+                "Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz "
+                f"{ace_refund} {polish_tricks(ace_refund)}."
+            )
+            audience_text = (
+                "Gdy zabijesz wroga z twoim negatywnym efektem, odzyskujesz "
+                f"{audience_refund} {polish_tricks(audience_refund)}. Raz na rundę."
+            )
+            ladder_text = (
+                "W twojej turze &lt;LSTag Tooltip=&quot;CriticalHit&quot;&gt;trafienie krytyczne&lt;/LSTag&gt; zdolnością, zabicie wroga "
+                "i czwarta zdolność w Rytmie dają po jednej owacji raz na turę. Pierwsza owacja przywraca "
+                "&lt;LSTag Tooltip=&quot;Action&quot;&gt;akcję&lt;/LSTag&gt;, druga "
+                "&lt;LSTag Type=&quot;ActionResource&quot; Tooltip=&quot;BonusActionPoint&quot;&gt;akcję dodatkową&lt;/LSTag&gt;, "
+                f"a trzecia przywraca {ladder_refund} {polish_tricks(ladder_refund)}."
+            )
+        body = replace_loca_content(
+            body, 'h61f2891dg30d5g4427gab65g1bbf9515d4c5', tempo_text, lang, errors)
+        body = replace_loca_content(
+            body, 'hecfd9c11g22dfg4e82gb0d5gd556a215d935', pool_text, lang, errors)
+        body = replace_loca_content(body, 'ha2870e3cg6dffg48eagb3f0g2d7577810fe2', resource_text, lang, errors)
+        body = replace_loca_content(body, 'he047e6acge554g456agb922gd01a2f5cc3c1', short_rest_text, lang, errors)
+        body = replace_loca_content(body, 'ha406df1fg77b6g5c75g8b31g9a1b08269e60', class_text, lang, errors)
+        body = replace_loca_content(body, 'h25c7c972ge654g5fceg9818gfaffc7225c14', ace_text, lang, errors)
+        body = replace_loca_content(body, 'h835a43dag6851g59aegbe0fg448f429a5c7a', audience_text, lang, errors)
+        body = replace_loca_content(body, 'hf68caf19gbca8g4e13gabc8ge650af7d59cf', ladder_text, lang, errors)
         out[p] = body
     return out
 

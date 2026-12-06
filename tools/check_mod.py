@@ -660,6 +660,7 @@ def _rules_errors(reg_lists, reg=None):
     """Reguly strukturalne mechanik (przeniesione ze starej klasy: _quick_errors, _show_errors, _ladder_errors; dostosowane do v4)
     + panel awansu (jedna ramka "Akcje" na poziom, R7; unikalne ikony widocznych wpisow)."""
     out = []
+    balance = (reg or {}).get('_balans', {})
     # --- statusy pomocnicze
     for name, e in ENTRIES.items():
         if e['type'] == 'StatusData' and HELPER_STATUS_RE.match(name):
@@ -784,8 +785,10 @@ def _rules_errors(reg_lists, reg=None):
             or resolved(lt, 'StatsFunctors') != 'IF(IsCritical()):ApplyStatus(SELF,AT_LADDER_EV_CRIT,100,0)' or set(_ids(resolved(lt, 'Conditions'))) != ace:
         out.append(f'{lt}: ukryty hak OnAttack, lista ACE, krytyk -> AT_LADDER_EV_CRIT')
     for n, f in (('AT_LADDER_ACTION', 'RestoreResource(ActionPoint,1,0)'), ('AT_LADDER_BONUS', 'RestoreResource(BonusActionPoint,1,0)'),
-                 ('AT_LADDER_TRICK', 'RestoreResource(AT_Tricks,1,0)'), ('AT_ACE_REFUND', 'RestoreResource(AT_Tricks,1,0)'),
-                 ('AT_AUDIENCE_REFUND', 'RestoreResource(AT_Tricks,1,0)'), ('AT_DETO_REFUND', 'RestoreResource(AT_Tricks,3,0)')):
+                 ('AT_LADDER_TRICK', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_LADDER_REFUND")},0)'),
+                 ('AT_ACE_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_ACE_REFUND")},0)'),
+                 ('AT_AUDIENCE_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_AUDIENCE_REFUND")},0)'),
+                 ('AT_DETO_REFUND', 'RestoreResource(AT_Tricks,3,0)')):
         if resolved(n, 'OnApplyFunctors') != f:
             out.append(f'{n}: OnApplyFunctors ma byc {f}')
         if 'DisableCombatlog' in (resolved(n, 'StatusPropertyFlags') or ''):
@@ -833,6 +836,7 @@ def _mechanics_errors():
     out = []
     try:
         reg = json.load(open(os.path.join(ROOT, 'tools', 'at_registry.json'), encoding='utf-8'))
+        balance = json.load(open(os.path.join(ROOT, 'tools', 'balans.json'), encoding='utf-8'))['wartosci']
     except (OSError, ValueError) as e:
         return [f'rejestr nieczytelny: {e}']
     norm = lambda c: ';'.join(sorted(x.strip() for x in (c or '').split(';') if x.strip()))
@@ -1000,9 +1004,9 @@ else:
     for _m in _mechanics_errors():
         err('Mechaniki: ' + _m)
     try:
-        _rl = json.load(open(os.path.join(ROOT, 'tools', 'at_registry.json'), encoding='utf-8'))
         sys.path.insert(0, os.path.join(ROOT, 'tools'))
         import gen_registry as _gr
+        _rl = _gr.load_registry()
         for _m in _rules_errors(_gr.lists(_rl), _rl):
             err('Reguly: ' + _m)
     except (OSError, ValueError, ImportError) as _e:

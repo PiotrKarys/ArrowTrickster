@@ -6,7 +6,7 @@
 // Atut sztukmistrza (Moc + As w rekawie), Odskok. Ukryte haki: AT_WeaponTrick, AT_TrickSpent_Track, AT_Ace, AT_Ace_Miss.
 // ============================================================
 
-// Hak zwyklego ataku (OnAttack): AT_TEMPO_ATTACKED (Tempo, Showman: zwykly atak) + AT_BASIC_HIT przy trafieniu (+1 Trick, Tempo.lua).
+// Hak zwyklego ataku (OnAttack): AT_TEMPO_ATTACKED (Tempo, Showman: zwykly atak) + AT_BASIC_HIT przy trafieniu (zwrot wg TRICKS_BASIC_ATTACK_GAIN).
 // Wzorzec OnAttack + IF(not IsMiss): stara klasa AT_Tempo_Track (sprawdzony w grze BV2). Zwykle ataki = rejestr zwykle_ataki.
 
 new entry "AT_WeaponTrick"
@@ -25,7 +25,7 @@ data "DisplayName" "hc5bae0b2gd5b4g4421g964bg762f570b6f49;1"
 data "Description" "hecfd9c11g22dfg4e82gb0d5gd556a215d935;1"
 data "Properties" "IsHidden"
 data "BoostContext" "OnCreate;OnEquip;OnLongRest;OnShortRest"
-data "Boosts" "IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 4)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 8)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 12)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 16)):ActionResource(AT_Tricks,1,0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= 20)):ActionResource(AT_Tricks,1,0)"
+data "Boosts" "IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= {{VAL:TRICKS_POOL_THRESHOLD_1}})):ActionResource(AT_Tricks,{{VAL:TRICKS_POOL_GAIN}},0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= {{VAL:TRICKS_POOL_THRESHOLD_2}})):ActionResource(AT_Tricks,{{VAL:TRICKS_POOL_GAIN}},0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= {{VAL:TRICKS_POOL_THRESHOLD_3}})):ActionResource(AT_Tricks,{{VAL:TRICKS_POOL_GAIN}},0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= {{VAL:TRICKS_POOL_THRESHOLD_4}})):ActionResource(AT_Tricks,{{VAL:TRICKS_POOL_GAIN}},0);IF(ConditionResult(GetModifier(context.Source.Dexterity)+GetModifier(context.Source.Charisma) >= {{VAL:TRICKS_POOL_THRESHOLD_5}})):ActionResource(AT_Tricks,{{VAL:TRICKS_POOL_GAIN}},0)"
 
 new entry "AT_TricksShortRest"
 type "PassiveData"
@@ -34,7 +34,7 @@ data "Description" "he047e6acge554g456agb922gd01a2f5cc3c1;2"
 data "Icon" "AT_Icon_ShortRest"
 data "Properties" "IsHidden"
 data "StatsFunctorContext" "OnShortRest"
-data "StatsFunctors" "RestoreResource(AT_Tricks, 50%, 0)"
+data "StatsFunctors" "RestoreResource(AT_Tricks, {{VAL:TRICKS_SHORT_REST_PERCENT}}%, 0)"
 
 // Hak "wydano Tricka" (zapas Tarczy). Wzorzec: Mind Weaver MINDWEAVER_EtherealMastery (OnCast + HasUseCosts).
 
@@ -105,7 +105,7 @@ new entry "AT_ShieldOfTricks"
 type "PassiveData"
 data "DisplayName" "h62ab8ff0gebf7g4fadg9db0g8c41154aab96;2"
 data "Description" "hab94abc2gf92eg40f9g828dg84279ed7c4bf;5"
-data "DescriptionParams" "GainTemporaryHitPoints(max(1,DexterityModifier+CharismaModifier));GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*3)"
+data "DescriptionParams" "GainTemporaryHitPoints(max({{VAL:SHIELD_MIN_THP_PER_TRICK}},DexterityModifier+CharismaModifier));GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*{{VAL:SHIELD_CAP_PER_LEVEL}})"
 data "Icon" "AT_Icon_ShieldOfTricks"
 data "Properties" "Highlighted"
 
@@ -127,7 +127,7 @@ new entry "AT_Curtain"
 type "PassiveData"
 data "DisplayName" "ha34b3782g0f0cg569bg9b6bg53c8acfcceff;2"
 data "Description" "h3d090bf3g8816g5970g9e17g13c1a666bc9d;2"
-data "DescriptionParams" "GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*4)"
+data "DescriptionParams" "GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*{{VAL:CURTAIN_CAP_PER_LEVEL}})"
 data "Icon" "AT_Icon_Curtain"
 data "Properties" "Highlighted"
 

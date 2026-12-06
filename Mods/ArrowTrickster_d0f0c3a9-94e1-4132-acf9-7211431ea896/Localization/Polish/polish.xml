@@ -62,7 +62,7 @@
     <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="3">Odwrócenie uwagi: następne 4</content>
     <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="1">Zręczne dłonie</content>
     <content contentuid="h60fe1689gfa34g443bg89c3g0711fd8a9545" version="5">Gdy wróg zada ci obrażenia, stań się &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;niewidzialny&lt;/LSTag&gt; i teleportuj się 3 m od atakującego. Raz na walkę.</content>
-    <content contentuid="h61f2891dg30d5g4427gab65g1bbf9515d4c5" version="6">Na początku tury w walce odzyskujesz 2 triki, a 3, jeśli poprzednią turę skończyłeś bez trików. Nic nie odzyskujesz, jeśli w poprzedniej turze wykonałeś zwykły atak. W pierwszej turze walki odzyskujesz 1 trik.</content>
+    <content contentuid="h61f2891dg30d5g4427gab65g1bbf9515d4c5" version="6">Na początku tury w walce odzyskujesz 2 triki, a 3 triki, jeśli poprzednią turę skończyłeś bez trików. Nic nie odzyskujesz, jeśli w poprzedniej turze wykonałeś zwykły atak. W pierwszej turze walki odzyskujesz 1 trik.</content>
     <content contentuid="h62ab8ff0gebf7g4fadg9db0g8c41154aab96" version="2">Mistrz ceremonii</content>
     <content contentuid="h62e1f21dg9168g4369gaec3g26b96414cd2d" version="1">Wielki finał</content>
     <content contentuid="h64790d9ag99fcg48fdg8f78gc84ca228a5ce" version="3">Rozdanie: Krwawienie</content>
@@ -105,7 +105,7 @@
     <content contentuid="h9f8b375fg65bbg4b4egb25bg4b99cb732907" version="2">&lt;LSTag Tooltip="MovementSpeed"&gt;Prędkość ruchu&lt;/LSTag&gt; zmniejszona o połowę do początku następnej tury.</content>
     <content contentuid="ha0048112g3603g47dbg984eg75ddfa84f13d" version="6">Odejmuje 1k4 od &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; i &lt;LSTag Tooltip="SavingThrow"&gt;rzutów obronnych&lt;/LSTag&gt;. Ponowne nałożenie dodaje turę; przy 5 turach efekt nasila się na 2 tury.</content>
     <content contentuid="ha271a17bg7b68g4df2gaff6g28218d25d9c1" version="1">Wielki finał</content>
-    <content contentuid="ha2870e3cg6dffg48eagb3f0g2d7577810fe2" version="1">Zasób sztukmistrza łuku. Wydawany na trikowe strzały. Odnawia się w pełni po długim odpoczynku, a w połowie po krótkim odpoczynku.</content>
+    <content contentuid="ha2870e3cg6dffg48eagb3f0g2d7577810fe2" version="1">Zasób sztukmistrza łuku. Wydawany na trikowe strzały. Długi odpoczynek przywraca całość, a krótki 50% zasobu.</content>
     <content contentuid="ha5a316e8g1f13g409fgac6dgeaf3c3803c89" version="2">Rytm: doping</content>
     <content contentuid="ha94e2213g15bdg406bga779g5a1f171d8b23" version="2">Zguba</content>
     <content contentuid="hab89af76g79bcg4d9fgbf20g2c4a98ad3256" version="2">Deszcz sztuczek</content>
@@ -134,7 +134,7 @@
     <content contentuid="hd85c8565g27efg4e8ag92a6gf55c685c155a" version="3">Cios Prestiżu</content>
     <content contentuid="hdb528253ge160g42edga53dg7b5e8666be07" version="6">Gdy wróg zada ci obrażenia, możesz użyć &lt;LSTag Type="ActionResource" Tooltip="ReactionActionPoint"&gt;reakcji&lt;/LSTag&gt; i 1 triku, by stać się &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;niewidzialny&lt;/LSTag&gt; i teleportować się [1] dalej. Będąc niewidzialnym, masz &lt;LSTag Tooltip="Advantage"&gt;ułatwienie&lt;/LSTag&gt; w &lt;LSTag Tooltip="AttackRoll"&gt;testach ataku&lt;/LSTag&gt;. Raz na walkę.</content>
     <content contentuid="hde36a281gdf8ag4bebg984egeb829594c574" version="5">Otrzymuje [1] na początku każdej tury. Ponowne nałożenie dodaje turę; przy 5 turach efekt nasila się na 2 tury.</content>
-    <content contentuid="he047e6acge554g456agb922gd01a2f5cc3c1" version="2">&lt;LSTag Tooltip="ShortRest"&gt;Krótki odpoczynek&lt;/LSTag&gt; przywraca połowę twoich trików.</content>
+    <content contentuid="he047e6acge554g456agb922gd01a2f5cc3c1" version="2">&lt;LSTag Tooltip=&quot;ShortRest&quot;&gt;Krótki odpoczynek&lt;/LSTag&gt; przywraca 50% twoich trików.</content>
     <content contentuid="he2d8fc81g8202g4e91g9746g429b9e44f825" version="1">Odmierzony krok</content>
     <content contentuid="he540210dgf8b0g4d17g917cg72b94f426290" version="2">Rytm 3</content>
     <content contentuid="he55666b6g56a2g49fagb6f2gd28ab6c8c7a0" version="3">Gwóźdź programu</content>
@@ -143,12 +143,12 @@
     <content contentuid="he86165d8gcdf9g468fgacfcgaa2856a2e02f" version="3">Mignięcie</content>
     <content contentuid="he9305fcfg906fg46e5gb12cg9b10322e102e" version="2">Rytm III</content>
     <content contentuid="heba96e3cg1135g41a7g9f81g45c07e1bcae9" version="2">Seria</content>
-    <content contentuid="hecfd9c11g22dfg4e82gb0d5gd556a215d935" version="1">Twoja pula trików rośnie o 1 za każde 4 punkty sumy modyfikatorów Zręczności i Charyzmy.</content>
+    <content contentuid="hecfd9c11g22dfg4e82gb0d5gd556a215d935" version="1">Twoja pula trików zwiększa się o 1 za każdy osiągnięty próg sumy modyfikatorów Zręczności i Charyzmy: 4, 8, 12, 16 oraz 20.</content>
     <content contentuid="hf1341466g0dd7g446dgbc06g7993f3feb94e" version="3">Odwrócenie uwagi wyczerpane</content>
     <content contentuid="hf1c7e504ga26bg4398gbb5bgf5a7a6f1f798" version="6">Następna zdolność przyspieszona Szybkimi sztuczkami kosztuje tyle dodatkowych trików.</content>
     <content contentuid="hf30e6febgf90ag4e08g9850gdda62f4d3971" version="1">Twoje ataki zadają trafienie krytyczne przy wyniku 19 lub 20.</content>
     <content contentuid="hf48afc37gc7c1g4ca4gbc89g32e218681e8e" version="2">Owacja: trik</content>
-    <content contentuid="hf68caf19gbca8g4e13gabc8ge650af7d59cf" version="4">W twojej turze &lt;LSTag Tooltip="CriticalHit"&gt;trafienie krytyczne&lt;/LSTag&gt; zdolnością, zabicie wroga i czwarta zdolność w Rytmie dają po jednej owacji raz na turę. Pierwsza owacja przywraca &lt;LSTag Tooltip="Action"&gt;akcję&lt;/LSTag&gt;, druga &lt;LSTag Type="ActionResource" Tooltip="BonusActionPoint"&gt;akcję dodatkową&lt;/LSTag&gt;, trzecia trik.</content>
+    <content contentuid="hf68caf19gbca8g4e13gabc8ge650af7d59cf" version="4">W twojej turze &lt;LSTag Tooltip=&quot;CriticalHit&quot;&gt;trafienie krytyczne&lt;/LSTag&gt; zdolnością, zabicie wroga i czwarta zdolność w Rytmie dają po jednej owacji raz na turę. Pierwsza owacja przywraca &lt;LSTag Tooltip=&quot;Action&quot;&gt;akcję&lt;/LSTag&gt;, druga &lt;LSTag Type=&quot;ActionResource&quot; Tooltip=&quot;BonusActionPoint&quot;&gt;akcję dodatkową&lt;/LSTag&gt;, a trzecia przywraca 1 trik.</content>
     <content contentuid="hf91b6a78gd314g42b7gbc4cg557264370e65" version="1">Mistrzostwo trików III</content>
     <content contentuid="hfa44064fg9359g4ad1gbd7bgf2be6a5d08ed" version="2">Rytm 2</content>
     <content contentuid="hfadcf3bag0f56g4c76g8d95g7670383ac3cf" version="3">Sokole oko</content>
@@ -160,7 +160,7 @@
     <content contentuid="ha34b3782g0f0cg569bg9b6bg53c8acfcceff" version="2">Podniesienie kurtyny</content>
     <content contentuid="h62496e16g0088g561agb014g47a94d7a0bbe" version="5">Twoje zdolności się wzmacniają:&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Aimed_II"&gt;Gwóźdź programu&lt;/LSTag&gt;: 3k8 zamiast 2k8 i bez kary -1 do &lt;LSTag Tooltip="AttackRoll"&gt;testu ataku&lt;/LSTag&gt;.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Sleight"&gt;Przetasowanie&lt;/LSTag&gt;: ty i sojusznicy w promieniu 6 m zyskujecie też +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury.</content>
     <content contentuid="hf10e01c3gb7d6g5ffag8507g4573122b1472" version="5">Twoje zdolności znów się wzmacniają:&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Aimed_II"&gt;Gwóźdź programu&lt;/LSTag&gt;: 4k8 zamiast 3k8, a zamiast unieruchomienia twoja &lt;LSTag Tooltip="MovementSpeed"&gt;prędkość ruchu&lt;/LSTag&gt; spada o połowę.&lt;br&gt;- &lt;LSTag Type="Spell" Tooltip="AT_Sleight"&gt;Przetasowanie&lt;/LSTag&gt;: twoja następna zdolność w tej turze nie przerywa &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Rytmu&lt;/LSTag&gt;.</content>
-    <content contentuid="h25c7c972ge654g5fceg9818gfaffc7225c14" version="4">Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich negatywnych efektów.&lt;br&gt;&lt;LSTag Type="Status" Tooltip="AT_ACE_MARK"&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, następny atak przeciwko niemu ma &lt;LSTag Tooltip="Advantage"&gt;ułatwienie&lt;/LSTag&gt;. Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz 1 trik.</content>
+    <content contentuid="h25c7c972ge654g5fceg9818gfaffc7225c14" version="4">Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich negatywnych efektów.&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, następny atak przeciwko niemu ma &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;ułatwienie&lt;/LSTag&gt;. Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz 1 trik.</content>
     <content contentuid="h962cc0f1g03d8g5c58ga420gf19154e4f220" version="5">Gdy aktywne, zdolności za &lt;LSTag Tooltip="Action"&gt;akcję&lt;/LSTag&gt; kosztują zamiast niej dodatkowe triki. Koszt rośnie z każdym użyciem w turze (1, 2, 4, 8) i wraca do 1 na początku tury. Nie dotyczy zwykłych ataków ani &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Prestiżu&lt;/LSTag&gt;.</content>
     <content contentuid="h0e175ebdg9921g57dbg84f6g9d4dc87f45e6" version="4">Gdy jest aktywne, możesz przechwycić atak wroga na sojusznika w promieniu [1]: atak zostaje anulowany, a twoje efekty znikają z atakującego. Pierwsze przechwycenie kosztuje 2 triki, drugie 4. Najwyżej dwa na walkę.</content>
     <content contentuid="h8f0778e3g693cg5ac5ga245g9dc336fd7fd3" version="4">Widzisz w ciemności do [1], także magicznej.&lt;br&gt;Gdy jesteś lekko lub mocno osłonięty, twoje zdolności kosztują 1 trik mniej (minimum 1). Nie dotyczy odbić &lt;LSTag Type="Spell" Tooltip="AT_Split"&gt;Serii&lt;/LSTag&gt;, &lt;LSTag Type="Spell" Tooltip="AT_Detonator"&gt;Prestiżu&lt;/LSTag&gt; ani &lt;LSTag Type="Passive" Tooltip="AT_Sentinel"&gt;Odwrócenia uwagi&lt;/LSTag&gt;.</content>
@@ -170,7 +170,7 @@
     <content contentuid="h87c4b56fg7e5bg5692gb4e5g491737c4ec75" version="1">Numer sceniczny</content>
     <content contentuid="hefaf507fgd3fdg5a3dg9dcag36e75a32af18" version="1">Biegłość w sztyletach</content>
     <content contentuid="h34276a43g48d3g5200gb495ge20c9c14859f" version="1">Biegłość w broni prostej</content>
-    <content contentuid="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="2">Zyskujesz pulę 3 trików, zasobu twoich zdolności, plus 1 za każde 4 punkty sumy modyfikatorów &lt;LSTag Tooltip="Dexterity"&gt;Zręczności&lt;/LSTag&gt; i &lt;LSTag Tooltip="Charisma"&gt;Charyzmy&lt;/LSTag&gt;. Długi odpoczynek przywraca wszystkie, krótki połowę.&lt;br&gt;&lt;br&gt;W walce twój pierwszy trafiony zwykły atak bronią w rundzie przywraca 1 trik.</content>
+    <content contentuid="ha406df1fg77b6g5c75g8b31g9a1b08269e60" version="2">Zyskujesz pulę 3 trików, zasobu twoich zdolności, plus 1 za każdy osiągnięty próg sumy modyfikatorów Zręczności i Charyzmy: 4, 8, 12, 16 oraz 20. Długi odpoczynek przywraca całość, a krótki 50% puli. W walce pierwszy trafiony zwykły atak bronią w rundzie przywraca 1 trik.</content>
     <content contentuid="h3155c5bfg8ad7g59bfgad05gac3765d385d6" version="1">Triki</content>
     <content contentuid="ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021" version="3">Oddaj ciężki strzał, który zadaje [1]. Do następnej tury nie możesz się poruszać. -1 do &lt;LSTag Tooltip="AttackRoll"&gt;testu ataku&lt;/LSTag&gt;. Raz na turę.</content>
     <content contentuid="hbd2e35e6g6686g5075gaaa7gedeafa84cc9d" version="3">Oddaj ciężki strzał, który zadaje [1]. Do następnej tury nie możesz się poruszać. Raz na turę.</content>

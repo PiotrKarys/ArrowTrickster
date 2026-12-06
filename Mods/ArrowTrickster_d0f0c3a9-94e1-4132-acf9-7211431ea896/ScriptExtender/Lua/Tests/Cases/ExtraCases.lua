@@ -29,6 +29,7 @@ local Events = Ext.Require("Core/Events.lua")
 local Volley = Ext.Require("Mechanics/Volley.lua")
 
 local s = K.s
+local B = R.balance
 
 -- rowne (tostring) + komunikat
 local function eq(ctx, id, name, got, want)
@@ -467,20 +468,23 @@ T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Ev
     local function g(...) local gain, why = Tempo.Gain(...) return s(gain) .. "/" .. s(why) end
     -- kolejnosc: pierwsza tura > zwykly atak > tabela (Straznik mroku nie kasuje Tempa, autor 2026-12-03)
     eq(ctx, I .. "G.NO_CANCEL_API", "brak Tempo.CancelNext (Straznik bez wplywu na Tempo)", s(Tempo.CancelNext), "nil")
-    eq(ctx, I .. "G.STALE_OPTS", "stary argument {cancelled = true} ignorowany", g(0, false, false, 5, {cancelled = true}), "3/zero")
-    eq(ctx, I .. "G.FIRST", "pierwsza tura: +1 mimo ataku", g(0, true, true, 5), "1/first")
-    eq(ctx, I .. "G.FIRST2", "pierwsza tura: +1 mimo 0 Trickow", g(0, false, true, 5), "1/first")
+    eq(ctx, I .. "G.STALE_OPTS", "stary argument {cancelled = true} ignorowany", g(0, false, false, 5, {cancelled = true}), B.TRICKS_TEMPO_EMPTY .. "/zero")
+    eq(ctx, I .. "G.FIRST", "pierwsza tura: wartosc z balans.json mimo ataku", g(0, true, true, 5), B.TRICKS_TEMPO_FIRST_TURN .. "/first")
+    eq(ctx, I .. "G.FIRST2", "pierwsza tura: wartosc z balans.json mimo 0 Trickow", g(0, false, true, 5), B.TRICKS_TEMPO_FIRST_TURN .. "/first")
     eq(ctx, I .. "G.ATTACK", "atak w poprzedniej turze: 0", g(0, true, false, 5), "0/attack")
-    eq(ctx, I .. "G.ZERO", "0 Trickow na koncu tury: +3", g(0, false, false, 5), "3/zero")
-    eq(ctx, I .. "G.SOME1", "1 Trick na koncu tury: +2", g(1, false, false, 5), "2/some")
-    eq(ctx, I .. "G.SOME8", "8 Trickow na koncu tury: +2", g(8, false, false, 5), "2/some")
-    eq(ctx, I .. "G.NIL", "Tricki nil = 0: +3", g(nil, false, false, nil), "3/zero")
-    eq(ctx, I .. "G.NEG", "Tricki ujemne = 0: +3", g(-2, false, false, 5), "3/zero")
-    eq(ctx, I .. "G.STR", "Tricki jako napis \"2\"", g("2", false, false, 5), "2/some")
-    eq(ctx, I .. "G.TEXT", "Tricki jako napis \"x\" = 0", g("x", false, false, 5), "3/zero")
+    eq(ctx, I .. "G.ZERO", "0 Trickow na koncu tury: zwrot z balans.json", g(0, false, false, 5), B.TRICKS_TEMPO_EMPTY .. "/zero")
+    eq(ctx, I .. "G.SOME1", "1 Trick na koncu tury: zwrot z balans.json", g(1, false, false, 5), B.TRICKS_TEMPO_NONEMPTY .. "/some")
+    eq(ctx, I .. "G.SOME8", "8 Trickow na koncu tury: zwrot z balans.json", g(8, false, false, 5), B.TRICKS_TEMPO_NONEMPTY .. "/some")
+    eq(ctx, I .. "G.NIL", "Tricki nil = 0: zwrot z balans.json", g(nil, false, false, nil), B.TRICKS_TEMPO_EMPTY .. "/zero")
+    eq(ctx, I .. "G.NEG", "Tricki ujemne = 0: zwrot z balans.json", g(-2, false, false, 5), B.TRICKS_TEMPO_EMPTY .. "/zero")
+    eq(ctx, I .. "G.STR", "Tricki jako napis \"2\"", g("2", false, false, 5), B.TRICKS_TEMPO_NONEMPTY .. "/some")
+    eq(ctx, I .. "G.TEXT", "Tricki jako napis \"x\" = 0", g("x", false, false, 5), B.TRICKS_TEMPO_EMPTY .. "/zero")
     -- poziom nie wplywa na wynik (v4: bez rang Tempa)
     local same = true
-    for lv = 1, 20 do if g(0, false, false, lv) ~= "3/zero" or g(2, false, false, lv) ~= "2/some" then same = false end end
+    for lv = 1, 20 do
+        if g(0, false, false, lv) ~= B.TRICKS_TEMPO_EMPTY .. "/zero"
+            or g(2, false, false, lv) ~= B.TRICKS_TEMPO_NONEMPTY .. "/some" then same = false end
+    end
     ctx:Check(I .. "G.LEVEL", "wynik niezalezny od poziomu 1-20", same, "tak", s(same))
     -- Clamp
     local cl = {
@@ -511,11 +515,13 @@ T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Ev
     -- Evaluate
     local now = {amount = 2, max = 8, level = 5, roundKey = "c#2", atkStatus = false}
     local e1 = Tempo.Evaluate({inTurn = false, lastKey = "c#1", tricksEnd = 0}, now)
-    eq(ctx, I .. "E.NORMAL", "0 Trickow na koncu: +3, nowa wartosc 5", s(e1.gain) .. "/" .. s(e1.newAmount) .. "/" .. s(e1.tricksSrc), "3/5/end")
+    eq(ctx, I .. "E.NORMAL", "0 Trickow na koncu: zwrot z balans.json", s(e1.gain) .. "/" .. s(e1.newAmount) .. "/" .. s(e1.tricksSrc),
+        B.TRICKS_TEMPO_EMPTY .. "/" .. Tempo.Clamp(2, B.TRICKS_TEMPO_EMPTY, 8) .. "/end")
     local e2 = Tempo.Evaluate({}, now)
-    eq(ctx, I .. "E.NOST", "stan pusty: tricksEnd z biezacego zasobu (2 -> some)", s(e2.gain) .. "/" .. s(e2.tricksSrc), "2/now")
+    eq(ctx, I .. "E.NOST", "stan pusty: tricksEnd z biezacego zasobu (2 -> some)", s(e2.gain) .. "/" .. s(e2.tricksSrc),
+        B.TRICKS_TEMPO_NONEMPTY .. "/now")
     local e3 = Tempo.Evaluate(nil, now)
-    eq(ctx, I .. "E.NIL", "st nil nie rzuca bledu", s(e3.skip) .. "/" .. s(e3.gain), "false/2")
+    eq(ctx, I .. "E.NIL", "st nil nie rzuca bledu", s(e3.skip) .. "/" .. s(e3.gain), "false/" .. B.TRICKS_TEMPO_NONEMPTY)
     local e4 = Tempo.Evaluate({inTurn = true, lastKey = "c#2", tricksEnd = 0}, now)
     ctx:Check(I .. "E.DUP", "duplikat TurnStarted (ta sama runda w trakcie tury): pominiety, stan bez zmian", e4.skip == true and e4.reason == "dup" and e4.gain == nil,
         "skip/dup/bez zwrotu", s(e4.skip) .. "/" .. s(e4.reason) .. "/" .. s(e4.gain))
@@ -533,12 +539,13 @@ T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Ev
     ctx:Check(I .. "E.NOMUTATE", "Evaluate nie zmienia wejsciowego stanu", orig.first == true and orig.inTurn == nil, "bez zmian", s(orig.first) .. "/" .. s(orig.inTurn))
     -- pierwsza tura w Evaluate
     local ef = Tempo.Evaluate({first = true, tricksEnd = 0}, now)
-    eq(ctx, I .. "E.FIRST", "first w stanie: +1", s(ef.gain) .. "/" .. s(ef.newAmount), "1/3")
+    eq(ctx, I .. "E.FIRST", "first w stanie: zwrot z balans.json", s(ef.gain) .. "/" .. s(ef.newAmount),
+        B.TRICKS_TEMPO_FIRST_TURN .. "/" .. Tempo.Clamp(2, B.TRICKS_TEMPO_FIRST_TURN, 8))
     -- przepelnienie: pula pelna -> brak zmiany
     local ef2 = Tempo.Evaluate({tricksEnd = 0}, {amount = 8, max = 8, level = 5, roundKey = "c#3", atkStatus = false})
     eq(ctx, I .. "E.FULL", "pula pelna: zwrot +3 nie przekracza maksimum", ef2.newAmount, 8)
     local ef3 = Tempo.Evaluate({tricksEnd = 0}, {amount = 6, max = 8, level = 5, roundKey = "c#3", atkStatus = false})
-    eq(ctx, I .. "E.PARTIAL", "6/8 + 3 -> 8", ef3.newAmount, 8)
+    eq(ctx, I .. "E.PARTIAL", "6/8 + zwrot z balans.json", ef3.newAmount, Tempo.Clamp(6, B.TRICKS_TEMPO_EMPTY, 8))
     -- tryb wykrywania ataku: status (domyslnie) vs osiris
     eq(ctx, I .. "DETECT.DEFAULT", "domyslnie wykrywanie przez status znacznika", Tempo.DETECT, "status")
     local atk = Tempo.Evaluate({tricksEnd = 0, atkOsi = true}, {amount = 2, max = 8, roundKey = "c#9", atkStatus = false})
@@ -553,11 +560,13 @@ T.Add("state", {id = "ST.EXTRA.TEMPO", name = "Tempo: kolejnosc regul, Clamp, Ev
         return s(a.attacked) .. "/" .. s(a.gain) .. "," .. s(b.attacked) .. "/" .. s(b.gain)
     end)
     Tempo.DETECT = old
-    eq(ctx, I .. "DETECT.OSIRIS", "tryb osiris: liczy sie atkOsi, nie status", ok and res or ("blad: " .. s(res)), "true/0,false/3")
+    eq(ctx, I .. "DETECT.OSIRIS", "tryb osiris: liczy sie atkOsi, nie status", ok and res or ("blad: " .. s(res)),
+        "true/0,false/" .. B.TRICKS_TEMPO_EMPTY)
     eq(ctx, I .. "DETECT.RESTORED", "tryb przywrocony", Tempo.DETECT, old)
     -- tabela zwrotow = decyzja v4
-    eq(ctx, I .. "TABLE", "tabela v4: pierwsza tura 1, po 0 Trickow 3, po 1+ 2", s(Tempo.FIRST_TURN_GAIN) .. "/" .. s(Tempo.GAIN.zero) .. "/" .. s(Tempo.GAIN.some), "1/3/2")
-    eq(ctx, I .. "BASIC", "zwykly atak +1 Trick", Tempo.BASIC_GAIN, 1)
+    eq(ctx, I .. "TABLE", "tabela Tempo", s(Tempo.FIRST_TURN_GAIN) .. "/" .. s(Tempo.GAIN.zero) .. "/" .. s(Tempo.GAIN.some),
+        s(R.balance.TRICKS_TEMPO_FIRST_TURN) .. "/" .. s(R.balance.TRICKS_TEMPO_EMPTY) .. "/" .. s(R.balance.TRICKS_TEMPO_NONEMPTY))
+    eq(ctx, I .. "BASIC", "zwykly atak: zwrot z balans.json", Tempo.BASIC_GAIN, R.balance.TRICKS_BASIC_ATTACK_GAIN)
     done()
 end})
 
@@ -961,12 +970,21 @@ end})
 -- ================================================================ Tarcza ze sztuczek: brzegi i niezmienniki
 T.Add("state", {id = "ST.EXTRA.SHIELD", name = "Tarcza: PerTrick/Cap/DetectSpent/Reconcile/Plan/EndPlan (brzegi) i niezmienniki limitu", layer = "L2", run = function(ctx, done)
     local I = "ST.EXTRA.SHIELD."
-    local pt = {{nil, nil, 1}, {0, 0, 1}, {-3, 1, 1}, {3, 2, 5}, {"2", "1", 3}, {1, 0, 1}, {-1, 2, 1}, {5, -2, 3}}
-    for _, c in ipairs(pt) do eq(ctx, I .. ("PER.%s.%s"):format(s(c[1]), s(c[2])), ("PerTrick(%s, %s)"):format(s(c[1]), s(c[2])), Shield.PerTrick(c[1], c[2]), c[3]) end
-    local cp = {{nil, false, 0}, {-1, false, 0}, {0, false, 0}, {1, false, 3}, {20, false, 60}, {"10", false, 30}, {1, true, 4}, {20, true, 80}, {nil, true, 0}, {0, true, 0}}
-    for _, c in ipairs(cp) do eq(ctx, I .. ("CAP.%s.%s"):format(s(c[1]), s(c[2])), ("Cap(%s, %s)"):format(s(c[1]), s(c[2])), Shield.Cap(c[1], c[2]), c[3]) end
-    eq(ctx, I .. "CAP.RATIO", "limit: 3 x poziom, Kurtyna 4 x poziom (A3)", Shield.CAP_PER_LEVEL .. "/" .. Shield.CURTAIN_CAP_PER_LEVEL, "3/4")
-    eq(ctx, I .. "CURTAIN.TRICKS", "Kurtyna: Tarcza jak za 2 Tricki (A3)", Shield.CURTAIN_TRICKS, 2)
+    local pt = {{nil, nil}, {0, 0}, {-3, 1}, {3, 2}, {"2", "1"}, {1, 0}, {-1, 2}, {5, -2}}
+    for _, c in ipairs(pt) do
+        local expected = math.max(Shield.PER_TRICK_MIN, (tonumber(c[1]) or 0) + (tonumber(c[2]) or 0))
+        eq(ctx, I .. ("PER.%s.%s"):format(s(c[1]), s(c[2])), ("PerTrick(%s, %s)"):format(s(c[1]), s(c[2])), Shield.PerTrick(c[1], c[2]), expected)
+    end
+    local cp = {{nil, false}, {-1, false}, {0, false}, {1, false}, {20, false}, {"10", false}, {1, true}, {20, true}, {nil, true}, {0, true}}
+    for _, c in ipairs(cp) do
+        local level = math.max(0, tonumber(c[1]) or 0)
+        local perLevel = c[2] and B.CURTAIN_CAP_PER_LEVEL or B.SHIELD_CAP_PER_LEVEL
+        local expected = level * perLevel
+        eq(ctx, I .. ("CAP.%s.%s"):format(s(c[1]), s(c[2])), ("Cap(%s, %s)"):format(s(c[1]), s(c[2])), Shield.Cap(c[1], c[2]), expected)
+    end
+    eq(ctx, I .. "CAP.RATIO", "limit Tarczy z balans.json", Shield.CAP_PER_LEVEL .. "/" .. Shield.CURTAIN_CAP_PER_LEVEL,
+        R.balance.SHIELD_CAP_PER_LEVEL .. "/" .. R.balance.CURTAIN_CAP_PER_LEVEL)
+    eq(ctx, I .. "CURTAIN.TRICKS", "Kurtyna: liczba Trickow z balans.json", Shield.CURTAIN_TRICKS, R.balance.CURTAIN_START_TRICKS)
     -- DetectSpent
     local ds = {
         {"NIL_PREV", nil, 8, 5, 8, 0}, {"NIL_NOW", 5, 8, nil, 8, 0}, {"SAME", 5, 8, 5, 8, 0}, {"GAIN", 5, 8, 6, 8, 0}, {"SPEND", 5, 8, 3, 8, 2},

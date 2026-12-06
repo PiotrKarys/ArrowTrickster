@@ -9,6 +9,7 @@
 --   liczy sie stan w chwili trafienia (debuff z tego samego strzalu wchodzi pozniej: DebuffRoll z odstepem napisow).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
+local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
@@ -50,7 +51,7 @@ function M.OnHit(target, caster)
     U.Osi("ApplyStatus", caster, M.REFUND, M.REFUND_SEC, 1, caster)
     stats.refunds = stats.refunds + 1
     TC.Journal("ace_refund", U.Guid(caster), {target = U.Guid(target), because = st})
-    Log.Info("as w rekawie: +1 Trick (cel ma " .. tostring(st) .. ")")
+    Log.Info(("as w rekawie: +%d Trick (cel ma %s)"):format(R.balance.TRICKS_ACE_REFUND, tostring(st)))
     return true, "ok"
 end
 

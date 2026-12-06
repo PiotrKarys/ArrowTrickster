@@ -525,9 +525,11 @@ T.Add("static", {id = "S.P5N.POWER", name = "Moc / As w rekawie / Publicznosc: d
     ctx:Check("S.P5N.POWER.PASSIVE", "Moc: pasywka AT_Moc na poz. 1", Power.PASSIVE == "AT_Moc" and K.passiveAt(1, "AT_Moc"), "tak", "nie")
     K.exists(ctx, "S.P5N.ACE.REFUND", Ace.REFUND)
     K.exists(ctx, "S.P5N.ACE.EV", Ace.EV)
-    checkField(ctx, "S.P5N.ACE.REFUND_FUNCTOR", Ace.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks,1,0)"})
+    checkField(ctx, "S.P5N.ACE.REFUND_FUNCTOR", Ace.REFUND, "OnApplyFunctors",
+        {"RestoreResource(AT_Tricks," .. R.balance.TRICKS_ACE_REFUND .. ",0)"})
     K.exists(ctx, "S.P5N.AUDIENCE.REFUND", Audience.REFUND)
-    checkField(ctx, "S.P5N.AUDIENCE.REFUND_FUNCTOR", Audience.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks,1,0)"})
+    checkField(ctx, "S.P5N.AUDIENCE.REFUND_FUNCTOR", Audience.REFUND, "OnApplyFunctors",
+        {"RestoreResource(AT_Tricks," .. R.balance.TRICKS_AUDIENCE_REFUND .. ",0)"})
     ctx:Check("S.P5N.AUDIENCE.IN_CHOICE", "Publicznosc w wyborze B", has((R.choices.B or {}).pasywki, Audience.PASSIVE), "tak", "nie")
     ctx:Check("S.P5N.AUDIENCE.MINE", "Publicznosc: lista moich debuffow = rejestr (18)", (function() local n = 0 for _ in pairs(Audience.MINE) do n = n + 1 end return n end)() == 18, 18, "?")
     done()
@@ -579,7 +581,7 @@ local EXPECT = {
     [13] = {add = "", rem = "", spells = "", res = 0},
     [14] = {add = "AT_VanishingArcher", rem = "", spells = "", res = 0},
     [15] = {add = "", rem = "", spells = "", res = 0},
-    [16] = {add = "", rem = "", spells = "", res = 3},
+    [16] = {add = "", rem = "", spells = "", res = R.balance.TRICKS_PER_LEVEL},
     [17] = {add = "AT_LastTrick", rem = "", spells = "", res = 0},
     [18] = {add = "AT_GrandShow", rem = "", spells = "", res = 0},
     [19] = {add = "", rem = "", spells = "", res = 0},
@@ -631,10 +633,22 @@ T.Add("static", {id = "S.P5N.AUDIT", name = "audyt: bieglosci, pula z modow, kro
     local mcOk = contains(mc, "Proficiency(LightArmor)") and contains(mc, "Proficiency(Longbows)") and contains(mc, "Proficiency(LightCrossbows)")
         and not contains(mc, "ProficiencyBonus(SavingThrow")
     ctx:Check("S.P5N.AUDIT.PROF_MULTI", "multiclass: lekki pancerz, luki i kusze, bez rzutow obronnych", mcOk and true or false, "tak", mc)
-    checkField(ctx, "S.P5N.AUDIT.POOL_MODS", "AT_TricksPool", "Boosts", {">= 4)):ActionResource(AT_Tricks,1,0)", ">= 8)", ">= 12)", ">= 16)", ">= 20)"})
+    for i = 1, 5 do
+        local threshold = R.balance["TRICKS_POOL_THRESHOLD_" .. i]
+        checkField(ctx, "S.P5N.AUDIT.POOL_MODS." .. i, "AT_TricksPool", "Boosts",
+            {">= " .. threshold .. ")):ActionResource(AT_Tricks," .. R.balance.TRICKS_POOL_GAIN .. ",0)"})
+    end
     ctx:Check("S.P5N.AUDIT.POOL_MODS_L1", "AT_TricksPool na poz. 1", K.passiveAt(1, "AT_TricksPool"), "tak", "nie")
     checkField(ctx, "S.P5N.AUDIT.SHORT_REST", "AT_TricksShortRest", "StatsFunctorContext", {"OnShortRest"})
+    checkField(ctx, "S.P5N.AUDIT.SHORT_REST_VALUE", "AT_TricksShortRest", "StatsFunctors",
+        {"RestoreResource(AT_Tricks, " .. R.balance.TRICKS_SHORT_REST_PERCENT .. "%, 0)"})
     ctx:Check("S.P5N.AUDIT.SHORT_REST_L1", "AT_TricksShortRest na poz. 1", K.passiveAt(1, "AT_TricksShortRest"), "tak", "nie")
+    checkField(ctx, "S.P5N.AUDIT.SHIELD_VALUE", "AT_ShieldOfTricks", "DescriptionParams", {
+        "max(" .. R.balance.SHIELD_MIN_THP_PER_TRICK .. ",DexterityModifier+CharismaModifier)",
+        "ClassLevel(AT_ArrowTrickster)*" .. R.balance.SHIELD_CAP_PER_LEVEL,
+    })
+    checkField(ctx, "S.P5N.AUDIT.CURTAIN_VALUE", "AT_Curtain", "DescriptionParams",
+        {"ClassLevel(AT_ArrowTrickster)*" .. R.balance.CURTAIN_CAP_PER_LEVEL})
     done()
 end})
 

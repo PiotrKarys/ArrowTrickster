@@ -13,7 +13,11 @@ local R = Ext.Require("Core/Registry.lua")
 
 local M = {}
 
-M.POOL_THRESHOLDS = {4, 8, 12, 16, 20}   -- AT_TricksPool (Passive.txt): (mod Zr + mod Cha) >= prog -> +1
+M.POOL_THRESHOLDS = {
+    R.balance.TRICKS_POOL_THRESHOLD_1, R.balance.TRICKS_POOL_THRESHOLD_2, R.balance.TRICKS_POOL_THRESHOLD_3,
+    R.balance.TRICKS_POOL_THRESHOLD_4, R.balance.TRICKS_POOL_THRESHOLD_5,
+}
+M.POOL_GAIN = R.balance.TRICKS_POOL_GAIN
 
 -- Czy AT nie jest pierwsza klasa postaci (wiersz multiclass poz. 1). VERIFY: kolejnosc entity.Classes.Classes = kolejnosc brania klas.
 local function isMulticlassStart(char)
@@ -73,7 +77,7 @@ function M.PoolFromMods(char)
     local dex, cha = U.AbilityModifier(char, "Dexterity"), U.AbilityModifier(char, "Charisma")
     if dex == nil or cha == nil then return nil end
     local n = 0
-    for _, t in ipairs(M.POOL_THRESHOLDS) do if dex + cha >= t then n = n + 1 end end
+    for _, t in ipairs(M.POOL_THRESHOLDS) do if dex + cha >= t then n = n + M.POOL_GAIN end end
     return n
 end
 

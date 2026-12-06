@@ -313,7 +313,7 @@ data "DisplayName" "h99ffa26cg3326g513cgad66gbd9661147470;1"
 data "Icon" "AT_Icon_Ace"
 data "StackId" "AT_ACE_REFUND"
 data "StackType" "Overwrite"
-data "OnApplyFunctors" "RestoreResource(AT_Tricks,1,0)"
+data "OnApplyFunctors" "RestoreResource(AT_Tricks,{{VAL:TRICKS_ACE_REFUND}},0)"
 data "StatusPropertyFlags" "DisablePortraitIndicator;IgnoreResting"
 
 // Wymierzony strzal: unieruchomienie (I/II) i -50% ruchu (III) strzelca do jego nastepnej tury.
@@ -1167,7 +1167,7 @@ data "StatusType" "BOOST"
 using "AT_LADDER_ACTION"
 data "DisplayName" "hf48afc37gc7c1g4ca4gbc89g32e218681e8e;2"
 data "StackId" "AT_LADDER_TRICK"
-data "OnApplyFunctors" "RestoreResource(AT_Tricks,1,0)"
+data "OnApplyFunctors" "RestoreResource(AT_Tricks,{{VAL:TRICKS_LADDER_REFUND}},0)"
 
 // Straznik mroku (poz. 10, jedna ranga): postawa, znacznik przechwycenia, prog drugiego przechwycenia (4), wyczerpanie, napisy.
 
@@ -1753,7 +1753,7 @@ data "DisplayName" "h665be6f3gac78g5096g9fd3gb46325829742;3"
 data "Icon" "AT_Icon_Audience"
 data "StackId" "AT_AUDIENCE_REFUND"
 data "StackType" "Overwrite"
-data "OnApplyFunctors" "RestoreResource(AT_Tricks,1,0)"
+data "OnApplyFunctors" "RestoreResource(AT_Tricks,{{VAL:TRICKS_AUDIENCE_REFUND}},0)"
 data "StatusPropertyFlags" "DisablePortraitIndicator;IgnoreResting"
 
 // Ostatni trik (poz. 17, Mechanics/LastTrick.lua): ulatwienie pierwszego skilla w turze (lista ACE). Wzorzec Shared Passive.txt:2381.
