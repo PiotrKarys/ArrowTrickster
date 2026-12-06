@@ -9,6 +9,9 @@ Uzycie:  python -I tools/gen_registry.py [--check] [--quiet]
 Makra w tools/stats_src/*.txt (tylko w wartosciach data "..."):
   {{SPELLID_OR:LISTA}}   SpellId('A') or SpellId('B') ...       (warunki: Conditions, IF(...))
   {{NAMES:LISTA}}        A;B;C                                    (ContainerSpells, listy nazw)
+  {{VAL:KLUCZ}}          wartosc z tools/balans.json "wartosci"   (formuly obrazen, liczby balansu)
+Z tools/balans.json idzie tez TRICKS_PER_LEVEL -> ActionResource(AT_Tricks,N,0) w Progressions.lsx i ProgressionDescriptions.lsx
+oraz liczba w opisie przyrostu puli (loca EN/PL), a cala sekcja "wartosci" -> Registry.lua (pole balance).
 Lista = klucz z "listy" w rejestrze; sklad liczony z flag spelli (kontener + warianty). Pusta lista w makrze = blad.
 Kod wyjscia: 0 OK, 1 --check: roznice, 2 blad rejestru/zrodla.
 """
@@ -19,6 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REG = os.path.join(ROOT, 'tools', 'at_registry.json')
+BAL = os.path.join(ROOT, 'tools', 'balans.json')
 SRC = os.path.join(ROOT, 'tools', 'stats_src')
 GEN_HEADER = '// GENEROWANE przez tools/gen_registry.py z tools/stats_src/{name}. NIE EDYTOWAC RECZNIE.\n'
 MACRO_RE = re.compile(r'\{\{([A-Z_]+):([A-Z0-9_]+)\}\}')
@@ -42,6 +46,16 @@ def load_registry():
         reg = json.load(f)
     if reg.get('schemat') != 2:
         raise ValueError('at_registry.json: schemat != 2')
+    with open(BAL, encoding='utf-8') as f:
+        bal = json.load(f)
+    reg['_balans'] = {k: v for k, v in bal.get('wartosci', {}).items() if not k.startswith('_')}
+    for k, v in reg['_balans'].items():
+        if not re.fullmatch(r'[A-Z0-9_]+', k):
+            raise ValueError(f'balans.json: klucz {k} (tylko A-Z, 0-9, _)')
+        if not isinstance(v, (int, str)) or isinstance(v, bool) or (isinstance(v, str) and (not v.isascii() or '"' in v or not v.strip())):
+            raise ValueError(f'balans.json: {k} = {v!r} (liczba albo niepusty tekst ASCII bez cudzyslowow)')
+    if not isinstance(reg['_balans'].get('TRICKS_PER_LEVEL'), int) or reg['_balans']['TRICKS_PER_LEVEL'] < 1:
+        raise ValueError('balans.json: TRICKS_PER_LEVEL musi byc liczba calkowita >= 1')
     return reg
 
 
@@ -79,9 +93,14 @@ def lists(reg):
     return out
 
 
-def expand(text, lst, where, errors):
+def expand(text, lst, where, errors, bal=None):
     def sub(m):
         kind, key = m.group(1), m.group(2)
+        if kind == 'VAL':
+            if key not in (bal or {}):
+                errors.append(f'{where}: nieznany klucz balansu {key} (tools/balans.json)')
+                return m.group(0)
+            return str(bal[key])
         if key not in lst:
             errors.append(f'{where}: nieznana lista {key}')
             return m.group(0)
@@ -113,7 +132,7 @@ def gen_stats(reg, errors):
         for i, line in enumerate(src_lines, 1):
             if '{{' in line and not line.lstrip().startswith('data '):
                 errors.append(f'stats_src/{fn}:{i}: makro poza wartoscia data')
-            lines.append(expand(line, lst, f'stats_src/{fn}:{i}', errors))
+            lines.append(expand(line, lst, f'stats_src/{fn}:{i}', errors, reg['_balans']))
         if fn in OUTSIDE_DATA:   # Equipment.txt: bez naglowka-komentarza (inny format pliku niz Data/*.txt)
             out[os.path.join(os.path.dirname(DATA_DIR), fn)] = '\n'.join(lines).rstrip('\n') + '\n'
         else:
@@ -180,6 +199,7 @@ def gen_lua(reg):
         'basicAttacks': list(reg.get('zwykle_ataki', [])),
         'lists': lists(reg),
         'probe': {'spells': list(reg.get('probe', {}).get('spells', []))},
+        'balance': dict(reg['_balans']),
     }
     return ('-- GENEROWANE przez tools/gen_registry.py z tools/at_registry.json. NIE EDYTOWAC RECZNIE.\n'
             '-- Zrodlo prawdy: tools/at_registry.json (build.ps1 regeneruje przed pakowaniem).\n'
@@ -212,10 +232,55 @@ def check_requests(reg, errors):
                 errors.append(f'zadania_debuffow: wariant {w} ma {len(seen.get(w, []))} zadan (ma byc 1)')
 
 
+TRICKS_RX = re.compile(r'ActionResource\(AT_Tricks,\d+,0\)')
+# Opis przyrostu puli w loca (uchwyt -> wzorzec z liczba w grupie 2). Brak dopasowania = blad generatora.
+TRICKS_LOCA = {
+    'ha406df1fg77b6g5c75g8b31g9a1b08269e60': [r'(pool of )(\d+)( Tricks)', r'(pulę )(\d+)( trików)'],
+    'h6b8ca297g8309g4364g9ea8g8d22f23596eb': [r'(increase by )(\d+)(\.)', r'(rośnie o )(\d+)(\.)'],
+}
+
+
+def gen_tricks_per_level(reg, errors):
+    """TRICKS_PER_LEVEL z balans.json -> wartosci zasobu w progresji i opisach oraz liczba w loca EN/PL."""
+    n = expand('{{VAL:TRICKS_PER_LEVEL}}', {}, 'progresja', errors, reg['_balans'])
+    if errors:
+        return {}
+    out = {}
+    for rel in ('Progressions/Progressions.lsx', 'Progressions/ProgressionDescriptions.lsx'):
+        p = os.path.join(PUB_DIR, *rel.split('/'))
+        body = read(p)
+        if body is None or not TRICKS_RX.search(body):
+            errors.append(f'{rel}: brak ActionResource(AT_Tricks,N,0)')
+            continue
+        out[p] = TRICKS_RX.sub(f'ActionResource(AT_Tricks,{n},0)', body)
+    for lang in ('English/english.xml', 'Polish/polish.xml'):
+        p = os.path.join(MOD_DIR, 'Localization', *lang.split('/'))
+        body = read(p)
+        if body is None:
+            errors.append(f'loca {lang}: brak pliku')
+            continue
+        for handle, pats in TRICKS_LOCA.items():
+            m = re.search(r'(<content contentuid="' + handle + r'"[^>]*>)(.*?)(</content>)', body)
+            if not m:
+                errors.append(f'loca {lang}: brak uchwytu {handle}')
+                continue
+            text, hits = m.group(2), 0
+            for pat in pats:
+                text, k = re.subn(pat, lambda mm: f'{mm.group(1)}{n}{mm.group(3)}', text, count=1)
+                hits += k
+            if hits != 1:
+                errors.append(f'loca {lang}: {handle} - nie znalazlem liczby trikow do podmiany')
+                continue
+            body = body[:m.start(2)] + text + body[m.end(2):]
+        out[p] = body
+    return out
+
+
 def outputs(reg, errors):
     check_requests(reg, errors)
     out = {LUA_OUT: gen_lua(reg)}
     out.update(gen_stats(reg, errors))
+    out.update(gen_tricks_per_level(reg, errors))
     return out
 
 

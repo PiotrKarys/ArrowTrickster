@@ -654,7 +654,7 @@ data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
 data "Icon" "AT_Icon_Volley"
 data "StackId" "AT_VOLLEY_SHOT_2"
 data "StackType" "Overwrite"
-data "OnApplyFunctors" "DealDamage(1d4,Piercing)"
+data "OnApplyFunctors" "DealDamage({{VAL:DMG_VOLLEY_FOLLOWUP}})"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
 
 new entry "AT_VOLLEY_SHOT_3"
@@ -668,7 +668,7 @@ type "StatusData"
 data "StatusType" "BOOST"
 using "AT_VOLLEY_SHOT_2"
 data "StackId" "AT_VOLLEY_SHOT_CRIT"
-data "OnApplyFunctors" "DealDamage(2d4,Piercing)"
+data "OnApplyFunctors" "DealDamage({{VAL:DMG_VOLLEY_FOLLOWUP_CRIT}})"
 
 // Napisy rzutu na trafienie 2. i 3. strzaly nad celem (wzorzec AT_DROLL_*; osobny StackId, zeby nie nadpisywaly wyniku k20 triku).
 new entry "AT_VOLLEY_TXT_HIT"
@@ -962,7 +962,7 @@ data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"
 data "Icon" "AT_Icon_Split"
 data "StackId" "AT_SPLIT_DMG"
 data "StackType" "Overwrite"
-data "OnApplyFunctors" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing)"
+data "OnApplyFunctors" "DealDamage({{VAL:DMG_SPLIT_HOP}})"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
 
 new entry "AT_SPLIT_DMG_CRIT"
@@ -970,7 +970,7 @@ type "StatusData"
 data "StatusType" "BOOST"
 using "AT_SPLIT_DMG"
 data "StackId" "AT_SPLIT_DMG_CRIT"
-data "OnApplyFunctors" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing);DealDamage(1d8, Piercing)"
+data "OnApplyFunctors" "DealDamage({{VAL:DMG_SPLIT_HOP}});DealDamage({{VAL:DMG_SPLIT_CRIT_EXTRA}},Piercing)"
 
 // Tarcza ze sztuczek (Mechanics/Shield.lua): znacznik na portrecie (bez Boosts), znika z tymczasowym HP albo po walce.
 

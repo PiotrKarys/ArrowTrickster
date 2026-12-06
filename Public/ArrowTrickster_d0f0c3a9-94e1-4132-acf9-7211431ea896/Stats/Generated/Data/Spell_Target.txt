@@ -6,8 +6,9 @@
 // Salwa sztuczek (poz. 2, AddSpells; bez rang od 2026-12-04). Baza: vanilla Target_Volley (SharedDev Spell_Target.txt:7316):
 // rzut na trafienie na kazdy cel w strefie, efekty i animacja dziedziczone. v4/R14: koszt 2 Tricki, strefa 3 m.
 // Zad. 3 przebudowy bez rang (docs/PRZEBUDOWA_BEZ_RANG.md, 2026-12-04): 3 warianty = 3 pary DoT-ow. Trafiony cel dostaje
-// 2-3 strzaly (Mechanics/Volley.lua): 1. strzala tutaj (1k4 bez premii + funktory broni), 2. i 3. przez AT_VOLLEY_SHOT_2/3
-// z Lua (1k4). Kazda strzala: osobny k20 od 10 bez ulatwienia na jeden losowy DoT pary -> kubek (DebuffRoll.CupApply).
+// 2-3 strzaly (Mechanics/Volley.lua): 1. strzala tutaj bierze obrazenia i typ obrazen broni; 2. i 3. przez AT_VOLLEY_SHOT_2/3
+// z Lua (stale 1k4; krytyk 2k4, do sprawdzenia czy statusowy damage odpowiada zamierzonej broni). Kazda strzala: osobny k20 od 10
+// bez ulatwienia na jeden losowy DoT pary -> kubek (DebuffRoll.CupApply).
 // Zadanie AT_VREQ_<PARA> na koncu SpellSuccess (czas 0, zrodlo = strzelec). Moc: pelna (AT_MOC_EV) raz na cel.
 // Cele: wrogowie i neutralni, bez sojusznikow i przedmiotow; strzal w ziemie przez GROUND: (vanilla Target_Volley).
 // ============================================================
@@ -18,13 +19,13 @@ data "SpellType" "Target"
 using "Target_Volley"
 data "SpellProperties" "GROUND:ExecuteWeaponFunctors(MainHand)"
 data "AreaRadius" "3"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand)"
+data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);ExecuteWeaponFunctors(MainHand)"
 data "SpellFail" ""
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;10"
-data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
-data "TooltipDamageList" "DealDamage(1d4, Piercing)"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;11"
+data "DescriptionParams" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
+data "TooltipDamageList" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
 data "TooltipAttackSave" "RangedWeaponAttack"
 data "UseCosts" "ActionPoint:1;AT_Tricks:2"
 data "RequirementConditions" "CanUseWeaponActions() and IsProficientWithEquippedWeapon(context.Source, true, false)"
@@ -36,11 +37,11 @@ type "SpellData"
 data "SpellType" "Target"
 using "AT_Volley_Base"
 data "SpellContainerID" "AT_Volley"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_BLEED_POISON,100,0)"
+data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_BLEED_POISON,100,0)"
 data "Icon" "AT_Icon_Volley_BloodMist"
 data "DisplayName" "h1c5a9001g0f6bg40f4g870fg5183243105a4;1"
-data "Description" "h19309367gd05ag5944gbaffgde7086d19a7c;7"
-data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
+data "Description" "h19309367gd05ag5944gbaffgde7086d19a7c;8"
+data "DescriptionParams" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
 data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,1);ApplyStatus(AT_POISONED_I,100,1)"
 
 // Zgnilizna: Zatrucie + Rozzarzenie.
@@ -49,11 +50,11 @@ type "SpellData"
 data "SpellType" "Target"
 using "AT_Volley_Base"
 data "SpellContainerID" "AT_Volley"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_POISON_BURN,100,0)"
+data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_POISON_BURN,100,0)"
 data "Icon" "AT_Icon_Volley_Rot"
 data "DisplayName" "hfce8bfcbg1a47g4a1cg9345gbaeedc5a769f;1"
-data "Description" "h927b3fbcg2684g50dbg8e08gd15958015630;7"
-data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
+data "Description" "h927b3fbcg2684g50dbg8e08gd15958015630;8"
+data "DescriptionParams" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
 data "TooltipStatusApply" "ApplyStatus(AT_POISONED_I,100,1);ApplyStatus(AT_BURNING_I,100,1)"
 
 // Krwawy zar: Krwawienie + Rozzarzenie (nowy 2026-12-04). Ikona tymczasowo AT_Icon_Volley_EmbersBane (pomaranczowa, po
@@ -63,11 +64,11 @@ type "SpellData"
 data "SpellType" "Target"
 using "AT_Volley_Base"
 data "SpellContainerID" "AT_Volley"
-data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(1d4,Piercing);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_BLEED_BURN,100,0)"
+data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_VREQ_BLEED_BURN,100,0)"
 data "Icon" "AT_Icon_Volley_EmbersBane"
 data "DisplayName" "h556b6d75gcda5g4a43g864fgf0c9fe34dd91;1"
-data "Description" "hec53ee46gb8eag4cecg8d8dgdf8f16ba573b;4"
-data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
+data "Description" "hec53ee46gb8eag4cecg8d8dgdf8f16ba573b;5"
+data "DescriptionParams" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
 data "TooltipStatusApply" "ApplyStatus(AT_BLEEDING_I,100,1);ApplyStatus(AT_BURNING_I,100,1)"
 
 // Kontener (wariant C proby R5, jak AT_Lacerating): bez WeaponTypes, RequirementConditions, TooltipAttackSave, PreviewCursor.
@@ -83,9 +84,9 @@ data "SpellProperties" ""
 data "TargetConditions" "Self() and not Self()"
 data "Icon" "AT_Icon_Volley"
 data "DisplayName" "hab89af76g79bcg4d9fgbf20g2c4a98ad3256;2"
-data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;10"
-data "DescriptionParams" "DealDamage(1d4,Piercing);DealDamage(2d4,Piercing)"
-data "TooltipDamageList" "DealDamage(1d4, Piercing)"
+data "Description" "h1435c733g0048g5b92gb9fdgc6c90b19c69c;11"
+data "DescriptionParams" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
+data "TooltipDamageList" "DealDamage(MainRangedWeapon,MainRangedWeaponDamageType);DealDamage(1d4,Piercing)"
 data "CastTextEvent" "Cast"
 data "CycleConditions" "Enemy() and not Dead()"
 data "UseCosts" "ActionPoint:1;AT_Tricks:2"

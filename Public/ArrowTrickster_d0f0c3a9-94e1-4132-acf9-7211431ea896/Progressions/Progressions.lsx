@@ -6,7 +6,7 @@
             <children>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0);Proficiency(LightArmor);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows)"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,3,0);Proficiency(LightArmor);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows)"/>
                     <attribute id="IsMulticlass" type="bool" value="true"/>
                     <attribute id="Level" type="uint8" value="1"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
@@ -18,7 +18,7 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0);ProficiencyBonus(SavingThrow,Dexterity);ProficiencyBonus(SavingThrow,Charisma);Proficiency(LightArmor);Proficiency(SimpleWeapons);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows);Proficiency(Daggers)"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,3,0);ProficiencyBonus(SavingThrow,Dexterity);ProficiencyBonus(SavingThrow,Charisma);Proficiency(LightArmor);Proficiency(SimpleWeapons);Proficiency(Shortbows);Proficiency(Longbows);Proficiency(LightCrossbows);Proficiency(HandCrossbows);Proficiency(HeavyCrossbows);Proficiency(Daggers)"/>
                     <attribute id="Level" type="uint8" value="1"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="PassivesAdded" type="LSString" value="AT_WeaponTrick;AT_TricksPool;AT_TricksShortRest;AT_TrickSpent_Track;AT_Moc;AT_Ace;AT_Ace_Miss;AT_Evasion"/>
@@ -48,6 +48,7 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="true"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,3,0)"/>
                     <attribute id="Level" type="uint8" value="4"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="PassivesAdded" type="LSString" value="AT_QuickTricks;AT_Split_Track"/>
@@ -58,7 +59,6 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="Level" type="uint8" value="5"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="PassivesAdded" type="LSString" value="AT_Mastery_I"/>
@@ -86,6 +86,7 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="true"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,3,0)"/>
                     <attribute id="Level" type="uint8" value="8"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="PassivesAdded" type="LSString" value="AT_Ladder;AT_Ladder_Track"/>
@@ -96,7 +97,6 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="Level" type="uint8" value="9"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
@@ -126,6 +126,7 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="true"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,3,0)"/>
                     <attribute id="Level" type="uint8" value="12"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="PassivesAdded" type="LSString" value="AT_FabledHuntress"/>
@@ -161,6 +162,7 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="true"/>
+                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,3,0)"/>
                     <attribute id="Level" type="uint8" value="16"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
@@ -169,7 +171,6 @@
                 </node>
                 <node id="Progression">
                     <attribute id="AllowImprovement" type="bool" value="false"/>
-                    <attribute id="Boosts" type="LSString" value="ActionResource(AT_Tricks,2,0)"/>
                     <attribute id="Level" type="uint8" value="17"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="PassivesAdded" type="LSString" value="AT_LastTrick"/>

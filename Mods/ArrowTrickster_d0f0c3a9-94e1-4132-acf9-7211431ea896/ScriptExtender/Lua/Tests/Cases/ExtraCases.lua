@@ -1901,7 +1901,7 @@ T.Add("static", {id = "S.EXTRA.PROG.STRUCT", name = "progresja: pasywki dodane r
     done()
 end})
 
-T.Add("static", {id = "S.EXTRA.PROG.RESOURCE", name = "progresja: pula Trickow rosnie tylko na 1/5/9/17, nigdy nie maleje, wiersze maja liczbowe pola", layer = "DATA", run = function(ctx, done)
+T.Add("static", {id = "S.EXTRA.PROG.RESOURCE", name = "progresja: pula Trickow rosnie na 1/4/8/12/16, nigdy nie maleje, wiersze maja liczbowe pola", layer = "DATA", run = function(ctx, done)
     local I = "S.EXTRA.PROG.RESOURCE."
     local grow = {}
     for l = 1, 20 do
@@ -1910,7 +1910,9 @@ T.Add("static", {id = "S.EXTRA.PROG.RESOURCE", name = "progresja: pula Trickow r
         if r ~= nil and r ~= 0 then grow[#grow + 1] = l .. "+" .. r end
         if r ~= nil then ctx:Check(I .. "NONNEG." .. l, "poz. " .. l .. ": przyrost puli >= 0", r >= 0, ">= 0", s(r)) end
     end
-    eq(ctx, I .. "GROW", "przyrosty puli: poz. 1 (+2), 5 (+2), 9 (+2), 17 (+2)", table.concat(grow, ","), "1+2,5+2,9+2,17+2")
+    local g = R.balance.TRICKS_PER_LEVEL
+    local want = ("1+%d,4+%d,8+%d,12+%d,16+%d"):format(g, g, g, g, g)
+    eq(ctx, I .. "GROW", "przyrosty puli: poz. 1/4/8/12/16 (TRICKS_PER_LEVEL)", table.concat(grow, ","), want)
     -- poziomy z pasywka rzeczy "wybor" (SelectPassives)
     for l = 1, 20 do
         local row = PD.levels[l] or {}

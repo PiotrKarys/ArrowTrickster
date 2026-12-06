@@ -2957,3 +2957,8 @@ Polecenie autora: „Tak, wdrażaj”. Jeden build na całą paczkę.
 - Nazwy EN dopasowane do motywu scenicznego PL (PL bez zmian): Aimed Shot → Showstopper, Lacerating Arrow → Dealer's Choice, Detonator → The Prestige, Umbral Step → Flicker, Umbral Sentinel → Misdirection, Shadow Archer → Lights Out, Fabled Huntress → Hawkeye, Trickster's Edge → Trump Card, Vanishing Archer → Vanishing Act, Refund Ladder → Standing Ovation, Last Trick → Nothing Up My Sleeve, Long Show → Encore, Audience → Applause, Sleight of Hand → Shuffle; statusy Show N → Rhythm N, Surcharge → Cost; PL: Show → Rytm, Zwrot → Owacja, dopłata → koszt.
 - 128 uchwytów z podbitą wersją; check_mod PASS, offline static/state PASS.
 - Autor zatwierdził nowe nazwy EN (2026-12-05).
+
+## 2026-12-06: liczby balansu i obrażenia z broni
+- Wartości obrażeń objętych zmianą są w `tools/balans.json`, rozwijane w źródłach statów przez `{{VAL:KLUCZ}}`. `TRICKS_PER_LEVEL=3`; przyrost puli jest na poziomach 1, 4, 8, 12 i 16, także w wierszu multiclass na poziomie 1; premia `AT_TricksPool` pozostaje bez zmian.
+- Rozdanie (5 wariantów), Gwóźdź programu (3 rangi), pierwszy cel Serii, Przebicie i pierwszy strzał Deszczu sztuczek zadają obrażenia i typ obrażeń głównej broni dystansowej. Gwóźdź nie dodaje Zręczności drugi raz.
+- Statusowe strzały 2/3 Deszczu sztuczek i skoki Serii zachowują wcześniejsze stałe obrażenia zapisane jako makra balansu. To, czy statusowe `OnApplyFunctors` mogą użyć `MainRangedWeapon`, pozostaje do sprawdzenia w grze; nie zakładamy, że mogą.

@@ -963,7 +963,7 @@ data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"
 data "Icon" "AT_Icon_Split"
 data "StackId" "AT_SPLIT_DMG"
 data "StackType" "Overwrite"
-data "OnApplyFunctors" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing)"
+data "OnApplyFunctors" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)),Piercing)"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
 
 new entry "AT_SPLIT_DMG_CRIT"
@@ -971,7 +971,7 @@ type "StatusData"
 data "StatusType" "BOOST"
 using "AT_SPLIT_DMG"
 data "StackId" "AT_SPLIT_DMG_CRIT"
-data "OnApplyFunctors" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)), Piercing);DealDamage(1d8, Piercing)"
+data "OnApplyFunctors" "DealDamage(max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)),Piercing);DealDamage(1d8,Piercing)"
 
 // Tarcza ze sztuczek (Mechanics/Shield.lua): znacznik na portrecie (bez Boosts), znika z tymczasowym HP albo po walce.
 

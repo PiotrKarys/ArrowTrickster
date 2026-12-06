@@ -72,15 +72,19 @@ T.AddSync("static", {id = "S.CLASS.FEATS", name = "featy na 4/8/12/16 (D6)", lay
     return str == "4,8,12,16" and "PASS" or "FAIL", "4,8,12,16", str
 end})
 
-T.AddSync("static", {id = "S.CLASS.POOL", name = "pula trikow z poziomu: 2 -> 4 -> 6 -> 8 (1/5/9/17)", layer = "DATA", check = function()
+-- Przyrost puli = TRICKS_PER_LEVEL z tools/balans.json, poziomy 1/4/8/12/16 + multiclass 1.
+T.AddSync("static", {id = "S.CLASS.POOL", name = "pula trikow +g na 1/4/8/12/16, g = balans TRICKS_PER_LEVEL", layer = "DATA", check = function()
+    local g = R.balance.TRICKS_PER_LEVEL
     local at, sum = {}, 0
     for l = 1, 20 do
         sum = sum + ((P.levels[l] or {}).resource or 0)
         at[l] = sum
     end
-    local ok = at[1] == 2 and at[4] == 2 and at[5] == 4 and at[9] == 6 and at[16] == 6 and at[17] == 8 and at[20] == 8
-        and (P.multiclass[1] or {}).resource == 2
-    return ok and "PASS" or "FAIL", "1:2 5:4 9:6 17:8, multi 2", ("1:%s 5:%s 9:%s 17:%s 20:%s"):format(s(at[1]), s(at[5]), s(at[9]), s(at[17]), s(at[20]))
+    local ok = at[1] == g and at[3] == g and at[4] == 2 * g and at[7] == 2 * g and at[8] == 3 * g
+        and at[11] == 3 * g and at[12] == 4 * g and at[15] == 4 * g and at[16] == 5 * g and at[20] == 5 * g
+        and (P.multiclass[1] or {}).resource == g
+    return ok and "PASS" or "FAIL", ("1:%d 4:%d 8:%d 12:%d 16:%d, multi %d"):format(g, 2 * g, 3 * g, 4 * g, 5 * g, g),
+        ("1:%s 4:%s 8:%s 12:%s 16:%s 20:%s"):format(s(at[1]), s(at[4]), s(at[8]), s(at[12]), s(at[16]), s(at[20]))
 end})
 
 -- Poziom wejscia spelli i pasywek z rejestru = progresja (wybory A/B: osobny test).

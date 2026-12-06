@@ -1,6 +1,6 @@
 -- Pakiety 3-5 starej klasy (Tests/Cases/Pakiet3.lua, Pakiet4.lua, Pakiet5.lua) przeniesione na klase v4: Cienisty lucznik, Krok w mroku,
 -- Strzal teleportujacy, Straznik mroku (jedna ranga), Znikajacy lucznik, Fabled Huntress, AT_PRONE, Przebijajacy strzal, Detonator
--- (3 rozne DoT-y), cele obszarowek, Dlugi pokaz, Ostatni trik, Wielki final, pula 2/4/6/8 i progresja 13-20.
+-- (3 rozne DoT-y), cele obszarowek, Dlugi pokaz, Ostatni trik, Wielki final, pula z TRICKS_PER_LEVEL i progresja 13-20.
 -- Bez: rang Straznika/Detonatora, Przeplywu, Rozpedu, +1 akcji, Echa. Dane = Ext.Stats (K.field), logika = funkcje czyste.
 -- Podstawowe testy state tych mechanik sa w Mechanics.lua (ST.TELE.FIRST, ST.DETO.*, ST.SENTINEL.PLAN...); tu dane i szczegoly.
 local C = Ext.Require("Core/Constants.lua")
@@ -559,16 +559,18 @@ T.Add("state", {id = "ST.P5N.POWER", name = "Moc: pelna / polowa / brak (wszystk
     done()
 end})
 
--- ================================================================ Pula 2/4/6/8, progresja 13-20, bieglosci
-T.Add("static", {id = "S.P5N.POOL", name = "pula z poziomu 2/4/6/8 (poz. 1/5/9/17), multiclass 2", layer = "P5", run = function(ctx, done)
+-- ================================================================ Pula +3 na poziomach 1/4/8/12/16, progresja 13-20, bieglosci
+T.Add("static", {id = "S.P5N.POOL", name = "pula z poziomu 1/4/8/12/16, multiclass 3", layer = "P5", run = function(ctx, done)
     local sum, got = 0, {}
     for l = 1, 20 do
         local r = (PD.levels[l] or {}).resource or 0
         sum = sum + r
         if r > 0 then got[#got + 1] = ("%d:%d"):format(l, sum) end
     end
-    ctx:Check("S.P5N.POOL.LEVELS", "przyrosty puli (poziom:suma)", table.concat(got, ",") == "1:2,5:4,9:6,17:8", "1:2,5:4,9:6,17:8", table.concat(got, ","))
-    ctx:Check("S.P5N.POOL.MULTICLASS", "multiclass poz. 1: pula 2", ((PD.multiclass or {})[1] or {}).resource == 2, 2, s(((PD.multiclass or {})[1] or {}).resource))
+    local g = R.balance.TRICKS_PER_LEVEL   -- tools/balans.json (2026-12-06)
+    local want = ("1:%d,4:%d,8:%d,12:%d,16:%d"):format(g, 2 * g, 3 * g, 4 * g, 5 * g)
+    ctx:Check("S.P5N.POOL.LEVELS", "przyrosty puli (poziom:suma)", table.concat(got, ",") == want, want, table.concat(got, ","))
+    ctx:Check("S.P5N.POOL.MULTICLASS", "multiclass poz. 1: pula = TRICKS_PER_LEVEL", ((PD.multiclass or {})[1] or {}).resource == g, g, s(((PD.multiclass or {})[1] or {}).resource))
     done()
 end})
 
@@ -577,8 +579,8 @@ local EXPECT = {
     [13] = {add = "", rem = "", spells = "", res = 0},
     [14] = {add = "AT_VanishingArcher", rem = "", spells = "", res = 0},
     [15] = {add = "", rem = "", spells = "", res = 0},
-    [16] = {add = "", rem = "", spells = "", res = 0},
-    [17] = {add = "AT_LastTrick", rem = "", spells = "", res = 2},
+    [16] = {add = "", rem = "", spells = "", res = 3},
+    [17] = {add = "AT_LastTrick", rem = "", spells = "", res = 0},
     [18] = {add = "AT_GrandShow", rem = "", spells = "", res = 0},
     [19] = {add = "", rem = "", spells = "", res = 0},
     [20] = {add = "", rem = "", spells = "AT_GrandFinale", res = 0},
@@ -607,7 +609,8 @@ T.Add("static", {id = "S.P5N.PROG", name = "progresja 13-20 (v4), featy 4/8/12/1
         if not exp.spells[sp] then miss[#miss + 1] = sp end
     end
     ctx:Check("S.P5N.PROG.LEVEL20", "awans do 20: komplet, bez rang zastapionych", #miss == 0, "komplet", #miss == 0 and "komplet" or table.concat(miss, ","))
-    ctx:Check("S.P5N.PROG.POOL20", "pula z poziomu na 20: 8", exp.poolFromLevel == 8, 8, s(exp.poolFromLevel))
+    local poolAt20 = 5 * R.balance.TRICKS_PER_LEVEL
+    ctx:Check("S.P5N.PROG.POOL20", "pula z poziomu na 20: piec przyrostow", exp.poolFromLevel == poolAt20, poolAt20, s(exp.poolFromLevel))
     done()
 end})
 

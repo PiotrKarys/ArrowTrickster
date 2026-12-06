@@ -1,0 +1,29 @@
+{
+  "_opis": "Liczby balansu Arrow Trickster w jednym miejscu. Zmien wartosc, potem build (tools/BALANS_README.md). Klucze z '_' to komentarze. Skille odwoluja sie makrem {{VAL:KLUCZ}} w tools/stats_src/*.txt.",
+  "_skladnia": "Formuly jak w statach BG3: MainRangedWeapon = kosc luku + mod. Zr + premie broni; DexterityModifier, Level, LevelMapValue(AT_SkillBonus), 1d8, max(1,...), (...)/2. Tylko ASCII, bez cudzyslowow.",
+  "wartosci": {
+    "_triki": "Ile trikow daje kazdy przyrost puli w progresji (poz. 1, 4, 8, 12, 16 i multiclass poz. 1).",
+    "TRICKS_PER_LEVEL": 3,
+
+    "_rozdanie": "Rozdanie (AT_Lacerating, wszystkie warianty). Bylo 1d8+DexterityModifier+LevelMapValue(AT_SkillBonus).",
+    "DMG_LACERATING": "MainRangedWeapon+LevelMapValue(AT_SkillBonus),MainRangedWeaponDamageType",
+
+    "_celny": "Gwozdz programu (AT_Aimed I/II/III). Bylo 1d8+Level+DexterityModifier+DexterityModifier+2d8/3d8/4d8.",
+    "DMG_AIMED_I": "MainRangedWeapon+Level+2d8,MainRangedWeaponDamageType",
+    "DMG_AIMED_II": "MainRangedWeapon+Level+3d8,MainRangedWeaponDamageType",
+    "DMG_AIMED_III": "MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType",
+
+    "_rozszczepiajacy": "Seria (AT_Split): pierwszy cel bierze obrazenia broni; statusowe skoki zachowuja stala formule, bo MainRangedWeapon w statusie wymaga sprawdzenia.",
+    "DMG_SPLIT": "max(1,MainRangedWeapon-2+LevelMapValue(AT_SkillBonus)),MainRangedWeaponDamageType",
+    "DMG_SPLIT_HOP": "max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)),Piercing",
+    "DMG_SPLIT_CRIT_EXTRA": "1d8",
+
+    "_przebijajacy": "Przebijajacy strzal (AT_Piercing_I), sukces i porazka rzutu. Bylo 1d6+DexterityModifier+LevelMapValue(AT_SkillBonus).",
+    "DMG_PIERCING": "MainRangedWeapon+LevelMapValue(AT_SkillBonus),MainRangedWeaponDamageType",
+
+    "_salwa": "Salwa: pierwszy strzal bierze obrazenia broni, kolejne strzaly w statusach zostaja 1d4, krytyk statusu 2d4.",
+    "DMG_VOLLEY_FIRST": "MainRangedWeapon,MainRangedWeaponDamageType",
+    "DMG_VOLLEY_FOLLOWUP": "1d4,Piercing",
+    "DMG_VOLLEY_FOLLOWUP_CRIT": "2d4,Piercing"
+  }
+}

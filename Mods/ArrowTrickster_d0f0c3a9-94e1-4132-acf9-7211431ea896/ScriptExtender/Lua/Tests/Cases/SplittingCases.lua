@@ -97,11 +97,12 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
         "4 znaczniki", s(hf))
     -- statusy obrazen skoku (nakladane z Lua, zrodlo = strzelec)
     local d1 = field("AT_SPLIT_DMG", "OnApplyFunctors")
-    fcheck(ctx, "S.SPLIT2.DMG.FUNCTOR", "AT_SPLIT_DMG: DealDamage(max(1,1d8-2+...), Piercing)", d1,
-        has(d1, "DealDamage") and has(d1, "1d8") and has(d1, "Piercing"), "DealDamage(max(1,1d8-2+...),Piercing)", s(d1))
+    fcheck(ctx, "S.SPLIT2.DMG.FUNCTOR", "AT_SPLIT_DMG: stala kosc z balansu, bez MainRangedWeapon", d1,
+        has(d1, "DealDamage(" .. R.balance.DMG_SPLIT_HOP .. ")"), "DealDamage(" .. R.balance.DMG_SPLIT_HOP .. ")", s(d1))
     local d2 = field("AT_SPLIT_DMG_CRIT", "OnApplyFunctors")
     fcheck(ctx, "S.SPLIT2.DMG.CRIT_FUNCTOR", "AT_SPLIT_DMG_CRIT: obrazenia + dodatkowa kosc (krytyk skoku)", d2,
-        has(d2, "DealDamage") and has(d2, "1d8"), "DealDamage(...)+DealDamage(1d8)", s(d2))
+        has(d2, "DealDamage(" .. R.balance.DMG_SPLIT_HOP .. ")") and has(d2, "DealDamage(" .. R.balance.DMG_SPLIT_CRIT_EXTRA .. ",Piercing)"),
+        "DealDamage(DMG_SPLIT_HOP)+DealDamage(DMG_SPLIT_CRIT_EXTRA)", s(d2))
     -- flagi: znaczniki ukryte (zasada na stale), statusy obrazen bez napisow
     for _, n in ipairs({"AT_SPLIT_VISITED", "AT_SPLIT_STOP", "AT_SPLIT_EV_HIT", "AT_SPLIT_EV_MISS", "AT_SPLIT_EV_CRIT"}) do
         local fl = field(n, "StatusPropertyFlags")

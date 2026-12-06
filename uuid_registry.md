@@ -57,9 +57,10 @@ UUID deterministyczne ze skryptu rusztowania (uuid5); wszystkie nowe.
 | 74e18df5-133f-5634-97e3-1b38df3ec8b0 | Progression poz. 20 | `Public/…/Progressions/Progressions.lsx` | poz. 1-20 |
 | 4eb0dc56-e844-587e-839f-18cfe30bf4a0 | ProgressionDescription pd.pool.progression.1 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
 | 50c0b7cd-e67c-5625-9aa1-97011ee9fbba | ProgressionDescription pd.pool.progression.1.multi | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
-| 02ffdfbd-0e94-5041-ad6d-648b255042fb | ProgressionDescription pd.pool.progression.5 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
-| 0249dbcb-2e01-5715-9e43-2092969bca0f | ProgressionDescription pd.pool.progression.9 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
-| 9166b722-f9bf-5c29-b8a5-9e5ab4c1fcb8 | ProgressionDescription pd.pool.progression.17 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
+| 02ffdfbd-0e94-5041-ad6d-648b255042fb | ProgressionDescription pd.pool.progression.4 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
+| 0249dbcb-2e01-5715-9e43-2092969bca0f | ProgressionDescription pd.pool.progression.8 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
+| 9166b722-f9bf-5c29-b8a5-9e5ab4c1fcb8 | ProgressionDescription pd.pool.progression.12 | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
+| d7a2f184-1e43-4381-a48f-c7c1d7c0fbc8 | ProgressionDescription pd.pool.progression.16 | `Public/…/Progressions/ProgressionDescriptions.lsx` | 2026-12-06 |
 | 4d51addb-54ea-52eb-89a8-2df9649f0f54 | ProgressionDescription pd.save.dex | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
 | 73a42c1d-c9f7-56ec-addb-6a685a89c64c | ProgressionDescription pd.save.cha | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |
 | d24a440e-cf44-549e-830b-bca55382098f | ProgressionDescription pd.armor.light | `Public/…/Progressions/ProgressionDescriptions.lsx` | poz. 1-20 |

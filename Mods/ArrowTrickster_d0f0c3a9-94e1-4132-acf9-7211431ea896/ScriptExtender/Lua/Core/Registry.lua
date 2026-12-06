@@ -1,6 +1,20 @@
 -- GENEROWANE przez tools/gen_registry.py z tools/at_registry.json. NIE EDYTOWAC RECZNIE.
 -- Zrodlo prawdy: tools/at_registry.json (build.ps1 regeneruje przed pakowaniem).
 return {
+    balance = {
+        DMG_AIMED_I = "MainRangedWeapon+Level+2d8,MainRangedWeaponDamageType",
+        DMG_AIMED_II = "MainRangedWeapon+Level+3d8,MainRangedWeaponDamageType",
+        DMG_AIMED_III = "MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType",
+        DMG_LACERATING = "MainRangedWeapon+LevelMapValue(AT_SkillBonus),MainRangedWeaponDamageType",
+        DMG_PIERCING = "MainRangedWeapon+LevelMapValue(AT_SkillBonus),MainRangedWeaponDamageType",
+        DMG_SPLIT = "max(1,MainRangedWeapon-2+LevelMapValue(AT_SkillBonus)),MainRangedWeaponDamageType",
+        DMG_SPLIT_CRIT_EXTRA = "1d8",
+        DMG_SPLIT_HOP = "max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)),Piercing",
+        DMG_VOLLEY_FIRST = "MainRangedWeapon,MainRangedWeaponDamageType",
+        DMG_VOLLEY_FOLLOWUP = "1d4,Piercing",
+        DMG_VOLLEY_FOLLOWUP_CRIT = "2d4,Piercing",
+        TRICKS_PER_LEVEL = 3,
+    },
     basicAttacks = {
         "Projectile_MainHandAttack",
         "Target_MainHandAttack",

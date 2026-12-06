@@ -1195,6 +1195,26 @@ if r.returncode != 0:
     for line in (r.stdout + r.stderr).strip().splitlines() or ['?']:
         err(f'gen_registry --check: {line} (uruchom python -I tools/gen_registry.py)')
 
+# 10c. balans w jednym pliku (2026-12-06): obrazenia skilli w tools/stats_src/Spell_*.txt tylko makrem {{VAL:KLUCZ}}
+# z tools/balans.json. Wyjatek: Detonator (2k10 za debuff; drabinka AT_DETO_D10_* w Status_BOOST.txt i Lua).
+_BAL_EXEMPT = {'AT_Detonator'}
+_BAL_STATUS_ENTRIES = {'AT_VOLLEY_SHOT_2', 'AT_VOLLEY_SHOT_3', 'AT_VOLLEY_SHOT_CRIT',
+                       'AT_SPLIT_DMG', 'AT_SPLIT_DMG_CRIT'}
+for _fn in sorted(os.listdir(os.path.join(ROOT, 'tools', 'stats_src'))):
+    if not ((_fn.startswith('Spell_') and _fn.endswith('.txt')) or _fn == 'Status_BOOST.txt'):
+        continue
+    _entry = None
+    with open(os.path.join(ROOT, 'tools', 'stats_src', _fn), encoding='utf-8') as _f:
+        for _i, _line in enumerate(_f, 1):
+            _m = re.match(r'new entry "([^"]+)"', _line)
+            if _m:
+                _entry = _m.group(1)
+            _is_skill = _fn.startswith('Spell_') and _entry not in _BAL_EXEMPT
+            _is_balance_status = _fn == 'Status_BOOST.txt' and _entry in _BAL_STATUS_ENTRIES
+            if (_line.startswith('data ') and 'DealDamage(' in _line and '{{VAL:' not in _line
+                    and (_is_skill or _is_balance_status)):
+                err(f'stats_src/{_fn}:{_i} ({_entry}): obrazenia wpisane recznie - uzyj {{{{VAL:KLUCZ}}}} z tools/balans.json')
+
 # ---------------------------------------------------------------- raport
 print(f'Lua: {len(lua_files)} plikow')
 print(f'Stats: {len(ENTRIES)} wpisow, loca EN {len(EN)} / PL {len(PL)} / uzyte {len(used)}, '

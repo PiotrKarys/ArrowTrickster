@@ -206,7 +206,7 @@ Zastępuje wersję 4 tam, gdzie się różnią. Szczegóły: `docs/PRZEBUDOWA_BE
 | 11 | Mistrzostwo trików III |
 
 ## Wersja 6 (decyzje autora 2026-12-04, po audycie kodu) — AKTUALNA
-Zastępuje wersję 5 tam, gdzie się różnią. Progresja (poziomy, panel) bez zmian; zmieniają się zasady skilli. Szczegóły: `docs/AUDYT_2026-12-04.md`, `decyzje_i_zmiany.md` (wpisy „audyt” z 2026-12-04).
+Zastępuje wersję 5 tam, gdzie się różnią. Układ skilli bez zmian; doprecyzowanie puli i obrażeń z 2026-12-06 opisano niżej. Szczegóły audytu: `docs/AUDYT_2026-12-04.md`, `decyzje_i_zmiany.md`.
 
 **Rzut triku (zasada ogólna):** tylko Rozdanie rzuca 2×k20 od 7 (z ułatwieniem). Każdy efekt dodatkowy (strzała Deszczu sztuczek, debuff Przebicia, przeniesienie na odbicie Serii) rzuca k20 od 10 bez ułatwienia (55%).
 
@@ -221,4 +221,5 @@ Zastępuje wersję 5 tam, gdzie się różnią. Progresja (poziomy, panel) bez z
 **Potwierdzone bez zmian (celowe, nie błąd):**
 - Strażnik mroku: przechwycenie zdejmuje z atakującego **wszystkie** twoje debuffy, mimo konfliktu z Detonatorem (koszt przechwycenia). „Mój debuff” bez sprawdzania źródła, jak w całej klasie (B5).
 - Ukłon nie obniża dopłaty kolejnych Mignięć (B4).
-- Obrażenia broni na skillach: odłożone („klasa ogólnie za mocna”).
+- **Pula Tricków (decyzja autora 2026-12-06):** przyrost `TRICKS_PER_LEVEL` na poziomach 1, 4, 8, 12 i 16 (plus premia `AT_TricksPool`); wartość `3` jest w `tools/balans.json`. Multiclass na poziomie 1 dostaje tę samą wartość.
+- **Obrażenia broni (decyzja autora 2026-12-06):** Rozdanie, Gwóźdź programu, pierwszy cel Serii, Przebicie i pierwszy strzał Deszczu sztuczek korzystają z obrażeń i typu obrażeń broni. Gwóźdź programu nie dodaje Zręczności drugi raz. Statusowe strzały 2/3 Salwy i skoki Serii zachowują stałe kości; ich działanie w grze wymaga sprawdzenia.

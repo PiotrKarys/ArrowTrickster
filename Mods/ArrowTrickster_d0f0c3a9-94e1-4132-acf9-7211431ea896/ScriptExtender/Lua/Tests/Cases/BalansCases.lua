@@ -1,5 +1,5 @@
--- Dane balansu BV2 przeniesione ze starej klasy (Tests/Cases/BalansV2.lua) i dopasowane do v4: Lacerating bez zwrotu (zdarzenie Mocy
--- AT_MOC_EV), Splitting 1 Trick, Szybkie sztuczki od poz. 4, Piercing 1k6 + Zr, zwykly atak +1 Trick (AT_WeaponTrick), panel awansu
+-- Dane balansu BV2 przeniesione ze starej klasy (Tests/Cases/BalansV2.lua): Lacerating bez zwrotu (zdarzenie Mocy
+-- AT_MOC_EV), Splitting 1 Trick, Szybkie sztuczki od poz. 4, Piercing z broni + AT_SkillBonus, zwykly atak +1 Trick (AT_WeaponTrick), panel awansu
 -- (przebudowa bez rang 2026-12-04: AddSpells na 1/2/5/8, Mistrzostwo trikow I/II/III na 5/7/11). Pominiete: Tempo w rangach, Echo, Rozped, +1 akcji, rangi
 -- Detonatora i Straznika, Sentinel III (usuniete w v4). static: dane; state: funkcje czyste.
 local PD = Ext.Require("Core/ProgressionData.lua")
@@ -22,6 +22,17 @@ T.Add("static", {id = "S.BAL.B4", name = "B4: Lacerating bez zwrotu Tricka (zdar
             checkField(ctx, "S.BAL.B4." .. n, n, "SpellSuccess", {"AT_MOC_EV"}, {"RestoreResource"})
         end
         checkField(ctx, "S.BAL.B4.COST." .. base, base, "UseCosts", {"ActionPoint:1", "AT_Tricks:1"})
+    end
+    done()
+end})
+
+T.Add("static", {id = "S.BAL.LACERATING", name = "Rozdanie: bron + premia, makro we wszystkich wariantach i tooltipie", layer = "BV2", run = function(ctx, done)
+    local dmg = "DealDamage(" .. R.balance.DMG_LACERATING .. ")"
+    for _, n in ipairs({"AT_Lacerating_Base", "AT_Lacerating_Bleed", "AT_Lacerating_Poison", "AT_Lacerating_Burn", "AT_Lacerating_Bane"}) do
+        checkField(ctx, "S.BAL.LACERATING.DMG." .. n, n, "SpellSuccess", {dmg}, {"DexterityModifier"})
+    end
+    for _, n in ipairs({"AT_Lacerating_Base", "AT_Lacerating"}) do
+        checkField(ctx, "S.BAL.LACERATING.TIP." .. n, n, "TooltipDamageList", {dmg})
     end
     done()
 end})
@@ -54,9 +65,9 @@ T.Add("static", {id = "S.BAL.B11", name = "B11/B16: Szybkie sztuczki na poz. 4, 
     done()
 end})
 
--- B12: Przebijajacy strzal: 1k6 + Zr + bonus poziomu (v4), tylko ranga I (poz. 8, AddSpells; od 2026-12-04)
-T.Add("static", {id = "S.BAL.B12", name = "B12: Przebijajacy strzal 1k6 + Zr + AT_SkillBonus (sukces, porazka, tooltip)", layer = "BV2", run = function(ctx, done)
-    local dmg = "DealDamage(1d6+DexterityModifier+LevelMapValue(AT_SkillBonus),Piercing)"
+-- B12: Przebijajacy strzal: formula DMG_PIERCING z tools/balans.json (2026-12-06), tylko ranga I (poz. 8, AddSpells)
+T.Add("static", {id = "S.BAL.B12", name = "B12: Przebijajacy strzal = balans DMG_PIERCING (sukces, porazka, tooltip)", layer = "BV2", run = function(ctx, done)
+    local dmg = "DealDamage(" .. R.balance.DMG_PIERCING .. ")"
     for _, n in ipairs({"AT_Piercing_I"}) do
         checkField(ctx, "S.BAL.B12.DMG." .. n, n, "SpellSuccess", {dmg, "AT_PRONE"})
     end
@@ -66,15 +77,31 @@ T.Add("static", {id = "S.BAL.B12", name = "B12: Przebijajacy strzal 1k6 + Zr + A
     done()
 end})
 
--- A6 (2026-12-02) -> zad. 3 przebudowy bez rang (2026-12-04): 1. strzala Salwy 1k4 bez premii (bez Zr i AT_SkillBonus)
-T.Add("static", {id = "S.BAL.A6", name = "Salwa: 1. strzala 1k4 bez premii (sukces, tooltip), pelny Atut", layer = "BV2", run = function(ctx, done)
-    local dmg = "DealDamage(1d4,Piercing)"
+-- Salwa: pierwszy strzal bierze obrazenia broni, statusy kolejnych strzalow uzywaja stalej kosci.
+T.Add("static", {id = "S.BAL.A6", name = "Salwa: pierwszy strzal z broni, kolejne z makra stalej kosci", layer = "BV2", run = function(ctx, done)
+    local first = "DealDamage(" .. R.balance.DMG_VOLLEY_FIRST .. ")"
+    local followup = "DealDamage(" .. R.balance.DMG_VOLLEY_FOLLOWUP .. ")"
     for _, n in ipairs({"AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"}) do
         -- pelny Atut (przebudowa bez rang 2026-12-04): AT_MOC_EV, bez AT_MOC_HALF_EV
-        checkField(ctx, "S.BAL.A6.DMG." .. n, n, "SpellSuccess", {dmg, "ApplyStatus(AT_MOC_EV,100,0)"}, {"DexterityModifier", "AT_" .. "MOC_HALF_EV", "AT_SkillBonus"})
+        checkField(ctx, "S.BAL.A6.DMG." .. n, n, "SpellSuccess", {first, "ApplyStatus(AT_MOC_EV,100,0)"}, {"AT_" .. "MOC_HALF_EV", "AT_SkillBonus"})
+        checkField(ctx, "S.BAL.A6.DESC." .. n, n, "DescriptionParams", {first, followup})
     end
     for _, n in ipairs({"AT_Volley_Base", "AT_Volley"}) do
-        checkField(ctx, "S.BAL.A6.TIP." .. n, n, "TooltipDamageList", {"DealDamage(1d4, Piercing)"}, {"DexterityModifier", "AT_SkillBonus"})
+        checkField(ctx, "S.BAL.A6.TIP." .. n, n, "TooltipDamageList", {first, followup}, {"AT_SkillBonus"})
+    end
+    checkField(ctx, "S.BAL.A6.STATUS", "AT_VOLLEY_SHOT_2", "OnApplyFunctors", {followup})
+    checkField(ctx, "S.BAL.A6.STATUS_CRIT", "AT_VOLLEY_SHOT_CRIT", "OnApplyFunctors",
+        {"DealDamage(" .. R.balance.DMG_VOLLEY_FOLLOWUP_CRIT .. ")"})
+    done()
+end})
+
+T.Add("static", {id = "S.BAL.AIMED", name = "Gwozdz programu: bron bez drugiego DEX, tooltip zgodny", layer = "BV2", run = function(ctx, done)
+    for rank, key in ipairs({"DMG_AIMED_I", "DMG_AIMED_II", "DMG_AIMED_III"}) do
+        local n = ({"AT_Aimed", "AT_Aimed_II", "AT_Aimed_III"})[rank]
+        local dmg = "DealDamage(" .. R.balance[key] .. ")"
+        checkField(ctx, "S.BAL.AIMED.DMG." .. n, n, "SpellSuccess", {dmg}, {"DexterityModifier"})
+        checkField(ctx, "S.BAL.AIMED.DESC." .. n, n, "DescriptionParams", {dmg}, {"DexterityModifier"})
+        checkField(ctx, "S.BAL.AIMED.TIP." .. n, n, "TooltipDamageList", {dmg}, {"DexterityModifier"})
     end
     done()
 end})
