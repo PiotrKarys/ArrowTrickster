@@ -20,15 +20,16 @@ W tekscie formuly nie dodawaj cudzyslowow BG3. Zachowaj ASCII oraz skladnie wyra
 | `DMG_AIMED_I` | Gwóźdź programu I: obrazenia broni + poziom postaci + 2k8. Zrecznosc jest juz uwzgledniona w obrazeniach broni. |
 | `DMG_AIMED_II` | Gwóźdź programu II: obrazenia broni + poziom postaci + 3k8. |
 | `DMG_AIMED_III` | Gwóźdź programu III: obrazenia broni + poziom postaci + 4k8. |
-| `DMG_SPLIT` | Pierwszy cel Serii: obrazenia broni - 2 + `AT_SkillBonus`, minimum 1; typ obrazen broni. |
+| `DMG_SPLIT` | Pierwszy cel Serii: `MainRangedWeapon - 2 + AT_SkillBonus`. Tooltip używa tej samej wartości; mechaniczne obrażenia mają minimum 1. Typ obrażeń z broni. |
 | `DMG_SPLIT_HOP` | Stala formula skokow Serii w `OnApplyFunctors`. Zostaje bez `MainRangedWeapon`, bo nie potwierdzilismy jego dzialania w statusie. |
 | `DMG_SPLIT_CRIT_EXTRA` | Dodatkowa kosc przy krytycznym skoku Serii. |
 | `DMG_PIERCING` | Przebijajacy strzal: obrazenia broni + `AT_SkillBonus`, typ obrazen broni. |
 | `DMG_VOLLEY_FIRST` | Pierwszy strzal Salwy: obrazenia i typ obrazen glowna bronia dystansowa. |
 | `DMG_VOLLEY_FOLLOWUP` | Zwykle obrazenia 2. i 3. strzalu Salwy nakladane przez status (obecnie 1k4). |
 | `DMG_VOLLEY_FOLLOWUP_CRIT` | Obrazenia krytyczne 2. i 3. strzalu Salwy nakladane przez status (obecnie 2k4). |
+| `DMG_DETONATOR_DAGGER` | Dodatkowe obrazenia od broni zalozonej w glownej rece podczas ukrytego ciosu Detonatora. Wymagany jest sztylet; typ i wartosc bazowa bierze formuła z broni. |
 
-Detonator i Moc zadajace obrazenia Force pozostaja oddzielne i nie sa konfigurowane tymi kluczami.
+Obrazenia Force, Moc i tiki Detonatora pozostaja oddzielne od `DMG_DETONATOR_DAGGER`.
 Obrazenia statusowych skokow Serii i kolejnych strzalow Salwy trzeba zweryfikowac w grze po ich zmianie.
 
 ### Pula Trickow i pasywki

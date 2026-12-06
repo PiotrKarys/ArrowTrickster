@@ -106,6 +106,16 @@ T.Add("static", {id = "S.BAL.AIMED", name = "Gwozdz programu: bron bez drugiego 
     done()
 end})
 
+T.Add("static", {id = "S.BAL.DETONATOR_DAGGER", name = "Detonator: dodatkowe obrazenia zalozonym sztyletem", layer = "BV2", run = function(ctx, done)
+    local dagger = "DealDamage(" .. R.balance.DMG_DETONATOR_DAGGER .. ")"
+    checkField(ctx, "S.BAL.DETONATOR_DAGGER.HIT", "AT_Detonator_Strike", "SpellProperties", {dagger, "ApplyStatus(AT_DETO_HIT,100,0)"})
+    for _, field in ipairs({"DescriptionParams", "TooltipDamageList"}) do
+        checkField(ctx, "S.BAL.DETONATOR_DAGGER." .. field, "AT_Detonator", field,
+            {"DealDamage(2d10,Force)", dagger})
+    end
+    done()
+end})
+
 -- B17: zwykly atak +1 Trick: hak AT_WeaponTrick (ukryty) na poz. 1
 T.Add("static", {id = "S.BAL.B17", name = "B17: zwykly atak +1 Trick: AT_WeaponTrick na 1 (ukryty), hak OnAttack bez zwrotu w danych", layer = "BV2", run = function(ctx, done)
     ctx:Check("S.BAL.B17.L1", "poz. 1: " .. Tempo.BASIC_PASSIVE, K.passiveAt(1, Tempo.BASIC_PASSIVE), "jest", "brak")

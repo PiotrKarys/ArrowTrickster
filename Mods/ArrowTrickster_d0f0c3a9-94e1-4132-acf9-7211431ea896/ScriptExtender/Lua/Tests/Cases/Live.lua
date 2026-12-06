@@ -402,12 +402,36 @@ T.Add("live", {id = "L2.SLEIGHT", name = "Szybka reka: zwrot max(1, mod Cha)", l
 T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki, czyszczenie, teleport, zabojstwo +3", layer = "P4",
     needsAT = true, minLevel = T.Lvl(DET.SPELL), timeout = 70000,
     run = function(ctx, done)
-        local d, pos, hp0, dist0
+        local d, probe, pos, hp0, dist0
         local function primed() return U.HasStatus(d, DET.MARK) end
         T.Seq(ctx, {
             function(nxt) ctx:Dummies(4, function(list, why)
                 if not list then ctx:Skip("L4.DETO", "Detonator", why) return done() end
-                d = list[4] nxt() end) end,   -- najdalszy manekin: teleport widac po odleglosci
+                probe, d = list[1], list[4] nxt() end) end,   -- bliski manekin do testu ciosu; najdalszy do teleportu
+            function(nxt)
+                ctx:CleanDummy(probe)
+                U.Osi("SetHitpointsPercentage", probe, 100.0)
+                local hpBefore = hp(probe)
+                local lastBefore = DET.Last()
+                if hpBefore == nil then
+                    ctx:Skip("L4.DETO.WEAPON", "cios Detonatora: obrazenia sztyletu", "nie udalo sie odczytac PW przed ciosem")
+                    return nxt()
+                end
+                ctx:RawCast(DET.STRIKE, probe, 100, function(ok, why)
+                    if not ok then
+                        ctx:Skip("L4.DETO.WEAPON", "cios Detonatora: obrazenia sztyletu", why)
+                        return nxt()
+                    end
+                    ctx:Poll(EFFECT_MS, function() return DET.Last() ~= lastBefore end, function(hitSeen)
+                        local hpAfter = hp(probe)
+                        local delta = hpAfter and (hpBefore - hpAfter) or nil
+                        ctx:Check("L4.DETO.WEAPON", "czysty cios zadaje obrazenia broni melee",
+                            hitSeen and delta ~= nil and delta > 0, "cios potwierdzony, spadek PW > 0",
+                            ("cios %s, spadek PW: %s"):format(yn(hitSeen), s(delta)))
+                        nxt()
+                    end)
+                end)
+            end,
             function(nxt)
                 ctx:CleanDummy(d)
                 ctx:Apply(d, FAM.BLEEDING.I, 3)

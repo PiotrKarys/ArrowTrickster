@@ -38,7 +38,7 @@
     "DMG_AIMED_III": "MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType",
 
     "_rozszczepiajacy": "Seria (AT_Split): pierwszy cel bierze obrazenia broni; statusowe skoki zachowuja stala formule, bo MainRangedWeapon w statusie wymaga sprawdzenia.",
-    "DMG_SPLIT": "max(1,MainRangedWeapon-2+LevelMapValue(AT_SkillBonus)),MainRangedWeaponDamageType",
+    "DMG_SPLIT": "MainRangedWeapon-2+LevelMapValue(AT_SkillBonus)",
     "DMG_SPLIT_HOP": "max(1,1d8-2+DexterityModifier+LevelMapValue(AT_SkillBonus)),Piercing",
     "DMG_SPLIT_CRIT_EXTRA": "1d8",
 
@@ -48,6 +48,9 @@
     "_salwa": "Salwa: pierwszy strzal bierze obrazenia broni, kolejne strzaly w statusach zostaja 1d4, krytyk statusu 2d4.",
     "DMG_VOLLEY_FIRST": "MainRangedWeapon,MainRangedWeaponDamageType",
     "DMG_VOLLEY_FOLLOWUP": "1d4,Piercing",
-    "DMG_VOLLEY_FOLLOWUP_CRIT": "2d4,Piercing"
+    "DMG_VOLLEY_FOLLOWUP_CRIT": "2d4,Piercing",
+
+    "_detonator": "Dodatkowe obrazenia od zalozonego sztyletu w ukrytym ciosie Detonatora; obrazenia Force, Moc i tiki pozostaja osobno.",
+    "DMG_DETONATOR_DAGGER": "MainMeleeWeapon,MainMeleeWeaponDamageType"
   }
 }
