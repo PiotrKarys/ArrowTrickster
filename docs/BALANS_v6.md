@@ -4,6 +4,8 @@ Liczy: `python -I tools/balance_v6.py [--levels 5,9] [--n 3000] [-v] [--json pli
 **Zastępuje `docs/BALANS_v1.0.md`**: tamten model (`balance_model.py --v4`) liczył klasę sprzed przebudowy bez rang (stara Salwa, kubek bez poziomów, Seria na 5, Mistrzostwo 6/11).
 Szacunek ±10–15% (polityka gracza, uproszczenia); służy do porównań, nie do pojedynczych liczb. Szum Monte Carlo przy n=3000: ok. ±1%.
 
+Kolumna `NB` w tym raporcie pozostaje bazowym Nightbringerem bez dodatkowych modów wyposażenia. Osobne porównanie z paczką Nightbringer Weapons i pełnym Dreamvein setem (dwa miecze / włócznia poza Realm / włócznia w Realm) jest w `docs/BAZY_PORÓWNAWCZE.md`.
+
 ## Założenia (wspólne z bazami)
 - 4 rundy, wartości oczekiwane, KP 13/14/15/16 (poz. 1–4 / 5–8 / 9–11 / 12+), łuk +0/+1/+2/+3 (1/5/9/12) tylko do trafienia skillami (obrażenia skilli bez magii łuku, jak w danych).
 - Zr 3/4/5 (1/4/8), Cha 3/4/5 (1/12/16): po 16 Zr 20 i Cha 20 (decyzja autora 2026-12-04). Bez Sharpshootera, Haste, przedmiotów, towarzyszy, cienia, wysokiego terenu.

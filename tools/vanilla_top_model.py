@@ -12,9 +12,13 @@ def p_hit(bonus, kp, adv=False):
     p = min(0.95, max(0.05, (21 - need) / 20))
     return 1 - (1 - p) ** 2 if adv else p
 
-def atk(bonus, kp, dice, flat, adv=False, crit_extra=0.0):
+def p_crit(adv=False, threshold=20):
+    p = max(0.0, min(1.0, (21 - threshold) / 20))
+    return 1 - (1 - p) ** 2 if adv else p
+
+def atk(bonus, kp, dice, flat, adv=False, crit_extra=0.0, crit_threshold=20):
     p = p_hit(bonus, kp, adv)
-    pc = 1 - 0.95 ** 2 if adv else 0.05
+    pc = p_crit(adv, crit_threshold)
     return p * (dice + flat) + pc * (dice + crit_extra)
 
 def throwzerker(l):
@@ -142,6 +146,62 @@ def nightbringer(l, boss=False):
     mult = 2 if (boss and l >= 10) else 1
     return [0.0] + [main * per * mult] * 3
 
+def nightbringer_equipped(l, loadout, realm_turns=0, style="two_weapon", boss=False):
+    if loadout not in ("swords", "spear"):
+        raise ValueError("loadout must be 'swords' or 'spear'")
+    if not 0 <= realm_turns <= 4:
+        raise ValueError("realm_turns must be between 0 and 4")
+    if style not in ("two_weapon", "great_weapon", "none"):
+        raise ValueError("style must be 'two_weapon', 'great_weapon', or 'none'")
+
+    kp, pb = ac(l), prof(l)
+    ch = 3 if l < 4 else 4 if l < 8 else 5
+    nf = 2.5 * ((l + 1) // 2)
+    balancing = -2 if l < 5 else -1 if l < 10 else 0
+    main = 1 if l < 5 else 2 if l < 11 else 3
+    critical_threshold = 19
+    weapon_die = 3.5 if loadout == "swords" else 7.0
+    if loadout == "spear" and style == "great_weapon" and l >= 4:
+        weapon_die += 1.3
+
+    def weapon_attack(adv, realm_active, offhand=False):
+        penalty = -10 if loadout == "spear" and not realm_active else 0
+        bonus = ch + pb + 3 + balancing + penalty
+        flat = ch + 3 + balancing + penalty
+        dice = weapon_die + nf
+        if offhand and loadout == "swords":
+            if style != "two_weapon" or l < 4:
+                flat -= ch
+        threshold = 18 if realm_active else critical_threshold
+        return atk(bonus, kp, dice, flat, adv=adv, crit_threshold=threshold)
+
+    cantrip = nightbringer(l)[0]
+    out = []
+    for t in range(4):
+        realm_active = t >= 4 - realm_turns
+        adv = realm_active or (l >= 3)
+        if l < 3 and not realm_active:
+            if t % 2 == 0:
+                dmg = cantrip
+            else:
+                dmg = 0.8 * weapon_attack(False, False)
+                if loadout == "swords":
+                    dmg += 0.8 * weapon_attack(False, False, offhand=True)
+        elif l >= 3 and t == 0 and not realm_active:
+            # Cage of Darkness uses the action; Nightfall can still use the offhand.
+            dmg = weapon_attack(True, False, offhand=True) if loadout == "swords" else 0.0
+        else:
+            dmg = main * weapon_attack(adv, realm_active)
+            if loadout == "swords":
+                dmg += weapon_attack(adv, realm_active, offhand=True)
+            elif realm_active:
+                # The full set's helmet lets Nightfall spend the bonus action in the Realm.
+                dmg += weapon_attack(adv, realm_active)
+        if boss and l >= 10:
+            dmg *= 2
+        out.append(dmg)
+    return out
+
 # balance_model.py --v2 (decyzja 2026-12-01): zawsze 1 akcja, Show = pelna Cha, Moc maks. 3k4; lepszy z bez SS / z SS
 AT_V2 = {1: 8.5, 2: 8.5, 3: 13.9, 4: 23.1, 5: 33.0, 6: 38.5, 7: 38.7, 8: 44.5, 9: 61.4, 10: 61.7, 11: 60.4, 12: 80.3,
          13: 83.9, 14: 84.1, 15: 84.7, 16: 114.4, 17: 111.4, 18: 112.6, 19: 114.3, 20: 172.4}
@@ -175,8 +235,17 @@ if __name__ == '__main__':
               f"{AT_NERF_T1[l]:7.1f} | {t1top:6.1f} | {fh[0]:6.1f}")
     print("* top = najlepszy z 4 buildow bez Haste")
     print()
-    print("== Decyzja v2: AT vs 4 topki vanilli i Nightbringer ==")
-    print("poz | AT v2 | top4 | v2/top4 | F+Haste | v2/F+H | NB   | NB boss | v2/NB | T1 v2 | T1 top4")
+    print("== Nightbringer: pelny Dreamvein set + bronie z new version chest ==")
+    print("poz | miecze (Two-Weapon) | wlocznia poza Realm | wlocznia: 2 tury Realm | wlocznia: 4 tury Realm")
+    for l in range(1, 21):
+        swords = sum(nightbringer_equipped(l, "swords")) / 4
+        spear_out = sum(nightbringer_equipped(l, "spear")) / 4
+        spear_2r = sum(nightbringer_equipped(l, "spear", realm_turns=2)) / 4
+        spear_4r = sum(nightbringer_equipped(l, "spear", realm_turns=4)) / 4
+        print(f"{l:3} | {swords:17.1f} | {spear_out:18.1f} | {spear_2r:21.1f} | {spear_4r:21.1f}")
+    print()
+    print("== Decyzja v2: AT vs 4 topki vanilli i Nightbringer (model bazowy) ==")
+    print("poz | AT v2 | top4 | v2/top4 | F+Haste | v2/F+H | NB base | NB boss | v2/NB | T1 v2 | T1 top4")
     for l in range(1, 21):
         bl = [throwzerker(l), gloom(l), monk(l), fighter(l)]
         top = max(sum(v) / 4 for v in bl)
