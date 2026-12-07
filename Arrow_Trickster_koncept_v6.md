@@ -1,19 +1,26 @@
-# Arrow Trickster – koncept klasy do BG3 (v6, stan na 29.11.2026)
+# Arrow Trickster – koncept klasy do BG3 (v6.5, aktualizacja 7.12.2026)
 
-Wersja 6, 2026-11-29. Poprzednia: `_archive/Arrow_Trickster_koncept_v5.md`.
+Wersja 6.5 konceptu aktualizuje stan projektu na 7.12.2026. Numer progresji pozostaje v6; wcześniejsze sekcje dokumentu opisują historię decyzji. Poprzednia: `_archive/Arrow_Trickster_koncept_v5.md`.
 
-Dokument zbiera wszystkie ustalenia do kontynuacji w nowym czacie. Wersja v6 zastępuje v5: wprowadza decyzje autora z zestawienia balansu (`docs/sesja_2026-11-27_zestawienie.md`, decyzje 2026-11-28 13:25 i 15:45) oraz decyzje autora z czatu 2026-11-29 (wpis w `decyzje_i_zmiany.md`). v5 zastąpiła v4 (sesja projektowa 2026-11-27, [Q1]–[Q12]; zmiany v3 → v4: `docs/koncept_v4_zmiany.md`). Baza klasy i progresja 1–20 są ustalone.
+Dokument zbiera wszystkie ustalenia do kontynuacji w nowym czacie. Starsze sekcje opisują historię rozwiązania i poprzednie nazwy mechanik; przy sprzeczności wygrywają sekcja aktualizacji poniżej, aktualna progresja v6 oraz `decyzje_i_zmiany.md`.
 
-### Stan warstw (2026-11-30, 21:30)
+### Aktualizacja stanu (7.12.2026)
 | Warstwa | Zawartość | Stan |
 |---|---|---|
-| 1 | szkielet: klasa, zasób Tricks (pula, odnowa), biegłości, Tempo | zbudowane i przetestowane w grze; Tempo w Lua; kasowanie przez Sentinel I/II działa (pakiet 3); biegłość w sztyletach dopisana w pakiecie 5 |
-| 2a | Lacerating, Moc | zbudowane i przetestowane w grze (rangi II/III Laceratinga: pakiet 2); Trick Shot usunięty z moda; Moc 4k4 na 13 odłożona |
-| 2b | Salwa (AoE), Tarcza, Szybka ręka (Sleight of Hand), Szybkie sztuczki, Echo I, Ace, Splitting, Aimed | zbudowane i przetestowane w grze (pakiety 1–2; Szybkie sztuczki 1/2/4/8 w Lua) |
-| 3 | kombo: Showman, drabinka zwrotów, rangi II/III, +1 akcja | zbudowane i przetestowane w grze (pakiety 1–2) |
-| 4 | reszta do 12: Umbral Step, Umbral Sentinel, Cienisty łucznik, Evasion, Piercing, Znikający łucznik, Teleporting, Detonator, Fabled Huntress (Glyph usunięty 2026-11-30) | zbudowane i przetestowane w grze (pakiety 3–4, poprawki F1–F5, G1–G9) |
-| poziomy 13–20 | Sentinel III, Moc 4k4, Przepływ, Detonator II/III, Długi pokaz, Rozpęd, pula 8, Ostatni trik, Wielki pokaz, +1 akcja (20) | zbudowane w pakiecie 5 (2026-11-30, `docs/projekt_pakiet5.md`), test w grze: P5; Sentinel III przetestowany (pakiet 3); Moc 4k4 odłożona |
-| capstone | Wielki finał (poz. 20) | zbudowany w pakiecie 5 (2026-11-30), test w grze: P5 |
+| Szkielet i zasób | klasa, Tricks, progresja 1–20, ew. multiclass, ekwipunek, biegłości | zbudowane i przetestowane offline; część mechanik testowana w grze |
+| Rdzeń gry | Rozdanie, Deszcz sztuczek, Mignięcie, Szybkie sztuczki, Tarcza, Rytm/Tempo, debuffy i kubek | zbudowane; wszystkie parametry obejmują aktualną przebudowę bez rang |
+| Skille i doładowanie | Seria, Gwóźdź programu, Przebicie, Przetasowanie, Prestiż, Znikający łucznik | zbudowane; obrażenia broni i typy obrażeń są stopniowo wdrażane i wymagają końcowej weryfikacji w grze |
+| Balans | pula i obrażenia sterowane `tools/balans.json`, bazy vanilli i Nightbringera | model v6 aktualny; wyniki warunkowe, bez zastępowania testów w grze |
+| Wydanie | nowe nazwy EN/PL, tooltipy, ikony i pak | wydanie v2.1 ma pak z 5.12.2026; prace 6–7.12.2026 dodają balans i benchmarki bez nowego wydania |
+
+**Aktualna decyzja zakresu:** klasa ma 1–20 bez podklas i bez czarowania. Jedyny mechanizm rangowy to Mistrzostwo trików I/II/III oraz skille Gwóźdź programu i Przetasowanie. Pozostałe skille nie mają rang.
+
+### Aktualne zasady obrażeń i balansu
+- Rozdanie, Gwóźdź programu, pierwszy cel Serii, Przebicie i pierwszy strzał Deszczu sztuczek korzystają z obrażeń i typu obrażeń głównej broni. Gwóźdź nie dodaje Zręczności drugi raz.
+- Statusowe strzały 2/3 Deszczu sztuczek i skoki Serii zachowują stałe kości `tools/balans.json`; ich działanie przez `OnApplyFunctors` wymaga potwierdzenia w grze.
+- Ukryty cios Prestiżu dodatkowo bierze obrażenia i typ obrażeń głównej broni białej; Force, Moc i tiki pozostają osobnymi składnikami.
+- Pula, zwroty, limity Tarczy/Kurtyny i obrażenia są jednocześnie sterowane konfiguracją balansu, opisami i testami. Nie należy ponownie wpisywać ich ręcznie w wygenerowanych statach.
+- Model v6 porównuje Arrow Trickster z topkami vanilli i Nightbringerem. Na 9–20 klasa mieści się blisko top4 na 1 celu i bossa, a na grupie ma przewagę; benchmark Nightbringera obejmuje teraz też dwie konfiguracje mieczy i włócznię w oraz poza Nightmare Realm.
 
 ---
 
@@ -21,11 +28,13 @@ Dokument zbiera wszystkie ustalenia do kontynuacji w nowym czacie. Wersja v6 zas
 - Wszystkie decyzje podejmuje autor (Piotrek). Claude doradza: opcje, krótkie uzasadnienie, rekomendacja. Nic nie tworzy ani nie zmienia bez zgody.
 - Rozmowa po polsku, zwięźle. Przy decyzjach projektowych komentarz, jak to się ma do gamedevu.
 - Bazy i progresji nie otwieramy na nowo, chyba że wyjdzie realna sprzeczność albo problem techniczny. Wtedy nazywamy go wprost.
-- **Etap obecny:** progresja ustalona. **Teraz budujemy grywalny prototyp** (pkt 16): klasa działa na obecnym save'ie, postać na poz. 13 po respecu u Withersa. Cel: zagrać i zobaczyć, jak się tym gra.
-- **Dalsze kroki (po playteście):**
-  1. Liczby: obrażenia, progi, bilans Tricks na turę, wartości debuffów.
-  2. Typy obrażeń skilli.
-  3. Wygląd.
+- **Etap obecny:** klasa 1–20 jest napisana i przechodzi walidację offline. Kolejnym etapem jest playtest i zbiorcza korekta mechanik, która zawiodła w realnym silniku BG3.
+- **Źródła aktualnego stanu:** `docs/projekt_progresji.md` (wersja 6), `docs/STAN_PROJEKTU.md`, `docs/BALANS_v6.md`, `docs/BAZY_PORÓWNAWCZE.md` i `decyzje_i_zmiany.md`.
+- **Dalsze kroki:**
+  1. Potwierdzić w grze obrażenia broni i statusowe strzały/skoki.
+  2. Sprawdzić ekonomię zasobu i tempo tury po aktualnej naprawie Tempa.
+  3. Oceniać balans względem baz vanilli i Nightbringera z ekwipunkiem.
+- **Dane i Lua:** liczby balansu pochodzą z `tools/balans.json`; `tools/gen_registry.py` rozwija je do statów i rejestru, a mechanika pozostaje w Lua.
 - Multiclass na drugim planie. Klasa na razie bez podklas.
 
 ---
@@ -71,8 +80,8 @@ Dokument zbiera wszystkie ustalenia do kontynuacji w nowym czacie. Wersja v6 zas
 ## 3. Zasób Tricks
 
 ### Pula
-- **Z poziomu:** 2 (poz. 1) → 4 (poz. 5) → 6 (poz. 9) → 8 (poz. 17).
-- **Z modów:** (mod Dex + mod Cha) / 4, w dół. Maksimum około 11.
+- **Z poziomu:** przyrost `TRICKS_PER_LEVEL = 3` na poziomach 1, 4, 8, 12 i 16; ta sama wartość obowiązuje w wierszu multiclass na poziomie 1.
+- **Z modów:** suma modyfikatorów Zręczności i Charyzmy dzielona przez 4, w dół, z progami i premią z `AT_TricksPool`.
 - **Odnowa:**
   - Krótki odpoczynek odnawia 50% puli, nigdy ponad maksimum.
   - Długi odpoczynek odnawia całość.
@@ -83,10 +92,10 @@ Dokument zbiera wszystkie ustalenia do kontynuacji w nowym czacie. Wersja v6 zas
   - Część puli z modów liczona progami statystyki (wzorzec `ArcaneChannelingMediumDefence`).
 
 ### Źródła Tricks
-- **Tempo:** na początku tury, jeśli w poprzedniej nie użyłeś zwykłego ataku: +2, gdy skończyłeś poprzednią turę z 0 Tricków; +1, gdy z 1 lub więcej (floor „min. 2 na start tury” to tylko skutek tej reguły przy 0 i 1, a nie osobna reguła). W pierwszej turze walki +1. Tempo kasują: zwykły atak i Umbral Sentinel rangi I/II (na następną turę). **Decyzje autora 2026-12-01 (do wdrożenia): zwykły atak zawsze daje +1 Trick (akcja zamieniona na Tricka); przed poz. 3 (bez Tempo) nic nie kasuje, od 3 nadal kasuje Tempo i zeruje Show.** Od poz. 14 Przepływ: +3 przy 0, +2 przy 1+. **Decyzje autora 2026-12-01 (do wdrożenia): Tempo w rangach.** **Poz. 1–2: bez Tempo** (decyzja autora 2026-12-01: Tempo odblokowane na 3, żeby nie było szybkiej ewolucji). **Poz. 3–9 (ranga I, wchodzi od razu): +3 przy 0 Tricków, +2 przy 1+** na początku tury (1. tura walki bez zmian: +1). **Poz. 10 (ranga II): dodatkowy +1 zdjęty (znowu +2 / +1), w zamian pasywnie +3 m ruchu** (wzorzec vanilli `Mobile_PassiveBonuses`: `ActionResource(Movement,3,0)`). Od 14 Przepływ jak wyżej (+3 / +2). Model: poz. 4 103%, 5 77%, 9 102%, 10 90% najlepszej topki bez Haste.
+- **Tempo:** od poz. 3 zwraca +3 po turze z 0 Tricków albo +2 po turze z co najmniej 1 Trikiem; pierwsza tura walki daje +1. Zwykły atak daje `TRICKS_BASIC_ATTACK_GAIN = 1`, blokuje kolejny zwrot z Tempa i usuwa marker bloku po odczytaniu. Naprawa Tempa z 7.12 ma testy sekwencji i live.
 - **Lacerating:** zwrot 1 Tricka, jeśli cel **miał już twój debuff przed strzałem**. Strzał w czysty cel nic nie zwraca. **Decyzja autora 2026-12-01 (do wdrożenia): zwrot usunięty, Lacerating kosztuje 1 Trick bez zwrotu.**
 - **Ace:** trafienie **po wcześniejszym pudle** w cel z twoim debuffem zwraca 1 Trick.
-- **Szybka ręka (Sleight of Hand):** mod Cha, raz na walkę.
+- **Szybka ręka (Sleight of Hand):** mod Cha, raz na turę. Aktualny build zastąpił wcześniejszy limit raz na walkę limitem tur.
 - **Drabinka zwrotów:** 3. szczebel w turze daje Tricka. Są 3 źródła i każde działa raz na turę, więc to maksymalnie 1 Trick na turę.
 - **Ciemność (Cienisty łucznik):** −1 do kosztu (szczegóły pod tabelą).
 
@@ -231,7 +240,7 @@ Jeden wzorzec podpięty do każdego płatnego skilla (także dopłat za skoki Sp
 - Teleport 1:1 z DA (bez jego obrażeń). Przebudowa tylko, jeśli nie zadziała.
 - **Przenosi tylko wroga albo sojusznika, bez teleportu siebie** (decyzja autora 2026-11-30, D6). Ruch postaci 1:1 DA Door.
 
-**Szybka ręka (Sleight of Hand)** (poz. 3; **do wdrożenia 2026-12-01: poz. 4**): akcja bonusowa, odnawia mod Cha Tricks, **raz na walkę**, bez obrażeń. Neutralna dla Showmana.
+**Szybka ręka (Sleight of Hand)** (poz. 4): akcja bonusowa, odnawia Tricks według premii Charyzmy, **raz na turę**, bez obrażeń. Neutralna dla Rytmu.
 - II (poz. 6): ty i sojusznicy w 6 m macie +1k4 do trafienia przez 2 tury.
 - III (poz. 11): twój następny skill w tej turze nie liczy się jako powtórzenie dla Showmana.
 
