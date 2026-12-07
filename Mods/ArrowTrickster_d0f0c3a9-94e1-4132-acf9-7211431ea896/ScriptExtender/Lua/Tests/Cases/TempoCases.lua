@@ -34,7 +34,7 @@ T.Add("static", {id = "S.TEMPO2", name = "Tempo: dane = UI + hak AT_WeaponTrick,
     K.exists(ctx, "S.TEMPO2.MARK", Tempo.MARK)
     K.exists(ctx, "S.TEMPO2.BASIC_HIT", Tempo.BASIC_HIT)
     ctx:Check("S.TEMPO2.BASIC_LIST", "rejestr: lista zwyklych atakow niepusta", #(R.basicAttacks or {}) >= 2, ">= 2", #(R.basicAttacks or {}))
-    ctx:Check("S.TEMPO2.DETECT", "zrodlo wykrycia ataku", Tempo.DETECT == "status" or Tempo.DETECT == "osiris", "status|osiris", s(Tempo.DETECT))
+    ctx:Check("S.TEMPO2.DETECT", "zrodlo wykrycia ataku: aktywny znacznik statusu", Tempo.DETECT == "status", "status", s(Tempo.DETECT))
     ctx:Check("S.TEMPO2.TABLE", "tabela Tempo pochodzi z balans.json",
         Tempo.FIRST_TURN_GAIN == B.TRICKS_TEMPO_FIRST_TURN and Tempo.GAIN.zero == B.TRICKS_TEMPO_EMPTY
             and Tempo.GAIN.some == B.TRICKS_TEMPO_NONEMPTY,
@@ -104,30 +104,32 @@ T.Add("state", {id = "ST.TEMPO2.SEQ", name = "Tempo: sekwencja tur (Evaluate, be
     turn("T3_AFTER_ONE", 1, false, "C#3", B.TRICKS_TEMPO_NONEMPTY, Tempo.Clamp(1, B.TRICKS_TEMPO_NONEMPTY, max))
     endTurn(2)
     turn("T4_ATTACKED", 2, true, "C#4", 0, 2)
+    endTurn(0)
+    turn("T5_AFTER_ATTACK", 0, false, "C#5", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
     endTurn(6)
-    turn("T5_AT_MAX", 6, false, "C#5", B.TRICKS_TEMPO_NONEMPTY, 6)
+    turn("T6_AT_MAX", 6, false, "C#6", B.TRICKS_TEMPO_NONEMPTY, 6)
     -- duplikat TurnStarted w tej samej rundzie (E11)
-    local dup = Tempo.Evaluate(st, {amount = 6, max = max, level = 5, roundKey = "C#5", atkStatus = false})
+    local dup = Tempo.Evaluate(st, {amount = 6, max = max, level = 5, roundKey = "C#6", atkStatus = false})
     ctx:Check("ST.TEMPO2.SEQ.DUP_SAME_ROUND", "drugi TurnStarted bez TurnEnded: pominiety", dup.skip == true, "skip", dup.skip and "skip" or ("+" .. s(dup.gain)))
     -- brak TurnEnded, ale nowa runda: zwrot (Tricki biezace)
     st.tricksEnd = nil
-    local r = Tempo.Evaluate(st, {amount = 0, max = max, level = 5, roundKey = "C#6", atkStatus = false})
+    local r = Tempo.Evaluate(st, {amount = 0, max = max, level = 5, roundKey = "C#7", atkStatus = false})
     ctx:Check("ST.TEMPO2.SEQ.MISSED_END_NEW_ROUND", "brak TurnEnded, nowa runda: Tempo z biezacych 0",
         (not r.skip) and r.gain == B.TRICKS_TEMPO_EMPTY and r.tricksSrc == "now",
         ("+%d (now)"):format(B.TRICKS_TEMPO_EMPTY), r.skip and "skip" or ("+%d (%s)"):format(r.gain, r.tricksSrc))
     st = r.st
     -- Straznik mroku nie kasuje Tempa (autor 2026-12-03): kolejne tury normalnie
     endTurn(0)
-    turn("T7_AFTER_ZERO", 0, false, "C#7", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
+    turn("T8_AFTER_ZERO", 0, false, "C#8", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
     endTurn(0)
-    turn("T8_NEXT", 0, false, "C#8", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
+    turn("T9_NEXT", 0, false, "C#9", B.TRICKS_TEMPO_EMPTY, Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max))
     -- DETECT = osiris: decyduje flaga z Lua, status ignorowany
     Tempo.DETECT = "osiris"
     endTurn(1)
     st.atkOsi = true
-    turn("T9_OSIRIS_ATTACK", 1, false, "C#9", 0, 1)
+    turn("T10_OSIRIS_ATTACK", 1, false, "C#10", 0, 1)
     endTurn(1)
-    turn("T10_OSIRIS_STATUS_IGNORED", 1, true, "C#10", B.TRICKS_TEMPO_NONEMPTY,
+    turn("T11_OSIRIS_STATUS_IGNORED", 1, true, "C#11", B.TRICKS_TEMPO_NONEMPTY,
         Tempo.Clamp(1, B.TRICKS_TEMPO_NONEMPTY, max))
     Tempo.DETECT = saved
     ctx:Check("ST.TEMPO2.SEQ.STATE_RESET", "po turze: first/atkOsi wyzerowane", st.first == false and st.atkOsi == false,
@@ -163,7 +165,7 @@ end})
 -- ---------------------------------------------------------------- live (flaky): prawdziwe tury
 -- Wynik z M.Last(postac) po TurnStarted. Tricki przed EndTurn ustawia test; zapis konca tury robi listener TurnEnded.
 T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykly atak, Straznik-hak, maksimum", layer = "L1",
-    needsAT = true, minLevel = T.Lvl(Tempo.PASSIVE), timeout = 420000,
+    needsAT = true, minLevel = T.Lvl(Tempo.PASSIVE), timeout = 540000,
     run = function(ctx, done)
         if not U.HasPassive(ctx.char, Tempo.PASSIVE) then
             ctx:Skip("L1.TEMPO", "Tempo w walce", "postac nie ma pasywki Tempo (wybor A: Tempo albo Showman)")
@@ -233,8 +235,20 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
                 U.SetResource(ctx.char, 0)
                 U.Osi("ApplyStatus", ctx.char, Tempo.MARK, -1.0, 1, ctx.char)
             end, function(l)
-                ctx:Check("L1.TEMPO.ATTACK", "zwykly atak: brak Tempo, znacznik zdjety", l.gain == 0 and not U.HasStatus(ctx.char, Tempo.MARK),
-                    "+0, znacznik brak", ("+%s (%s), znacznik %s"):format(s(l.gain), s(l.reason), s(U.HasStatus(ctx.char, Tempo.MARK))))
+                local mark = U.HasStatus(ctx.char, Tempo.MARK)
+                ctx:Check("L1.TEMPO.ATTACK", "znacznik blokuje zwrot i zostaje zdjety", l.gain == 0 and l.reason == "attack"
+                    and l.attacked == true and not mark,
+                    "+0 (attack), attacked=true, znacznik brak",
+                    ("+%s (%s), attacked=%s, znacznik %s"):format(s(l.gain), s(l.reason), s(l.attacked), s(mark)))
+            end),
+            step("L1.TEMPO.AFTER_ATTACK", "po ataku Tempo wraca w kolejnej turze", function()
+                U.SetResource(ctx.char, 0)
+            end, function(l)
+                local want = Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max)
+                ctx:Check("L1.TEMPO.AFTER_ATTACK", "po zablokowanej turze Tempo wraca do normalnego odzysku",
+                    l.gain == B.TRICKS_TEMPO_EMPTY and l.reason == "zero" and l.after == want and l.attacked == false,
+                    ("+%s, 0 -> %s, zero, attacked=false"):format(s(B.TRICKS_TEMPO_EMPTY), s(want)),
+                    ("+%s, %s -> %s, %s, attacked=%s"):format(s(l.gain), s(l.before), s(l.after), s(l.reason), s(l.attacked)))
             end),
             step("L1.TEMPO.MAX", "pelna pula: bez przekroczenia", function()
                 U.SetResource(ctx.char, max)

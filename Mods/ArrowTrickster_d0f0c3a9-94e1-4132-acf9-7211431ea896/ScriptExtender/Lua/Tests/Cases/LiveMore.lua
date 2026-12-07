@@ -758,6 +758,9 @@ T.Add("live", {id = "C2.BASIC", name = "Zwykly atak: +1 Trick raz na runde (AT_B
                         return done()
                     end
                     ctx:Wait(800, function()
+                        local tempoMark = U.HasStatus(ctx.char, Tempo.MARK)
+                        ctx:Check("C2.BASIC.TEMPO_MARK", "prawdziwy zwykly atak naklada znacznik blokujacy Tempo",
+                            tempoMark, "znacznik obecny", tempoMark)
                         local b1 = Tempo.Stats().basic or 0
                         ctx:CheckTricks("C2.BASIC.GAIN", "trafienie zwyklym atakiem: +1 Trick", ctx:Tricks() == a + 1, a + 1, ctx:Tricks(),
                             ("licznik Tempo.basic %d -> %d"):format(b0, b1))

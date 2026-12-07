@@ -10,7 +10,7 @@
     <content contentuid="h0afec3ebg8059g4fbeg85a5g96153d29026d" version="3">Bis</content>
     <content contentuid="h0b41fde0g7d58g4474ga52egdcc39d327c04" version="2">+[1] do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt;.</content>
     <content contentuid="h0d7c3be1gdd1fg4a2fg93e0g6356f39762fd" version="3">Przechwyć atak. Nie zadaje obrażeń.</content>
-    <content contentuid="h0ec1a7e1gf80dg42b2g87a9ga013a92ea418" version="3">Odzyskaj triki: [1]. Tylko w walce, raz na walkę.</content>
+    <content contentuid="h0ec1a7e1gf80dg42b2g87a9ga013a92ea418" version="3">Odzyskaj triki: [1]. Tylko w walce, raz na turę.</content>
     <content contentuid="h0edd40a2gbeafg4b21g956ag056916acb53c" version="1">Mistrzostwo trików II</content>
     <content contentuid="h0f34320dg0021g49d0g8389g78bbf5128ee8" version="1">As w rękawie: licznik pudeł</content>
     <content contentuid="h100c749bgcb23g49d5g81d4g5c5ec4b71ccc" version="3">Podwinięte rękawy</content>
@@ -47,7 +47,7 @@
     <content contentuid="h45925fbbgf525g4c58g84edg98fff59dcef5" version="1">Żądanie rzutu triku (techniczne)</content>
     <content contentuid="h46625e3fg8abdg4649g81bcg40a412636379" version="3">Przebicie</content>
     <content contentuid="h467cfeeega9a8g41cag9ca8gdac0ef0602b4" version="3">Gwóźdź programu</content>
-    <content contentuid="h4713654dgfbb0g4623ga819gd0dfd0818700" version="5">Odzyskaj triki: [1]. Ty i sojusznicy w promieniu 6 m zyskujecie +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury, a twoja następna zdolność w tej turze nie przerywa &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Rytmu&lt;/LSTag&gt;. Tylko w walce, raz na walkę.</content>
+    <content contentuid="h4713654dgfbb0g4623ga819gd0dfd0818700" version="5">Odzyskaj triki: [1]. Ty i sojusznicy w promieniu 6 m zyskujecie +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury, a twoja następna zdolność w tej turze nie przerywa &lt;LSTag Type="Passive" Tooltip="AT_Showman"&gt;Rytmu&lt;/LSTag&gt;. Tylko w walce, raz na turę.</content>
     <content contentuid="h47199f3bgf467g45e5g857ag787852dee088" version="1">As w rękawie</content>
     <content contentuid="h47bf9aebg2cd1g4f42ga089g839c6f95f379" version="3">Prestiż</content>
     <content contentuid="h4eb4d20fgfa76g4f87gad66g4ba93d3c1545" version="3">Rozdanie</content>
@@ -56,7 +56,7 @@
     <content contentuid="h5220fb34g2fd3g4a3ag8eb6geffc3f7c67be" version="3">Zgaszone światło</content>
     <content contentuid="h56d79afdgd62ag4a1bg98e4g58b194f07321" version="2">Rytm 4+</content>
     <content contentuid="h56f6335cge09ag4aefga502g747d592193d4" version="2">Pilnuje sojuszników w promieniu [1] i może przechwycić atak wroga na nich.</content>
-    <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="3">Odzyskaj triki: [1]. Ty i sojusznicy w promieniu 6 m zyskujecie +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury. Tylko w walce, raz na walkę.</content>
+    <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="3">Odzyskaj triki: [1]. Ty i sojusznicy w promieniu 6 m zyskujecie +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury. Tylko w walce, raz na turę.</content>
     <content contentuid="h5b400f44gb75cg4f4bg9f3fgbdc18df4efff" version="1">Biegłość w łukach</content>
     <content contentuid="h5b82d0f3ga1ebg49aag8035g0faea853807f" version="1">Rozżarzenie II</content>
     <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="3">Odwrócenie uwagi: następne 4</content>

@@ -1501,10 +1501,12 @@ T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgo
         return table.concat(o, ",")
     end
     local aimed = setOf(function(sp) return sp.raz_na_ture end)
-    if aimed ~= "AT_Aimed,AT_Aimed_II,AT_Aimed_III" then fail("raz_na_ture", "tylko Wymierzony (3 rangi), jest: " .. aimed) end
+    if aimed ~= "AT_Aimed,AT_Aimed_II,AT_Aimed_III,AT_Sleight,AT_Sleight_II,AT_Sleight_III" then
+        fail("raz_na_ture", "Wymierzony i Szybka reka (3 rangi), jest: " .. aimed)
+    end
     local once = setOf(function(sp) return sp.raz_na_walke end)
-    if once ~= "AT_Detonator,AT_GrandFinale,AT_Sleight,AT_Sleight_II,AT_Sleight_III,AT_TakeABow" then
-        fail("raz_na_walke", "Detonator, Wielki final, Szybka reka x3, Ukon; jest: " .. once)
+    if once ~= "AT_Detonator,AT_GrandFinale,AT_TakeABow" then
+        fail("raz_na_walke", "Detonator, Wielki final, Ukon; jest: " .. once)
     end
     local nobow = setOf(function(sp) return sp.bez_uklonu end)
     if nobow ~= "AT_Detonator" then fail("bez_uklonu", "tylko Detonator (A4), jest: " .. nobow) end

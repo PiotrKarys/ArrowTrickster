@@ -2,7 +2,7 @@
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
-// Szybka reka / Przetasowanie (poz. 5; rangi I/II/III przez Mistrzostwo trikow I/II/III na 5/7/11): akcja dodatkowa, raz na walke, odnawia max(1, mod Cha) Trickow; neutralna dla Showmana.
+// Szybka reka / Przetasowanie (poz. 5; rangi I/II/III przez Mistrzostwo trikow I/II/III na 5/7/11): akcja dodatkowa, raz na ture, odnawia max(1, mod Cha) Trickow; neutralna dla Showmana.
 // II: + premia 1k4 do testow ataku (ty i sojusznicy 6 m, 2 tury); III: nastepny skill w tej turze bez powtorki (Lua: TurnCounter).
 // ============================================================
 
@@ -10,7 +10,7 @@
 new entry "AT_Sleight"
 type "SpellData"
 data "SpellType" "Shout"
-data "Cooldown" "OncePerCombat"
+data "Cooldown" "OncePerTurn"
 data "AIFlags" "GrantsResources;UseAsSupportingActionOnly"
 data "SpellProperties" "RestoreResource(SELF,AT_Tricks,max(1,CharismaModifier),0)"
 data "TargetConditions" "Self()"
