@@ -1,4 +1,4 @@
-# Projekt progresji 1–20 (nowa klasa, 2026-12-01, BEZ KODU) — aktualna: **wersja 4** (sekcja na końcu); wersje 1–3 to historia
+# Projekt progresji 1–20 — aktualna specyfikacja: **wersja 6** (sekcja na końcu); wersje 1–5 to historia
 
 Do decyzji autora (D6 z `docs/plan_od_zera.md`: mniej wpisów na poziom, featy 4/8/12/16, bez dodatkowego). Punkt wyjścia: panel BV2 build 12 (`docs/TEST_BV2_AWANS.md`, tabela „Poziomy”) po decyzjach R13 (Rozpęd usunięty, feat na 16) i R15 (Strażnik mroku jedna ranga).
 

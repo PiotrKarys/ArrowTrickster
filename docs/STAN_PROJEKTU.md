@@ -1,26 +1,46 @@
 # Stan projektu Arrow Trickster — budowa od zera
 
-Poprzednia klasa (do BV2 build 12): `ArrowTrickster_old` (repo `PiotrKarys/ArrowTrickster_old`, tag `bv2-final`), tam też jej `docs/STAN_PROJEKTU.md`. Plan: `docs/plan_od_zera.md`. Progresja: `docs/projekt_progresji.md` (wersja 4).
+Stan źródeł: 2026-12-07, gałąź `main`.
+Dokument należy aktualizować po każdej większej zmianie projektu.
 
-## Faza (2026-12-02): klasa 1–20 napisana w całości — czeka na audyt z autorem i test w grze
-Decyzja autora: bez testów skill po skillu; najpierw cała klasa (P1–P5 naraz), potem audyt. **Lista audytu: `docs/AUDYT_DO_ZROBIENIA.md`** (co wdrożone per poziom, interpretacje „do decyzji autora”, VERIFY w grze, ryzyka, kolejność testu).
-- **Dane:** klasa na szkielecie łotra, zasób `AT_Tricks`, ekwipunek jak łowca (długi łuk + sztylet), progresja 1–20 + wiersz multiclass, wybory A/B (`SelectPassives`, `Lists/PassiveLists.lsx`), listy spelli L3/L10/L20, LevelMapy `AT_Moc`, `AT_MocHalf`, `AT_SkillBonus`, opisy progresji (pula, biegłości, selektory), loca EN/PL (256 uchwytów; teksty bez zmian ze starej klasy na tych samych uchwytach), efekty DA (Przebijający, Strzał teleportujący).
-- **Staty:** tylko `tools/stats_src/*.txt` (+ `Equipment.txt` → `Stats/Generated/`); listy SpellId makrami z rejestru (`ACE`, `ACE_ALL`, `QUICK`, `QUICK_T1/T2`, `TRICKS`, `DMG`). Pierwsze źródła wygenerowało jednorazowe rusztowanie (skrypt poza repo); od teraz edycja ręczna `stats_src`, lsx i xml.
-- **Lua:** 26 plików mechanik (`Mechanics/*.lua`, każda z `-- OWNS:` i wykrywaczem w `check_mod.py`); nowe: `Power.lua` (Moc, D8), `Ace.lua` (As w rękawie), `Teleporting.lua`, `Bow.lua` (Ukłon), `Audience.lua` (Publiczność); przeniesione ze zmianami v4: licznik tury (bez Echa i Rozpędu, Wielki finał 0/0/0/1/2/4/8, liczba skilli w turze), Tempo (bez rang, poprawka R6), Tarcza (+ Kurtyna), Splitting (stała kość, Moc przez `Power.lua`), Detonator (3 DoT-y, zwrot za zabójstwo), Strażnik (jedna ranga), `at_sync` tylko suchy przebieg (D7).
-- **Testy:** `Tests/Cases/Class.lua` (static: progresja, featy, pula, poziomy wejścia z rejestru, wybory, rangi, koszty, cooldowny, kontenery, `at_sync` gospodarza), `Tests/Cases/Mechanics.lua` (state: funkcje czyste mechanik; haki runnera i pomiar kosztu), przeniesione ze starej klasy w wersji v4: `TempoCases`, `TurnCounterCases`, `ShieldCases`, `SplittingCases`, `DebuffRollCases`, `QuickShowLadderCases`, `P3P4P5Cases`, `BalansCases`; `WatchCases` (state: wyrocznia kosztu `!at_watch`).
-- **Testy live/combo z manekinami (nieuruchomione w grze):** `Tests/Cases/Live.lua` — `L2.LACERATING` (koszt 1, Moc dopiero na 2. strzale, As w rękawie: pudło → znacznik, trafienie −1 +1), `L2.VOLLEY` (koszt 2, Moc na celach z moim debuffem, połowa na randze I), `L2.QUICK` (progi 1/2/4 w jednej turze, bez akcji, licznik, potem 8), `L3.BOW`, `L3.FIRST_SKILL`, `L3.CURTAIN`, `L2.AIMED`, `L2.SLEIGHT`, `L4.DETO` (2 DoT-y i Niedola bez znacznika, 3 DoT-y gotowy, cios `AT_DETO_D10_4` + Moc + tiki, czyszczenie, teleport, zabójstwo przez `Osi.ApplyDamage` → +3), `L4.PIERCE`, `L4.SENTINEL` (2 → 4, wyczerpanie, Tempo), `L4.VANISH`; `Combo.lua` — As + Wymierzony (ta sama tura, między turami), Szybkie sztuczki × każdy skill z listy `QUICK`, Ukłon + Szybkie sztuczki. Wcześniej przeniesione: `L1.TEMPO` (+1/+3/+2, atak, Strażnik, maksimum), `L2.SHIELD2*`, `L2.SPLIT2`, `L2.DROLL2.*`. `Osi.UseSpell` omija koszt i cooldown: czysty koszt tylko przy `cost=game` (inaczej N/A), bilans ze zwrotem zawsze.
-- **`!at_watch`** (`Tests/Watch.lua`, ze starej klasy): dziennik prawdziwych rzutów gracza (`AT_WatchLog.json`) z oczekiwanym kosztem wg warstw z danych (Ukłon > Szybkie sztuczki > cień, Krok w mroku 2./3. użycie, Strażnik 2 → 4, Rozszczepiony z dopłatami z Lua) i blokadą raz na turę / walkę z rejestru.
-- **Kontener (R5):** wariant C (jak vanilla `Projectile_ChromaticOrb`: bez `IsAttack`, `WeaponTypes`, `TooltipAttackSave`, `PreviewCursor`, `RequirementConditions`) wdrożony w Rozdzierającej strzale i Salwie; **próba R5 nie przetestowana w grze** (VERIFY), wpisy `AT_Probe_R5_*` usunięte.
+## Stan bieżący
 
-## Ostatni build
-2026-12-02 (v1.0 + testy live/combo + decyzje A2/A4/A6/A10, `build.ps1 -Release v1.0`): `check_mod` PASS, offline static 750/0 (poz. 1/3/5/9/10/12/20, SKIP 2), state 487/1 (FAIL `ST.DUMMY.SPAWN` = manekin tylko w grze), symulacja `tools/offline/sim_klasa_v1.lua` 29/29. Zainstalowany przy wyłączonej grze, kopia `release\ArrowTrickster_v1.0.pak`. Testy live/combo nieuruchomione (most z manekinami tylko po zgodzie autora). Bez testu w grze. **Niezacommitowane** (P0 + klasa).
-- Poprawka przy okazji: `Mechanics/Tempo.lua` — wykrycie zwykłego ataku przez Osiris (diagnostyka, `DETECT = "osiris"`) czytało nieistniejącą listę `R.lists.TEMPO` (pusty zbiór); teraz `R.basicAttacks` (rejestr `zwykle_ataki`).
+Arrow Trickster 1–20 jest zaimplementowany; repozytorium zawiera testy offline i testy do uruchomienia w grze, a część mechanik była już sprawdzana w BG3. Bieżący etap to playtest i zbiorcza weryfikacja zmian przed kolejnym wydaniem.
 
-## Następny etap
-1. Audyt z autorem (`docs/AUDYT_DO_ZROBIENIA.md`, pkt 2: decyzje A1–A15).
-2. Test w grze wg pkt 5 audytu (most: `at_test static`, `at_sync`; z manekinami tylko po zgodzie autora).
-3. Commit (na polecenie autora).
-4. P6: tooltipy, ikony, model balansu. Testy live/combo napisane — uruchomienie przez most (`at_test live --safe`, `at_test combo --safe`) po zgodzie autora.
+Ostatni zapis `BuildInfo.lua` wskazuje build deweloperski z 2026-12-06 22:29:22 (`release = false`, wersja wewnętrzna 2.0.0.0). Najnowszy pak wydaniowy v2.1 jest z 2026-12-05. Nie ma potwierdzenia świeżego buildu ani testu w grze obejmującego wszystkie zmiany źródeł z 6–7 grudnia.
 
-## Znane ograniczenia (przeniesione ze starej klasy)
-Pułapki silnika: `CLAUDE.md` (koniec checklisty). Szczegóły historyczne: `ArrowTrickster_old/docs/STAN_PROJEKTU.md`.
+### Wizja i progresja
+
+- Klasa 1–20 bez podklas i bez czarowania; główny filar to częste używanie skilli i odnawianie zasobu Tricks. Debuffy są dodatkiem.
+- Obowiązuje progresja v6. Rangi mają wyłącznie Mistrzostwo trików oraz powiązane z nim skille Gwóźdź programu i Przetasowanie; pozostałe skille nie mają rang.
+- Aktualny [koncept v6.5](../Arrow_Trickster_koncept_v6.md) wskazuje kolejno: potwierdzić obrażenia broni i efekty statusowych strzałów/skoków Serii w grze, sprawdzić ekonomię Tricks i Tempo, a następnie wrócić do balansu.
+- [Raport balansu v6](./BALANS_v6.md) nie obejmuje jeszcze wdrożonych 6 grudnia formuł obrażeń głównej broni i obrażeń sztyletu Prestiżu. Procentów z raportu nie należy traktować jako przeliczenia bieżącego kodu; aktualizację modelu należy wykonać po weryfikacji obrażeń w grze.
+
+## Implementacja i technologia
+
+- Klasa i progresja 1–20 są zaimplementowane. Kluczowe decyzje progresji v6 pozostają aktualne; wcześniejsze warianty w [dokumencie progresji](./projekt_progresji.md) są historią.
+- Projekt używa danych BG3 i BG3SE (Lua). Staty źródłowe edytuje się wyłącznie w [`tools/stats_src/`](../tools/stats_src/); lokalizacja jest w `Mods/`, a staty wygenerowane w `Public/`.
+- [`tools/at_registry.json`](../tools/at_registry.json) jest rejestrem spelli, pasywek, statusów i list. [`tools/balans.json`](../tools/balans.json) przechowuje konfigurowalne wartości balansu. [`tools/gen_registry.py`](../tools/gen_registry.py) generuje m.in. staty, rejestr Lua i dane progresji; plików wygenerowanych nie edytuje się ręcznie.
+- [`tools/check_mod.py`](../tools/check_mod.py) jest bramką walidacji, uruchamianą również przez [`build.ps1`](../build.ps1). Build wydaniowy usuwa testy i most diagnostyczny.
+- Logika mechanik działa w Lua po stronie serwera BG3SE; stan moda jest przechowywany w `AT_State`. Synchronizacja save’a nie działa automatycznie, a `at_sync` jest suchym przebiegiem.
+- Wymagane są BG3SE (wymagana wersja 33) oraz zależności danych gry GustavDev/GustavX. Poziomy 13–20 wymagają moda UnlockLevelCurve.
+- Testy offline i testy BG3SE są obecne w repozytorium. Zgodnie z ustaleniem autora w tym dokumencie opisujemy je zbiorczo, bez katalogu przypadków.
+
+## Build i wydanie
+
+- [`BuildInfo.lua`](../Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Core/BuildInfo.lua) wskazuje ostatni build deweloperski: 2026-12-06 22:29:22, `release = false`, wewnętrzna wersja 2.0.0.0.
+- Ostatni pak wydaniowy to v2.1 z 2026-12-05. Nie ma potwierdzenia, że zawiera zmiany źródeł z 6–7 grudnia.
+- Ostatni udokumentowany test w grze odbył się 2026-12-05 na buildzie 16:41. Testy oraz build istnieją, ale ich wyników nie przenosimy na późniejsze zmiany bez nowej weryfikacji.
+
+## Do zrobienia
+
+1. Zbudować i sprawdzić aktualny stan źródeł po zmianach z 6–7 grudnia; osobno potwierdzić obrażenia i typ obrażeń z broni dla Rozdania, Gwoździa programu, pierwszego celu Serii, Przebicia, pierwszego strzału Salwy i ciosu Prestiżu.
+2. W grze sprawdzić statusowe strzały Salwy oraz skoki Serii, które nadal używają stałych formuł obrażeń.
+3. Sprawdzić ekonomię Tricks i Tempo po poprawkach; w szczególności aktualną zmianę cooldownu Przetasowania oraz działanie odzysku Tempa w sytuacji ataku okazyjnego poza własną turą.
+4. W świeżym buildzie potwierdzić zmianę cooldownu Przetasowania na raz na turę; źródłowe dane i lokalizacja zostały już zmienione, ale nie ma potwierdzenia testu po ostatnim commicie.
+5. Ponownie ocenić historyczne uwagi z testów 2026-12-05 dotyczące pełnego przebiegu Salwy i Asa w rękawie przy zabójstwie. Nie są potwierdzone jako aktualne błędy.
+6. Po weryfikacji obrażeń w grze zaktualizować `tools/balance_v6.py` i `docs/BALANS_v6.md`, by uwzględniały bieżące formuły z `tools/balans.json`; dopiero potem zamknąć porównanie balansu.
+
+Testy wymagające manekinów lub trybów `live`/`combo` uruchamiać wyłącznie na bezpiecznym save’ie testowym i po potwierdzeniu autora.
+
+Materiały historyczne i nieaktualne szkice są zachowane w [archiwum dokumentacji](./archiwum/README.md); nie traktować ich jako bieżących wymagań.
