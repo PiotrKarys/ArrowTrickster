@@ -20,6 +20,13 @@ M.PASSIVE = "AT_Moc"
 M.EV = "AT_ACE_EV"
 M.REFUND = "AT_ACE_REFUND"
 M.REFUND_SEC = 0.0
+M.DEAD_MEMORY_MS = 2000   -- TECH: okno pamieci debuffa na celu zabitym tym trafieniem (DebuffRoll.RecentMine)
+
+-- VERIFY: Osi.IsDead(obj) -> 1/0 (Gustav Act1_GOB_SpiderNest.txt:48; wzorzec Mechanics/Splitting.lua:378). Brak odczytu = zywy.
+local function isDead(obj)
+    local ok, v = U.Osi("IsDead", obj)
+    return ok and U.Truthy(v)
+end
 
 -- Czysta decyzja (testy state): passive = Atut sztukmistrza, mine = cel ma moj debuff.
 function M.Decide(passive, mine)
@@ -41,6 +48,11 @@ function M.Last() return last end
 function M.OnHit(target, caster)
     stats.events = stats.events + 1
     local mine, st = DR.HasAnyMine(target, caster)
+    if not mine and isDead(target) then
+        -- T9 (2026-12-10): trafienie zabija cel, statusy znikaja przed AT_ACE_EV; liczy sie debuff widziany tym strzalem (Moc).
+        local seenSt = DR.RecentMine(target, M.DEAD_MEMORY_MS)
+        if seenSt then mine, st = true, seenSt .. " (przed smiercia)" end
+    end
     local ok, why = M.Decide(U.HasPassive(caster, M.PASSIVE), mine)
     last = {target = U.Guid(target), caster = U.Guid(caster), refund = ok, why = why, because = st}
     if not ok then

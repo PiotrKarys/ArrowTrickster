@@ -350,16 +350,24 @@ T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy 
     local D = DET.TP_DIST
     local bx, _, bz = DET.Beside(10, 0, 0, 0, 0, 0, D, 0)
     local sx, _, sz = DET.Beside(0, 0, 0, 0, 0, 0, D, math.pi / 2)
-    ctx:Check("S.P4N.DETO.BESIDE", "punkt TP_DIST (1,0 m) od celu w strone postaci; obrot 90 st.; postac na celu -> +X",
-        D == 1.0 and math.abs(bx - D) < 1e-6 and math.abs(bz) < 1e-6 and math.abs(sx) < 1e-6 and math.abs(sz - D) < 1e-6,
-        "1.0,0 / 0,1.0", ("%.2f,%.2f / %.2f,%.2f"):format(bx, bz, sx, sz))
+    ctx:Check("S.P4N.DETO.BESIDE", "punkt TP_DIST (2,0 m, decyzja 2026-12-10) od celu w strone postaci; obrot 90 st.; postac na celu -> +X",
+        D == 2.0 and math.abs(bx - D) < 1e-6 and math.abs(bz) < 1e-6 and math.abs(sx) < 1e-6 and math.abs(sz - D) < 1e-6,
+        "2.0,0 / 0,2.0", ("%.2f,%.2f / %.2f,%.2f"):format(bx, bz, sx, sz))
     local hx, _, hz = DET.Beside(10, 0, 0, 0, 0, 0, D, 0, "behind")
     local ox, _, oz = DET.Beside(0, 0, 0, 0, 0, 0, D, 0, "behind")
-    ctx:Check("S.P4N.DETO.BEHIND", "behind: punkt TP_DIST za celem (po drugiej stronie niz postac); domyslnie TP_SIDE = behind (2026-12-10)",
-        DET.TP_SIDE == "behind" and math.abs(hx + D) < 1e-6 and math.abs(hz) < 1e-6 and math.abs(ox + D) < 1e-6 and math.abs(oz) < 1e-6,
-        "-1.0,0 / -1.0,0 / behind", ("%.2f,%.2f / %.2f,%.2f / %s"):format(hx, hz, ox, oz, s(DET.TP_SIDE)))
-    ctx:Check("S.P4N.DETO.SPOT", "punkt 0,3 m odrzucony, 1,0 m ok, 2,2 m odrzucony",
-        not DET.SpotOk(0.3, 0, 0, 0) and DET.SpotOk(1.0, 0, 0, 0) and not DET.SpotOk(2.2, 0, 0, 0), "nie/tak/nie", "inaczej")
+    ctx:Check("S.P4N.DETO.BEHIND", "behind: punkt TP_DIST za celem (po drugiej stronie niz postac)",
+        math.abs(hx + D) < 1e-6 and math.abs(hz) < 1e-6 and math.abs(ox + D) < 1e-6 and math.abs(oz) < 1e-6,
+        "-2.0,0 / -2.0,0", ("%.2f,%.2f / %.2f,%.2f"):format(hx, hz, ox, oz))
+    -- facing (2026-12-10): plecy celu o obrocie r w strone (sin r, cos r); r = 90 -> +X, r = 0 -> +Z, r = -90 -> -X
+    local f1x, _, f1z = DET.BehindFacing(90, 0, 0, 0, D, 0)
+    local f2x, _, f2z = DET.BehindFacing(0, 5, 0, 5, D, 0)
+    local f3x, _, f3z = DET.BehindFacing(-90, 0, 0, 0, D, 0)
+    ctx:Check("S.P4N.DETO.FACING", "facing: za plecami celu wg obrotu Y; domyslnie TP_SIDE = facing (2026-12-10)",
+        DET.TP_SIDE == "facing" and math.abs(f1x - D) < 1e-6 and math.abs(f1z) < 1e-6 and math.abs(f2x - 5) < 1e-6
+        and math.abs(f2z - 5 - D) < 1e-6 and math.abs(f3x + D) < 1e-6 and math.abs(f3z) < 1e-6,
+        "2,0 / 5,7 / -2,0 / facing", ("%.1f,%.1f / %.1f,%.1f / %.1f,%.1f / %s"):format(f1x, f1z, f2x, f2z, f3x, f3z, s(DET.TP_SIDE)))
+    ctx:Check("S.P4N.DETO.SPOT", "punkt 0,8 m odrzucony, 2,0 m ok, 3,0 m odrzucony",
+        not DET.SpotOk(0.8, 0, 0, 0) and DET.SpotOk(2.0, 0, 0, 0) and not DET.SpotOk(3.0, 0, 0, 0), "nie/tak/nie", "inaczej")
     checkField(ctx, "S.P4N.DETO.NOAOO", DET.NOAOO, "Boosts", {"IgnoreLeaveAttackRange()"})
     ctx:Check("S.P4N.DETO.MIN_DOTS", "gotowy przy 3 rodzinach DoT", DET.MIN_DOTS == 3 and #DET.DOT_GROUPS == 3, "3 / 3", s(DET.MIN_DOTS) .. " / " .. #DET.DOT_GROUPS)
     ctx:Check("S.P4N.DETO.DMG_N", "statusy obrazen >= liczba grup debuffow (" .. #DET.GROUPS .. ")", #DET.DMG >= #DET.GROUPS, ">= " .. #DET.GROUPS, #DET.DMG)

@@ -460,6 +460,10 @@ T.Add("state", {id = "ST.EXTRA.POWER", name = "Moc / As: kolejnosc powodow, ostr
     eq(ctx, I .. "ACE.W3", "As: powod debuffa", w3, "cel bez mojego debuffa")
     eq(ctx, I .. "ACE.OK", "As: ok", w4, "ok")
     eq(ctx, I .. "ACE.TRUE", "As: pasywka + debuff", a4, true)
+    -- As na celu zabitym tym trafieniem (T9, 2026-12-10): pamiec ostatnio widzianego debuffa
+    eq(ctx, I .. "ACE.SEEN_OK", "As: debuff widziany 500 ms temu", DR.RecentPick({st = "AT_BLEEDING_III", t = 1000}, 1500, Ace.DEAD_MEMORY_MS), "AT_BLEEDING_III")
+    eq(ctx, I .. "ACE.SEEN_OLD", "As: debuff sprzed 5 s nie liczy sie", DR.RecentPick({st = "AT_BLEEDING_III", t = 1000}, 6000, Ace.DEAD_MEMORY_MS), nil)
+    eq(ctx, I .. "ACE.SEEN_NONE", "As: brak wpisu", DR.RecentPick(nil, 1500, Ace.DEAD_MEMORY_MS), nil)
     eq(ctx, I .. "ACE.STR", "As: passive \"true\" (napis)", Ace.Decide("true", true), false)
     eq(ctx, I .. "ACE.REFUND0", "zwrot Asa bez czasu", Ace.REFUND_SEC, 0.0)
     done()

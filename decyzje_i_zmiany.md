@@ -80,3 +80,25 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **BuildInfo.lua:** w repo stały (`build = "dev"`), data buildu tylko w kopii w paku (`gen_buildinfo.py --stamp --out`); `check_mod` woła `gen_buildinfo --check`. Koniec ręcznego pomijania pliku przy commitach.
 - **Stare symulacje `sim_klasa_v1*.lua`:** 5 FAIL-i to przestarzałe oczekiwania (Z4 Zguba jako rodzina, Z1 Ukłon wygrywa z Szybkimi sztuczkami, 1. strzała Salwy z broni z 2026-12-06), poprawione; symulacje idą teraz w `run_scenarios.py`.
 - **Usprawnienia offline U1–U3:** `run_scenarios.py --save/--baseline/--strict` + `scenariusze/wzorce.json`; `run_fuzz.py` (losowe tury, niezmienniki, minimalizacja do `scenariusze/regresja_*.lua`, `--mutants`); `tools/balance_v7.py` + `docs/BALANS_v7.md` (model na kodzie moda, polityka: przeszukiwanie planów 4 rund). Decyzje autora 2026-12-10: stare modele `tools/balance_v6.py` i `tools/balance_model.py` usunięte (historia w Git, różnice opisane w `docs/BALANS_v7.md`); krótki fuzz (`--n 400 --seed 1`, ~3 s) jako druga bramka `build.ps1` po `check_mod` (wybór Claude: niezmienniki nie zależą od liczb balansu, więc nie blokują zamierzonych zmian; scenariusze ze wzorcami zostają poza bramką, bo zmieniają się przy każdej zmianie liczb).
+
+## 2026-12-10: Prestiż, teleport za plecy względem kierunku celu (decyzja autora po teście w grze)
+- Test w grze: teleport „za plecy” lądował po drugiej stronie celu niż postać, nie za plecami celu; z 1,0 m postać przed ciosem cofała się do ok. 2,0–2,2 m (ślad: 4/4 dziś, 19/30 wcześniej).
+- **Wariant A:** domyślny tryb `facing` liczy plecy z obrotu celu (`Osi.GetRotation`, konwencja z 30+ śladów: postać zwrócona do celu ma obrót = kierunek do celu + 180°; dla wroga VERIFY w śladzie). Brak obrotu albo miejsca → zapas `behind`. `!at_deto tp facing|behind|front`.
+- **Wariant B:** `TP_DIST` 2,0 m (akceptowane 1,2–2,6 m), czyli tam, gdzie gra i tak ustawia postać do ciosu.
+- Narzędzie: `tools/analyze_session.py` (zbieranie `AT_ScriptLog.txt` w trakcie testu i raport po znacznikach `!at_snap T<n>`).
+
+## 2026-12-10: As w rekawie przy zabojstwie (blad z testu T9)
+- Test w grze: trafienie oznaczonego celu z AT_BLEEDING_III zabilo go; Moc tego strzalu widziala debuff, ale AT_ACE_EV przyszedl po KILL, gdy statusy trupa juz zniknely -> "cel bez mojego debuffa", brak +1.
+- Poprawka (bez zmiany projektu): DebuffRoll pamieta ostatnio widziany moj debuff na celu (RecentMine); As na martwym celu uznaje debuff widziany w ciagu 2 s (Ace.DEAD_MEMORY_MS). Testy state ACE.SEEN_*.
+
+## 2026-12-10: pakiet „nowe efekty + Szybkie sztuczki bez przełącznika” (decyzje autora, do wdrożenia po testach)
+- **Szybkie sztuczki:** bez przełącznika (przycisk znika z paska); tryb włącza się sam, gdy akcja jest zużyta. Pierwsze użycie w turze za akcję i bazowy koszt, kolejne za dopłatę `QUICK_COSTS` (reset co turę, limit jak dziś). Akceptowany kompromis: po skillach brak zwykłego ataku. Wielki finał bez zmian.
+- **Korozja** (nowa rodzina, poziomy I–V): kwas co turę i kara KP od −1 do −2 (propozycja: I–II −1, III–V −2; bez sumowania). Nakłada **Rozdanie** (nowy wariant).
+- **Porażenie** (nowa rodzina, poziomy I–V): błyskawica co turę + wariant 2: rzut obronny, przy porażce `DISARM` (wzorzec Heat Metal, `Spell_Target.txt:4823`; warunek broni `Spell_Zone.txt:208`); wróg bez broni: utrudnienie w atakach 1 turę (propozycja Claude, do potwierdzenia). Bez blokady reakcji. Nakłada **Rozdanie** (nowy wariant) i **Deszcz sztuczek** (nowa mieszanka: same strzały Porażenia).
+- **Okaleczenie** (bez poziomów): −50% ruchu, bazowo 1 tura, z pasywką 2 tury; ponowne nałożenie tylko przedłuża. Nakładają **Gwóźdź programu** i **Przebicie**. Nie liczy się do Prestiżu.
+- **Prestiż:** 3 różne rodziny DoT z 5 (Krwawienie, Trucizna, Rozżarzenie, Korozja, Porażenie); Zguba i Okaleczenie się nie liczą.
+- **Losowanie rodziny** (Przebicie i inne skille losujące): nowe rodziny z obrażeniami wchodzą do puli (losowość celowo).
+- **Odzysk Trika przy pełnej odporności** na nakładany stan: w tym samym pakiecie (wymaga próby technicznej rozpoznania przyczyny).
+- **Ikony:** robi autor. Obrażenia i wartości detonacji nowych rodzin: propozycja Claude z modelu balansu przed kodem.
+- **Doprecyzowanie (autor, 2026-12-10):** (1) pasywka Bis dokłada 1 turę do debuffów, więc Okaleczenie: bazowo 1 tura, z Bisem 2; (2) Korozja: I–IV od −1 do −2 KP, poziom V −3 KP; (3) Porażenie, wróg bez broni: utrudnienie w atakach na 1 turę (jak Heat Metal); (4) Deszcz sztuczek: nowy, 4. wariant z samymi strzałami Porażenia (osobna ikona).
+- **As w rękawie:** atak okazyjny (reakcja) nie zużywa znaku `AT_ACE_MARK` (decyzja autora po teście T9, do wdrożenia).

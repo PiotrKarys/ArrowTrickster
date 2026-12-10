@@ -20,7 +20,7 @@ Stan buildu: sekcja „Build i wydanie” niżej.
   - P7A: bez wpisu k20 w dzienniku walki;
   - P8: `gen_progression_lua.py --check` w `check_mod`;
   - centralizacja liczb w `tools/balans.json`;
-  - Prestiż: raz na turę, zwrot za zabójstwo raz na rundę, teleport za plecy celu;
+  - Prestiż: raz na turę, zwrot za zabójstwo raz na rundę, teleport za plecy celu względem kierunku, w który patrzy cel, ok. 2 m (2026-12-10, po teście);
   - Wielki finał: bis (darmowy Prestiż);
   - podsumowanie tury w dzienniku walki (build testowy);
   - scenariusze tur offline.
@@ -70,7 +70,7 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 5. Ponownie ocenić historyczne uwagi z testów 2026-12-05 dotyczące pełnego przebiegu Deszczu sztuczek i Asa w rękawie przy zabójstwie. Nie są potwierdzone jako aktualne błędy.
 6. W grze sprawdzić zmiany z 2026-12-10, punkty z [checklisty](./CHECKLISTA_TESTU_GRA.md):
    - Prestiż raz na turę i zwrot raz na rundę;
-   - teleport za plecy (czy postać nie odchodzi od celu);
+   - teleport za plecy względem kierunku celu, 2 m (czy ląduje za plecami i nie robi kroku przed ciosem; raport `tools/analyze_session.py`);
    - bis Wielkiego finału;
    - podsumowanie tury (czy podmieniony tekst widać w dzienniku);
    - brak śladu Prestiżu w wydaniu.

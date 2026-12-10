@@ -223,11 +223,33 @@ function M.AnyMine(list, hasFn)
     return false, nil
 end
 
+-- Ostatni widziany moj debuff na celu (T9, test w grze 2026-12-10): trafienie, ktore zabija, zdejmuje statusy celu, zanim dojdzie
+-- zdarzenie Asa (AT_ACE_EV po KILL), a Moc z tego samego strzalu widziala jeszcze debuff. Pamiec tylko dla trupa (Ace.lua).
+local seen = {}   -- guid celu -> {st = status, t = ms}
+local function nowMs()
+    local ok, t = pcall(function() return Ext.Utils.MonotonicTime() end)
+    return ok and tonumber(t) or nil
+end
+-- Czysta decyzja (testy state): rec = {st, t}, now i maxMs w ms -> status albo nil.
+function M.RecentPick(rec, now, maxMs)
+    if type(rec) ~= "table" or rec.st == nil or now == nil or rec.t == nil then return nil end
+    if now - rec.t < 0 or now - rec.t > (maxMs or 0) then return nil end
+    return rec.st
+end
+function M.RecentMine(target, maxMs)
+    return M.RecentPick(seen[U.Guid(target) or ""], nowMs(), maxMs)
+end
+
 function M.HasAnyMine(target, caster, except)
-    return M.AnyMine(R.myDebuffs or {}, function(st)
+    local mine, st = M.AnyMine(R.myDebuffs or {}, function(st)
         if except and except[st] then return false end
         return hasMine(target, caster, st)
     end)
+    if mine then
+        local g = U.Guid(target)
+        if g then seen[g] = {st = st, t = nowMs()} end
+    end
+    return mine, st
 end
 M.HasMine = function(target, caster, status) return hasMine(target, caster, status) end
 
