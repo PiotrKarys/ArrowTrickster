@@ -25,7 +25,7 @@ Stan buildu: sekcja „Build i wydanie” niżej.
   - podsumowanie tury w dzienniku walki (build testowy);
   - scenariusze tur offline.
   Szczegóły: [`decyzje_i_zmiany.md`](../decyzje_i_zmiany.md).
-- Model balansu: stary raport v6 jest w archiwum (nieaktualny). Następca to model z prawdziwego kodu, punkt U3 w [planie usprawnień offline](./PLAN_USPRAWNIEN_OFFLINE.md).
+- Model balansu: [`BALANS_v7.md`](./BALANS_v7.md) liczony na kodzie moda (`tools/balance_v7.py`); wartości bezwzględne do potwierdzenia po teście obrażeń w grze. Stary raport v6 w archiwum.
 
 ## Implementacja i technologia
 
@@ -45,7 +45,8 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 |---|---|---|---|
 | `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1326, FAIL 0, SKIP 2 |
 | `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1249, FAIL 0, SKIP 3 |
-| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (6 scenariuszy: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty + 2 starsze symulacje `sim_*.lua`) | 8 PASS |
+| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (7 scenariuszy: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty, regresja zwrotu raz na rundę + 2 starsze symulacje `sim_*.lua`; `--baseline` porównuje z `scenariusze/wzorce.json`) | 9 PASS, 0 różnic |
+| losowe tury | offline | `python -P tools/offline/run_fuzz.py --n 2000 --seed 1`; `--mutants` | 0 FAIL; mutanty 4/4 zabite |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora) | brak aktualnego przebiegu |
 
 - Przypadki: `Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Tests/Cases/<Mechanika>.lua`; oczekiwane liczby z `R.balance`, nie na sztywno.
@@ -73,7 +74,7 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
    - bis Wielkiego finału;
    - podsumowanie tury (czy podmieniony tekst widać w dzienniku);
    - brak śladu Prestiżu w wydaniu.
-7. Usprawnienia offline wg [planu](./PLAN_USPRAWNIEN_OFFLINE.md): U1 wzorcowe tabele scenariuszy, U2 losowe tury z niezmiennikami, U3 model balansu z kodu (po pkt 1).
+7. Usprawnienia offline U1–U3 wdrożone ([plan](./PLAN_USPRAWNIEN_OFFLINE.md)). Krótki fuzz jest bramką `build.ps1`; stare modele usunięte. Po pkt 1 przeliczyć `docs/BALANS_v7.md`.
 
 Testy wymagające manekinów lub trybów `live`/`combo` uruchamiać wyłącznie na bezpiecznym save’ie testowym i po potwierdzeniu autora.
 

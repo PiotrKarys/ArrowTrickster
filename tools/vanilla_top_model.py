@@ -1,8 +1,8 @@
-# Szacunek DPR dwoch topowych buildow BG3, metoda jak tools/balance_model.py:
+# Szacunek DPR dwoch topowych buildow BG3 (bazy dla tools/balance_v7.py; metoda jak dawny balance_model.py):
 # 4 tury, 1 cel, wartosci oczekiwane, KP 13/14/15/16 (poz. 1-4/5-8/9-11/12+), bron +0/+1/+2/+3 (1/5/9/12),
 # bez Haste, eliksirow i przedmiotow "przy trafieniu". Poz. 13-20: dalej poziomy Wojownika (UnlockLevelCurve).
 
-ACS = 0   # premia KP celu (boss: +3); ustawia tools/balance_v6.py
+ACS = 0   # premia KP celu (boss: +3); ustawia tools/balance_v7.py
 def ac(l): return (13 if l <= 4 else 14 if l <= 8 else 15 if l <= 11 else 16) + ACS
 def ench(l): return 0 if l < 5 else 1 if l < 9 else 2 if l < 12 else 3
 def prof(l): return 2 + (l - 1) // 4
@@ -202,7 +202,7 @@ def nightbringer_equipped(l, loadout, realm_turns=0, style="two_weapon", boss=Fa
         out.append(dmg)
     return out
 
-# balance_model.py --v2 (decyzja 2026-12-01): zawsze 1 akcja, Show = pelna Cha, Moc maks. 3k4; lepszy z bez SS / z SS
+# dawny balance_model.py --v2 (decyzja 2026-12-01): zawsze 1 akcja, Show = pelna Cha, Moc maks. 3k4; lepszy z bez SS / z SS
 AT_V2 = {1: 8.5, 2: 8.5, 3: 13.9, 4: 23.1, 5: 33.0, 6: 38.5, 7: 38.7, 8: 44.5, 9: 61.4, 10: 61.7, 11: 60.4, 12: 80.3,
          13: 83.9, 14: 84.1, 15: 84.7, 16: 114.4, 17: 111.4, 18: 112.6, 19: 114.3, 20: 172.4}
 AT_V2_T1 = {1: 6.6, 2: 6.6, 3: 22.7, 4: 25.9, 5: 49.6, 6: 58.5, 7: 59.5, 8: 66.2, 9: 109.2, 10: 110.1, 11: 104.8,

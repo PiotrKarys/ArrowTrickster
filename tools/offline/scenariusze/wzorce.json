@@ -1,0 +1,880 @@
+{
+ "01_seria_szybkich.lua": {
+  "asercje": [
+   "PASS Rytm = 4 rozne skille [4]",
+   "PASS Szybkie: 3 uzycia, nastepna doplata = QUICK_COSTS[4] [3]",
+   "PASS koszt serii = bazy + 1+2+4 [13]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "20",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "16",
+    "",
+    "",
+    "16",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_Lacerating_Bleed",
+    "16",
+    "1",
+    "",
+    "15",
+    "1",
+    "0/1",
+    "0",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "3",
+    "AT_Volley_BloodMist (Szybkie)",
+    "15",
+    "3",
+    "",
+    "12",
+    "2",
+    "1/2",
+    "0",
+    "16.5",
+    "AT_MOC_DMG"
+   ],
+   [
+    "4",
+    "AT_Split (Szybkie)",
+    "12",
+    "3",
+    "",
+    "9",
+    "3",
+    "2/4",
+    "0",
+    "15.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "5",
+    "AT_Piercing_I (Szybkie)",
+    "9",
+    "6",
+    "",
+    "3",
+    "4",
+    "3/8",
+    "1",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "6",
+    "koniec tury",
+    "3",
+    "",
+    "",
+    "3",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "02_prestiz.lua": {
+  "asercje": [
+   "PASS 1. tura: zwrot 3 za zabojstwo [10]",
+   "PASS 2. tura z rzedu: Prestiz i zwrot znowu [10]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "10",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "10",
+    "",
+    "",
+    "10",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "Prestiz w Orka A (ginie od ciosu)",
+    "10",
+    "3",
+    "+3",
+    "10",
+    "1",
+    "0/1",
+    "1",
+    "66.5",
+    "AT_DETO_D10_3,AT_MOC_DMG,AT_DETO_TICK_BLEED_2,AT_DETO_TICK_BURN_2,AT_DETO_TICK_POISON_2,AT_DETO_REFUND(+3)"
+   ],
+   [
+    "3",
+    "koniec tury",
+    "10",
+    "",
+    "",
+    "10",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "4",
+    "start tury (runda 2)",
+    "10",
+    "",
+    "",
+    "10",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "5",
+    "Prestiz w Orka B (ginie od ciosu)",
+    "10",
+    "3",
+    "+3",
+    "10",
+    "1",
+    "0/1",
+    "1",
+    "66.5",
+    "AT_DETO_D10_3,AT_MOC_DMG,AT_DETO_TICK_BLEED_2,AT_DETO_TICK_BURN_2,AT_DETO_TICK_POISON_2,AT_DETO_REFUND(+3)"
+   ],
+   [
+    "6",
+    "koniec tury",
+    "10",
+    "",
+    "",
+    "10",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "03_wielki_final.lua": {
+  "asercje": [
+   "PASS 3 darmowe uzycia: tylko koszty bazowe (zwrot z bisu odjety) [4]",
+   "PASS bis: darmowy Prestiz w cel z najwieksza liczba efektow (B)",
+   "PASS bis: zwrot za zabojstwo B",
+   "PASS drugi zwrot w tej samej rundzie zablokowany [12]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "20",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "16",
+    "",
+    "",
+    "16",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_GrandFinale",
+    "16",
+    "0",
+    "",
+    "16",
+    "0",
+    "0/0",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "3",
+    "AT_Lacerating_Bleed (Szybkie)",
+    "16",
+    "1",
+    "",
+    "15",
+    "1",
+    "1/0",
+    "0",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "4",
+    "AT_Volley_BloodMist (Szybkie)",
+    "15",
+    "2",
+    "",
+    "13",
+    "2",
+    "2/0",
+    "0",
+    "16.5",
+    "AT_MOC_DMG"
+   ],
+   [
+    "5",
+    "AT_Split (Szybkie, 3. darmowe) + bis w B",
+    "13",
+    "1",
+    "+3",
+    "15",
+    "3",
+    "3/1",
+    "1",
+    "70.5",
+    "AT_MOC_DMG,AT_DETO_D10_3,AT_MOC_DMG,AT_DETO_TICK_BLEED_2,AT_DETO_TICK_BURN_2,AT_DETO_TICK_POISON_2,AT_DETO_REFUND(+3)"
+   ],
+   [
+    "6",
+    "Prestiz w C (ginie, ta sama runda)",
+    "15",
+    "3",
+    "",
+    "12",
+    "4",
+    "3/1",
+    "2",
+    "66.5",
+    "AT_DETO_D10_3,AT_MOC_DMG,AT_DETO_TICK_BLEED_2,AT_DETO_TICK_BURN_2,AT_DETO_TICK_POISON_2"
+   ],
+   [
+    "7",
+    "koniec tury",
+    "12",
+    "",
+    "",
+    "12",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "04_tempo.lua": {
+  "asercje": [
+   "PASS 1. tura: +1 [2]",
+   "PASS po 0 Trikach: +3 [3]",
+   "PASS po resztce: +2 [5]",
+   "PASS zwykly atak: +1 raz na runde [1]",
+   "PASS zwykly atak w turze: Tempo 0 [6]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "6",
+  "wiersze": [
+   [
+    "1",
+    "1. tura (Tempo pierwszej tury)",
+    "1",
+    "",
+    "+1",
+    "2",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_Lacerating_Bleed",
+    "2",
+    "1",
+    "",
+    "1",
+    "1",
+    "0/1",
+    "0",
+    "7.5",
+    ""
+   ],
+   [
+    "3",
+    "AT_Lacerating_Poison",
+    "1",
+    "1",
+    "",
+    "0",
+    "0",
+    "0/1",
+    "0",
+    "7.5",
+    ""
+   ],
+   [
+    "4",
+    "koniec tury z 0 Trikow",
+    "0",
+    "",
+    "",
+    "0",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "5",
+    "2. tura (Tempo po 0)",
+    "0",
+    "",
+    "+3",
+    "3",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "6",
+    "koniec tury z resztka",
+    "3",
+    "",
+    "",
+    "3",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "7",
+    "3. tura (Tempo po resztce)",
+    "3",
+    "",
+    "+2",
+    "5",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "8",
+    "zwykly atak",
+    "5",
+    "0",
+    "+1",
+    "6",
+    "0",
+    "0/1",
+    "0",
+    "6.5",
+    ""
+   ],
+   [
+    "9",
+    "drugi zwykly atak w rundzie",
+    "6",
+    "0",
+    "",
+    "6",
+    "0",
+    "0/1",
+    "0",
+    "6.5",
+    ""
+   ],
+   [
+    "10",
+    "koniec tury",
+    "6",
+    "",
+    "",
+    "6",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "11",
+    "4. tura (po zwyklym ataku)",
+    "6",
+    "",
+    "",
+    "6",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "12",
+    "koniec tury",
+    "6",
+    "",
+    "",
+    "6",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "05_podsumowanie_tury.lua": {
+  "asercje": [
+   "PASS status nalozony",
+   "PASS tekst nazwy statusu podmieniony [Turn: Tricks spent 4, regained 3; Rhythm 2 (best 2); Tempo next turn +2]",
+   "PASS tekst = Turn: Tricks spent 4, regained 3; Rhythm 2 (best 2); Tempo next turn +2 [Turn: Tricks spent 4, regained 3; Rhythm 2 (best 2); Tempo next turn +2]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "10",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "10",
+    "",
+    "",
+    "10",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_Lacerating_Bleed",
+    "10",
+    "1",
+    "",
+    "9",
+    "1",
+    "0/1",
+    "0",
+    "16.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "3",
+    "AT_Detonator",
+    "9",
+    "3",
+    "+3",
+    "9",
+    "2",
+    "0/1",
+    "1",
+    "66.5",
+    "AT_DETO_D10_3,AT_MOC_DMG,AT_DETO_TICK_BLEED_2,AT_DETO_TICK_BURN_2,AT_DETO_TICK_POISON_2,AT_DETO_REFUND(+3)"
+   ],
+   [
+    "4",
+    "koniec tury",
+    "9",
+    "",
+    "",
+    "9",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "06_powtorka_i_doplaty.lua": {
+  "asercje": [
+   "PASS Rytm 2 [2]",
+   "PASS powtorka: Rytm od nowa (0) [0]",
+   "PASS po 5 uzyciach doplata zostaje 8 [8]",
+   "PASS nowa tura: doplata od 1"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "12",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "40",
+    "",
+    "",
+    "40",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_Lacerating_Bleed",
+    "40",
+    "1",
+    "",
+    "39",
+    "1",
+    "0/1",
+    "0",
+    "9.5",
+    ""
+   ],
+   [
+    "3",
+    "AT_Volley_Rot (Szybkie)",
+    "39",
+    "3",
+    "",
+    "36",
+    "2",
+    "1/2",
+    "0",
+    "9.0",
+    ""
+   ],
+   [
+    "4",
+    "powtorka Rozdania (Szybkie)",
+    "36",
+    "3",
+    "",
+    "33",
+    "0",
+    "2/4",
+    "0",
+    "9.5",
+    ""
+   ],
+   [
+    "5",
+    "Rozszczepiony (Szybkie, uzycie 3)",
+    "33",
+    "5",
+    "",
+    "28",
+    "1",
+    "3/8",
+    "0",
+    "7.5",
+    ""
+   ],
+   [
+    "6",
+    "Rozszczepiony (Szybkie, uzycie 4)",
+    "28",
+    "9",
+    "",
+    "19",
+    "0",
+    "4/8",
+    "0",
+    "7.5",
+    ""
+   ],
+   [
+    "7",
+    "Rozszczepiony (Szybkie, uzycie 5)",
+    "19",
+    "9",
+    "",
+    "10",
+    "1",
+    "5/8",
+    "0",
+    "7.5",
+    ""
+   ],
+   [
+    "8",
+    "koniec tury",
+    "10",
+    "",
+    "",
+    "10",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "9",
+    "start tury (runda 2)",
+    "10",
+    "",
+    "+2",
+    "12",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "10",
+    "koniec tury",
+    "12",
+    "",
+    "",
+    "12",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "07_regresja_zwrot_raz_na_runde.lua": {
+  "asercje": [
+   "PASS niezmienniki (10 krokow)"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "20",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "16",
+    "",
+    "",
+    "16",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_Lacerating_Bleed",
+    "16",
+    "1",
+    "",
+    "15",
+    "1",
+    "0/1",
+    "0",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "3",
+    "AT_Detonator",
+    "15",
+    "3",
+    "+4",
+    "16",
+    "2",
+    "0/1",
+    "1",
+    "74.0",
+    "AT_DETO_D10_3,AT_MOC_DMG,AT_DETO_TICK_BLEED_3,AT_DETO_TICK_BURN_3,AT_DETO_TICK_POISON_3,AT_AUDIENCE_REFUND(+1),AT_DETO_REFUND(+3)"
+   ],
+   [
+    "4",
+    "AT_GrandFinale",
+    "16",
+    "0",
+    "",
+    "16",
+    "2",
+    "0/0",
+    "1",
+    "",
+    ""
+   ],
+   [
+    "5",
+    "AT_Volley_BloodMist (Szybkie)",
+    "16",
+    "2",
+    "",
+    "14",
+    "3",
+    "1/0",
+    "1",
+    "",
+    ""
+   ],
+   [
+    "6",
+    "AT_Piercing_I (Szybkie)",
+    "14",
+    "2",
+    "",
+    "12",
+    "4",
+    "2/0",
+    "2",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "7",
+    "AT_Volley_BloodMist (Szybkie)",
+    "12",
+    "2",
+    "",
+    "10",
+    "4",
+    "3/1",
+    "2",
+    "61.0",
+    "AT_MOC_DMG,AT_DETO_D10_2,AT_MOC_DMG,AT_DETO_TICK_BLEED_3,AT_DETO_TICK_POISON_3"
+   ]
+  ]
+ },
+ "sim_klasa_v1.lua": {
+  "asercje": [
+   "PASS: 28"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "10",
+  "wiersze": []
+ },
+ "sim_klasa_v1_brzegowe.lua": {
+  "asercje": [
+   "PASS: 81"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "20",
+  "wiersze": []
+ }
+}

@@ -217,7 +217,7 @@ NONCOMBAT_ACT = {'Shout_DisguiseSelf', 'Target_MinorIllusion', 'Target_Guidance'
                  'Target_ArcaneLock', 'Target_FindFamiliar', 'Target_Longstrider', 'Target_Jump'}
 
 # Aktywacje zdolnosci klasy na ture (srednia z 4 tur, 1 cel). Zwykly atak, atak druga reka i featy (SS) sie nie licza.
-# AT: sekwencje z `balance_model.py --v4 -v` (Tempo; poz. 20 = 19 + 3 darmowe Szybkie sztuczki Wielkiego finalu w 1 turze).
+# AT: sekwencje z dawnego `balance_model.py --v4 -v` (usuniety 2026-12-10, historia Git) (Tempo; poz. 20 = 19 + 3 darmowe Szybkie sztuczki Wielkiego finalu w 1 turze).
 AT_SEQ = {1: 'L L L W', 2: 'L L L W', 3: 'L L L L', 4: 'LlZl Ll Ll Ll', 5: 'LlZa Ll Ll Ll', 6: 'LlZa Ll Ll A',
           7: 'LlZa A Ll A', 8: 'LlZa La Ll A', 9: 'LaZl La La Ll', 10: 'LaZl La La Ll', 11: 'LaZl La La A',
           12: 'LaZll A A A', 13: 'LaZll A A A', 14: 'LaZll A A A', 15: 'LaZll A A A', 16: 'laZLl A A A',

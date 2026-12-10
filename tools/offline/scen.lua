@@ -17,6 +17,9 @@ local S = {}
 S.WEAPON = {dice = "1d6", mod = 3}   -- krotki luk + mod. Zr 16 (atrapa: Zr 16)
 S.CHA = 3                             -- mod. Cha 16 (atrapa), CharismaModifier w premiach
 S.LEVEL_MAP = {AT_SkillBonus = "SKILL_BONUS_BY_LEVEL", AT_Moc = "MOC_BY_LEVEL", AT_MocHalf = "MOC_HALF_BY_LEVEL"}
+-- Opcje modelu balansu v7 (tools/offline/balans_v7.lua); domyslnie wylaczone = zachowanie scenariuszy bez zmian.
+S.EXTRA = {level_token = false, melee_token = false}   -- level_token: "Level" w formule = poziom postaci; melee_token: MainMeleeWeapon = S.MELEE
+S.MELEE = {dice = "1d4", mod = 3}                       -- sztylet + mod. Zr (tylko przy EXTRA.melee_token)
 
 local host = WORLD.host
 local hg = host:sub(-36)
@@ -99,9 +102,10 @@ local function avgDice(expr)
 end
 
 -- Srednia jednej formuly DealDamage(<formula>,...): kosci, liczby, MainRangedWeapon, LevelMapValue, DexterityModifier.
-function S.AvgFormula(f)
+function S.AvgFormula(f, crit)
     local lvl = H.level > 0 and H.level or 20
     f = f:gsub("MainRangedWeapon", S.WEAPON.dice .. "+" .. S.WEAPON.mod)
+    if S.EXTRA.melee_token then f = f:gsub("MainMeleeWeapon", S.MELEE.dice .. "+" .. S.MELEE.mod) end
     f = f:gsub("DexterityModifier", tostring(S.WEAPON.mod))
     f = f:gsub("CharismaModifier", tostring(S.CHA))
     f = f:gsub("LevelMapValue%(([%w_]+)%)", function(m)
@@ -109,14 +113,15 @@ function S.AvgFormula(f)
         local v = key and R.balance[key] and R.balance[key][lvl]
         return v and tostring(v) or "0"
     end)
-    local v = avgDice(f)
+    if S.EXTRA.level_token then f = f:gsub("%f[%w_]Level%f[^%w_]", tostring(lvl)) end   -- "Level" (Gwozdz programu): poziom postaci
+    local v = avgDice(f) * (crit and 2 or 1)   -- krytyk (o.crit): podwojone kosci
     local rest = f:gsub("%d+d%d+", "")
     for sign, n in rest:gmatch("([%+%-])(%d+)") do v = v + (sign == "-" and -1 or 1) * tonumber(n) end
     return v
 end
 
 -- 1. argument kazdego DealDamage( do przecinka na poziomie 0 nawiasow (formula moze miec LevelMapValue(...), max(...)).
-local function damageOf(text)
+local function damageOf(text, crit)
     local v = 0
     text = tostring(text)
     local i = 1
@@ -131,7 +136,7 @@ local function damageOf(text)
             elseif ch == "," and depth == 0 then break end
             j = j + 1
         end
-        v = v + S.AvgFormula(text:sub(b + 1, j - 1))
+        v = v + S.AvgFormula(text:sub(b + 1, j - 1), crit)
         i = j
     end
     return v
@@ -171,6 +176,7 @@ local function state() return TC.Get(host) or {} end
 local function row(label, before, cost, refund, dmg, names)
     step = step + 1
     refund = S.tricks() - before + (cost or 0)
+    S.last = {label = label, cost = cost or 0, refund = refund, dmg = dmg or 0, names = names or {}}   -- wynik ostatniego kroku (model v7)
     local st = state()
     local nextQuick = TC.QuickCost(st.quick, TC.WithFinale(st, {}))
     print(("ROW|%d|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s"):format(step, label, tostring(before), cost and tostring(cost) or "",
@@ -221,6 +227,7 @@ function S.use(spell, target, o)
     local sur = 0
     if o.quick then sur = TC.QuickCost(st.quick, TC.WithFinale(st, {})) end
     local cost = base + sur
+    if o.free then cost = 0 end   -- v7: skill za darmo (Uklon: koszt zerowy w danych AT_BOW_FREE)
     local before = S.tricks()
     if cost > before then
         print(("EXPECT FAIL %s: za malo Trikow (%d < %d)"):format(spell, before, cost))
@@ -237,6 +244,7 @@ function S.use(spell, target, o)
         -- przed debuffami z tego strzalu (Atut sprawdza "moj debuff" sprzed strzalu)
         local evs = {}
         for ev in stat(spell, "SpellSuccess"):gmatch("ApplyStatus%((AT_[%w_]-_EV)[,%)]") do evs[#evs + 1] = ev end
+        local nData = #evs
         for _, ev in ipairs(o.events or {}) do evs[#evs + 1] = ev end
         if o.hit ~= false then
             for _, ev in ipairs(evs) do Osi.ApplyStatus(target, ev, 0, 1, host) end
@@ -245,6 +253,15 @@ function S.use(spell, target, o)
             local e = W_CHAR(target)
             e.statuses[s] = {turns = turns, src = hg}
             DISPATCH("StatusApplied", target, s, host, 1)
+        end
+        -- v7 (domyslnie brak): o.on_hit(cel, trafiony) = zadania debuffow i zdarzenia Serii z modelu; o.extra = dodatkowe cele
+        -- {g, hit, crit, on_hit} (Deszcz, Przebicie): zdarzenia z danych skilla przy trafieniu, obrazenia liczone nizej
+        if o.on_hit then o.on_hit(target, o.hit ~= false) end
+        for _, x in ipairs(o.extra or {}) do
+            if x.hit ~= false then
+                for i = 1, nData do Osi.ApplyStatus(x.g, evs[i], 0, 1, host) end
+            end
+            if x.on_hit then x.on_hit(x.g, x.hit ~= false) end
         end
     end
     -- statusy na siebie z danych skilla (SpellProperties/SpellSuccess: ApplyStatus(SELF,X,...), np. AT_GRAND_FINALE, AT_BOW_FREE)
@@ -255,14 +272,24 @@ function S.use(spell, target, o)
     end
     DISPATCH("CastedSpell", host, spell, "Projectile", "None", 1)
     local selfRefund = trickRestore(stat(spell, "SpellProperties"))
-    local dmg = (target and o.hit ~= false) and damageOf(stat(spell, "TooltipDamageList")) or 0
-    if dmg > 0 then
-        -- premie z statusow postaci: IF(SpellId('<skill>')...):DamageBonus(X,...) (Wielki pokaz) dla tego skilla albo kontenera
+    local dmg = (target and o.hit ~= false) and damageOf(stat(spell, "TooltipDamageList"), o.crit) or 0
+    -- premie z statusow postaci: IF(SpellId('<skill>')...):DamageBonus(X,...) (Wielki pokaz) dla tego skilla albo kontenera
+    local function premium()
+        local v = 0
         for sname in pairs(H.statuses) do
             local boosts = stat(sname, "Boosts")
             for cond, x in boosts:gmatch("IF%(([^:]-)%):DamageBonus%(([^,%)]+)") do
-                if cond:find("'" .. spell .. "'", 1, true) or cond:find("'" .. root .. "'", 1, true) then dmg = dmg + S.AvgFormula(x) end
+                if cond:find("'" .. spell .. "'", 1, true) or cond:find("'" .. root .. "'", 1, true) then v = v + S.AvgFormula(x) end
             end
+        end
+        return v
+    end
+    if dmg > 0 then dmg = dmg + premium() end
+    for _, x in ipairs(o.extra or {}) do   -- v7: dodatkowe cele z trafieniem (o.extra = {{g, hit, crit}})
+        if x.hit ~= false then
+            local d = damageOf(stat(spell, "TooltipDamageList"), x.crit)
+            if d > 0 then d = d + premium() end
+            dmg = dmg + d
         end
     end
     settle(o.label or (spell .. (o.quick and " (Szybkie)" or "")), before, cost, selfRefund, dmg)
@@ -278,12 +305,12 @@ function S.kill(target, label)
 end
 
 -- Zwykly atak bronia (hak AT_WeaponTrick, Passive.txt: ApplyStatus(SELF,AT_TEMPO_ATTACKED) i przy trafieniu ApplyStatus(SELF,AT_BASIC_HIT)).
-function S.attack(target, label)
+function S.attack(target, label, o)
     local before = S.tricks()
     CLOCK = CLOCK + 100
     Osi.ApplyStatus(host, "AT_TEMPO_ATTACKED", -1, 1, host)
     if target then Osi.ApplyStatus(host, "AT_BASIC_HIT", 0, 1, host) end
-    settle(label or "zwykly atak", before, 0, 0, target and S.AvgFormula("MainRangedWeapon") or 0)
+    settle(label or "zwykly atak", before, 0, 0, target and S.AvgFormula("MainRangedWeapon", o and o.crit) or 0)
 end
 
 function S.status(target, s, label)
@@ -305,11 +332,61 @@ function S.expect(label, cond, got)
 end
 
 function S.state() return state() end
+S.DamageOf = damageOf   -- v7: srednie obrazenia z tekstu funktorow (TickFunctors, OnApplyFunctors); crit = podwojone kosci
+S.Stat = stat           -- v7: odczyt pola statu ("" gdy brak)
 function S.fails() return fails end
 function S.journal(kind)
     local n = 0
     for _, l in ipairs(LOGS) do if tostring(l):find(kind, 1, true) then n = n + 1 end end
     return n
+end
+
+-- ---------------------------------------------------------------- dodatki dla fuzzera (U2, tools/offline/fuzz.lua); nie zmieniaja zachowania krokow wyzej
+_G.SCEN_S = S   -- fuzz.lua (i scenariusze regresji) uzywaja tego samego silnika, bez drugiego wczytania scen.lua
+
+-- Koszt uzycia bez wykonania (ta sama logika co w S.use): baza z rejestru + doplata Szybkich sztuczek.
+function S.cost(spell, o)
+    o = o or {}
+    local _, reg = rootOf(spell)
+    local base = reg and tonumber(tostring(reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
+    local st = state()
+    local sur = 0
+    if o.quick then sur = TC.QuickCost(st.quick, TC.WithFinale(st, {})) end
+    return base + sur
+end
+
+-- Jak w grze: koszt wiekszy niz pula = zdolnosc niedostepna (nic sie nie dzieje, false); inaczej S.use i true.
+function S.try_use(spell, target, o)
+    if S.cost(spell, o) > S.tricks() then return false end
+    S.use(spell, target, o)
+    return true
+end
+
+-- Wyciszenie drukowania tabeli (ROW) i EXPECT (fuzzer nie potrzebuje tabel, tylko przy odtwarzaniu).
+local realPrint = print
+function S.quiet(on)
+    if on then print = function() end else print = realPrint end
+end
+
+-- Czyszczenie dziennikow atrapy miedzy krokami (pamiec i czas przy tysiacach krokow); wolac po odczycie nowych wpisow.
+function S.clear_calls()
+    for i = #OSI_CALLS, 1, -1 do OSI_CALLS[i] = nil end
+    for i = #LOGS, 1, -1 do LOGS[i] = nil end
+    seen = 0
+end
+
+-- Koniec walki i czysty start nastepnej: LeftCombat/CombatEnded, usuniecie wrogow i statusow postaci (potem S.setup).
+function S.end_combat()
+    DISPATCH("LeftCombat", host, combat)
+    DISPATCH("CombatEnded", combat)
+    PUMP()
+    for g, c in pairs(WORLD.chars) do
+        if c.enemy then WORLD.chars[g] = nil end
+    end
+    dying = {}
+    H.statuses = {}
+    H.combat = nil
+    seen = #OSI_CALLS
 end
 
 return S

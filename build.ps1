@@ -25,6 +25,9 @@ foreach ($gen in @('gen_registry.py', 'gen_progression_lua.py', 'gen_buildinfo.p
 # 0c. kontrola: check_mod = PASS albo brak buildu
 & python -I "$root\tools\check_mod.py" | Select-Object -Last 1
 if ($LASTEXITCODE -ne 0) { throw 'check_mod FAIL (python -I tools\check_mod.py)' }
+# 0c2. krotki fuzz offline (~3 s, stale ziarno): niezmienniki puli, Rytmu, doplat, zwrotow, bisu i podsumowania tury
+& python -P "$root\tools\offline\run_fuzz.py" --n 400 --seed 1 | Select-Object -Last 1
+if ($LASTEXITCODE -ne 0) { throw 'fuzz FAIL (python -P tools\offline\run_fuzz.py --n 400 --seed 1)' }
 if (-not (Test-Path "$($modDir.FullName)\ScriptExtender\Config.json")) { throw 'brak ScriptExtender/Config.json' }
 # 0d. wydanie bez prob technicznych (CLAUDE.md pkt 6: proby usuwane po probie). Build do testow pakuje je dalej.
 if ($Release -ne '') {

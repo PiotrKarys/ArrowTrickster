@@ -2,7 +2,7 @@
 
 Stałe punkty odniesienia do balansu AT. Liczy je `python -I tools/vanilla_top_model.py`; zmiany założeń wpisywać tu i w skrypcie jednocześnie.
 
-## Wspólne założenia (takie same jak w `tools/balance_model.py` dla AT)
+## Wspólne założenia (takie same jak w `tools/balance_v7.py` dla AT)
 - Walka 4 tur, 1 cel, wartości oczekiwane, krytyk 5% (podwaja kości).
 - KP celu 13 / 14 / 15 / 16 (poz. 1–4 / 5–8 / 9–11 / 12+). Broń +0 / +1 / +2 / +3 (poz. 1 / 5 / 9 / 12).
 - **Bez** Haste (poza kolumną „Wojownik + Haste”), eliksirów, przedmiotów „przy trafieniu” i przewagi z terenu. Z pełnym sprzętem Aktu 3 topki rosną o ok. 25–40% (AT też).

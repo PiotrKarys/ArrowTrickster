@@ -32,7 +32,7 @@ Elementy odrzucone **nie wracają bez wyraźnej decyzji autora**. Szczegóły i 
 6. `L2.VOLLEY3.SHOTS/DOTS` pada tylko w pełnym przebiegu `live` (osobno 3/0).
 7. As w rękawie przy zabójstwie (wymuszone pudło `AC(100)` nie działa).
 8. Przerwanie Odwrócenia uwagi (`AT_Interrupt_Sentinel`): czy `Counterspell()` na `OnSpellCast` anuluje atak bronią.
-9. Po weryfikacji obrażeń: model balansu z kodu (U3 w `docs/PLAN_USPRAWNIEN_OFFLINE.md`) zamiast `tools/balance_v6.py`.
+9. Model balansu z kodu wdrożony (`tools/balance_v7.py`, `docs/BALANS_v7.md`; stare modele usunięte 2026-12-10). Po weryfikacji obrażeń w grze przeliczyć raport.
 10. Seria: silnik nie wybiera martwego celu skoku (`ExtraProjectileTargetConditions` z `not Dead()` w `AT_Split_Base`, 2026-12-10).
 11. Seria: skok na cel zabity w trakcie łańcucha bez obrażeń i Mocy (`Osi.IsDead`, `Mechanics/Splitting.lua`, P4).
 

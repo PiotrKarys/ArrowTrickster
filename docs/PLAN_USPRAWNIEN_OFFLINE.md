@@ -1,5 +1,7 @@
 # Plan: usprawnienia offline (2026-12-10)
 
+**Stan (2026-12-10): U1, U2, U3 wdrożone** (opis użycia w `CLAUDE.md`, Workflow pkt 3). Fuzz `--n 400 --seed 1` jest bramką `build.ps1`; `balance_v6.py` i `balance_model.py` usunięte (różnice v6↔v7 w `docs/BALANS_v7.md`). Otwarte: w v7 zwrot Pokazu sztuczek pojawia się w tabeli krok później (kosmetyka).
+
 Cel: więcej sprawdzeń bez gry (kierunek autora 2026-12-10). Wszystkie trzy punkty budują na silniku scenariuszy (`tools/offline/scen.lua`, `tools/offline/run_scenarios.py`). Kolejność: U1 → U2 → U3 (od najmniejszego do największego). Każdy punkt kończy się osobnym commitem po decyzji autora.
 
 ## U1. Wzorcowe tabele scenariuszy (diff po zmianie balansu)
@@ -59,7 +61,7 @@ Cel: więcej sprawdzeń bez gry (kierunek autora 2026-12-10). Wszystkie trzy pun
    - Osobno dla każdego wyboru poziomów.
 3. Raport `docs/BALANS_v7.md`: obrażenia na rundę na poziomach 1–20 w porównaniu z bazami z `tools/vanilla_top_model.py` (4 topki vanilli i Nightbringer). Liczby wyłącznie z `tools/balans.json` i danych.
 4. Zgodność: na poziomach 5 i 9 porównać z `balance_v6` i wyjaśnić każdą różnicę powyżej 10%.
-5. Potem usunąć `tools/balance_v6.py`, `tools/balance_model.py` i odnośniki do nich.
+5. Potem usunąć `tools/balance_v6.py`, `tools/balance_model.py` i odnośniki do nich (zrobione 2026-12-10).
 
 **Zależność:** obrażenia broni i ciosu Prestiżu potwierdzone w grze (`docs/STAN_PROJEKTU.md`, „Do zrobienia” pkt 1). Bez tego model liczy dobrze kod, ale nie wiadomo, czy kod robi w grze to, co w danych.
 
