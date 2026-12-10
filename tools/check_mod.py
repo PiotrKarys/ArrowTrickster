@@ -1107,6 +1107,10 @@ else:
     for gen in ('Registry.lua', 'ProgressionData.lua', 'BuildInfo.lua'):
         if not os.path.isfile(os.path.join(LUA_DIR, 'Core', gen)):
             err(f'brak Core/{gen} (generuje build.ps1)')
+    # 2026-12-10: BuildInfo.lua w repo stały (build = "dev"); data buildu tylko w paku (build.ps1 --stamp w stagingu)
+    r = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'gen_buildinfo.py'), '--check'], capture_output=True, text=True)
+    if r.returncode != 0:
+        err('gen_buildinfo --check: ' + ((r.stdout + r.stderr).strip() or '?'))
     # P8 (2026-12-08): ProgressionData.lua musi byc aktualny - gen_progression_lua.py --check (wzorzec 10b: gen_registry)
     _genp = os.path.join(ROOT, 'tools', 'gen_progression_lua.py')
     r = subprocess.run([sys.executable, '-I', _genp, '--check', '--quiet'], capture_output=True, text=True)

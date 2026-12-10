@@ -353,6 +353,11 @@ T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy 
     ctx:Check("S.P4N.DETO.BESIDE", "punkt TP_DIST (1,0 m) od celu w strone postaci; obrot 90 st.; postac na celu -> +X",
         D == 1.0 and math.abs(bx - D) < 1e-6 and math.abs(bz) < 1e-6 and math.abs(sx) < 1e-6 and math.abs(sz - D) < 1e-6,
         "1.0,0 / 0,1.0", ("%.2f,%.2f / %.2f,%.2f"):format(bx, bz, sx, sz))
+    local hx, _, hz = DET.Beside(10, 0, 0, 0, 0, 0, D, 0, "behind")
+    local ox, _, oz = DET.Beside(0, 0, 0, 0, 0, 0, D, 0, "behind")
+    ctx:Check("S.P4N.DETO.BEHIND", "behind: punkt TP_DIST za celem (po drugiej stronie niz postac); domyslnie TP_SIDE = behind (2026-12-10)",
+        DET.TP_SIDE == "behind" and math.abs(hx + D) < 1e-6 and math.abs(hz) < 1e-6 and math.abs(ox + D) < 1e-6 and math.abs(oz) < 1e-6,
+        "-1.0,0 / -1.0,0 / behind", ("%.2f,%.2f / %.2f,%.2f / %s"):format(hx, hz, ox, oz, s(DET.TP_SIDE)))
     ctx:Check("S.P4N.DETO.SPOT", "punkt 0,3 m odrzucony, 1,0 m ok, 2,2 m odrzucony",
         not DET.SpotOk(0.3, 0, 0, 0) and DET.SpotOk(1.0, 0, 0, 0) and not DET.SpotOk(2.2, 0, 0, 0), "nie/tak/nie", "inaczej")
     checkField(ctx, "S.P4N.DETO.NOAOO", DET.NOAOO, "Boosts", {"IgnoreLeaveAttackRange()"})

@@ -4,7 +4,7 @@ Uzycie (z katalogu projektu):
   python -I tools/balance_v6.py                     3 scenariusze (1 cel, 3 wrogow, boss KP+3), poz. 1-20, % topek
   python -I tools/balance_v6.py --levels 5,9 -v     wybrane poziomy + przykladowe tury
   python -I tools/balance_v6.py --n 4000            liczba walk na wynik (domyslnie 3000)
-Zasady 1:1 z kodu (plik:linia w docs/BALANS_v6.md). Statystyki jak docs/BAZY_PORÓWNAWCZE.md: KP 13/14/15/16 (1/5/9/12),
+Zasady 1:1 z kodu (plik:linia w docs/archiwum/balans/BALANS_v6.md; model NIEAKTUALNY, do zastapienia: docs/PLAN_USPRAWNIEN_OFFLINE.md U3). Statystyki jak docs/BAZY_PORÓWNAWCZE.md: KP 13/14/15/16 (1/5/9/12),
 luk +0/+1/+2/+3, Zr 3/4/5 (1/4/8), Cha 3/4/5 (1/12/16), bez Haste, przedmiotow, towarzyszy, cienia, wysokiego terenu.
 Gracz = polityka "najlepszy nastepny ruch" (wartosc oczekiwana + cena Tricka lambda; lambda przeszukana na poziom).
 Pominiete: zabojstwa (wrogowie przezywaja 4 rundy: Publicznosc, zwrot Prestizu, drabinka za zabojstwo = 0), obrona

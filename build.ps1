@@ -46,12 +46,17 @@ New-Item -ItemType Directory $stage | Out-Null
 Copy-Item "$root\Mods"   "$stage\Mods"   -Recurse
 Copy-Item "$root\Public" "$stage\Public" -Recurse
 
+# 2-stamp. data buildu tylko w kopii w stagingu (2026-12-10): plik w repo stały (build = "dev"), git go nie widzi jako zmienionego.
+$stLuaAll = Get-ChildItem "$stage\Mods\*\ScriptExtender\Lua" -Directory | Select-Object -First 1
+& python -I "$root\tools\gen_buildinfo.py" --quiet --stamp --out (Join-Path $stLuaAll.FullName 'Core\BuildInfo.lua')
+if ($LASTEXITCODE -ne 0) { throw 'gen_buildinfo --stamp failed' }
+
 # 2-release. wydanie (audyt D5, decyzja autora 2026-12-04): bez narzedzi deweloperskich i bez diagnostyki.
 #    BuildInfo.lua w stagingu z release = true (Core/Log.lua milczy, BootstrapServer.lua nie laduje Tests/ i mostu),
 #    Tests/ i Mechanics/Bridge.lua usuniete z paka. Plik w repo zostaje z release = false.
 if ($Release -ne '') {
     $stLua = Get-ChildItem "$stage\Mods\*\ScriptExtender\Lua" -Directory | Select-Object -First 1
-    & python -I "$root\tools\gen_buildinfo.py" --quiet --release --out (Join-Path $stLua.FullName 'Core\BuildInfo.lua')
+    & python -I "$root\tools\gen_buildinfo.py" --quiet --stamp --release --out (Join-Path $stLua.FullName 'Core\BuildInfo.lua')
     if ($LASTEXITCODE -ne 0) { throw 'gen_buildinfo --release failed' }
     Remove-Item (Join-Path $stLua.FullName 'Tests') -Recurse -Force
     Remove-Item (Join-Path $stLua.FullName 'Mechanics\Bridge.lua') -Force

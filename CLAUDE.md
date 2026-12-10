@@ -14,7 +14,7 @@
 - `decyzje_i_zmiany.md` — jedyne miejsce decyzji autora (nowe dopisuj na końcu).
 - `tools/BALANS_README.md` — jak zmieniać liczby balansu (`tools/balans.json`, makra, powiązania z loca i dokumentami).
 - `docs/projekt_most.md` — most plikowy agent ↔ gra. UUID: `uuid_registry.md`.
-- Tylko przy pracy nad balansem: `docs/BAZY_PORÓWNAWCZE.md`; `docs/BALANS_v6.md` jest nieaktualny (nie używać do liczb). Historia: `docs/archiwum/` (nie jest wymaganiem).
+- Tylko przy pracy nad balansem: `docs/BAZY_PORÓWNAWCZE.md`; stary raport `docs/archiwum/balans/BALANS_v6.md` jest nieaktualny (nie używać do liczb); następca: U3 w `docs/PLAN_USPRAWNIEN_OFFLINE.md`. Historia: `docs/archiwum/` (nie jest wymaganiem).
 
 ## Twarde zasady
 Pełna lista: `docs/zasady/00_ZASADY_I_PULAPKI.md`. Najważniejsze:
@@ -35,7 +35,7 @@ Pełna lista: `docs/zasady/00_ZASADY_I_PULAPKI.md`. Najważniejsze:
 
 ## Delegacja i git
 - Subagenci: `haiku` = odczyt i grep, `sonnet` = implementacja według gotowej specyfikacji; główna sesja sprawdza każdy wynik (plik:linia, diff, `check_mod`). Subagent nigdy: commit/push, `build.ps1`, most.
-- Commit i push tylko na polecenie autora; wiadomość `<obszar>: <co zmienione>`. Nigdy `push --force`, nigdy commit `.pak` ani `.loca`. `Core/BuildInfo.lua` zmienia każdy build — nie dołączaj go do commitów niezwiązanych z buildem.
+- Commit i push tylko na polecenie autora; wiadomość `<obszar>: <co zmienione>`. Nigdy `push --force`, nigdy commit `.pak` ani `.loca`. `Core/BuildInfo.lua` w repo jest stały (`build = "dev"`); datę buildu dostaje tylko kopia w paku (`build.ps1`), a `check_mod` pilnuje stałej postaci.
 
 ## Styl
 Po polsku, zwięźle i konkretnie; przy decyzjach technicznych krótko, jak to się ma do gamedevu.

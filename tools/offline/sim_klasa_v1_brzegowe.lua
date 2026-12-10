@@ -1,4 +1,4 @@
--- Scenariusze brzegowe v1.0 (docs/AUDYT_DO_ZROBIENIA.md sekcje 3-4) w atrapie offline:
+-- Scenariusze brzegowe v1.0 (docs/archiwum/audyty/AUDYT_DO_ZROBIENIA.md sekcje 3-4) w atrapie offline:
 --   python -P tools/offline/run_tests.py --level 20 --exec tools/offline/sim_klasa_v1_brzegowe.lua
 -- Tempo R6, Detonator (okno 3 s, 3 DoT-y), Uklon + Szybkie sztuczki, Kurtyna, Publicznosc, Wielki final, As w rekawie.
 -- Linie "FAIL" = rozbieznosc mechaniki z audytem (opis: docs/TESTY_OFFLINE_BRZEGOWE.md). Nie zmienia mechanik.
@@ -230,8 +230,9 @@ do
     local qs0 = Wt.Expected(sp, base, {quick = true, quickCost = 0, shadow = true})
     check("Koszt: Uklon sam = 0 Trickow (warstwa uklon)", bow.tricks == 0, bow.tricks)
     check("Koszt: Szybkie(1) bez Uklonu = baza + 1, 0 AP", q1.tricks == base.tricks + 1 and q1.ap == 0, q1.tricks .. "/" .. tostring(q1.ap))
-    check("Koszt: Uklon + Szybkie(1) = sama doplata 1 (nie baza + 1), 0 AP", qb1.tricks == 1 and qb1.ap == 0, qb1.tricks)
-    check("Koszt: Uklon + Szybkie(4) = 4", qb4.tricks == 4)
+    -- Z1 (decyzja autora 2026-12-05): Uklon wygrywa z Szybkimi sztuczkami - bez bazy i bez doplaty (AT_QUICK_BOW_N = 0), 0 AP
+    check("Koszt: Uklon + Szybkie(1) = 0 Trickow, 0 AP (Z1)", qb1.tricks == 0 and qb1.ap == 0, qb1.tricks .. "/" .. tostring(qb1.ap))
+    check("Koszt: Uklon + Szybkie(4) = 0 Trickow (Z1)", qb4.tricks == 0, qb4.tricks)
     check("Koszt: warstwy rozlaczne - Szybkie z Uklonem nie wymaga cienia", qs0.layer ~= qb1.layer)
     -- tabela QuickCost w turze: 1/2/4/8/8 (uzycia 1..5) i monotonicznosc
     local row = {}

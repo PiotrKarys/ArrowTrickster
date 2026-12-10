@@ -33,7 +33,7 @@ Instrukcja zmiany wartości: `tools/BALANS_README.md`.
 | `at_registry.json` + `balans.json` | `gen_registry.py` | `M/Core/Registry.lua` (listy, spelle, `balance`) |
 | `balans.json` (`TRICKS_PER_LEVEL`, HP, `*_BY_LEVEL`) | `gen_registry.py` | liczby w `Progressions.lsx`, `ProgressionDescriptions.lsx`, `ClassDescriptions.lsx`, `Levelmaps/LevelMapValues.lsx`, opisy puli w loca EN/PL |
 | `Progressions.lsx` + `Lists/SpellLists.lsx` | `gen_progression_lua.py` | `M/Core/ProgressionData.lua` |
-| czas buildu, wersja | `gen_buildinfo.py` (`build.ps1`) | `M/Core/BuildInfo.lua` |
+| wersja (repo, stała `build = "dev"`), czas buildu (tylko kopia w paku: `--stamp --out`) | `gen_buildinfo.py` (`build.ps1`; `--check` w `check_mod`) | `M/Core/BuildInfo.lua` |
 | `art/icons/*.png` | `png_to_skill_icons.py`, `gen_gui_metadata.py` (`build.ps1`) | atlas DDS i lsx ikon (DDS w `.gitignore`) |
 
 ## Sekcje `tools/check_mod.py`

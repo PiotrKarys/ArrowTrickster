@@ -13,7 +13,7 @@ Elementy odrzucone **nie wracają bez wyraźnej decyzji autora**. Szczegóły i 
 
 ## Uchylone wpisy starego rejestru (wygrywa bieżący kod)
 - **Feat na 16 (dawne O55 i #27):** w 2026-12-01 (klasa BV2) feat na 16 odrzucono, bo razem z Rozpędem dawał skok mocy. Plan od zera usunął Rozpęd i przywrócił feat. **Kod:** `AllowImprovement=true` na 4/8/12/16 (`Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/Progressions/Progressions.lsx:50,88,128,164`), zgodnie z `Arrow_Trickster_koncept_v6.md:75`.
-- **Teleport z Lua w Prestiżu (dawne #3, O51):** od 2026-12-05 Prestiż teleportuje z Lua na wolny punkt obok celu (`AT_DETO_NOAOO`).
+- **Teleport z Lua w Prestiżu (dawne #3, O51):** od 2026-12-05 Prestiż teleportuje z Lua na wolny punkt obok celu (`AT_DETO_NOAOO`), od 2026-12-10 za plecy celu.
 - **Rangi Tempa, Strażnika i Detonatora, Echo, `AT_ExtraAction`, Longbow ×2, puste wpisy DEPRECATED, „ikony jak w vanilli”:** dotyczyły starej klasy; dziś Tempo i Strażnik bez rang, krótki łuk ×2, bez DEPRECATED, ikony kartowe.
 
 ## Otwarte pytania autora
@@ -27,12 +27,12 @@ Elementy odrzucone **nie wracają bez wyraźnej decyzji autora**. Szczegóły i 
 1. Obrażenia i typ obrażeń broni: Rozdanie, Gwóźdź programu, 1. cel Serii, Przebicie, 1. strzała Deszczu sztuczek, cios Prestiżu.
 2. Statusowe strzały 2/3 Deszczu i skoki Serii (stałe makra; nie zakładamy, że `OnApplyFunctors` może użyć `MainRangedWeapon`).
 3. Cooldown Przetasowania raz na turę.
-4. Prestiż: cios bez zapasu czasu i bez ataku okazyjnego (teleport z Lua).
+4. Prestiż: cios bez zapasu czasu i bez ataku okazyjnego (teleport z Lua). Od 2026-12-10 teleport za plecy celu (`Detonator.TP_SIDE = "behind"`, propozycja autora: postać nie odchodzi od celu po teleporcie); porównanie ze starym punktem: `!at_deto tp front|behind`.
 5. Kontener skilla bez `IsAttack` (próba R5).
 6. `L2.VOLLEY3.SHOTS/DOTS` pada tylko w pełnym przebiegu `live` (osobno 3/0).
 7. As w rękawie przy zabójstwie (wymuszone pudło `AC(100)` nie działa).
 8. Przerwanie Odwrócenia uwagi (`AT_Interrupt_Sentinel`): czy `Counterspell()` na `OnSpellCast` anuluje atak bronią.
-9. Po weryfikacji: aktualizacja `tools/balance_v6.py` i `docs/BALANS_v6.md`.
+9. Po weryfikacji obrażeń: model balansu z kodu (U3 w `docs/PLAN_USPRAWNIEN_OFFLINE.md`) zamiast `tools/balance_v6.py`.
 10. Seria: silnik nie wybiera martwego celu skoku (`ExtraProjectileTargetConditions` z `not Dead()` w `AT_Split_Base`, 2026-12-10).
 11. Seria: skok na cel zabity w trakcie łańcucha bez obrażeń i Mocy (`Osi.IsDead`, `Mechanics/Splitting.lua`, P4).
 

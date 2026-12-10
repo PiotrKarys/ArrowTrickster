@@ -14,8 +14,18 @@ Stan buildu: sekcja „Build i wydanie” niżej.
 - Klasa 1–20 bez podklas i bez czarowania; główny filar to częste używanie skilli i odnawianie zasobu Tricks. Debuffy są dodatkiem.
 - Obowiązuje progresja v6. Rangi mają wyłącznie Mistrzostwo trików oraz powiązane z nim skille Gwóźdź programu i Przetasowanie; pozostałe skille nie mają rang.
 - Aktualny [koncept v6](../Arrow_Trickster_koncept_v6.md) wskazuje kolejno: potwierdzić obrażenia broni i efekty statusowych strzałów/skoków Serii w grze, sprawdzić ekonomię Tricks i Tempo, a następnie wrócić do balansu.
-- Zmiany 2026-12-10 (bez zmian w grze poza P4 i martwym celem Serii): P4 (skok Serii na cel zabity w trakcie łańcucha bez obrażeń i Atutu), P6 (czyszczenie po walce: Szybkie sztuczki, Wyparowanie), P7A (bez wpisu k20 w dzienniku walki), P8 (`gen_progression_lua.py --check` w `check_mod`), centralizacja liczb w `tools/balans.json` (`Public/**` bajt w bajt jak przed). Szczegóły: [`decyzje_i_zmiany.md`](../decyzje_i_zmiany.md).
-- [Raport balansu v6](./BALANS_v6.md) nie obejmuje jeszcze wdrożonych 6 grudnia formuł obrażeń głównej broni i obrażeń sztyletu Prestiżu. Procentów z raportu nie należy traktować jako przeliczenia bieżącego kodu; aktualizację modelu należy wykonać po weryfikacji obrażeń w grze.
+- Zmiany 2026-12-10:
+  - P4: skok Serii na cel zabity w trakcie łańcucha, bez obrażeń i Atutu;
+  - P6: czyszczenie po walce (Szybkie sztuczki, Wyparowanie);
+  - P7A: bez wpisu k20 w dzienniku walki;
+  - P8: `gen_progression_lua.py --check` w `check_mod`;
+  - centralizacja liczb w `tools/balans.json`;
+  - Prestiż: raz na turę, zwrot za zabójstwo raz na rundę, teleport za plecy celu;
+  - Wielki finał: bis (darmowy Prestiż);
+  - podsumowanie tury w dzienniku walki (build testowy);
+  - scenariusze tur offline.
+  Szczegóły: [`decyzje_i_zmiany.md`](../decyzje_i_zmiany.md).
+- Model balansu: stary raport v6 jest w archiwum (nieaktualny). Następca to model z prawdziwego kodu, punkt U3 w [planie usprawnień offline](./PLAN_USPRAWNIEN_OFFLINE.md).
 
 ## Implementacja i technologia
 
@@ -33,19 +43,21 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 
 | Poziom | Gdzie | Uruchomienie | Oczekiwany wynik (2026-12-10, poz. 20) |
 |---|---|---|---|
-| `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1324, FAIL 0, SKIP 2 |
+| `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1326, FAIL 0, SKIP 2 |
 | `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1249, FAIL 0, SKIP 3 |
-| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (6 scenariuszy: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty) | 6 PASS |
+| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (6 scenariuszy: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty + 2 starsze symulacje `sim_*.lua`) | 8 PASS |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora) | brak aktualnego przebiegu |
 
 - Przypadki: `Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Tests/Cases/<Mechanika>.lua`; oczekiwane liczby z `R.balance`, nie na sztywno.
 - `--save plik.json` zapisuje wynik, `--baseline plik.json` zgłasza nowe FAIL względem niego. Liczby PASS rosną przy nowych przypadkach; wymagane jest FAIL 0.
 - Bramka danych: `python -I tools/check_mod.py` = PASS (woła też `gen_registry --check` i `gen_progression_lua --check`).
+- Starsze symulacje `tools/offline/sim_klasa_v1.lua` (28 PASS) i `sim_klasa_v1_brzegowe.lua` (81 PASS) idą razem ze scenariuszami w `run_scenarios.py`. 5 dawnych FAIL-i to były przestarzałe oczekiwania (Zguba jako 4. rodzina Z4, Ukłon wygrywa z Szybkimi sztuczkami Z1, 1. strzała Salwy z broni); poprawione 2026-12-10.
+- Dalsze sprawdzenia bez gry: [`docs/PLAN_USPRAWNIEN_OFFLINE.md`](./PLAN_USPRAWNIEN_OFFLINE.md).
 
 ## Build i wydanie
 
-- [`BuildInfo.lua`](../Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Core/BuildInfo.lua) wskazuje ostatni build deweloperski: 2026-12-06 22:29:22, `release = false`, wewnętrzna wersja 2.0.0.0.
-- Ostatni pak wydaniowy to v2.1 z 2026-12-05. Nie ma potwierdzenia, że zawiera zmiany źródeł z 6–7 grudnia.
+- Ostatni build testowy: 2026-12-10, zainstalowany w `Mods\`. Data buildu jest tylko w paku (`BuildInfo.build` w raportach testów i w `!at_bridge status`); w repo `build = "dev"`.
+- Ostatni pak wydaniowy to v2.1 z 2026-12-05. Nie zawiera zmian z 6–10 grudnia.
 - Ostatni udokumentowany test w grze odbył się 2026-12-05 na buildzie 16:41. Testy oraz build istnieją, ale ich wyników nie przenosimy na późniejsze zmiany bez nowej weryfikacji.
 
 ## Do zrobienia
@@ -55,8 +67,13 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 3. Sprawdzić ekonomię Tricks i Tempo po poprawkach; w szczególności aktualną zmianę cooldownu Przetasowania oraz działanie odzysku Tempa w sytuacji ataku okazyjnego poza własną turą.
 4. W świeżym buildzie potwierdzić zmianę cooldownu Przetasowania na raz na turę; źródłowe dane i lokalizacja zostały już zmienione, ale nie ma potwierdzenia testu po ostatnim commicie.
 5. Ponownie ocenić historyczne uwagi z testów 2026-12-05 dotyczące pełnego przebiegu Deszczu sztuczek i Asa w rękawie przy zabójstwie. Nie są potwierdzone jako aktualne błędy.
-6. Po weryfikacji obrażeń w grze zaktualizować `tools/balance_v6.py` i `docs/BALANS_v6.md`, by czytały wartości z `tools/balans.json`; dopiero potem zamknąć porównanie balansu i przenieść stary raport do archiwum.
-7. Przed następnym testem w grze przejść [checklistę](./CHECKLISTA_TESTU_GRA.md) (zaktualizowana 2026-12-10).
+6. W grze sprawdzić zmiany z 2026-12-10, punkty z [checklisty](./CHECKLISTA_TESTU_GRA.md):
+   - Prestiż raz na turę i zwrot raz na rundę;
+   - teleport za plecy (czy postać nie odchodzi od celu);
+   - bis Wielkiego finału;
+   - podsumowanie tury (czy podmieniony tekst widać w dzienniku);
+   - brak śladu Prestiżu w wydaniu.
+7. Usprawnienia offline wg [planu](./PLAN_USPRAWNIEN_OFFLINE.md): U1 wzorcowe tabele scenariuszy, U2 losowe tury z niezmiennikami, U3 model balansu z kodu (po pkt 1).
 
 Testy wymagające manekinów lub trybów `live`/`combo` uruchamiać wyłącznie na bezpiecznym save’ie testowym i po potwierdzeniu autora.
 

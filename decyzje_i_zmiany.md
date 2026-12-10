@@ -73,3 +73,9 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **Ślad Prestiżu:** `M.TRACE = Log.Enabled()` (wydanie: wyłączony od startu, bez próbkowania co 100 ms); reguła `check_mod`: `M.TRACE*/DIAG*/LOG* = true` = FAIL.
 - **Wielki finał, bis:** po ostatnim darmowym użyciu Szybkich sztuczek darmowy Prestiż (`Detonator.Encore`: bez kosztu, bez cooldownu, bez wymogu 3 rodzin) we wroga w zasięgu Prestiżu z największą liczbą efektów (remis: bliższy; 0 efektów = brak bisu). Raz na finał, ok. 1,5 s po skillu. Zwrot za zabójstwo bisem liczy się do limitu raz na rundę. VERIFY: licznik użyć rośnie przed `CastedSpell` skilla.
 - **Odrzucone:** mądrzejszy wybór rodziny (losowość celowo). **Do planu:** Owacja na stojąco pamięta szczebel (`docs/zasady/01_ODRZUCONE_I_OTWARTE.md`).
+
+## 2026-12-10: Prestiż za plecy celu, porządki dokumentacji
+- **Prestiż:** teleport za plecy celu (po drugiej stronie niż postać), propozycja autora: postać nie odchodzi od celu po teleporcie. `Detonator.TP_SIDE = "behind"`, stary punkt `!at_deto tp front` do porównania w grze. Obrót celu (`GetRotation`) nieużyty, bo konwencja kąta Y jest niepotwierdzona.
+- **Dokumentacja:** usunięte 48 plików archiwum bez odnośników z kodu i bieżących dokumentów (historia w Git); `docs/BALANS_v6.md` przeniesiony do `docs/archiwum/balans/`. Nowy plan: `docs/PLAN_USPRAWNIEN_OFFLINE.md` (U1 wzorce scenariuszy, U2 losowe tury, U3 model balansu z kodu).
+- **BuildInfo.lua:** w repo stały (`build = "dev"`), data buildu tylko w kopii w paku (`gen_buildinfo.py --stamp --out`); `check_mod` woła `gen_buildinfo --check`. Koniec ręcznego pomijania pliku przy commitach.
+- **Stare symulacje `sim_klasa_v1*.lua`:** 5 FAIL-i to przestarzałe oczekiwania (Z4 Zguba jako rodzina, Z1 Ukłon wygrywa z Szybkimi sztuczkami, 1. strzała Salwy z broni z 2026-12-06), poprawione; symulacje idą teraz w `run_scenarios.py`.

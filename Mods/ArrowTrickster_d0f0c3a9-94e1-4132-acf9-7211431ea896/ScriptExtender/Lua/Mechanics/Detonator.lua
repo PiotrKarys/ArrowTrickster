@@ -63,6 +63,10 @@ M.NOAOO = "AT_DETO_NOAOO"
 M.NOAOO_SEC = 6                 -- zapas w danych; Lua zdejmuje po ciosie
 M.NOAOO_TAIL_MS = 800           -- zdjecie po detonacji (koniec animacji ciosu)
 M.TP_ANGLES = {0, math.pi / 4, -math.pi / 4, math.pi / 2, -math.pi / 2}
+-- Strona celu (propozycja autora 2026-12-10, do sprawdzenia w grze): "behind" = za plecami celu, po drugiej stronie niz postac
+-- (wrog zwykle stoi twarza do strzelca; hipoteza: cios od tylu nie cofa postaci poza zasieg). "front" = miedzy celem a postacia
+-- (wariant 2026-12-05). Obrot celu (GetRotation) nieuzyty: konwencja kata Y niepotwierdzona (VERIFY w sladzie). !at_deto tp front|behind.
+M.TP_SIDE = "behind"
 M.TP_WAIT_STEP_MS = 100         -- cios dopiero gdy pozycja po teleporcie widoczna (odleglosc <= TP_MAX + 0.3)
 M.TP_WAIT_TRIES = 8   -- TECH: liczba prob oczekiwania na teleport (techniczne)
 M.STRIKE_FALLBACK_MS = 3000     -- brak AT_DETO_HIT po tym czasie -> detonacja z Lua
@@ -291,10 +295,12 @@ function M.NoAooOff(caster)
 end
 
 -- Punkt dist od celu (tx, ty, tz) w strone postaci (cx, cz), obrocony o angle w poziomie (os Y = gora). Postac na celu -> +X.
-function M.Beside(cx, cy, cz, tx, ty, tz, dist, angle)
+-- side = "behind": po przeciwnej stronie celu niz postac (za plecami celu); nil / "front": w strone postaci.
+function M.Beside(cx, cy, cz, tx, ty, tz, dist, angle, side)
     local dx, dz = cx - tx, cz - tz
+    if side == "behind" then dx, dz = -dx, -dz end
     local len = math.sqrt(dx * dx + dz * dz)
-    if len < 1e-3 then dx, dz, len = 1, 0, 1 end
+    if len < 1e-3 then dx, dz, len = (side == "behind") and -1 or 1, 0, 1 end
     dx, dz = dx / len, dz / len
     local c, sn = math.cos(angle or 0), math.sin(angle or 0)
     local rx, rz = dx * c - dz * sn, dx * sn + dz * c
@@ -314,7 +320,7 @@ function M.TeleportTo(caster, target)
     local tx, ty, tz = U.Position(target)
     if cx == nil or tx == nil then return false, "brak pozycji" end
     for i, ang in ipairs(M.TP_ANGLES) do
-        local x, y, z = M.Beside(cx, cy, cz, tx, ty, tz, M.TP_DIST, ang)
+        local x, y, z = M.Beside(cx, cy, cz, tx, ty, tz, M.TP_DIST, ang, M.TP_SIDE)
         local ok, vx, vy, vz = U.Osi("FindValidPosition", x, y, z, M.TP_SEARCH, caster, 0)
         if ok and type(vx) == "number" then
             local good, d = M.SpotOk(vx, vz, tx, tz)
@@ -325,7 +331,7 @@ function M.TeleportTo(caster, target)
                 -- Gustav GLO_HagHonourMode.txt:269
                 U.Osi("SteerTo", caster, target, 1)
                 stats.teleports = (stats.teleports or 0) + 1
-                local msg = ("teleport proba %d, %.2f m od celu -> %.2f %.2f %.2f, SteerTo do celu"):format(i, d, vx, vy, vz)
+                local msg = ("teleport (%s) proba %d, %.2f m od celu -> %.2f %.2f %.2f, SteerTo do celu"):format(M.TP_SIDE, i, d, vx, vy, vz)
                 TC.Journal("deto_teleport", U.Guid(caster), {try = i, d = d, x = vx, y = vy, z = vz})
                 Log.Info("detonator: " .. msg)
                 return true, msg
@@ -583,6 +589,10 @@ end
 
 -- ---------------------------------------------------------------- konsola: !at_deto [trace on|off]
 Events.Command("at_deto", function(a, b)
+    if a == "tp" then
+        if b == "front" or b == "behind" then M.TP_SIDE = b end
+        return Log.Info("detonator: teleport", M.TP_SIDE == "behind" and "za plecy celu (behind)" or "przed cel (front)")
+    end
     if a == "trace" then
         if b == "on" then M.TRACE = true elseif b == "off" then M.TRACE = false end
         return Log.Info("detonator: slad", M.TRACE and "wlaczony" or "wylaczony")

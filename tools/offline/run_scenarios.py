@@ -1,6 +1,6 @@
 """Scenariusze tur offline (decyzja autora 2026-12-10): python -P tools/offline/run_scenarios.py [plik.lua ...] [--md]
 
-Kazdy scenariusz z tools/offline/scenariusze/*.lua (albo podane pliki) idzie przez atrape BG3SE (run_tests.py --exec)
+Kazdy scenariusz z tools/offline/scenariusze/*.lua i starsze symulacje tools/offline/sim_*.lua (albo podane pliki) idzie przez atrape BG3SE (run_tests.py --exec)
 z silnikiem tools/offline/scen.lua. Poziom postaci: linia "-- poziom: N" w scenariuszu (domyslnie 20).
 Wynik: tabela krokow (Triki przed, koszt, zwrot, po, Rytm, Szybkie uzycia/nastepna doplata, drabinka, srednie obrazenia,
 statusy z Lua) i asercje EXPECT. --md: tabele takze do tmp/offline_out/scenariusze.md. Kod wyjscia 1 = FAIL asercji albo bledy atrapy.
@@ -19,7 +19,7 @@ COLS = ["#", "krok", "przed", "koszt", "zwrot", "po", "Rytm", "Szybkie", "drab."
 
 def run(path):
     src = open(path, encoding="utf-8").read()
-    m = re.search(r"^--\s*poziom:\s*(\d+)", src, re.M)
+    m = re.search(r"^--\s*poziom:\s*(\d+)", src, re.M) or re.search(r"--level (\d+)", src)
     level = m.group(1) if m else "20"
     title = (re.match(r"^--\s*(.+)", src) or [None, os.path.basename(path)])[1]
     p = subprocess.run([sys.executable, "-P", os.path.join(HERE, "run_tests.py"), "--level", level, "--exec", path],
@@ -30,6 +30,8 @@ def run(path):
             rows.append(line.split("|")[1:])
         elif line.startswith("EXPECT "):
             expects.append(line[7:])
+        elif line.startswith("FAIL ") or line.startswith("PASS "):   # starsze symulacje sim_*.lua (check -> PASS/FAIL)
+            expects.append(line)
         elif line.strip():
             other.append(line)
     return title, level, rows, expects, other, p.returncode
@@ -46,7 +48,9 @@ def table(rows):
 
 def main(argv):
     md = "--md" in argv
-    files = [a for a in argv if not a.startswith("--")] or sorted(glob.glob(os.path.join(HERE, "scenariusze", "*.lua")))
+    # domyslnie: scenariusze + starsze symulacje sim_*.lua (2026-12-10: zeby ich oczekiwania nie starzaly sie po cichu)
+    files = [a for a in argv if not a.startswith("--")] or (sorted(glob.glob(os.path.join(HERE, "scenariusze", "*.lua")))
+                                                            + sorted(glob.glob(os.path.join(HERE, "sim_*.lua"))))
     bad, out = 0, []
     for f in files:
         title, level, rows, expects, other, code = run(f)
@@ -54,7 +58,8 @@ def main(argv):
         status = "PASS" if (nfail == 0 and code == 0) else "FAIL"
         bad += status == "FAIL"
         head = f"## {os.path.basename(f)} (poz. {level}): {status} - {title}"
-        lines = [head, ""] + table(rows) + [""] + [f"- {e}" for e in expects] + [f"  {o}" for o in other]
+        shown = expects if rows else [e for e in expects if e.startswith("FAIL")] + [f"PASS: {len(expects) - nfail}"]
+        lines = [head, ""] + (table(rows) + [""] if rows else []) + [f"- {e}" for e in shown] + [f"  {o}" for o in other if not o.startswith("--")]
         print("\n".join(lines) + "\n")
         out += lines + [""]
     print(f"SCENARIUSZE: {len(files) - bad} PASS, {bad} FAIL")

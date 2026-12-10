@@ -24,7 +24,7 @@
 - **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; najwyższa ranga ogranicza ruch zamiast unieruchamiać strzelca.
 - **Przetasowanie** — akcja dodatkowa odnawiająca Triki. Kolejne rangi wspierają testy ataku i zachowanie Rytmu.
 - **Przebicie** — strzała atakująca wrogów w linii; nieudany rzut obronny na Siłę może powalić cel.
-- **Prestiż** — raz na turę (zwrot Tricków za zabójstwo raz na rundę) teleportuje do celu z co najmniej 3 różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
+- **Prestiż** — raz na turę (zwrot Tricków za zabójstwo raz na rundę) teleportuje za plecy celu z co najmniej 3 różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
 - **Wyparowanie** — reakcja raz na walkę po otrzymaniu obrażeń: niewidzialność i teleport od atakującego.
 - **Wielki finał** — raz na walkę przygotowuje serię Szybkich sztuczek: pierwsze trzy użycia nie mają dopłaty w Trickach, kolejne są coraz droższe. Po ostatnim darmowym użyciu następuje darmowy Prestiż we wroga z największą liczbą efektów.
 
@@ -78,7 +78,7 @@ Wydanie buduj parametrem `-Release <wersja>`. Build wydaniowy pomija testy i mos
 - [Progresja v6](./docs/projekt_progresji.md) — tabela poziomów 1–20.
 - [Zmiana balansu](./tools/BALANS_README.md) — wszystkie liczby w `tools/balans.json`.
 - [Decyzje](./decyzje_i_zmiany.md) — wyciąg obowiązujących decyzji (pełna historia w archiwum).
-- [Model balansu v6](./docs/BALANS_v6.md) — model historyczny; wymaga aktualizacji przed użyciem do końcowej oceny obrażeń.
+- [Plan usprawnień offline](./docs/PLAN_USPRAWNIEN_OFFLINE.md) — wzorcowe tabele scenariuszy, losowe tury z niezmiennikami, model balansu z kodu.
 - [Archiwum dokumentacji](./docs/archiwum/README.md) — dawne plany, audyty, testy, wydania i szkice.
 - `Mods/` — dane moda, lokalizacja EN/PL i Lua dla BG3SE.
 - `Public/` — dane gry, w tym wygenerowane statystyki.

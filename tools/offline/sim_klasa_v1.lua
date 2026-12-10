@@ -39,14 +39,16 @@ local C0 = W_ADD("f0000000-0000-0000-0000-000000000002", {enemy = true})
 check("As: zwrot przy moim debuffie", Ace.OnHit(eg, host) == true and calls("ApplyStatus", hg, "AT_ACE_REFUND") == 1)
 check("As: bez zwrotu na czysty cel", Ace.OnHit(C0.g, host) == false)
 
--- 3. Detonator: 2 DoT-y -> nie gotowy; 3 -> gotowy; cios; zwrot za zabojstwo
+-- 3. Detonator: 3 rozne rodziny z 4 (Krwawienie, Zatrucie, Rozzarzenie, Zguba; Z4 2026-12-05) -> gotowy; cios; zwrot za zabojstwo
 E.statuses.AT_POISONED_I = {turns = 2, src = hg}
+Deto.Refresh(eg, host, "sim")
+check("Detonator: 2 rodziny (Krwawienie + Zatrucie) = nie gotowy", E.statuses.AT_DETONABLE == nil)
 E.statuses.AT_BANE_I = {turns = 2, src = hg}
 Deto.Refresh(eg, host, "sim")
-check("Detonator: 2 DoT-y + Niedola = nie gotowy", E.statuses.AT_DETONABLE == nil)
+check("Detonator: 2 DoT-y + Niedola = gotowy (Zguba to 4. rodzina, Z4)", E.statuses.AT_DETONABLE ~= nil)
 E.statuses.AT_BURNING_II = {turns = 2, src = hg}
 Deto.Refresh(eg, host, "sim")
-check("Detonator: 3 DoT-y = gotowy (AT_DETONABLE)", E.statuses.AT_DETONABLE ~= nil)
+check("Detonator: 4 rodziny = gotowy (AT_DETONABLE)", E.statuses.AT_DETONABLE ~= nil)
 local p = Deto.OnHit(eg, host)
 check("Detonator: 4 debuffy -> AT_DETO_D10_4 + Moc", p.dmg == "AT_DETO_D10_4" and p.moc == true)
 check("Detonator: debuffy zdjete", E.statuses.AT_BLEEDING_I == nil and E.statuses.AT_BURNING_II == nil and E.statuses.AT_DETONABLE == nil)
@@ -102,14 +104,16 @@ check("A4 Uklon: po skillu Lacerating AT_BOW_FREE znika", H.statuses.AT_BOW_FREE
 -- Wyrocznia kosztu (Tests/Watch.lua)
 local Wt = Ext.Require("Tests/Watch.lua")
 local ev = Wt.Expected("AT_Volley_BloodMist", Wt.CostOf("AT_Volley_BloodMist"), {quick = true, quickCost = 4, bow = true})
-check("Wyrocznia: Salwa + Uklon + Szybkie(4) = 4 triki, 0 AP (jest " .. tostring(ev.tricks) .. "/" .. tostring(ev.ap) .. ")", ev.tricks == 4 and ev.ap == 0)
+-- Z1 (decyzja autora 2026-12-05): Uklon wygrywa z Szybkimi sztuczkami - 0 Trickow i 0 akcji (AT_QUICK_BOW_N = 0)
+check("Wyrocznia: Salwa + Uklon + Szybkie(4) = 0 trikow, 0 AP (Z1; jest " .. tostring(ev.tricks) .. "/" .. tostring(ev.ap) .. ")", ev.tricks == 0 and ev.ap == 0)
 local ed = Wt.Expected("AT_Detonator", Wt.CostOf("AT_Detonator"), {bow = true})
 check("Wyrocznia: Detonator z Uklonem = 3 triki (jest " .. tostring(ed.tricks) .. ")", ed.tricks == 3)
 
--- Salwa (zad. 3 przebudowy bez rang, 2026-12-04): 1. strzala 1k4 bez premii (2. i 3. w Mechanics/Volley.lua), bez Zrecznosci
+-- Salwa: 1. strzala = obrazenia broni (2026-12-06, balans.json DMG_VOLLEY_FIRST); 2. i 3. w Mechanics/Volley.lua (DMG_VOLLEY_FOLLOWUP)
+local R = Ext.Require("Core/Registry.lua")
 local vs = Ext.Stats.Get("AT_Volley_BloodMist")
 local ss = vs and tostring(vs.SpellSuccess or "") or ""
-check("Salwa: SpellSuccess ma 1d4 bez AT_SkillBonus", ss:find("1d4", 1, true) ~= nil and ss:find("AT_SkillBonus", 1, true) == nil)
+check("Salwa: SpellSuccess ma DealDamage(DMG_VOLLEY_FIRST)", ss:find("DealDamage(" .. R.balance.DMG_VOLLEY_FIRST, 1, true) ~= nil)
 check("A6 Salwa: SpellSuccess bez DexterityModifier", ss ~= "" and ss:find("DexterityModifier", 1, true) == nil)
 
 -- A10 bez sredniego pancerza
