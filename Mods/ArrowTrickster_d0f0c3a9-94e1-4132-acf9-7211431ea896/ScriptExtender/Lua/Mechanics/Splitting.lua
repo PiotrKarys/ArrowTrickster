@@ -37,11 +37,19 @@ local Events = Ext.Require("Core/Events.lua")
 
 local M = {}
 
--- ---------------------------------------------------------------- tabela (pokretla playtestu)
+-- ---------------------------------------------------------------- tabela (z rejestru)
+-- P5 (2026-12-08): doplaty i promien skoku pochodza z at_registry.json (sekcja "splitting") przez Core/Registry.lua;
+-- w Lua nie ma juz literałow. Brak sekcji = blad przy ladowaniu (glosny) zamiast cichych zer; pilnuje gen_registry.py
+-- (check_splitting) i check_mod (progi HasActionResource w danych).
 M.SPELL = "AT_Split"
-M.COSTS = {0, 1, 2, 2, 0}         -- doplata za trafiony cel k (cel 1 = strzal startowy, 0). Suma 0/1/3/5/5.
+local SPLIT = R.splitting
+if type(SPLIT) ~= "table" or type(SPLIT.koszty_skokow) ~= "table" or type(SPLIT.promien_skoku) ~= "number" then
+    error("Splitting: brak R.splitting w Core/Registry.lua (rejestr tools/at_registry.json; uruchom gen_registry.py)", 0)
+end
+M.COSTS = {}                      -- doplata za trafiony cel k (cel 1 = strzal startowy, 0). Suma 0/1/3/5/5.
+for i, v in ipairs(SPLIT.koszty_skokow) do M.COSTS[i] = tonumber(v) or 0 end
 M.MAX_TARGETS = #M.COSTS          -- 5
-M.HOP_RADIUS = 9.0                -- = TargetRadius skokow w danych (diagnostyka zatrzymania lancucha)
+M.HOP_RADIUS = SPLIT.promien_skoku -- = TargetRadius skokow w danych (diagnostyka zatrzymania lancucha)
 M.EV = {["AT_SPLIT_EV_HIT"] = "hit", ["AT_SPLIT_EV_MISS"] = "miss", ["AT_SPLIT_EV_CRIT"] = "crit"}
 M.VISITED = "AT_SPLIT_VISITED"    -- znacznik "trafiony w tym lancuchu" (SpellProperties), zdejmowany na koncu lancucha
 M.STOP = "AT_SPLIT_STOP"          -- nakladany przez hook na strzelca przy pudle; bramka spawnu w danych; zdejmowany tu
@@ -295,7 +303,7 @@ local recent = {}     -- uuid strzelca -> {t, reason}: wczesne zamkniecie (pudlo
 local seq = 0
 local stats = {chains = 0, hits = 0, hops = 0, charged = 0, debt = 0, misses = 0, hopCrit = 0, firstCrit = 0,
     anomaly = 0, stray = 0, lateCrit = 0, inferred = 0, noDR = 0, rolls = 0, noResource = 0, implicit = 0,
-    dmgApplied = 0, mocApplied = 0, dmgFailed = 0}
+    dmgApplied = 0, mocApplied = 0, dmgFailed = 0, dead = 0}
 
 function M.Stats()
     local out = {}
@@ -359,9 +367,29 @@ end
 M.RollDebuffs = rollDebuffs   -- testy state (audyt B6)
 
 -- Obrazenia i Moc skoku (SplitHopDamage). Moc (Power.Apply) sprawdza "moj debuff" PRZED rzutem k20 skoku (debuffy skoku pozniej).
+-- P4 (2026-12-08): plan obrazen skoku (czyste, testy state). Martwy cel = bez statusow obrazen i bez Mocy (zamierzone:
+-- Moc nie idzie na trupa, takze przy krytyku). Wzorzec: DebuffRoll.lua:311-315 (isDead) i Volley.lua:163-167.
+function M.HopDamagePlan(dead, crit)
+    if dead then return {dead = true, statuses = {}} end
+    return {dead = false, statuses = M.HopStatuses(crit)}
+end
+
+-- VERIFY: Osi.IsDead(obj) -> 1/0 (Osiris IsDead(_Char, 0|1), Gustav Act1_GOB_SpiderNest.txt:48). Brak odczytu = zywy.
+local function isDead(obj)
+    local ok, v = U.Osi("IsDead", obj)
+    return ok and U.Truthy(v)
+end
+
 local function hopDamage(ch, a)
+    -- P4: sprawdzenie zycia na wejsciu - nic nie idzie na cel zabity w trakcie lancucha (np. po pierwszym tiku).
+    local plan = M.HopDamagePlan(isDead(a.target), a.crit)
+    if plan.dead then
+        stats.dead = stats.dead + 1
+        Log.Info(("split: skok %d na martwy cel %s - bez obrazen i Mocy"):format(tonumber(a.index) or 0, tostring(a.target)))
+        return {statuses = {}, moc = false, crit = a.crit, dead = true}
+    end
     local applied = {}
-    for _, st in ipairs(M.HopStatuses(a.crit)) do
+    for _, st in ipairs(plan.statuses) do
         -- Osi.ApplyStatus(obj, status, durationSec, force, source): zrodlo = strzelec (obrazenia przypisane strzelcowi)
         local ok = U.Osi("ApplyStatus", a.target, st, M.STATUS_SEC, 1, ch.caster)
         if ok then

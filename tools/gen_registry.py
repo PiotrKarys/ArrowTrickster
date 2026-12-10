@@ -216,6 +216,7 @@ def gen_lua(reg):
         'choices': {k: strip(v) for k, v in reg.get('wybory', {}).items() if not k.startswith('_')},
         'interrupts': {i['name']: strip(i) for i in reg.get('interrupts', [])},
         'basicAttacks': list(reg.get('zwykle_ataki', [])),
+        'splitting': strip(reg.get('splitting') or {}),
         'lists': lists(reg),
         'probe': {'spells': list(reg.get('probe', {}).get('spells', []))},
         'balance': dict(reg['_balans']),
@@ -249,6 +250,22 @@ def check_requests(reg, errors):
         for w in (spells.get(sk) or {}).get('warianty', []):
             if len(seen.get(w, [])) != 1:
                 errors.append(f'zadania_debuffow: wariant {w} ma {len(seen.get(w, []))} zadan (ma byc 1)')
+
+
+def check_splitting(reg, errors):
+    """P5 (2026-12-08): sekcja splitting = jedyne zrodlo M.COSTS i M.HOP_RADIUS (Mechanics/Splitting.lua czyta R.splitting).
+    Wartosci liczbowe bez zmian względem poprzednich literałow; walidacja pilnuje, zeby eksport nie zniknal po cichu."""
+    sp = reg.get('splitting')
+    if not isinstance(sp, dict):
+        errors.append('splitting: brak sekcji w at_registry.json (R.splitting w Core/Registry.lua)')
+        return
+    costs = sp.get('koszty_skokow')
+    if not isinstance(costs, list) or len(costs) < 2 or any(
+            not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in costs):
+        errors.append('splitting.koszty_skokow: lista co najmniej 2 liczb calkowitych >= 0 (doplata za cel k)')
+    radius = sp.get('promien_skoku')
+    if not isinstance(radius, (int, float)) or isinstance(radius, bool) or radius <= 0:
+        errors.append('splitting.promien_skoku: liczba > 0 (TargetRadius skokow w danych)')
 
 
 TRICKS_RX = re.compile(r'ActionResource\(AT_Tricks,\d+,0\)')
@@ -421,6 +438,7 @@ def gen_tricks_per_level(reg, errors):
 
 def outputs(reg, errors):
     check_requests(reg, errors)
+    check_splitting(reg, errors)
     out = {LUA_OUT: gen_lua(reg)}
     out.update(gen_stats(reg, errors))
     out.update(gen_tricks_per_level(reg, errors))

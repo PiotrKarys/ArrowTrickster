@@ -318,4 +318,26 @@ T.Add("state", {id = "ST.LADDER2", name = "drabinka: przebieg tury (czyste)", la
     done()
 end})
 
+-- P6 (2026-12-08, 05 §2 poz. 10): wpis "w trakcie rzutu" (SWAP "defer") nie przechodzi do nastepnej walki.
+T.Add("state", {id = "ST.P6.QUICK", name = "Szybkie sztuczki: pamiec inFlight czyszczona po walce (P6, 05 §2 poz. 10)", layer = "L3", run = function(ctx, done)
+    QT.ClearFlights("test")
+    QT.NoteFlight("g1", 2, 100)
+    QT.NoteFlight("g2", 4, 100)
+    local f1, f2 = QT.InFlight("g1"), QT.InFlight("g2")
+    ctx:Check("ST.P6.QUICK.SET", "wpisy zapisane (prog zaplacony w rzucie)", f1 ~= nil and f2 ~= nil and f1.cost == 2 and f2.cost == 4,
+        "2/4", s(f1 and f1.cost) .. "/" .. s(f2 and f2.cost))
+    local one = QT.ClearFlights("LeftCombat", "g1")
+    ctx:Check("ST.P6.QUICK.LEFT", "LeftCombat czysci tylko te postac", one == 1 and QT.InFlight("g1") == nil and QT.InFlight("g2") ~= nil,
+        "1, g1 nil, g2 zostaje", ("%d, %s, %s"):format(one, s(QT.InFlight("g1")), s(QT.InFlight("g2") ~= nil)))
+    local all = QT.ClearFlights("CombatEnded")
+    ctx:Check("ST.P6.QUICK.END", "CombatEnded czysci wszystkich", all == 1 and QT.InFlight("g2") == nil, "1, g2 nil",
+        ("%d, %s"):format(all, s(QT.InFlight("g2"))))
+    local zero = QT.ClearFlights("test")
+    ctx:Check("ST.P6.QUICK.IDLE", "drugie czyszczenie nic nie robi (idempotentne)", zero == 0, 0, zero)
+    -- czyszczenie nie rusza logiki progu: pokazany koszt dalej liczy sie z licznika tury, nie z pamieci wpisu
+    local st = {combat = "C", inTurn = true, quick = 2}
+    ctx:Check("ST.P6.QUICK.LOGIC", "prog z licznika tury bez zmian (2 uzycia -> 4)", QT.ShownCost(st, nil, "defer") == 4, 4, QT.ShownCost(st, nil, "defer"))
+    done()
+end})
+
 return true

@@ -1071,6 +1071,12 @@ else:
     for gen in ('Registry.lua', 'ProgressionData.lua', 'BuildInfo.lua'):
         if not os.path.isfile(os.path.join(LUA_DIR, 'Core', gen)):
             err(f'brak Core/{gen} (generuje build.ps1)')
+    # P8 (2026-12-08): ProgressionData.lua musi byc aktualny - gen_progression_lua.py --check (wzorzec 10b: gen_registry)
+    _genp = os.path.join(ROOT, 'tools', 'gen_progression_lua.py')
+    r = subprocess.run([sys.executable, '-I', _genp, '--check', '--quiet'], capture_output=True, text=True)
+    if r.returncode != 0:
+        for line in (r.stdout + r.stderr).strip().splitlines() or ['?']:
+            err(f'gen_progression_lua --check: {line} (uruchom python -I tools/gen_progression_lua.py)')
 
 # 11. UUID efektow w statach: nasz MultiEffectInfos albo vanilla (MEI / zasob efektu); MEI moda -> zasoby efektow
 FX_UUID_RE = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')

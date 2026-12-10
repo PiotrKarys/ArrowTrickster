@@ -10,7 +10,7 @@
 
 **Biała lista (`Mechanics/Bridge.lua:37-73`, 32 komendy):** `at_test`, `at_spawn`, `at_probe`, `at_bridge` (tylko `status`), `at_sync` (bez `apply`), `at_turn`, `at_quick`, `at_show`, `at_ladder`, `at_tempo`, `at_droll`, `at_volley`, `at_moc`, `at_ace`, `at_split`, `at_piercing`, `at_shield`, `at_step`, `at_bow`, `at_audience`, `at_sentinel`, `at_vanish`, `at_deto`, `at_longshow`, `at_lasttrick`, `at_finale`, `at_shadow`, `at_clog`, `at_res`, `at_snap`, `at_diag`, `at_watch`. `at_probe` = `give|remove|status` spelli `AT_Probe_*` (`Tests/Probe.lua`).
 
-**Komendy z timerem:** `at_test` (do 300 s albo do zapisu raportu), `at_spawn`, `at_shield probe`; wynik po oknie czasu, pełne dane w plikach z listy `pliki`.
+**Komendy z timerem:** `at_test` (mod czeka do 300 s albo do zapisu raportu, `Mechanics/Bridge.lua:39`; `tools/bridge.py` domyślnie 330 s, `tools/bridge.py:26`), `at_spawn`, `at_shield probe`; wynik po oknie czasu, pełne dane w plikach z listy `pliki`.
 
 **Agent (`tools/bridge.py`):** `send <cmd> [arg...] [--timeout S] [--safe] [--json]`, `status` (świeżość pulsu + `at_bridge status`). Odmowa lokalna: `at_sync apply`, `at_bridge` inne niż `status`; **`--safe` wymagane** dla `at_spawn` bez `clear` oraz `at_test` bez tieru lub z `state`/`live`/`combo`/`all` — wysyłać tylko po potwierdzeniu autora w czacie, że stoi bezpiecznie na save'ie testowym. Przez most nigdy: `at_bridge on/off`, dowolny kod Lua.
 

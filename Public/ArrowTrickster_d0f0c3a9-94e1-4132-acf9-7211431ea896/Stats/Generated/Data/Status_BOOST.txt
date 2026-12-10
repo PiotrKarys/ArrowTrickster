@@ -1,5 +1,5 @@
 // GENEROWANE przez tools/gen_registry.py z tools/stats_src/Status_BOOST.txt. NIE EDYTOWAC RECZNIE.
-// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v6, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 new entry "AT_TEMPO_ATTACKED"
@@ -357,7 +357,7 @@ data "StatusPropertyFlags" "IgnoreResting"
 // bo gra nie laczy dwoch aktywnych wariantow kosztu na jednym skillu (stara klasa, G6/G7b), a ten sam spell w dwoch
 // UnlockSpellVariant jednego pola = crash przy ladowaniu (G7). Warstwy:
 //   Uklon (AT_BOW_FREE)             > wszystko: skill bez kosztu Trickow, poza Detonatorem (A4); z wlaczonymi Szybkimi sztuczkami
-//                                     AT_QUICK_BOW_<N>: akcja 0 i sama doplata N (decyzja autora 2026-12-02 po modelu balansu; cien bez znaczenia),
+//                                     AT_QUICK_BOW_<N>: akcja 0 i 0 Trickow, bez doplaty (Z1, decyzja autora 2026-12-05; cien bez znaczenia),
 //   Szybkie sztuczki, bez cienia    AT_QUICK_COST_<N>: akcja 0, +N Trickow,
 //   Szybkie sztuczki w cieniu       AT_QUICK_SHADOW_<N>: akcja 0, +(N-1) (znizka -1 od kosztu koncowego, min. 1),
 //   cien bez Szybkich sztuczek      AT_IN_SHADOW: skille za 2 -> 1 (Replace; ujemny Add nie dziala).

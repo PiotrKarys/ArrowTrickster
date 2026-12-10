@@ -99,9 +99,11 @@ function M.ShowStatus(res)
 end
 
 -- W2 (plan naprawczy 2026-12-05): wpis wyniku w dzienniku walki z liczba k20 ("Trik udany (14)" / "Trik nieudany (4)"),
--- bez napisu nad celem (dane: AT_DROLL_OK_07..20, AT_DROLL_FAIL_01..09; DisableOverhead). VERIFY: czy wpis nie jest pusty
--- (stara klasa 2026-11-28); gdy pusty - M.LOG_ROLL = false.
-M.LOG_ROLL = true
+-- bez napisu nad celem (dane: AT_DROLL_OK_07..20, AT_DROLL_FAIL_01..09; DisableOverhead).
+-- P7 faza A (2026-12-08): wpis WYLACZONY - w dzienniku walki byl pusty (stara klasa 2026-11-28), wiec nie wnosil nic.
+-- Statusy AT_DROLL_*, ich loca i wpisy w Status_BOOST.txt zostaja do fazy B (decyzja autora); LogStatus zostaje dla
+-- testow danych i przyszlego wlaczenia (M.LOG_ROLL = true przywraca wpis bez zmian w kodzie).
+M.LOG_ROLL = false
 M.LOG_SEC = 6.0
 function M.LogStatus(res)
     if res == nil or res.kept == nil then return nil end
@@ -342,7 +344,7 @@ function M.RollAndApply(caster, target, ids, opts)
     if d.rolled then
         stats.rolls = stats.rolls + 1
         if d.roll.ok then stats.ok = stats.ok + 1 else stats.fail = stats.fail + 1 end
-        if M.LOG_ROLL then
+        if M.LOG_ROLL then   -- P7 faza A: domyslnie false (wpis w dzienniku byl pusty); dane AT_DROLL_* zostaja na faze B
             local logName = M.LogStatus(d.roll)
             if logName and statExists(logName) then
                 U.Osi("ApplyStatus", target, logName, M.LOG_SEC, 1, caster)

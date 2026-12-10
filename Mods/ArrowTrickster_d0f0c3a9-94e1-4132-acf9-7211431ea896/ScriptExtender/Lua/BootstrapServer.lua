@@ -1,5 +1,5 @@
 -- Arrow Trickster (BG3SE, serwer). Tylko Ext.Require: Core -> Mechanics -> Tests.
--- Klasa 1-20 (budowa od zera, 2026-12-02; docs/projekt_progresji.md v4). Kolejnosc mechanik = kolejnosc listenerow.
+-- Klasa 1-20 (budowa od zera, 2026-12-02; docs/projekt_progresji.md v6). Kolejnosc mechanik = kolejnosc listenerow.
 Ext.Require("Core/Constants.lua")
 Ext.Require("Core/Log.lua")
 Ext.Require("Core/BuildInfo.lua")

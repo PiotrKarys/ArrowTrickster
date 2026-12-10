@@ -1,7 +1,7 @@
 -- !at_watch on|off|clear|status: dziennik prawdziwych rzutow spelli AT_ w normalnej grze (sciezka gracza, ktorej Osi.UseSpell
 -- nie pokrywa: koszt, akcja, cooldown). Tylko obserwacja: nic nie zmienia w grze. Przeniesione ze starej klasy (Tests/Watch.lua),
 -- dopasowane do v1.0: oczekiwany koszt liczy warstwy kosztu z danych (tools/stats_src/Status_BOOST.txt; wykluczajace sie warunki):
---   Uklon (AT_BOW_FREE; z Szybkimi sztuczkami AT_QUICK_BOW_N: sama doplata) > Szybkie sztuczki (AT_QUICK_ON, prog 0/1/2/4/8) > cien (AT_IN_SHADOW),
+--   Uklon (AT_BOW_FREE; z Szybkimi sztuczkami AT_QUICK_BOW_N: tez 0, Z1 2026-12-05) > Szybkie sztuczki (AT_QUICK_ON, prog 0/1/2/4/8) > cien (AT_IN_SHADOW),
 --   Migniecie (AT_STEP_USED_1: 2. i kolejne uzycia), Straznik mroku (2, potem 4: nadwyzka z Lua), Rozszczepiony (doplaty skokow z Lua).
 --   Listy spelli z rejestru (QUICK, QUICK_T1, QUICK_T2, TRICKS), bez recznie przepisanych nazw.
 -- Na rzut: Tricki i akcje przed / minimum / po (probkowanie co SAMPLE_MS), koszt oczekiwany, zgodnosc (OK / ZLY KOSZT), zwroty,

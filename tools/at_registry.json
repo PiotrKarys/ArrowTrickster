@@ -1,5 +1,5 @@
 {
-  "_opis": "Rejestr Arrow Trickster v2 (budowa od zera; klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02): jedyne zrodlo prawdy spelli, pasywek, statusow i list. Generator: tools/gen_registry.py -> Core/Registry.lua oraz Stats/Generated/Data/*.txt z tools/stats_src/*.txt (makra {{SPELLID_OR:LISTA}}, {{NAMES:LISTA}}). Listy licza sie z flag spelli, nie sa przepisywane recznie.",
+  "_opis": "Rejestr Arrow Trickster v2 (budowa od zera; klasa 1-20 wg docs/projekt_progresji.md v6, 2026-12-02): jedyne zrodlo prawdy spelli, pasywek, statusow i list. Generator: tools/gen_registry.py -> Core/Registry.lua oraz Stats/Generated/Data/*.txt z tools/stats_src/*.txt (makra {{SPELLID_OR:LISTA}}, {{NAMES:LISTA}}). Listy licza sie z flag spelli, nie sa przepisywane recznie.",
   "_flagi": {
     "warianty": "spelle z kontenera (kazdy wariant osobno trafia na listy, kontener tez)",
     "ma_rzut_na_trafienie": "spell ma Attack(...) w SpellRoll -> listy ACE / ACE_ALL / premia Showmana / Ostatni trik / krytyk drabinki",
@@ -108,7 +108,7 @@
     {"name": "AT_VREQ_BLEED_BURN", "skill": "AT_Volley", "wariant": "AT_Volley_Embers", "rodziny": ["BLEEDING", "BURNING"]}
   ],
 
-  "splitting": {"_opis": "doplata za trafiony cel k (cel 1 = strzal startowy); progi w danych (HasActionResource) = suma doplat; Mechanics/Splitting.lua M.COSTS", "koszty_skokow": [0, 1, 2, 2, 0], "promien_skoku": 9},
+  "splitting": {"_opis": "ZRODLO M.COSTS i M.HOP_RADIUS (P5, 2026-12-08): gen_registry.py eksportuje sekcje do Core/Registry.lua (R.splitting), Mechanics/Splitting.lua czyta tylko rejestr. doplata za trafiony cel k (cel 1 = strzal startowy); progi w danych (HasActionResource) = suma doplat", "koszty_skokow": [0, 1, 2, 2, 0], "promien_skoku": 9},
   "zwykle_ataki": ["Projectile_MainHandAttack", "Target_MainHandAttack", "Projectile_OffhandAttack", "Target_OffhandAttack"],
   "listy": {
     "ACE": {"opis": "skille z rzutem na trafienie (premia Showmana, Ostatni trik, krytyk drabinki)", "flaga": "ma_rzut_na_trafienie"},

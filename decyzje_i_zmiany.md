@@ -14,7 +14,7 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - Zwykły trafiony atak: +1 Trick raz na rundę; we własnej turze blokuje najbliższy zwrot Tempa.
 - **Atak okazyjny poza własną turą** (2026-12-05): +1 Trick jak zwykły atak, zeruje Rytm, **nie blokuje** Tempa (`Mechanics/Tempo.lua`, `M.CountsAttack(inTurn)`).
 - Tempo: 1. tura walki +1; dalej +3 przy 0 Trikach na końcu poprzedniej tury, +2 przy 1+. Strażnik mroku nie wpływa na Tempo.
-- Ostatni trik: liczy koniec poprzedniej własnej tury (0 Trików), nie start tury.
+- Ostatni trik: liczy koniec poprzedniej własnej tury (0 Trików), nie start tury; działa tylko z Tempem (decyzja autora 2026-12-10; od poz. 9 postać ma Tempo i Showmana).
 - Szybkie sztuczki od 4: koszt 1/2/4/8, dalej 8; Cienisty łucznik −1 w zasłonięciu (min. 1); przełącznik zawsze dostępny, dopłata tylko w podpowiedzi skilla. Ukłon wygrywa z dopłatą Szybkich sztuczek.
 - Wielki finał (20): akcja dodatkowa raz na walkę; trzy szybkie użycia bez dopłaty, potem 1/4/8, dalej 8.
 
@@ -34,3 +34,9 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 
 ## 2026-12-10: drabinka bez Showmana (decyzja autora)
 - Owacja na stojąco daje zwrot za 4. różną zdolność także bez pasywki Showman (np. ścieżka Tempo); kod `89c5915` bez zmian (`Mechanics/Ladder.lua:55-56`, bramka tylko `AT_Ladder` i własna tura).
+
+## 2026-12-10: przeniesienie z `na-potem/porzadki-planu` (decyzje autora)
+- Przeniesione: P8 (`gen_progression_lua.py --check` w `check_mod`), P4 (skok Serii na martwy cel bez obrażeń i Mocy), P5 (koszty i promień Serii z `tools/at_registry.json`, liczby bez zmian), P6 (czyszczenie po walce: Szybkie sztuczki, Znikający łucznik; Strażnik: ostrzeżenie w logu przy braku Tricków na dopłatę), P7A (bez wpisu k20 w dzienniku walki; rzut i efekty bez zmian), P11 (komentarze v6), ostrzeżenie w `tools/balance_v6.py`.
+- Seria: martwy cel nie jest celem skoku (`ExtraProjectileTargetConditions "Enemy() and not Dead();"` w `AT_Split_Base`), żeby trup nie przerywał serii; VERIFY w grze.
+- Nie przeniesione: P1 (Prestiż po wczytaniu i pamięć Detonatora: zostaje jak jest), P2 (Ostatni trik bez Tempa: zostaje tylko z Tempem), P3 (dwie Salwy na ten sam cel: gra blokuje dwie Salwy naraz).
+- Komentarze Ukłonu w `stats_src` poprawione na Z1 (0 Tricków, 0 akcji także z Szybkimi sztuczkami).

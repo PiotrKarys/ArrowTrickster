@@ -652,4 +652,40 @@ T.Add("static", {id = "S.P5N.AUDIT", name = "audyt: bieglosci, pula z modow, kro
     done()
 end})
 
+-- ================================================================ P6 (2026-12-08): pamiec i log po walce
+-- 05 §2 poz. 8: Vanish.untilEndOf (G9) i poz. 9: Sentinel nadwyzka kosztu (brak Trickow = pobrane mniej + WARN).
+T.Add("state", {id = "ST.P6.VANISH", name = "Znikanie: pamiec G9 czyszczona po walce (P6, 05 §2 poz. 8)", layer = "L2", run = function(ctx, done)
+    VAN.ClearMemory("test")
+    VAN.NoteUntilEndOf("archer1", "attacker1")
+    VAN.NoteUntilEndOf("archer2", "attacker2")
+    ctx:Check("ST.P6.VANISH.SET", "wpisy G9 zapisane (2 postacie)", VAN.UntilEndOf("archer1") == "attacker1" and VAN.UntilEndOf("archer2") == "attacker2",
+        "attacker1/attacker2", s(VAN.UntilEndOf("archer1")) .. "/" .. s(VAN.UntilEndOf("archer2")))
+    local one = VAN.ClearMemory("LeftCombat", "archer1")
+    ctx:Check("ST.P6.VANISH.LEFT", "LeftCombat czysci tylko te postac", one == 1 and VAN.UntilEndOf("archer1") == nil and VAN.UntilEndOf("archer2") == "attacker2",
+        "1, archer1 nil, archer2 zostaje", ("%d, %s, %s"):format(one, s(VAN.UntilEndOf("archer1")), s(VAN.UntilEndOf("archer2"))))
+    local all = VAN.ClearMemory("CombatEnded")
+    ctx:Check("ST.P6.VANISH.END", "CombatEnded czysci wszystkich", all == 1 and VAN.UntilEndOf("archer2") == nil, "1, archer2 nil",
+        ("%d, %s"):format(all, s(VAN.UntilEndOf("archer2"))))
+    local zero = VAN.ClearMemory("test")
+    ctx:Check("ST.P6.VANISH.IDLE", "drugie czyszczenie nic nie robi (idempotentne)", zero == 0, 0, zero)
+    done()
+end})
+
+T.Add("state", {id = "ST.P6.SENTINEL", name = "Straznik: nadwyzka kosztu bez Trickow (P6, 05 §2 poz. 9)", layer = "L2", run = function(ctx, done)
+    -- {nazwa, amount (Tricki), extra (nadwyzka), paid (pobrane), short (zabraklo)}
+    for _, c in ipairs({
+        {"FULL", 10, 2, 2, 0}, {"EXACT", 2, 2, 2, 0}, {"SHORT", 1, 4, 1, 3},
+        {"ZERO", 0, 4, 0, 4}, {"NO_EXTRA", 10, 0, 0, 0}, {"NEG_EXTRA", 5, -1, 0, 0},
+    }) do
+        local paid, short = SEN.PayExtra(c[2], c[3])
+        ctx:Check("ST.P6.SENTINEL." .. c[1], ("Tricki %d, nadwyzka %d -> pobrane %d, brak %d"):format(c[2], c[3], c[4], c[5]),
+            paid == c[4] and short == c[5], ("%d/%d"):format(c[4], c[5]), ("%s/%s"):format(s(paid), s(short)))
+    end
+    local paid, short = SEN.PayExtra(nil, 4)
+    ctx:Check("ST.P6.SENTINEL.NO_READ", "brak odczytu zasobu: nic nie pobieramy i bez logu", paid == nil and short == nil,
+        "nil/nil", s(paid) .. "/" .. s(short))
+    ctx:Check("ST.P6.SENTINEL.PLAN", "Plan: 2. przechwycenie ma nadwyzke 2 (4 - koszt 2 z danych)", SEN.Plan(1).extra == 2, 2, s(SEN.Plan(1).extra))
+    done()
+end})
+
 return true

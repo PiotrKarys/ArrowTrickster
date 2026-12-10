@@ -1,3 +1,4 @@
+# NIE UZYWAC do liczb: model nieaktualny (stan 2026-12-08); zrodlem prawdy sa kod i tools/balans.json.
 """Model balansu Arrow Trickster v6 (klasa po przebudowie bez rang i audycie 2026-12-04): Monte Carlo, walka 4 rund.
 Uzycie (z katalogu projektu):
   python -I tools/balance_v6.py                     3 scenariusze (1 cel, 3 wrogow, boss KP+3), poz. 1-20, % topek

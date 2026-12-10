@@ -1,10 +1,13 @@
 """Progressions.lsx -> ScriptExtender/Lua/Core/ProgressionData.lua.
 
-Uzycie: python -I tools/gen_progression_lua.py [--quiet]
+Uzycie: python -I tools/gen_progression_lua.py [--quiet | --check]
 
 Per poziom (wiersz single-class i osobno wiersz multiclass):
   PassivesAdded, PassivesRemoved, spelle z AddSpells(<uuid>) w Selectors rozwiniete przez Lists/SpellLists.lsx,
   zasob z Boosts ActionResource(AT_Tricks,N,0). SelectPassives / SelectSkills / SelectAbilityBonus pomijamy.
+--check (P8, 2026-12-08, wzorzec gen_registry.py:457-465): porownuje wygenerowana tresc z plikiem, nic nie zapisuje;
+  kod 1 = DIFF (takze brak pliku). Porownanie bajt w bajt z LF - generator pisze LF, a .gitattributes:13 wymusza
+  eol=lf dla ProgressionData.lua, wiec swiezy klon na Windows (autocrlf) nie daje falszywego DIFF.
 Kod wyjscia 2 = AddSpells z UUID spoza SpellLists.lsx albo blad parsowania.
 """
 import os
@@ -91,11 +94,26 @@ def main():
                        f'feat = {"true" if r["feat"] else "false"}, boosts = {q(r["boosts"])}, selectors = {q(r["selectors"])} }},')
         out.append('    },')
     out.append('}')
+    text = '\n'.join(out) + '\n'
+    rel = os.path.relpath(OUT, ROOT)
+    if '--check' in sys.argv:
+        # Porownanie jak gen_registry --check: bajty z LF (newline='' nie tlumaczy koncow linii).
+        try:
+            with open(OUT, encoding='utf-8', newline='') as f:
+                cur = f.read()
+        except OSError:
+            cur = None
+        same = cur == text
+        if not same:
+            print(f'DIFF {rel}')
+        if '--quiet' not in sys.argv:
+            print(f'gen_progression_lua --check: {rel}, roznic {0 if same else 1}')
+        return 0 if same else 1
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(out) + '\n')
+        f.write(text)
     if '--quiet' not in sys.argv:
-        print(f'ProgressionData.lua: {os.path.relpath(OUT, ROOT)} (poziomy {sorted(rows["single"])}, multiclass {sorted(rows["multi"])})')
+        print(f'ProgressionData.lua: {rel} (poziomy {sorted(rows["single"])}, multiclass {sorted(rows["multi"])})')
     return 0
 
 

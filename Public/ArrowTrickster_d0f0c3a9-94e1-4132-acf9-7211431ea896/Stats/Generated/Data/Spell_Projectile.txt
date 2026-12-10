@@ -1,5 +1,5 @@
 // GENEROWANE przez tools/gen_registry.py z tools/stats_src/Spell_Projectile.txt. NIE EDYTOWAC RECZNIE.
-// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v6, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
@@ -170,12 +170,16 @@ data "TooltipDamageList" "DealDamage(MainRangedWeapon+Level+4d8,MainRangedWeapon
 // ============================================================
 
 // Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).
+// ExtraProjectileTargetConditions: martwy cel nie jest celem skoku, wiec trup nie przerywa serii (decyzja autora 2026-12-10;
+// typ pola = TargetConditions, Shared Structure/Modifiers.txt:301; Dead() jak TargetConditions vanilla Ricochet, Shared
+// Spell_Projectile.txt:2471). VERIFY w grze: czy silnik filtruje tym polem cele SpawnExtraProjectiles. Zapas w Lua: P4
+// (Mechanics/Splitting.lua, martwy cel = bez obrazen i Mocy).
 new entry "AT_Split_Base"
 type "SpellData"
 data "SpellType" "Projectile"
 using "AT_Lacerating_Base"
 data "SpellProperties" ""
-data "ExtraProjectileTargetConditions" "Enemy();"
+data "ExtraProjectileTargetConditions" "Enemy() and not Dead();"
 data "SpellFail" ""
 data "Icon" "AT_Icon_Split"
 data "DisplayName" "heba96e3cg1135g41a7g9f81g45c07e1bcae9;2"

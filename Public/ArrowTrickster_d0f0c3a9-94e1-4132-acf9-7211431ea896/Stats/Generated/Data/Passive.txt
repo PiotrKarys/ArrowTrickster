@@ -1,5 +1,5 @@
 // GENEROWANE przez tools/gen_registry.py z tools/stats_src/Passive.txt. NIE EDYTOWAC RECZNIE.
-// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v6, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
@@ -153,8 +153,8 @@ data "Boosts" "UnlockSpell(AT_TakeABow)"
 // Poz. 4: Szybkie sztuczki (przelacznik bez rang; doplata 1/2/4/8 w turze: status progu z Lua, Mechanics/QuickTricks.lua) i Szybka reka.
 // Wzorce: Metamagic_Quickened (Shared Passive.txt:1136-1148), TAD_Freecast (SharedDev Passive.txt:3340: przelacznik bez MetaMagic),
 // MW MINDWEAVER_AethericHaste (EnabledConditions/Context, ToggleGroup), Nightbringer NightfallMetaMagic_NB438 (EnabledContext).
-// EnabledConditions: stac Cie na doplate biezacego progu (w cieniu o 1 mniej, ale nie przy Uklonie: wtedy koszt = pelna doplata,
-// AT_QUICK_BOW_N); Uklon nie zwalnia z doplaty (decyzja 2026-12-02).
+// Bez EnabledConditions (przelacznik zawsze dostepny, nizej). Doplata w cieniu o 1 mniej (AT_QUICK_SHADOW_N); przy Uklonie
+// skill za 0 Trickow i 0 akcji, takze z Szybkimi sztuczkami (AT_QUICK_BOW_N, Z1 decyzja autora 2026-12-05; Mechanics/Bow.lua:2-6).
 // ============================================================
 
 // Przelacznik zawsze mozna wlaczyc i wylaczyc (decyzja autora 2026-12-05); brak Trickow na doplate = skille szare, doplata w podpowiedzi skilla.

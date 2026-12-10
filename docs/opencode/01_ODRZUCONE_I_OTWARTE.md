@@ -39,6 +39,8 @@ Elementy odrzucone **nie wracają bez wyraźnej decyzji autora**. Szczegóły i 
 7. As w rękawie przy zabójstwie (wymuszone pudło `AC(100)` nie działa).
 8. Przerwanie Strażnika: czy `Counterspell()` na `OnSpellCast` anuluje atak bronią.
 9. Po weryfikacji: aktualizacja `tools/balance_v6.py` i `docs/BALANS_v6.md`.
+10. Seria: silnik nie wybiera martwego celu skoku (`ExtraProjectileTargetConditions` z `not Dead()` w `AT_Split_Base`, 2026-12-10).
+11. Seria: skok na cel zabity w trakcie łańcucha bez obrażeń i Mocy (`Osi.IsDead`, `Mechanics/Splitting.lua`, P4).
 
 Testy z manekinami (`at_spawn`, `at_test` state/live/combo/all) tylko z `--safe` i po potwierdzeniu autora w czacie. Próby `AT_Probe_*` nigdy w progresji ani na listach.
 

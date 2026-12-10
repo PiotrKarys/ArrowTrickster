@@ -75,6 +75,24 @@ local inFlight = {}   -- g -> {cost = prog zaplacony w biezacym rzucie, t}
 local last = {}       -- g -> ostatnia synchronizacja (diagnostyka)
 local stats = {ev = 0, syncs = 0, ops = 0, refresh = 0, deferred = 0, deferTimeout = 0}
 
+-- P6 (2026-12-08, 05 §2 poz. 10): wpis "w trakcie rzutu" nie przechodzi do nastepnej walki. Czyszczenie TYLKO po walce:
+-- w turze wpis jest potrzebny trybowi SWAP "defer" (koniec rzutu), a zapas na brak konca rzutu to timeout M.DEFER_MS.
+-- char = nil -> wszyscy (CombatEnded); char -> tylko ta postac (LeftCombat). Zwraca liczbe usunietych wpisow.
+function M.ClearFlights(why, char)
+    local n = 0
+    if char ~= nil then
+        local g = U.Guid(char)
+        if g ~= nil and inFlight[g] ~= nil then inFlight[g] = nil n = 1 end
+    else
+        for g in pairs(inFlight) do inFlight[g] = nil n = n + 1 end
+    end
+    if n > 0 then Log.Info(("quick: czyszczenie po walce (%s), wpisow %d"):format(tostring(why), n)) end
+    return n
+end
+-- Testy state (jak Power.NoteApplied): zapis i odczyt wpisu bez gry.
+function M.NoteFlight(g, cost, t) inFlight[g] = {cost = cost, t = t} end
+function M.InFlight(g) return inFlight[g] end
+
 function M.Stats()
     local o = {}
     for k, v in pairs(stats) do o[k] = v end
@@ -155,7 +173,7 @@ Events.OnStatus("StatusApplied", {M.EV, M.ON}, function(obj, status)
         local paid = M.CurrentCost(obj)
         local t = now()
         if M.SWAP == "defer" then
-            inFlight[g] = {cost = paid, t = t}
+            M.NoteFlight(g, paid, t)
             stats.deferred = stats.deferred + 1
             Events.After(M.DEFER_MS, function()
                 local f = inFlight[g]
@@ -202,6 +220,10 @@ Events.On("LevelGameplayStarted", function()
 end)
 Events.On("LeveledUp", function(char) syncLater(char, "awans") end)
 Events.On("RespecCompleted", function(char) syncLater(char, "respec") end)
+
+-- P6 (2026-12-08, 05 §2 poz. 10): koniec walki czysci wpisy "w trakcie rzutu" (LeftCombat = per postac, CombatEnded = wszyscy).
+Events.On("LeftCombat", function(char) M.ClearFlights("LeftCombat", char) end)
+Events.On("CombatEnded", function() M.ClearFlights("CombatEnded") end)
 
 -- ---------------------------------------------------------------- konsola: !at_quick [1|2|4|8 | gate data|refresh|readd | swap now|defer]
 local INDEX = {[1] = 0, [2] = 1, [4] = 2, [8] = 3}   -- prog -> liczba uzyc w turze, po ktorej obowiazuje

@@ -20,7 +20,7 @@
 - Staty edytuj **wyłącznie** w `tools/stats_src/*.txt`; nigdy w `Public/*/Stats/Generated/*` (generowane, także komentarze).
 - `tools/at_registry.json` = jedyne źródło prawdy o spellach, pasywkach, statusach i listach.
 - Waliduj przez `python -I tools/check_mod.py` (bramka `build.ps1`).
-- Flagi na `89c5915`: `tools/gen_registry.py` obsługuje `--check`; `tools/gen_progression_lua.py` **nie** obsługuje `--check` (tylko `--quiet`).
+- `tools/gen_registry.py` i `tools/gen_progression_lua.py` obsługują `--check` (diff bez zapisu); `check_mod.py` woła oba (P8, od 2026-12-10).
 - Prefiks `AT_` i nowe UUID dla każdego obiektu; nigdy nie nadpisuj vanilli ani cudzych modów. Szczegóły: `docs/opencode/00_ZASADY_I_PULAPKI.md`.
 
 ## Workflow

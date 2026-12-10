@@ -12,18 +12,18 @@ Pełna historia decyzji: `docs/archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md`
 - **Jedna mechanika w jednym miejscu:** plik `M/Mechanics/*.lua` ma w 1. linii `-- OWNS: <mechanika>`, a `tools/check_mod.py` ma wykrywacz w `OWNS_DATA`. Wyjątek: `ShadowArcher.lua` (logika w danych) na liście `LUA_NO_OWNS` (`tools/check_mod.py:472`).
 - **Lua:** bez globali, stan w ModVars `AT_State` (klucze płaskie), zero `Osi.*` przy ładowaniu pliku, listenery silnika tylko w `M/Core/Events.lua`, niepewne API = `-- VERIFY:`. Każde pole stanu tury musi być w `M.FIELDS` (test `ST.TURN.FIELDS_PERSIST`).
 - **Bez wpisów DEPRECATED**, `at_sync` tylko suchy przebieg (D7). Build wydaniowy usuwa testy i most.
-- **Komentarze `//` w `tools/stats_src/` są kopiowane 1:1 do `Public/.../Stats/Generated/Data/`** (`tools/gen_registry.py:145-158`); zmiana samego komentarza bez regeneracji = `DIFF` w `gen_registry --check`, czyli FAIL `check_mod` (10b). Znane nieaktualne komentarze o Ukłonie: `tools/stats_src/Passive.txt:156`, `tools/stats_src/Status_BOOST.txt:358-359` (kod: Ukłon wygrywa z dopłatą, `M/Mechanics/Bow.lua:2-5`).
+- **Komentarze `//` w `tools/stats_src/` są kopiowane 1:1 do `Public/.../Stats/Generated/Data/`** (`tools/gen_registry.py:145-158`); zmiana samego komentarza bez regeneracji = `DIFF` w `gen_registry --check`, czyli FAIL `check_mod` (10b). Po zmianie komentarza zawsze `python -I tools/gen_registry.py`.
 
 ## Checklista nowego skilla
 Rejestr (`tools/at_registry.json`) → staty w `tools/stats_src/` (koszt i blokada w danych, listy makrami, bez „mój debuff”/Mocy) → Lua z `-- OWNS:` + wykrywacz w `check_mod.py` + komenda `at_*` na białej liście mostu → loca EN i PL (ta sama `version`, terminy PL z gry) → UUID w `uuid_registry.md` → progresja przez `AddSpells` w `Selectors` (bez rang) → wzorzec potwierdzony plik:linia w vanilli/BG3Reference → ikona `art/icons/AT_Icon_<Nazwa>.png` (min. 1024) → test w `M/Tests/Cases/` + `check_mod` PASS + offline static PASS.
 
-## Narzędzia — rzeczywiste flagi na `89c5915`
+## Narzędzia — rzeczywiste flagi (stan 2026-12-10, po P8)
 | Narzędzie | Flagi |
 |---|---|
 | `tools/gen_registry.py` | `--quiet`, `--check` (diff bez zapisu, kod 1) |
-| `tools/gen_progression_lua.py` | tylko `--quiet` (zawsze zapisuje; **brak `--check`**) |
+| `tools/gen_progression_lua.py` | `--quiet`, `--check` (diff bez zapisu, kod 1; P8) |
 | `tools/gen_buildinfo.py` | `--quiet`, `--release`, `--out <plik>` |
-| `tools/check_mod.py` | tylko `--rebuild-icon-cache`; sam woła `gen_registry.py --check --quiet` (kontrola 10b); dla `ProgressionData.lua` sprawdza tylko istnienie pliku |
+| `tools/check_mod.py` | tylko `--rebuild-icon-cache`; sam woła `gen_registry.py --check --quiet` (kontrola 10b) i `gen_progression_lua.py --check --quiet` (sekcja 10, P8) |
 | `tools/bridge.py` | `status`, `send <cmd> [arg...]`, `--timeout S`, `--safe`, `--json` |
 | `build.ps1` | generatory z `--quiet` (zapis) → `check_mod.py` jako bramka → pak; `-Release <wersja>` |
 

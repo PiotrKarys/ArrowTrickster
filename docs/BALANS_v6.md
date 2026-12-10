@@ -1,6 +1,8 @@
+> NIEAKTUALNY: nie używać do liczb; źródłem prawdy są kod i `tools/balans.json` (stan z 2026-12-08).
+
 # Balans v6 (obecna klasa = wersja boosted) — model Monte Carlo, 2026-12-04
 
-Liczy: `python -I tools/balance_v6.py [--levels 5,9] [--n 3000] [-v] [--json plik]`. Bazy: `tools/vanilla_top_model.py` (te same założenia co `docs/BAZY_PORÓWNAWCZE.md`; nowa zmienna `ACS` = premia KP bossa).
+Liczy: `python -I tools/balance_v6.py [--levels 5,9] [--n 3000] [-v] [--json plik]` (**NIE UŻYWAĆ do liczb — model nieaktualny**, patrz etykieta na górze). Bazy: `tools/vanilla_top_model.py` (te same założenia co `docs/BAZY_PORÓWNAWCZE.md`; nowa zmienna `ACS` = premia KP bossa).
 **Zastępuje `docs/archiwum/balans/BALANS_v1.0.md`**: tamten model (`balance_model.py --v4`) liczył klasę sprzed przebudowy bez rang (stara Salwa, kubek bez poziomów, Seria na 5, Mistrzostwo 6/11).
 Szacunek ±10–15% (polityka gracza, uproszczenia); służy do porównań, nie do pojedynczych liczb. Szum Monte Carlo przy n=3000: ok. ±1%.
 
@@ -29,7 +31,7 @@ Kolumna `NB` w tym raporcie pozostaje bazowym Nightbringerem bez dodatkowych mod
 | Tempo | 1. tura +1, potem +3 (tura skończona z 0) / +2 | `Tempo.lua:25-26` |
 | Rytm (Showman) | +Cha do trafienia od 2. innego skilla w turze; powtórka zeruje ciąg | `TurnCounter.lua:155-166` |
 | Szybkie sztuczki | skill bez akcji za dopłatę 1/2/4/8 w turze | `TurnCounter.lua:28` |
-| Przetasowanie | akcja dodatkowa, raz na walkę, +Cha trików; od 7 +1k4 do trafienia na 2 tury | `Spell_Shout.txt:15,43` |
+| Przetasowanie | akcja dodatkowa, raz na turę, +Cha trików; od 7 +1k4 do trafienia na 2 tury | `Spell_Shout.txt:15,43` |
 | Owacja (8) | krytyk skilla / 4. inny skill w turze: zwrot akcji, potem akcji dodatkowej, potem triku | `Ladder.lua`, `TurnCounter.lua:171` |
 | Bis | kubek +2; Ukłon: akcja dodatkowa raz na walkę, następny skill bez kosztu trików | `LongShow.lua`, `Bow.lua` |
 | 12 / 17 / 18 / 20 | krytyk od 19; tura od 0 trików = ułatwienie 1. skilla; od 5. innego skilla +Cha do obrażeń; 3 Szybkie sztuczki bez dopłaty, potem 1/4/8 | `Passive.txt`, `LastTrick.lua`, `TurnCounter.lua:165`, `:186` |

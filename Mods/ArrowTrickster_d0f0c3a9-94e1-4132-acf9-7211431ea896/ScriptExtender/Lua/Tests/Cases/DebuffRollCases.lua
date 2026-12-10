@@ -419,8 +419,10 @@ T.AddSync("static", {id = "S.DROLL.SEC_TO_TURNS", name = "Ext.Entity: sekundy ->
 end})
 
 
--- W2 (plan naprawczy 2026-12-05): wpis wyniku rzutu w dzienniku - nazwa statusu z liczba k20, wpisy w danych dla kazdego wyniku
-T.AddSync("static", {id = "S.DROLL.LOG", name = "wpis dziennika: AT_DROLL_OK_nn (7-20) / AT_DROLL_FAIL_nn (1-9), bez napisu nad celem", layer = "L2", check = function()
+-- W2 (plan naprawczy 2026-12-05): wpis wyniku rzutu w dzienniku - nazwa statusu z liczba k20, wpisy w danych dla kazdego wyniku.
+-- P7 faza A (2026-12-08): wpis wylaczony (M.LOG_ROLL = false), wiec test pilnuje WYLACZNIKA i kompletow danych na faze B
+-- (statusy i loca zostaja; faza B = decyzja autora o usunieciu).
+T.AddSync("static", {id = "S.DROLL.LOG", name = "faza A: wpis k20 wylaczony (LOG_ROLL false); dane AT_DROLL_OK_nn/FAIL_nn kompletne na faze B", layer = "L2", check = function()
     local miss = {}
     for k = 1, 20 do
         for _, dc in ipairs({7, 10}) do
@@ -430,8 +432,9 @@ T.AddSync("static", {id = "S.DROLL.LOG", name = "wpis dziennika: AT_DROLL_OK_nn 
     end
     local f = (Ext.Stats.Get(DR.LogStatus({kept = 14, ok = true})) or {}).StatusPropertyFlags
     local txt = type(f) == "table" and table.concat(f, ";") or tostring(f)
-    local ok = #miss == 0 and txt:find("DisableOverhead", 1, true) and not txt:find("DisableCombatlog", 1, true)
-    return ok and "PASS" or "FAIL", "komplet, DisableOverhead, bez DisableCombatlog", ("brak %s, flagi %s"):format(table.concat(miss, "/"), txt)
+    local ok = DR.LOG_ROLL == false and #miss == 0 and txt:find("DisableOverhead", 1, true) and not txt:find("DisableCombatlog", 1, true)
+    return ok and "PASS" or "FAIL", "LOG_ROLL false, komplet, DisableOverhead, bez DisableCombatlog",
+        ("LOG_ROLL %s, brak %s, flagi %s"):format(s(DR.LOG_ROLL), table.concat(miss, "/"), txt)
 end})
 
 return true

@@ -651,6 +651,16 @@ return {
             zadaje_obrazenia = true,
         },
     },
+    splitting = {
+        koszty_skokow = {
+            0,
+            1,
+            2,
+            2,
+            0,
+        },
+        promien_skoku = 9,
+    },
     statuses = {
         AT_ACE_EV = {},
         AT_ACE_MARK = {},

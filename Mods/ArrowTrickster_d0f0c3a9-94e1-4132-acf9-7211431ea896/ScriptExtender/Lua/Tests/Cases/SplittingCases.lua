@@ -133,6 +133,27 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
     done()
 end})
 
+-- P5 (2026-12-08): M.COSTS i M.HOP_RADIUS pochodza z rejestru (at_registry.json "splitting" -> Core/Registry.lua),
+-- w Lua nie ma literałow; test pilnuje takze niezmienionych wartosci (zero zmian zachowania).
+T.Add("static", {id = "S.SPLIT2.REG", name = "Splitting: doplaty i promien z rejestru (P5)", layer = "L2", run = function(ctx, done)
+    local reg = R.splitting
+    ctx:Check("S.SPLIT2.REG.SECTION", "rejestr: sekcja splitting w Core/Registry.lua", type(reg) == "table", "tabela", s(type(reg)))
+    local costs = (type(reg) == "table" and reg.koszty_skokow) or {}
+    local same = #costs == #S.COSTS
+    for i = 1, math.max(#costs, #S.COSTS) do
+        if tonumber(costs[i]) ~= tonumber(S.COSTS[i]) then same = false end
+    end
+    ctx:Check("S.SPLIT2.REG.COSTS", "M.COSTS = rejestr splitting.koszty_skokow", same,
+        table.concat(costs, ","), table.concat(S.COSTS, ","))
+    ctx:Check("S.SPLIT2.REG.COSTS_LOCK", "wartosci bez zmian zachowania: 0/1/2/2/0 (sumy 0/1/3/5/5)",
+        table.concat(S.COSTS, ",") == "0,1,2,2,0", "0,1,2,2,0", table.concat(S.COSTS, ","))
+    ctx:Check("S.SPLIT2.REG.RADIUS", "M.HOP_RADIUS = rejestr splitting.promien_skoku",
+        type(reg) == "table" and tonumber(reg.promien_skoku) == S.HOP_RADIUS, s(type(reg) == "table" and reg.promien_skoku), s(S.HOP_RADIUS))
+    ctx:Check("S.SPLIT2.REG.RADIUS_LOCK", "promien bez zmian zachowania: 9 (= TargetRadius skokow)", S.HOP_RADIUS == 9, 9, s(S.HOP_RADIUS))
+    ctx:Check("S.SPLIT2.REG.MAX", "MAX_TARGETS = liczba doplat", S.MAX_TARGETS == #S.COSTS, s(#S.COSTS), s(S.MAX_TARGETS))
+    done()
+end})
+
 -- ---------------------------------------------------------------- state: funkcje czyste
 T.Add("state", {id = "ST.SPLIT2.COST", name = "Splitting: doplaty i progi (0/1/3/5/5)", layer = "L2", run = function(ctx, done)
     local want = {0, 1, 3, 5, 5}
@@ -227,6 +248,28 @@ T.Add("state", {id = "ST.SPLIT2.HOPDMG", name = "Splitting: obrazenia skoku (sta
     ctx:Check("ST.SPLIT2.HOPDMG.MINE_V", "poziom V tez", any({"AT_BURNING_V"}), true, any({"AT_BURNING_V"}))
     ctx:Check("ST.SPLIT2.HOPDMG.MINE_REMOVED", "usuniete Odsloniecie nie", not any({"AT_" .. "EXPOSED"}), false, any({"AT_" .. "EXPOSED"}))
     ctx:Check("ST.SPLIT2.HOPDMG.MINE_NO", "bez mojego debuffa: brak Mocy", not any({}) and not any({"DEBUFF_CUDZY"}), false, any({}))
+    done()
+end})
+
+-- P4 (2026-12-08): cel zabity w trakcie lancucha (np. po pierwszym tiku) - skok bez obrazen i bez Mocy (takze przy
+-- krytyku). Plan jest czysty, wiec decyzje sprawdzamy bez gry; wykonanie (ApplyStatus/Power.Apply) w hopDamage.
+T.Add("state", {id = "ST.SPLIT2.DEADHOP", name = "Splitting: martwy cel przed obrazeniami skoku (P4)", layer = "L2", run = function(ctx, done)
+    local function plan(dead, crit)
+        local p = S.HopDamagePlan(dead, crit)
+        return table.concat(p.statuses, "+"), p.dead
+    end
+    local list, dead = plan(false, false)
+    ctx:Check("ST.SPLIT2.DEADHOP.ALIVE", "zywy cel: status obrazen skoku", list == "AT_SPLIT_DMG" and dead == false,
+        "AT_SPLIT_DMG, false", list .. ", " .. s(dead))
+    list, dead = plan(false, true)
+    ctx:Check("ST.SPLIT2.DEADHOP.ALIVE_CRIT", "zywy cel, krytyk: status krytyczny", list == "AT_SPLIT_DMG_CRIT" and dead == false,
+        "AT_SPLIT_DMG_CRIT, false", list .. ", " .. s(dead))
+    list, dead = plan(true, false)
+    ctx:Check("ST.SPLIT2.DEADHOP.DEAD", "martwy cel: zero statusow (brak obrazen i brak Mocy)", list == "" and dead == true,
+        ", true", list .. ", " .. s(dead))
+    list, dead = plan(true, true)
+    ctx:Check("ST.SPLIT2.DEADHOP.DEAD_CRIT", "martwy cel + krytyk: nadal zero statusow", list == "" and dead == true,
+        ", true", list .. ", " .. s(dead))
     done()
 end})
 

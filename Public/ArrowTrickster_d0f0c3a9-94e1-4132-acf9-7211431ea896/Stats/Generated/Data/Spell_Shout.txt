@@ -1,5 +1,5 @@
 // GENEROWANE przez tools/gen_registry.py z tools/stats_src/Spell_Shout.txt. NIE EDYTOWAC RECZNIE.
-// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v4, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
+// Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v6, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
 // ============================================================
@@ -106,8 +106,8 @@ data "CastEffect" "71859b27-bdda-44c3-8c65-7f142a1a2f60"
 data "Sheathing" "DontChange"
 
 // Wielki final (poz. 20, AddSpells): akcja dodatkowa, raz na walke -> AT_GRAND_FINALE (Lua: Mechanics/GrandFinale.lua). Doplaty
-// Szybkich sztuczek od aktywacji: 0, 0, 0, 1, 2, 4, 8 (interpretacja "3 darmowe, 4. nizsza, potem normalnie, potem 4, potem 8";
-// do decyzji autora); powtorka skilla nie zeruje Show.
+// Szybkich sztuczek od aktywacji: 0, 0, 0, potem 1, 4, 8 (Mechanics/TurnCounter.lua FINALE_FREE = 3, FINALE_COSTS = 1/4/8);
+// powtorka skilla nie zeruje Show.
 
 // Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).
 new entry "AT_GrandFinale"

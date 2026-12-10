@@ -54,8 +54,20 @@ function M.Fresh(saved, combat)
     return {combat = saved.combat, uses = tonumber(saved.uses) or 0}
 end
 
+-- P6 (2026-12-08, 05 §2 poz. 9): nadwyzka kosztu ponad koszt z danych (D8). Zwraca ile pobrac (paid) i ile zabraklo
+-- (short): przy braku Trickow pobierane jest mniej, a OnIntercept loguje WARN z brakujaca liczba. amount = nil (brak
+-- odczytu zasobu) -> nil, nil (nic nie pobieramy, bez logu - jak dotad).
+function M.PayExtra(amount, extra)
+    amount, extra = tonumber(amount), tonumber(extra)
+    if amount == nil then return nil, nil end
+    if extra == nil or extra <= 0 then return 0, 0 end
+    amount = math.max(0, amount)
+    local paid = math.min(amount, extra)
+    return paid, extra - paid
+end
+
 -- ---------------------------------------------------------------- gra
-local stats = {toggles = 0, intercepts = 0, extra = 0, debuffsRemoved = 0, ignored = 0}
+local stats = {toggles = 0, intercepts = 0, extra = 0, extraShort = 0, debuffsRemoved = 0, ignored = 0}
 local last = {}
 function M.Stats()
     local o = {}
@@ -143,9 +155,16 @@ function M.OnIntercept(char, attacker, why)
     -- nadwyzka ponad koszt z danych (D8): blokada progu jest w danych (EnableCondition), tu tylko pobranie
     if p.extra > 0 then
         local amount = U.GetResource(char)
-        if amount ~= nil then
-            U.SetResource(char, math.max(0, amount - p.extra))
-            stats.extra = stats.extra + p.extra
+        local paid, short = M.PayExtra(amount, p.extra)
+        if paid ~= nil then
+            U.SetResource(char, amount - paid)
+            stats.extra = stats.extra + paid
+            -- P6 (05 §2 poz. 9): brak Trickow na nadwyzke = pobrane mniej, ale glosno (ile zabraklo)
+            if short > 0 then
+                stats.extraShort = stats.extraShort + short
+                Log.Warn(("sentinel: brak %d Trickow na nadwyzke kosztu (mial %d, potrzebne %d, przechwycenie %d)"):format(
+                    short, amount, p.extra, p.uses))
+            end
         end
     end
     clearMarks(char)
