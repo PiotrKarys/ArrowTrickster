@@ -25,13 +25,14 @@ M.ABORT_MS = 5000         -- P1-A 2026-11-30: skille AT UsingSpell -> CastedSpel
 M.LATE_MS = 15000         -- plan naprawczy 2026-12-05 (W3): spozniony rzut cofany najpozniej po tym czasie
 M.DUP_WINDOW_MS = 3000    -- nieznana runda (po wczytaniu save'a): drugi poczatek tury w tym oknie = duplikat (podwojny TurnStarted, E11)
 M.LOG_FILE = "AT_TurnLog.json"
-M.LOG_MAX = 200
+M.LOG_MAX = 200   -- TECH: limit dziennika tur (diagnostyka)
 M.LOG_FLUSH_MS = 500
 M.ATTACK_MARK = "AT_TEMPO_ATTACKED"   -- nakladany przez hak AT_WeaponTrick (OnAttack zwyklego ataku), zdejmuje Tempo.lua
-M.QUICK_COSTS = {1, 2, 4, 8}          -- koncept v6 pkt 6: doplata Szybkich sztuczek wg liczby uzyc w turze (8 = 4. i dalsze)
+M.QUICK_COSTS = {}                    -- balans.json QUICK_COSTS; koncept v6 pkt 6: doplata Szybkich sztuczek wg liczby uzyc w turze (ostatnia = 4. i dalsze)
+for i, v in ipairs(R.balance.QUICK_COSTS) do M.QUICK_COSTS[i] = v end
 M.LADDER_RUNGS = {"action", "bonus", "trick"}   -- koncept v6 pkt 6: 1. zwrot akcja, 2. bonusowa, 3. Trick
 M.LADDER_SOURCES = {crit = true, kill = true, show4 = true}
-M.SHOW_FINALE = 4
+M.SHOW_FINALE = R.balance.SHOW_FINALE_AT   -- balans.json
 
 local function now()
     local ok, t = pcall(Ext.Utils.MonotonicTime)
@@ -186,8 +187,9 @@ end
 -- Doplata Szybkich sztuczek dla nastepnego uzycia po `uses` uzyciach w turze. opts = {finale = Wielki final aktywny,
 -- finaleAt = uzycia przed aktywacja finalu} albo nil (tabela podstawowa 1/2/4/8, dalej 8).
 -- Wielki final (decyzja autora A2, 2026-12-02): od aktywacji 0, 0, 0, potem 1, 4, 8 (dalej 8).
-M.FINALE_FREE = 3
-M.FINALE_COSTS = {1, 4, 8}   -- po darmowych; kazdy prog ma status AT_QUICK_COST_N (Mechanics/QuickTricks.lua)
+M.FINALE_FREE = R.balance.FINALE_FREE_USES   -- balans.json
+M.FINALE_COSTS = {}   -- balans.json FINALE_COSTS; po darmowych; kazdy prog ma status AT_QUICK_COST_N (Mechanics/QuickTricks.lua)
+for i, v in ipairs(R.balance.FINALE_COSTS) do M.FINALE_COSTS[i] = v end
 function M.QuickCost(uses, opts)
     local n = math.floor(tonumber(uses) or 0)
     local tbl = M.QUICK_COSTS

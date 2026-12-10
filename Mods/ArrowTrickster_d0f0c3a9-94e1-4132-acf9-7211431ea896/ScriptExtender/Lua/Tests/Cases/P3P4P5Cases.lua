@@ -53,24 +53,24 @@ T.Add("static", {id = "S.P3N.SHADOW_DISCOUNT", name = "G6/G7b: znizka w cieniu (
     local t2 = R.lists.QUICK_T2 or {}
     local ids = {}
     for _, n in ipairs(t2) do ids[#ids + 1] = "SpellId('" .. n .. "')" end
-    ctx:Check("S.P3N.SHADOW_DISCOUNT.LIST", "QUICK_T2 niepusta i zawiera Aimed, Salwe, Piercing (koszt 2)", K.has(t2, "AT_Aimed") and K.has(t2, "AT_Volley") and K.has(t2, "AT_Piercing_I")
+    ctx:Check("S.P3N.SHADOW_DISCOUNT.LIST", "QUICK_T2 niepusta i zawiera Aimed, Salwe, Piercing (koszt COST_AIMED/VOLLEY/PIERCING)", K.has(t2, "AT_Aimed") and K.has(t2, "AT_Volley") and K.has(t2, "AT_Piercing_I")
         and not K.has(t2, "AT_Lacerating_Bleed"), "tak", table.concat(t2, ","))
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.BOOST", "AT_IN_SHADOW", "Boosts",
-        {"IF(not HasStatus('AT_QUICK_ON',context.Source)", "ModifyUseCosts(Replace,AT_Tricks,1,0,AT_Tricks)", "SpellId('AT_Aimed')",
+        {"IF(not HasStatus('AT_QUICK_ON',context.Source)", "ModifyUseCosts(Replace,AT_Tricks," .. (R.balance.COST_AIMED - R.balance.SHADOW_DISCOUNT) .. ",0,AT_Tricks)", "SpellId('AT_Aimed')",
          "SpellId('AT_Aimed_II')", "SpellId('AT_Aimed_III')", "SpellId('AT_Piercing_I')"})
-    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1", "AT_STEP_USED_1", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,2,0)"})
-    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1S", "AT_STEP_SHADOW_1", "Boosts", {"IF(HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks,1,0)"})
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1", "AT_STEP_USED_1", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks," .. R.balance.STEP_EXTRA_COST .. ",0)"})
+    checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1S", "AT_STEP_SHADOW_1", "Boosts", {"IF(HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks," .. (R.balance.STEP_EXTRA_COST - R.balance.SHADOW_DISCOUNT) .. ",0)"})
     ctx:Check("S.P3N.SHADOW_DISCOUNT.CMD", "komenda at_shadow", Events.HasCommand("at_shadow") == true, "jest", "brak")
     done()
 end})
 
 -- ================================================================ Krok w mroku / Migniecie (poz. 2, AddSpells; jeden spell bez rang od 2026-12-04)
--- Zadanie 4 PRZEBUDOWA_BEZ_RANG.md (wariant b): 1. uzycie w turze za akcje dodatkowa, kazde nastepne za 2 Tricki bez akcji dodatkowej
--- (w cieniu 1), bez limitu. Jeden prog AT_STEP_USED_1 (+ AT_STEP_SHADOW_1), bez blokady po uzyciu, statusy bez ikony na portrecie.
+-- Zadanie 4 PRZEBUDOWA_BEZ_RANG.md (wariant b): 1. uzycie w turze za akcje dodatkowa, kazde nastepne za STEP_EXTRA_COST Tricki bez akcji dodatkowej
+-- (w cieniu o SHADOW_DISCOUNT mniej), bez limitu. Jeden prog AT_STEP_USED_1 (+ AT_STEP_SHADOW_1), bez blokady po uzyciu, statusy bez ikony na portrecie.
 T.Add("static", {id = "S.P3N.STEP", name = "Migniecie (jeden spell, koszt 1. i kolejnych uzyc, bez limitu, poz. 2 AddSpells)", layer = "P3", run = function(ctx, done)
     local n = "AT_UmbralStep"
     local tr = field(n, "TargetRadius")
-    ctx:Check("S.P3N.STEP.RANGE." .. n, n .. " zasieg 18", s(tr) == "18", "18", s(tr))
+    ctx:Check("S.P3N.STEP.RANGE." .. n, n .. " zasieg UMBRAL_STEP_RANGE", s(tr) == tostring(R.balance.UMBRAL_STEP_RANGE), tostring(R.balance.UMBRAL_STEP_RANGE), s(tr))
     checkField(ctx, "S.P3N.STEP.REQ." .. n, n, "RequirementConditions", {"AT_AIMED_ROOTED"}, {"STEP_USED", "STEP_SHADOW"})
     local uc = s(field(n, "UseCosts"))
     ctx:Check("S.P3N.STEP.COST." .. n, n .. ": akcja dodatkowa, bez ruchu (D3)",
@@ -78,10 +78,10 @@ T.Add("static", {id = "S.P3N.STEP", name = "Migniecie (jeden spell, koszt 1. i k
     local cls = TC.Classify(n)
     ctx:Check("S.P3N.STEP.NEUTRAL." .. n, n .. " neutralny dla Showmana", cls.kind == "neutral", "neutral", s(cls.kind))
     checkField(ctx, "S.P3N.STEP.USED1", "AT_STEP_USED_1", "Boosts",
-        {"IF(not HasStatus('AT_IN_SHADOW',context.Source)):UnlockSpellVariant(SpellId('AT_UmbralStep'),ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint),ModifyUseCosts(Add,AT_Tricks,2,0)"},
+        {"IF(not HasStatus('AT_IN_SHADOW',context.Source)):UnlockSpellVariant(SpellId('AT_UmbralStep'),ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint),ModifyUseCosts(Add,AT_Tricks," .. R.balance.STEP_EXTRA_COST .. ",0)"},
         {"UmbralStep_I"})
     checkField(ctx, "S.P3N.STEP.SHADOW1", "AT_STEP_SHADOW_1", "Boosts",
-        {"IF(HasStatus('AT_IN_SHADOW',context.Source)):UnlockSpellVariant(SpellId('AT_UmbralStep'),ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint),ModifyUseCosts(Add,AT_Tricks,1,0)"})
+        {"IF(HasStatus('AT_IN_SHADOW',context.Source)):UnlockSpellVariant(SpellId('AT_UmbralStep'),ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint),ModifyUseCosts(Add,AT_Tricks," .. (R.balance.STEP_EXTRA_COST - R.balance.SHADOW_DISCOUNT) .. ",0)"})
     eqField(ctx, "S.P3N.STEP.USED1_APPLY", "AT_STEP_USED_1", "OnApplyFunctors", "ApplyStatus(SELF,AT_STEP_SHADOW_1,100,-1)")
     eqField(ctx, "S.P3N.STEP.USED1_REMOVE", "AT_STEP_USED_1", "OnRemoveFunctors", "RemoveStatus(AT_STEP_SHADOW_1)")
     for _, g in ipairs({"STEP_USED_2", "STEP_USED_3", "STEP_SHADOW_2"}) do   -- bez literalu AT_ (check_mod: literal = istniejacy stat)
@@ -164,17 +164,17 @@ T.Add("state", {id = "ST.P3N.BOW", name = "Uklon: skill zjada, neutralne nie (cz
 end})
 
 -- ================================================================ Straznik mroku (poz. 10, jedna ranga)
-T.Add("static", {id = "S.P3N.SENTINEL", name = "Straznik mroku (v4): postawa-przelacznik, przerwanie 2 Tricki, oprawa, poz. 10", layer = "P3", run = function(ctx, done)
-    for _, n in ipairs({"AT_Sentinel_Shot", "AT_Interrupt_Sentinel", SEN.STANCE, SEN.HIT, SEN.SPENT, "AT_SENTINEL_NEXT_4", "AT_SENTINEL_TXT_4", SEN.TEXT_SPENT, "AT_Sentinel"}) do
+T.Add("static", {id = "S.P3N.SENTINEL", name = "Straznik mroku (v4): postawa-przelacznik, przerwanie SENTINEL_COSTS[1] Tricki, oprawa, poz. 10", layer = "P3", run = function(ctx, done)
+    for _, n in ipairs({"AT_Sentinel_Shot", "AT_Interrupt_Sentinel", SEN.STANCE, SEN.HIT, SEN.SPENT, "AT_SENTINEL_NEXT_" .. R.balance.SENTINEL_COSTS[2], "AT_SENTINEL_TXT_" .. R.balance.SENTINEL_COSTS[2], SEN.TEXT_SPENT, "AT_Sentinel"}) do
         K.exists(ctx, "S.P3N.SENTINEL.EXISTS." .. n, n)
     end
     local cost = s(field("AT_Interrupt_Sentinel", "Cost"))
-    ctx:Check("S.P3N.SENTINEL.COST", "przerwanie: 2 Tricki, bez reakcji (D8)", contains(cost, "AT_Tricks:2") and not contains(cost, "Reaction"), "AT_Tricks:2", cost)
+    ctx:Check("S.P3N.SENTINEL.COST", "przerwanie: SENTINEL_COSTS[1] Tricki, bez reakcji (D8)", contains(cost, "AT_Tricks:" .. R.balance.SENTINEL_COSTS[1]) and not contains(cost, "Reaction"), "AT_Tricks:" .. R.balance.SENTINEL_COSTS[1], cost)
     checkField(ctx, "S.P3N.SENTINEL.ASK", "AT_Interrupt_Sentinel", "InterruptDefaultValue", {"Ask"})
     checkField(ctx, "S.P3N.SENTINEL.INVISIBLE", "AT_Interrupt_Sentinel", "InterruptFlags", {"InterruptWhileInvisible"})
     checkField(ctx, "S.P3N.SENTINEL.FAST_SHOT", "AT_Sentinel_Shot", "SpellAnimation", {",,;,,;eb054308-7fce-4b85-bf4c-7a0031fda7ac"})
     checkField(ctx, "S.P3N.SENTINEL.STANCE", SEN.STANCE, "Boosts", {"UnlockInterrupt(AT_Interrupt_Sentinel)"})
-    checkField(ctx, "S.P3N.SENTINEL.ENABLE", "AT_Interrupt_Sentinel", "EnableCondition", {"AT_SENTINEL_SPENT", "AT_SENTINEL_NEXT_4", "HasActionResource('AT_Tricks',4"})
+    checkField(ctx, "S.P3N.SENTINEL.ENABLE", "AT_Interrupt_Sentinel", "EnableCondition", {"AT_SENTINEL_SPENT", "AT_SENTINEL_NEXT_" .. R.balance.SENTINEL_COSTS[2], "HasActionResource('AT_Tricks'," .. R.balance.SENTINEL_COSTS[2]})
     checkField(ctx, "S.P3N.SENTINEL.ON_CAST", "AT_Interrupt_Sentinel", "InterruptContext", {"OnSpellCast"})
     -- strzal-oprawa nie jest zwyklym atakiem (Tempo, Showman)
     local basicSet = {}
@@ -194,21 +194,22 @@ T.Add("static", {id = "S.P3N.SENTINEL", name = "Straznik mroku (v4): postawa-prz
     done()
 end})
 
-T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt 2, potem 4, potem wyczerpany; nie kasuje Tempa (autor 2026-12-03); strzal nie zeruje Show", layer = "P3", run = function(ctx, done)
+T.Add("state", {id = "ST.P3N.SENTINEL", name = "Straznik: koszt SENTINEL_COSTS[1], potem [2], potem wyczerpany; nie kasuje Tempa (autor 2026-12-03); strzal nie zeruje Show", layer = "P3", run = function(ctx, done)
     local function plan(before)
         local p = SEN.Plan(before)
         return table.concat({p.cost, p.extra, s(p.next), s(p.spent), s(p.nextStatus), s(p.text)}, "/")
     end
+    local SC = R.balance.SENTINEL_COSTS
     local cases = {
-        {"FIRST", 0, "2/0/4/false/AT_SENTINEL_NEXT_4/AT_SENTINEL_TXT_4"},
-        {"SECOND", 1, "4/2/nil/true/nil/AT_SENTINEL_TXT_SPENT"},
+        {"FIRST", 0, ("%d/0/%d/false/AT_SENTINEL_NEXT_%d/AT_SENTINEL_TXT_%d"):format(SC[1], SC[2], SC[2], SC[2])},
+        {"SECOND", 1, ("%d/%d/nil/true/nil/AT_SENTINEL_TXT_SPENT"):format(SC[2], SC[2] - SC[1])},
     }
     for _, c in ipairs(cases) do
         local got = plan(c[2])
         ctx:Check("ST.P3N.SENTINEL.PLAN." .. c[1], c[1], got == c[3], c[3], got)
     end
-    ctx:Check("ST.P3N.SENTINEL.RANK", "bez rang: brak Rank/UNLIMITED/PER_ROUND, koszty 2, 4", SEN.Rank == nil and SEN.UNLIMITED == nil and SEN.PER_ROUND == nil
-        and table.concat(SEN.COSTS, ",") == "2,4", "brak, 2,4", table.concat(SEN.COSTS, ","))
+    ctx:Check("ST.P3N.SENTINEL.RANK", "bez rang: brak Rank/UNLIMITED/PER_ROUND, koszty = SENTINEL_COSTS", SEN.Rank == nil and SEN.UNLIMITED == nil and SEN.PER_ROUND == nil
+        and table.concat(SEN.COSTS, ",") == table.concat(SC, ","), "brak, " .. table.concat(SC, ","), table.concat(SEN.COSTS, ","))
     local f1 = SEN.Fresh({combat = "A", uses = 1}, "A")
     local f2 = SEN.Fresh({combat = "A", uses = 1}, "B")
     ctx:Check("ST.P3N.SENTINEL.FRESH", "ta sama walka zachowuje, nowa zeruje", f1.uses == 1 and f2.uses == 0, "1/0", f1.uses .. "/" .. f2.uses)
@@ -227,7 +228,7 @@ end})
 T.Add("static", {id = "S.P3N.VANISH", name = "Znikajacy lucznik (poz. 14): przerwanie, oprawa, niewidzialnosc, raz na walke", layer = "P3", run = function(ctx, done)
     for _, n in ipairs({"AT_VanishingArcher", "AT_Interrupt_Vanish", "AT_Vanish_Step", VAN.FROM, VAN.VANISHED}) do K.exists(ctx, "S.P3N.VANISH.EXISTS." .. n, n) end
     checkField(ctx, "S.P3N.VANISH.UNLOCK", "AT_VanishingArcher", "Boosts", {"UnlockInterrupt(AT_Interrupt_Vanish)"})
-    checkField(ctx, "S.P3N.VANISH.COST", "AT_Interrupt_Vanish", "Cost", {"ReactionActionPoint:1", "AT_Tricks:1"})
+    checkField(ctx, "S.P3N.VANISH.COST", "AT_Interrupt_Vanish", "Cost", {"ReactionActionPoint:1", "AT_Tricks:" .. R.balance.COST_VANISH})
     checkField(ctx, "S.P3N.VANISH.ORDER", "AT_Interrupt_Vanish", "Properties", {"AT_VANISH_FROM", "UseSpell(OBSERVER_OBSERVER,AT_Vanish_Step"})
     checkField(ctx, "S.P3N.VANISH.CD", "AT_Interrupt_Vanish", "Cooldown", {"OncePerCombat"})
     checkField(ctx, "S.P3N.VANISH.FIRST_INVIS", "AT_Vanish_Step", "SpellProperties", {"ApplyStatus(AT_VANISHED"})
@@ -279,13 +280,13 @@ T.Add("static", {id = "S.P4N.PRONE", name = "AT_PRONE (using PRONE) jako moj deb
 end})
 
 -- ================================================================ Przebijajacy strzal (poz. 8, AddSpells; tylko ranga I od 2026-12-04)
-T.Add("static", {id = "S.P4N.PIERCING", name = "Przebijajacy strzal: linia 20 m x 2 m, rzut na Sile, 2 Tricki, bez wariantow, tylko wrogowie", layer = "P4", run = function(ctx, done)
+T.Add("static", {id = "S.P4N.PIERCING", name = "Przebijajacy strzal: linia PIERCING_RANGE m x 2 m, rzut na Sile, COST_PIERCING Tricki, bez wariantow, tylko wrogowie", layer = "P4", run = function(ctx, done)
     for _, n in ipairs({"AT_Piercing_I"}) do
         K.exists(ctx, "S.P4N.PIERCING.EXISTS." .. n, n)
         eqField(ctx, "S.P4N.PIERCING.WIDTH." .. n, n, "Base", "2")
-        eqField(ctx, "S.P4N.PIERCING.RANGE." .. n, n, "Range", "20")
+        eqField(ctx, "S.P4N.PIERCING.RANGE." .. n, n, "Range", tostring(R.balance.PIERCING_RANGE))
         checkField(ctx, "S.P4N.PIERCING.ROLL." .. n, n, "SpellRoll", {"not SavingThrow(Ability.Strength", "context.Source.ProficiencyBonus", "GetModifier(context.Source.Charisma)"})
-        eqField(ctx, "S.P4N.PIERCING.COST." .. n, n, "UseCosts", "ActionPoint:1;AT_Tricks:2")
+        eqField(ctx, "S.P4N.PIERCING.COST." .. n, n, "UseCosts", "ActionPoint:1;AT_Tricks:" .. R.balance.COST_PIERCING)
         local cont = s(field(n, "ContainerSpells") or "")
         ctx:Check("S.P4N.PIERCING.NO_VARIANTS." .. n, n .. " bez kontenera wariantow (F3)", cont == "" or cont == "nil", "brak", cont)
         local surf = s(field(n, "SurfaceGrowInterval") or "")
@@ -307,27 +308,28 @@ T.Add("state", {id = "ST.P4N.PIERCE_PICK", name = "F3: losowa rodzina debuffu Pi
     ctx:Check("ST.P4N.PIERCE_PICK.ALL", "kazda rodzina osiagalna (" .. n .. ")", #seen == n and n == 4, 4, table.concat(seen, ","))
     ctx:Check("ST.P4N.PIERCE_PICK.EDGE", "r = 0 / 0.999: pierwsza / ostatnia rodzina", PIE.Pick(0) == PIE.FAMS[1].id and PIE.Pick(0.999) == PIE.FAMS[n].id,
         PIE.FAMS[1].id .. "/" .. PIE.FAMS[n].id, s(PIE.Pick(0)) .. "/" .. s(PIE.Pick(0.999)))
-    -- audyt B2 (2026-12-04): k20 od PIE.DC (10) bez ulatwienia, potem kubek: I(4) -> II(2), czysty cel I(1)
-    ctx:Check("ST.P4N.PIERCE_PICK.DC", "Przebicie: k20 od 10", PIE.DC == 10, 10, s(PIE.DC))
+    -- audyt B2 (2026-12-04): k20 od PIE.DC (K20_PIERCING_DC) bez ulatwienia, potem kubek: I na progu -> II(RESET), czysty cel I(add)
+    local BAL = R.balance
+    ctx:Check("ST.P4N.PIERCE_PICK.DC", "Przebicie: k20 od K20_PIERCING_DC", PIE.DC == BAL.K20_PIERCING_DC, BAL.K20_PIERCING_DC, s(PIE.DC))
     local function fixed(v) return function() return v end end
-    local o = {dc = PIE.DC, advantage = false, add = 1}
-    local d1 = DR.Decide(DR.FAMS, {"BLEEDING"}, {BLEEDING = {level = 1, turns = 4}}, {dc = o.dc, advantage = false, add = 1, rng = fixed(10)})
-    local d2 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = 1, rng = fixed(20)})
-    local d3 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = 1, rng = fixed(9)})
-    ctx:Check("ST.P4N.PIERCE_PICK.CUP", "k20 10: I(4) -> II/2, k20 20: czysty -> I/1", d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == 2
-        and d2.apply[1] == "AT_BANE_I" and d2.items[1].turns == 1, "AT_BLEEDING_II/2, AT_BANE_I/1",
+    local o = {dc = PIE.DC, advantage = false, add = BAL.CUP_ADD_TURNS}
+    local d1 = DR.Decide(DR.FAMS, {"BLEEDING"}, {BLEEDING = {level = 1, turns = BAL.CUP_LEVEL_UP_TURNS - BAL.CUP_ADD_TURNS}}, {dc = o.dc, advantage = false, add = o.add, rng = fixed(PIE.DC)})
+    local d2 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = o.add, rng = fixed(20)})
+    local d3 = DR.Decide(DR.FAMS, {"BANE"}, {}, {dc = o.dc, advantage = false, add = o.add, rng = fixed(PIE.DC - 1)})
+    ctx:Check("ST.P4N.PIERCE_PICK.CUP", "k20 = DC: I na progu -> II/CUP_RESET, k20 20: czysty -> I/add", d1.rolled and d1.apply[1] == "AT_BLEEDING_II" and d1.items[1].turns == BAL.CUP_RESET_TURNS
+        and d2.apply[1] == "AT_BANE_I" and d2.items[1].turns == BAL.CUP_ADD_TURNS, "AT_BLEEDING_II/" .. BAL.CUP_RESET_TURNS .. ", AT_BANE_I/" .. BAL.CUP_ADD_TURNS,
         s(d1.apply[1]) .. "/" .. s(d1.items[1] and d1.items[1].turns) .. ", " .. s(d2.apply[1]) .. "/" .. s(d2.items[1] and d2.items[1].turns))
-    ctx:Check("ST.P4N.PIERCE_PICK.FAIL9", "k20 9: bez debuffu, jeden rzut (bez ulatwienia)", d3.rolled and #d3.apply == 0 and d3.roll.b == nil,
+    ctx:Check("ST.P4N.PIERCE_PICK.FAIL9", "k20 DC-1: bez debuffu, jeden rzut (bez ulatwienia)", d3.rolled and #d3.apply == 0 and d3.roll.b == nil,
         "brak/1 kosc", s(d3.apply[1]) .. "/" .. (d3.roll and d3.roll.b == nil and "1 kosc" or "2 kosci"))
     done()
 end})
 
 -- ================================================================ Detonator (poz. 10, 3 Tricki, raz na walke, 12 m, 3 rozne DoT-y)
-T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy (3 DoT-y), bez rzutu, poz. 10, 3 Tricki, raz na walke, 12 m", layer = "P4", run = function(ctx, done)
+T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy (DoT-y), bez rzutu, poz. 10, COST_DETONATOR Tricki, raz na walke, DETONATOR_RANGE m", layer = "P4", run = function(ctx, done)
     for _, n in ipairs({"AT_Detonator", DET.STRIKE, DET.HIT, DET.DMG[1], DET.DMG[#DET.DMG], DET.REFUND, DET.MARK}) do K.exists(ctx, "S.P4N.DETO.EXISTS." .. n, n) end
-    eqField(ctx, "S.P4N.DETO.COST", "AT_Detonator", "UseCosts", "AT_Tricks:3")
+    eqField(ctx, "S.P4N.DETO.COST", "AT_Detonator", "UseCosts", "AT_Tricks:" .. R.balance.COST_DETONATOR)
     eqField(ctx, "S.P4N.DETO.COOLDOWN", "AT_Detonator", "Cooldown", "OncePerCombat")
-    eqField(ctx, "S.P4N.DETO.RANGE", "AT_Detonator", "TargetRadius", "12")
+    eqField(ctx, "S.P4N.DETO.RANGE", "AT_Detonator", "TargetRadius", tostring(R.balance.DETONATOR_RANGE))
     eqField(ctx, "S.P4N.DETO.TYPE", "AT_Detonator", "SpellType", "Target")
     local roll = field("AT_Detonator", "SpellRoll")
     ctx:Check("S.P4N.DETO.NOROLL", "bez rzutu na trafienie", roll == nil or s(roll) == "" or s(roll) == "[]", "brak", s(roll))
@@ -359,7 +361,7 @@ T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy 
     for k, n in ipairs(DET.DMG) do
         checkField(ctx, "S.P4N.DETO.DMG." .. n, n, "OnApplyFunctors", {("DealDamage(%dd10,Force"):format(2 * k)})
     end
-    checkField(ctx, "S.P4N.DETO.REFUND_FUNCTOR", DET.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks,3,0)"})
+    checkField(ctx, "S.P4N.DETO.REFUND_FUNCTOR", DET.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks," .. R.balance.TRICKS_DETONATOR_REFUND .. ",0)"})
     -- tiki DoT-ow = TickFunctors statusow (pole funktorow nieczytelne w grze; w atrapie sprawdzane)
     for st, def in pairs(DET.DOTS) do
         checkField(ctx, "S.P4N.DETO.TICKDATA." .. st, st, "TickFunctors", {("DealDamage(%dd4,%s)"):format(def.dice, def.type)})
@@ -450,8 +452,8 @@ T.Add("static", {id = "S.P4N.TARGETS", name = "F2/G1: cele Salwy (bez sojuszniko
             "not Ally() and not Item() (bez Character(): ziemia)", tc)
     end
     for _, n in ipairs({"AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"}) do
-        eqField(ctx, "S.P4N.VOLLEY.COST." .. n, n, "UseCosts", "ActionPoint:1;AT_Tricks:2")
-        eqField(ctx, "S.P4N.VOLLEY.RADIUS." .. n, n, "AreaRadius", "3")
+        eqField(ctx, "S.P4N.VOLLEY.COST." .. n, n, "UseCosts", "ActionPoint:1;AT_Tricks:" .. R.balance.COST_VOLLEY)
+        eqField(ctx, "S.P4N.VOLLEY.RADIUS." .. n, n, "AreaRadius", tostring(R.balance.VOLLEY_AREA_RADIUS))
     end
     local sp = field("AT_Volley_Base", "SpellProperties")
     if sp == nil then   -- funktory w SE v33 nieczytelne; pilnuje check_mod

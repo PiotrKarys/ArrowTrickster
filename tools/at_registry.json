@@ -13,37 +13,37 @@
     "moj_debuff": "status (pole statuses): debuff AT_ liczony jako moj (Lua: Moc, As w rekawie, Detonator, Straznik)",
     "ranga": "numer rangi spella (2/3; od 2026-12-04 tylko Gwozdz programu i Przetasowanie); zastepuje = spell nizszej rangi (zdejmuje gra: PassivesRemoved poprzedniego Mistrzostwa trikow)",
     "nastepny_nie_powtorka": "po uzyciu nastepny skill w tej turze nie liczy sie jako powtorka dla Showmana (Szybka reka III)",
-    "koszt_trikow": "liczone przez generator z pola koszt (Registry.lua)",
+    "koszt_trikow": "liczone przez generator z pola koszt (Registry.lua); liczby kosztu w Trikach w tools/balans.json (COST_*), tu makra {{VAL:}}/{{IDX:}}",
     "bez_uklonu": "Uklon nie obniza kosztu (decyzja autora A4, 2026-12-02): spell poza lista TRICKS, Bow.lua nie zuzywa na nim Uklonu"
   },
   "schemat": 2,
   "mod": {"nazwa": "ArrowTrickster", "prefiks": "AT_", "zasob": "AT_Tricks"},
   "spells": [
-    {"name": "AT_Lacerating", "poziom": 1, "warianty": ["AT_Lacerating_Bleed", "AT_Lacerating_Poison", "AT_Lacerating_Burn", "AT_Lacerating_Bane"], "koszt": "ActionPoint:1;AT_Tricks:1", "grupa_showmana": "LACERATING", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
-    {"name": "AT_Volley", "poziom": 2, "warianty": ["AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"], "koszt": "ActionPoint:1;AT_Tricks:2", "grupa_showmana": "VOLLEY", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Lacerating", "poziom": 1, "warianty": ["AT_Lacerating_Bleed", "AT_Lacerating_Poison", "AT_Lacerating_Burn", "AT_Lacerating_Bane"], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_LACERATING}}", "grupa_showmana": "LACERATING", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Volley", "poziom": 2, "warianty": ["AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_VOLLEY}}", "grupa_showmana": "VOLLEY", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
     {"name": "AT_UmbralStep", "poziom": 2, "warianty": [], "koszt": "BonusActionPoint:1", "neutralny_show": true},
     {"name": "AT_TakeABow", "poziom": 3, "wybor": "B", "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_walke": true, "neutralny_show": true},
     {"name": "AT_Sleight", "poziom": 5, "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_ture": true, "neutralny_show": true},
     {"name": "AT_Sleight_II", "poziom": 7, "ranga": 2, "zastepuje": "AT_Sleight", "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_ture": true, "neutralny_show": true},
     {"name": "AT_Sleight_III", "poziom": 11, "ranga": 3, "zastepuje": "AT_Sleight_II", "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_ture": true, "neutralny_show": true, "nastepny_nie_powtorka": true},
-    {"name": "AT_Aimed", "poziom": 5, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:2;Movement:3", "grupa_showmana": "AIMED", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "raz_na_ture": true, "zadaje_obrazenia": true, "moc": "pelna"},
-    {"name": "AT_Aimed_II", "poziom": 7, "ranga": 2, "zastepuje": "AT_Aimed", "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:2;Movement:3", "grupa_showmana": "AIMED", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "raz_na_ture": true, "zadaje_obrazenia": true, "moc": "pelna"},
-    {"name": "AT_Aimed_III", "poziom": 11, "ranga": 3, "zastepuje": "AT_Aimed_II", "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:2;Movement:3", "grupa_showmana": "AIMED", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "raz_na_ture": true, "zadaje_obrazenia": true, "moc": "pelna"},
-    {"name": "AT_Split", "poziom": 4, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:1", "grupa_showmana": "SPLIT", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Aimed", "poziom": 5, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_AIMED}};Movement:{{VAL:COST_AIMED_MOVEMENT}}", "grupa_showmana": "AIMED", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "raz_na_ture": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Aimed_II", "poziom": 7, "ranga": 2, "zastepuje": "AT_Aimed", "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_AIMED}};Movement:{{VAL:COST_AIMED_MOVEMENT}}", "grupa_showmana": "AIMED", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "raz_na_ture": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Aimed_III", "poziom": 11, "ranga": 3, "zastepuje": "AT_Aimed_II", "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_AIMED}};Movement:{{VAL:COST_AIMED_MOVEMENT}}", "grupa_showmana": "AIMED", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "raz_na_ture": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Split", "poziom": 4, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_SPLIT}}", "grupa_showmana": "SPLIT", "ma_rzut_na_trafienie": true, "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
     {"name": "AT_Split_Hop", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Split_Hop3", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Split_Hop4", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Split_Hop5", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
-    {"name": "AT_Piercing_I", "poziom": 8, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:2", "grupa_showmana": "PIERCING", "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
-    {"name": "AT_Detonator", "poziom": 10, "warianty": [], "koszt": "AT_Tricks:3", "grupa_showmana": "DETONATOR", "raz_na_walke": true, "zadaje_obrazenia": true, "moc": null, "bez_uklonu": true},
+    {"name": "AT_Piercing_I", "poziom": 8, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_PIERCING}}", "grupa_showmana": "PIERCING", "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Detonator", "poziom": 10, "warianty": [], "koszt": "AT_Tricks:{{VAL:COST_DETONATOR}}", "grupa_showmana": "DETONATOR", "raz_na_walke": true, "zadaje_obrazenia": true, "moc": null, "bez_uklonu": true},
     {"name": "AT_Detonator_Strike", "poziom": 10, "warianty": [], "koszt": "", "wewnetrzny": true},
     {"name": "AT_Sentinel_Shot", "poziom": 10, "warianty": [], "koszt": "", "wewnetrzny": true},
     {"name": "AT_Vanish_Step", "poziom": 14, "warianty": [], "koszt": "", "wewnetrzny": true},
     {"name": "AT_GrandFinale", "poziom": 20, "warianty": [], "koszt": "BonusActionPoint:1", "raz_na_walke": true, "neutralny_show": true}
   ],
   "interrupts": [
-    {"name": "AT_Interrupt_Sentinel", "poziom": 10, "koszt": "AT_Tricks:2", "rola": "przechwycenie Straznika mroku (koszt 2 w danych, drugie przechwycenie 4: nadwyzka w Mechanics/Sentinel.lua)"},
-    {"name": "AT_Interrupt_Vanish", "poziom": 14, "koszt": "ReactionActionPoint:1;AT_Tricks:1", "cooldown": "OncePerCombat", "rola": "reakcja Znikajacego lucznika (niewidzialnosc przez AT_Vanish_Step, teleport w Mechanics/Vanish.lua)"}
+    {"name": "AT_Interrupt_Sentinel", "poziom": 10, "koszt": "AT_Tricks:{{IDX:SENTINEL_COSTS:1}}", "rola": "przechwycenie Straznika mroku (koszt 1. przechwycenia w danych, drugie przechwycenie: nadwyzka w Mechanics/Sentinel.lua; liczby: balans.json SENTINEL_COSTS)"},
+    {"name": "AT_Interrupt_Vanish", "poziom": 14, "koszt": "ReactionActionPoint:1;AT_Tricks:{{VAL:COST_VANISH}}", "cooldown": "OncePerCombat", "rola": "reakcja Znikajacego lucznika (niewidzialnosc przez AT_Vanish_Step, teleport w Mechanics/Vanish.lua)"}
   ],
   "passives": [
     {"name": "AT_WeaponTrick", "poziom": 1, "rola": "ukryty hak OnAttack zwyklego ataku: AT_TEMPO_ATTACKED (Tempo, Showman) + AT_BASIC_HIT przy trafieniu (+1 Trick: Mechanics/Tempo.lua)"},
@@ -108,7 +108,6 @@
     {"name": "AT_VREQ_BLEED_BURN", "skill": "AT_Volley", "wariant": "AT_Volley_Embers", "rodziny": ["BLEEDING", "BURNING"]}
   ],
 
-  "splitting": {"_opis": "ZRODLO M.COSTS i M.HOP_RADIUS (P5, 2026-12-08): gen_registry.py eksportuje sekcje do Core/Registry.lua (R.splitting), Mechanics/Splitting.lua czyta tylko rejestr. doplata za trafiony cel k (cel 1 = strzal startowy); progi w danych (HasActionResource) = suma doplat", "koszty_skokow": [0, 1, 2, 2, 0], "promien_skoku": 9},
   "zwykle_ataki": ["Projectile_MainHandAttack", "Target_MainHandAttack", "Projectile_OffhandAttack", "Target_OffhandAttack"],
   "listy": {
     "ACE": {"opis": "skille z rzutem na trafienie (premia Showmana, Ostatni trik, krytyk drabinki)", "flaga": "ma_rzut_na_trafienie"},

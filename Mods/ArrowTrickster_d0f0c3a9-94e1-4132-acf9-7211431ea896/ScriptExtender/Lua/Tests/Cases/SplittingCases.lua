@@ -12,6 +12,14 @@ local S = Ext.Require("Mechanics/Splitting.lua")
 local s, has, empty = K.s, K.contains, K.empty
 local field = K.field
 
+-- balans (tools/balans.json): doplaty za kolejne cele i promien skoku; sumy liczone niezaleznie od modulu
+local HC = R.balance.SPLIT_HOP_COSTS
+local NT = #HC
+local HR = R.balance.SPLIT_HOP_RADIUS
+local function cumv(n) local x = 0 for i = 1, math.min(tonumber(n) or 0, NT) do x = x + HC[i] end return x end
+local CUMS = {}
+for i = 1, NT do CUMS[i] = cumv(i) end
+
 -- SE v33 zwraca pola funktorow jako Array<stats::FunctorGroup> (K.field -> nil): wtedy N/A, pilnuje check_mod.
 local function fcheck(ctx, id, name, v, cond, expected, actual)
     if v == nil then return ctx:NA(id, name, "pole funktorow nieczytelne w SE (sprawdza check_mod)") end
@@ -51,7 +59,7 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
     end
     -- koszt startowy: akcja + 1 Trick (doplaty skokow pobiera Lua)
     local uc = field("AT_Split", "UseCosts")
-    ctx:Check("S.SPLIT2.COST", "AT_Split: UseCosts akcja + 1 Trick", uc ~= nil and has(uc, "AT_Tricks:1") and has(uc, "ActionPoint:1"), "ActionPoint:1;AT_Tricks:1", s(uc))
+    ctx:Check("S.SPLIT2.COST", "AT_Split: UseCosts akcja + COST_SPLIT Trick", uc ~= nil and has(uc, "AT_Tricks:" .. R.balance.COST_SPLIT) and has(uc, "ActionPoint:1"), "ActionPoint:1;AT_Tricks:" .. R.balance.COST_SPLIT, s(uc))
     -- strzal startowy: obrazenia + zdarzenie Mocy w danych, Okulawienie przez Lua (k20)
     local ss = field("AT_Split", "SpellSuccess")
     fcheck(ctx, "S.SPLIT2.START_NO_SLOW", "AT_Split.SpellSuccess bez Okulawienia (Lua, k20)", ss, ss ~= nil and not has(ss, "ApplyStatus(" .. PFX .. "SLOWED"),
@@ -133,46 +141,60 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
     done()
 end})
 
--- P5 (2026-12-08): M.COSTS i M.HOP_RADIUS pochodza z rejestru (at_registry.json "splitting" -> Core/Registry.lua),
--- w Lua nie ma literałow; test pilnuje takze niezmienionych wartosci (zero zmian zachowania).
-T.Add("static", {id = "S.SPLIT2.REG", name = "Splitting: doplaty i promien z rejestru (P5)", layer = "L2", run = function(ctx, done)
-    local reg = R.splitting
-    ctx:Check("S.SPLIT2.REG.SECTION", "rejestr: sekcja splitting w Core/Registry.lua", type(reg) == "table", "tabela", s(type(reg)))
-    local costs = (type(reg) == "table" and reg.koszty_skokow) or {}
+-- Balans (2026-12-10): M.COSTS i M.HOP_RADIUS pochodza z tools/balans.json (R.balance.SPLIT_HOP_COSTS / SPLIT_HOP_RADIUS),
+-- w Lua nie ma literalow; test pilnuje zgodnosci modulu z balansem, nie konkretnych liczb.
+T.Add("static", {id = "S.SPLIT2.REG", name = "Splitting: doplaty i promien z balans.json", layer = "L2", run = function(ctx, done)
+    local bal = R.balance
+    ctx:Check("S.SPLIT2.REG.SECTION", "balans: SPLIT_HOP_COSTS i SPLIT_HOP_RADIUS w Core/Registry.lua",
+        type(bal.SPLIT_HOP_COSTS) == "table" and type(bal.SPLIT_HOP_RADIUS) == "number", "tabela/liczba",
+        s(type(bal.SPLIT_HOP_COSTS)) .. "/" .. s(type(bal.SPLIT_HOP_RADIUS)))
+    local costs = bal.SPLIT_HOP_COSTS or {}
     local same = #costs == #S.COSTS
     for i = 1, math.max(#costs, #S.COSTS) do
         if tonumber(costs[i]) ~= tonumber(S.COSTS[i]) then same = false end
     end
-    ctx:Check("S.SPLIT2.REG.COSTS", "M.COSTS = rejestr splitting.koszty_skokow", same,
+    ctx:Check("S.SPLIT2.REG.COSTS", "M.COSTS = balans.json SPLIT_HOP_COSTS", same,
         table.concat(costs, ","), table.concat(S.COSTS, ","))
-    ctx:Check("S.SPLIT2.REG.COSTS_LOCK", "wartosci bez zmian zachowania: 0/1/2/2/0 (sumy 0/1/3/5/5)",
-        table.concat(S.COSTS, ",") == "0,1,2,2,0", "0,1,2,2,0", table.concat(S.COSTS, ","))
-    ctx:Check("S.SPLIT2.REG.RADIUS", "M.HOP_RADIUS = rejestr splitting.promien_skoku",
-        type(reg) == "table" and tonumber(reg.promien_skoku) == S.HOP_RADIUS, s(type(reg) == "table" and reg.promien_skoku), s(S.HOP_RADIUS))
-    ctx:Check("S.SPLIT2.REG.RADIUS_LOCK", "promien bez zmian zachowania: 9 (= TargetRadius skokow)", S.HOP_RADIUS == 9, 9, s(S.HOP_RADIUS))
+    ctx:Check("S.SPLIT2.REG.COSTS_LOCK", "doplaty skokow = balans (tekstowo)",
+        table.concat(S.COSTS, ",") == table.concat(costs, ","), table.concat(costs, ","), table.concat(S.COSTS, ","))
+    ctx:Check("S.SPLIT2.REG.RADIUS", "M.HOP_RADIUS = balans.json SPLIT_HOP_RADIUS",
+        tonumber(bal.SPLIT_HOP_RADIUS) == S.HOP_RADIUS, s(bal.SPLIT_HOP_RADIUS), s(S.HOP_RADIUS))
+    ctx:Check("S.SPLIT2.REG.RADIUS_LOCK", "promien skoku = balans (SPLIT_HOP_RADIUS)", S.HOP_RADIUS == bal.SPLIT_HOP_RADIUS,
+        s(bal.SPLIT_HOP_RADIUS), s(S.HOP_RADIUS))
     ctx:Check("S.SPLIT2.REG.MAX", "MAX_TARGETS = liczba doplat", S.MAX_TARGETS == #S.COSTS, s(#S.COSTS), s(S.MAX_TARGETS))
     done()
 end})
 
 -- ---------------------------------------------------------------- state: funkcje czyste
-T.Add("state", {id = "ST.SPLIT2.COST", name = "Splitting: doplaty i progi (0/1/3/5/5)", layer = "L2", run = function(ctx, done)
-    local want = {0, 1, 3, 5, 5}
-    for n = 1, 5 do
+T.Add("state", {id = "ST.SPLIT2.COST", name = "Splitting: doplaty i progi (sumy z SPLIT_HOP_COSTS)", layer = "L2", run = function(ctx, done)
+    local want = CUMS
+    for n = 1, NT do
         ctx:Check("ST.SPLIT2.COST.CUM_" .. n, "suma doplat do celu " .. n, S.CumCost(n) == want[n], want[n], S.CumCost(n))
     end
     local g = S.Gates()
-    ctx:Check("ST.SPLIT2.COST.GATES", "progi w danych (cel 2, 3, 4, 5)", #g == 4 and g[1].need == 1 and g[2].need == 3 and g[3].need == 5
-        and g[4].need == 5, "1/3/5/5", ("%s/%s/%s/%s"):format(s(g[1] and g[1].need), s(g[2] and g[2].need), s(g[3] and g[3].need), s(g[4] and g[4].need)))
+    local gotG, wantG, gok = {}, {}, #g == NT - 1
+    for i = 2, NT do
+        wantG[#wantG + 1] = CUMS[i]
+        gotG[#gotG + 1] = s(g[i - 1] and g[i - 1].need)
+        if not (g[i - 1] and g[i - 1].need == CUMS[i]) then gok = false end
+    end
+    ctx:Check("ST.SPLIT2.COST.GATES", "progi w danych (cele 2..MAX = sumy doplat)", gok, table.concat(wantG, "/"), table.concat(gotG, "/"))
     -- {n trafionych, Tricki (bez niepobranych doplat), dalej?, powod}
     for _, c in ipairs({
-        {1, 0, false, "no_tricks"}, {1, 1, true}, {2, 1, false, "no_tricks"}, {2, 2, false, "no_tricks"}, {2, 3, true},
-        {3, 4, false, "no_tricks"}, {3, 5, true}, {4, 5, true}, {4, 0, false, "no_tricks"}, {5, 9, false, "max"},
+        {1, CUMS[2] - 1, false, "no_tricks"}, {1, CUMS[2], true}, {2, CUMS[2], false, "no_tricks"}, {2, CUMS[3] - 1, false, "no_tricks"}, {2, CUMS[3], true},
+        {3, CUMS[4] - 1, false, "no_tricks"}, {3, CUMS[4], true}, {4, CUMS[NT], true}, {4, 0, false, "no_tricks"}, {NT, CUMS[NT] + 4, false, "max"},
     }) do
         local ok, why = S.CanContinue(c[1], c[2])
         ctx:Check(("ST.SPLIT2.COST.CONT_%d_%d"):format(c[1], c[2]), ("po %d celach, Tricki %d"):format(c[1], c[2]),
             ok == c[3] and (c[4] == nil or why == c[4]), s(c[3]) .. " " .. s(c[4] or ""), s(ok) .. " " .. s(why or ""))
     end
-    for _, c in ipairs({{0, 1}, {1, 2}, {2, 2}, {3, 3}, {4, 3}, {5, 5}, {11, 5}}) do
+    local mt = {}
+    for _, p in ipairs({0, CUMS[2], CUMS[3] - 1, CUMS[3], CUMS[4] - 1, CUMS[NT], CUMS[NT] + 6}) do   -- model: najwiecej celow k, ktorych suma doplat miesci sie w puli (min. 1)
+        local k = 1
+        for i = 1, NT do if CUMS[i] <= p then k = i end end
+        mt[#mt + 1] = {p, k}
+    end
+    for _, c in ipairs(mt) do
         ctx:Check("ST.SPLIT2.COST.MAX_" .. c[1], ("Tricki %d: maks. celow przy samych trafieniach"):format(c[1]),
             S.MaxTargetsFor(c[1]) == c[2], c[2], S.MaxTargetsFor(c[1]))
     end
@@ -181,27 +203,28 @@ end})
 
 -- Diagnostyka zatrzymania lancucha (cel skoku wybiera silnik - nie ma reguly "najblizszy", sa tylko liczby do analizy).
 T.Add("state", {id = "ST.SPLIT2.REMAIN", name = "Splitting: nietrafieni wrogowie w zasiegu ostatniego celu (diagnostyka)", layer = "L2", run = function(ctx, done)
+    local k = HR / 9   -- uklad liczony z promienia skoku (skalowany: 9 m = bazowy uklad testu)
     local cands = {
         {g = "a", x = 0, y = 0, z = 0, enemy = true},
-        {g = "b", x = 4, y = 0, z = 0, enemy = true},
-        {g = "c", x = 0, y = 0, z = 3, enemy = true},
-        {g = "d", x = 8.9, y = 0, z = 0, enemy = true},
-        {g = "e", x = 9.5, y = 0, z = 0, enemy = true},
+        {g = "b", x = 4 * k, y = 0, z = 0, enemy = true},
+        {g = "c", x = 0, y = 0, z = 3 * k, enemy = true},
+        {g = "d", x = 8.9 * k, y = 0, z = 0, enemy = true},
+        {g = "e", x = 9.5 * k, y = 0, z = 0, enemy = true},
         {g = "f", x = 1, y = 0, z = 0, enemy = false},
         {g = "h", x = 1, y = 0, z = 1, enemy = true, dead = true},
     }
     local P = {0, 0, 0}
     local function names(l) local o = {} for _, c in ipairs(l) do o[#o + 1] = c.g end return table.concat(o, ",") end
     local left, vin = S.Remaining(P, cands, {a = true})
-    ctx:Check("ST.SPLIT2.REMAIN.SORTED", "wrogowie zywi, nietrafieni, w 9 m, od najblizszego (sam punkt odniesienia pominiety)",
+    ctx:Check("ST.SPLIT2.REMAIN.SORTED", "wrogowie zywi, nietrafieni, w promieniu skoku, od najblizszego (sam punkt odniesienia pominiety)",
         names(left) == "c,b,d" and vin == 0, "c,b,d / trafionych 0", names(left) .. " / " .. vin)
     left, vin = S.Remaining(P, cands, {a = true, c = true, b = true})
     ctx:Check("ST.SPLIT2.REMAIN.VISITED", "trafieni liczeni osobno (hipoteza: silnik losuje takze trafionych)",
         names(left) == "d" and vin == 2, "d / 2", names(left) .. " / " .. vin)
-    left = S.Remaining({4, 0, 0}, cands, {a = true, b = true, c = true, d = true})
-    ctx:Check("ST.SPLIT2.REMAIN.FROM_PREV", "zasieg od ostatniego celu (9,5 m od a ma e w 5,5 m)", names(left) == "e", "e", names(left))
+    left = S.Remaining({4 * k, 0, 0}, cands, {a = true, b = true, c = true, d = true})
+    ctx:Check("ST.SPLIT2.REMAIN.FROM_PREV", "zasieg od ostatniego celu (e poza promieniem od a, ale w promieniu od b)", names(left) == "e", "e", names(left))
     left = S.Remaining(P, cands, {a = true, b = true, c = true, d = true})
-    ctx:Check("ST.SPLIT2.REMAIN.RADIUS_OUT", "9,5 m poza zasiegiem, sojusznik i trup pominiete", #left == 0, 0, #left)
+    ctx:Check("ST.SPLIT2.REMAIN.RADIUS_OUT", "poza promieniem skoku, sojusznik i trup pominiete", #left == 0, 0, #left)
     left = S.Remaining(nil, cands, {})
     ctx:Check("ST.SPLIT2.REMAIN.NOPOS", "brak pozycji = pusto", #left == 0, 0, #left)
     done()
@@ -306,61 +329,63 @@ T.Add("state", {id = "ST.SPLIT2.CHAIN", name = "Splitting: lancuch (reduktor, at
             s(r.ch.reason), r.rolls, r.ladder, r.latecrit, r.stray, r.anomaly)
         ctx:Check("ST.SPLIT2.CHAIN." .. id, name, got == want, want, got)
     end
-    chk("FULL5", "5 trafien (Tricki 5): doplata 5, koniec max, przeniesienie raz",
-        sim({{"hit", "t1"}, {"hit", "t2"}, {"hit", "t3"}, {"hit", "t4"}, {"hit", "t5"}}, {carry = "BLEEDING", tricks = 5}),
-        "hits=5 due=5 reason=max rolls=[1:t1= 2:t2=BLEEDING 3:t3=BLEEDING 4:t4=BLEEDING 5:t5=BLEEDING] ladder=0 latecrit=0 stray=0 anomaly=0")
-    chk("AFTER_MAX", "zdarzenie po 5. celu (pocisk w locie): ignorowane",
-        sim({{"hit", "t1"}, {"hit", "t2"}, {"hit", "t3"}, {"hit", "t4"}, {"hit", "t5"}, {"hit", "t6"}}, {tricks = 5}),
-        "hits=5 due=5 reason=max rolls=[1:t1= 2:t2= 3:t3= 4:t4= 5:t5=] ladder=0 latecrit=0 stray=1 anomaly=0")
+    local function hitsN(n) local e = {} for i = 1, n do e[i] = {"hit", "t" .. i} end return e end
+    local function rollsN(n, carry) local o = {} for i = 1, n do o[i] = i .. ":t" .. i .. "=" .. ((i >= 2 and carry) or "") end return table.concat(o, " ") end
+    chk("FULL5", NT .. " trafien (Tricki = suma doplat): doplata = suma, koniec max, przeniesienie raz",
+        sim(hitsN(NT), {carry = "BLEEDING", tricks = CUMS[NT]}),
+        ("hits=%d due=%d reason=max rolls=[%s] ladder=0 latecrit=0 stray=0 anomaly=0"):format(NT, CUMS[NT], rollsN(NT, "BLEEDING")))
+    chk("AFTER_MAX", "zdarzenie po ostatnim celu (pocisk w locie): ignorowane",
+        sim(hitsN(NT + 1), {tricks = CUMS[NT]}),
+        ("hits=%d due=%d reason=max rolls=[%s] ladder=0 latecrit=0 stray=1 anomaly=0"):format(NT, CUMS[NT], rollsN(NT, "")))
     local r = sim({{"hit", "t1"}, {"hit", "t2"}, {"hit", "t3"}}, {carry = "POISONED"})
     ctx:Check("ST.SPLIT2.CHAIN.CARRY_ONCE", "odczyt debuffow 1. celu raz na lancuch", r.carryCalls == 1, 1, r.carryCalls)
     chk("HOP_MISS", "pudlo skoku: stop, bez doplaty za pudlo, bez rzutu i obrazen",
-        sim({{"hit", "t1"}, {"hit", "t2"}, {"miss", "t3"}}, {tricks = 5}),
-        "hits=2 due=1 reason=miss rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"hit", "t2"}, {"miss", "t3"}}, {tricks = CUMS[NT]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=miss rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("STRAY_AFTER_MISS", "pocisk w locie po pudle (spawn z danych o skok za pozno): trafienie ignorowane",
-        sim({{"hit", "t1"}, {"miss", "t2"}, {"hit", "t3"}}, {tricks = 5}),
+        sim({{"hit", "t1"}, {"miss", "t2"}, {"hit", "t3"}}, {tricks = CUMS[NT]}),
         "hits=1 due=0 reason=miss rolls=[1:t1=] ladder=0 latecrit=0 stray=1 anomaly=0")
     chk("FIRST_MISS", "pudlo 1. celu: bez skokow",
-        sim({{"miss", "t1"}}, {tricks = 5}),
+        sim({{"miss", "t1"}}, {tricks = CUMS[NT]}),
         "hits=0 due=0 reason=first_miss rolls=[] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("FIRST_CRIT", "krytyk 1. celu (samo CRIT) = szczebel drabinki (raz) + trafienie",
-        sim({{"crit", "t1"}, {"hit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1=! 2:t2=] ladder=1 latecrit=0 stray=0 anomaly=0")
+        sim({{"crit", "t1"}, {"hit", "t2"}}, {tricks = CUMS[2]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t1=! 2:t2=] ladder=1 latecrit=0 stray=0 anomaly=0")
     chk("FIRST_CRIT_LEGACY", "krytyk 1. celu po HIT (stare dane): drabinka raz, trafienie raz",
-        sim({{"hit", "t1"}, {"crit", "t1"}, {"hit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=1 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"crit", "t1"}, {"hit", "t2"}}, {tricks = CUMS[2]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t1= 2:t2=] ladder=1 latecrit=0 stray=0 anomaly=0")
     chk("HOP_CRIT", "krytyk skoku (samo CRIT): trafienie z flaga krytyku, bez drabinki (P2: krytyki skokow zostaja)",
-        sim({{"hit", "t1"}, {"crit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=!] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"crit", "t2"}}, {tricks = CUMS[2]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t1= 2:t2=!] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("HOP_CRIT_LEGACY", "krytyk skoku po HIT: obrazenia juz poszly bez krytyka (latecrit, dane maja rozlaczac)",
-        sim({{"hit", "t1"}, {"hit", "t2"}, {"crit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=1 stray=0 anomaly=0")
-    chk("NO_TRICKS_0", "Tricki 0: tylko 1. cel",
-        sim({{"hit", "t1"}}, {tricks = 0}),
+        sim({{"hit", "t1"}, {"hit", "t2"}, {"crit", "t2"}}, {tricks = CUMS[2]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=1 stray=0 anomaly=0")
+    chk("NO_TRICKS_0", "za malo Trickow na 2. cel: tylko 1. cel",
+        sim({{"hit", "t1"}}, {tricks = CUMS[2] - 1}),
         "hits=1 due=0 reason=no_tricks rolls=[1:t1=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("NO_TARGET", "stac na skok, brak wroga w zasiegu",
-        sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = 4, remaining = 0}),
-        "hits=2 due=1 reason=no_target rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = CUMS[3], remaining = 0}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_target rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("ENGINE", "stac i byl wrog w zasiegu, a silnik nie skoczyl: 'engine' (diagnostyka zatrzymania)",
-        sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = 4, remaining = 2}),
-        "hits=2 due=1 reason=engine rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = CUMS[3], remaining = 2}),
+        "hits=2 due=" .. CUMS[2] .. " reason=engine rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("UNKNOWN", "stac, brak diagnostyki (API niedostepne): 'stopped'",
-        sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = 4}),
-        "hits=2 due=1 reason=stopped rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"hit", "t2"}}, {tricks = CUMS[3]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=stopped rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("DUPLICATE", "powtorzone zdarzenie tego samego celu: bez skutku",
-        sim({{"hit", "t1"}, {"hit", "t1"}, {"hit", "t2"}, {"hit", "t2"}}, {tricks = 2}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t1"}, {"hit", "t1"}, {"hit", "t2"}, {"hit", "t2"}}, {tricks = CUMS[3] - 1}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("FIRST_EVENT_LOST", "brak zdarzenia 1. celu (pierwsze na t2): 1. cel wywnioskowany",
-        sim({{"hit", "t2"}}, {tricks = 1}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t2"}}, {tricks = CUMS[2]}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t1= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     chk("NO_TARGET1", "bez UsingSpellOnTarget: 1. cel = pierwsze zdarzenie",
-        sim({{"hit", "t9"}, {"hit", "t2"}}, {tricks = 1, target1 = false}),
-        "hits=2 due=1 reason=no_tricks rolls=[1:t9= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
+        sim({{"hit", "t9"}, {"hit", "t2"}}, {tricks = CUMS[2], target1 = false}),
+        "hits=2 due=" .. CUMS[2] .. " reason=no_tricks rolls=[1:t9= 2:t2=] ladder=0 latecrit=0 stray=0 anomaly=0")
     done()
 end})
 
--- audyt B6 (decyzja autora 2026-12-04): przeniesienie debuffu na skok = k20 od 10 bez ulatwienia (jak Salwa i Przebicie).
-T.Add("state", {id = "ST.SPLIT2.CARRY_DC", name = "Splitting: przeniesienie debuffu k20 od 10 bez ulatwienia (B6)", layer = "L2", run = function(ctx, done)
+-- audyt B6 (decyzja autora 2026-12-04): przeniesienie debuffu na skok = k20 od K20_SPLIT_CARRY_DC bez ulatwienia (jak Salwa i Przebicie).
+T.Add("state", {id = "ST.SPLIT2.CARRY_DC", name = "Splitting: przeniesienie debuffu k20 od K20_SPLIT_CARRY_DC bez ulatwienia (B6)", layer = "L2", run = function(ctx, done)
     local real = S.GetDebuffRoll()
     local seen = nil
     S.SetDebuffRoll({VERSION = "spy", RollAndApply = function(caster, target, ids, opts)
@@ -371,7 +396,7 @@ T.Add("state", {id = "ST.SPLIT2.CARRY_DC", name = "Splitting: przeniesienie debu
     S.SetDebuffRoll(real)
     ctx:Check("ST.SPLIT2.CARRY_DC.CALL", "RollAndApply wolane dla skoku", ok and seen ~= nil, "wywolanie", ok and s(seen ~= nil) or s(res))
     local o = seen and seen.opts or {}
-    ctx:Check("ST.SPLIT2.CARRY_DC.DC", "prog k20 = Splitting.CARRY_DC = 10", o.dc == 10 and S.CARRY_DC == 10, 10, s(o.dc))
+    ctx:Check("ST.SPLIT2.CARRY_DC.DC", "prog k20 = Splitting.CARRY_DC = balans K20_SPLIT_CARRY_DC", o.dc == R.balance.K20_SPLIT_CARRY_DC and S.CARRY_DC == R.balance.K20_SPLIT_CARRY_DC, R.balance.K20_SPLIT_CARRY_DC, s(o.dc))
     ctx:Check("ST.SPLIT2.CARRY_DC.ADV", "bez ulatwienia (advantage = false)", o.advantage == false, "false", s(o.advantage))
     ctx:Check("ST.SPLIT2.CARRY_DC.WHY", "napis logu split#2", o.why == "split#2", "split#2", s(o.why))
     local okE, resE = pcall(S.RollDebuffs, {caster = "c1"}, {index = 3, target = "t3", ids = {}})
@@ -435,10 +460,10 @@ T.Add("live", {id = "L2.SPLIT2", name = "Splitting: lancuch, obrazenia skokow, d
                 end)
             end) end,
             -- pelna pula (do 5): 3 manekiny = 3 cele, doplata 1 + 2, przeniesiona Krwawa rana (priorytet nad Toksyna)
-            cast(function() return math.min(max or 0, 5) end, function()
+            cast(function() return math.min(max or 0, NT) end, function()
                 ctx:Apply(ds[1], "AT_BLEEDING_I", 3) ctx:Apply(ds[1], "AT_POISONED_I", 3)
             end, function(l)
-                local t = math.min(max or 0, 5)
+                local t = math.min(max or 0, NT)
                 local maxT = S.MaxTargetsFor(t)
                 local wantHits = math.min(3, maxT)
                 -- silnik sam wybiera kolejny cel (dowolny wrog w 9 m): moga trafic sie obce postacie z otoczenia testu
@@ -493,17 +518,17 @@ T.Add("live", {id = "L2.SPLIT2", name = "Splitting: lancuch, obrazenia skokow, d
                 ctx:Check("L2.SPLIT2.CLEANUP", "AT_SPLIT_VISITED zdjety po lancuchu", visited == 0, 0, visited)
                 ctx:Check("L2.SPLIT2.CLEANUP_STOP", "AT_SPLIT_STOP zdjety ze strzelca", not U.HasStatus(ctx.char, S.STOP), "brak", s(U.HasStatus(ctx.char, S.STOP)))
             end),
-            -- blokada: Tricki 1 -> 2 cele (prog celu 3 = 3), doplata 1, zostaje 0
-            cast(1, nil, function(l)
-                ctx:Check("L2.SPLIT2.GATE_1", "Tricki 1: 2 cele, doplata 1", l.hits == 2 and l.charged == 1 and ctx:Tricks() == 0,
-                    "2 cele, 1, Tricki 0", ("%d cele, %s, Tricki %s"):format(l.hits, s(l.charged), s(ctx:Tricks())), orderTxt(l))
+            -- blokada: Tricki = suma na 2 cele (prog 3. celu wyzej), doplata = suma, zostaje 0
+            cast(CUMS[2], nil, function(l)
+                ctx:Check("L2.SPLIT2.GATE_1", "Tricki = prog 2. celu: 2 cele, doplata = suma", l.hits == 2 and l.charged == CUMS[2] and ctx:Tricks() == 0,
+                    "2 cele, " .. CUMS[2] .. ", Tricki 0", ("%d cele, %s, Tricki %s"):format(l.hits, s(l.charged), s(ctx:Tricks())), orderTxt(l))
             end),
-            cast(0, nil, function(l)
-                ctx:Check("L2.SPLIT2.GATE_0", "Tricki 0: tylko 1. cel, bez doplaty", l.hits == 1 and l.charged == 0 and ctx:Tricks() == 0,
+            cast(CUMS[2] - 1, nil, function(l)
+                ctx:Check("L2.SPLIT2.GATE_0", "Tricki ponizej progu 2. celu: tylko 1. cel, bez doplaty", l.hits == 1 and l.charged == 0 and ctx:Tricks() == 0,
                     "1 cel, 0", ("%d cele, %s, Tricki %s"):format(l.hits, s(l.charged), s(ctx:Tricks())), orderTxt(l))
             end),
             -- pudlo skoku: KP +100 na m2 i m3 (ktorykolwiek silnik wybierze), Ace: znacznik na chybionym celu, brak obrazen
-            cast(function() return math.min(max or 0, 5) end, function()
+            cast(function() return math.min(max or 0, NT) end, function()
                 ctx:Boost(ds[2], "AC(100)") ctx:Boost(ds[3], "AC(100)")
                 ctx.splitHpBefore = {}
                 for _, d in ipairs(ds) do ctx.splitHpBefore[U.Guid(d)] = U.HP(d) end

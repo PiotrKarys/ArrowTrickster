@@ -21,15 +21,15 @@ local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 local M = {}
 
 M.VERSION = "volley2"
-M.DC = 10                 -- k20 od 10 (55%), bez ulatwienia (decyzja autora 2026-12-04)
-M.SHOTS_MIN = 2
-M.SHOTS_MAX = 3
+M.DC = R.balance.K20_VOLLEY_DC   -- balans.json; k20 od 10 (55%), bez ulatwienia (decyzja autora 2026-12-04)
+M.SHOTS_MIN = R.balance.VOLLEY_SHOTS_MIN   -- balans.json
+M.SHOTS_MAX = R.balance.VOLLEY_SHOTS_MAX
 M.SHOT_MS = 600           -- odstep strzal: > DebuffRoll.STAGGER_MS (debuff przed nastepna), cala seria < DebuffRoll.PENDING_MS
 M.SHOT_STATUS = "AT_VOLLEY_SHOT_%d"   -- obrazenia strzaly k >= 2 (dane: Status_BOOST.txt)
 M.SHOT_CRIT = "AT_VOLLEY_SHOT_CRIT"   -- trafienie krytyczne strzaly k >= 2: 2k4
 M.TXT = {hit = "AT_VOLLEY_TXT_HIT", crit = "AT_VOLLEY_TXT_CRIT", miss = "AT_VOLLEY_TXT_MISS"}   -- napisy nad celem
 M.TXT_SEC = 6.0           -- czas napisu (jak DebuffRoll.SHOW_SEC)
-M.FALLBACK_AC = 13        -- KP nieczytelne (U.ArmorClass nil): typowy przeciwnik (decyzja autora 2026-12-04)
+M.FALLBACK_AC = 13   -- TECH: KP nieczytelne (U.ArmorClass nil): typowy przeciwnik (decyzja autora 2026-12-04)
 
 -- Zadanie -> para rodzin (R.debuffFamilies), z rejestru (zadania_debuffow, skill AT_Volley; audyt E). Wariant -> zadanie: rejestr
 -- (pole wariant), dane: SpellSuccess wariantu konczy sie tym zadaniem (check_mod).

@@ -289,7 +289,7 @@ T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej
             step(1), step(2), step(3),
             function(nxt)
                 local cur = QT.CurrentCost(ctx.char)
-                ctx:Check("L2.QUICK.NEXT_8", "po 3 uzyciach: prog 8", cur == 8, 8, s(cur))
+                ctx:Check("L2.QUICK.NEXT_8", "po 3 uzyciach: ostatni prog QUICK_COSTS", cur == R.balance.QUICK_COSTS[math.min(4, #R.balance.QUICK_COSTS)], R.balance.QUICK_COSTS[math.min(4, #R.balance.QUICK_COSTS)], s(cur))
                 ctx:Unforce()
                 nxt()
             end,
@@ -342,7 +342,7 @@ T.Add("live", {id = "L3.CURTAIN", name = "Kurtyna: Tarcza przy wejsciu do walki,
         local again = SH.Curtain(ctx.char, nil, "test")
         ctx:Check("L3.CURTAIN.ONCE", "drugie wywolanie w tej samej walce: bez Tarczy", again == "done", "done", s(again))
         local cap = SH.Cap(ctx.classLevel, true)
-        ctx:Check("L3.CURTAIN.CAP", "limit Tarczy 4 x poziom", cap == 4 * ctx.classLevel, 4 * ctx.classLevel, s(cap))
+        ctx:Check("L3.CURTAIN.CAP", "limit Tarczy = CURTAIN_CAP_PER_LEVEL x poziom", cap == R.balance.CURTAIN_CAP_PER_LEVEL * ctx.classLevel, R.balance.CURTAIN_CAP_PER_LEVEL * ctx.classLevel, s(cap))
         done()
     end})
 
@@ -487,14 +487,14 @@ T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki
                             local au0 = Audience.Stats().refunds or 0
                             -- Osi.ApplyDamage(target, amount, type, source): Gustav Act1_CAMP_GoblinHuntCelebration.txt:625
                             U.Osi("ApplyDamage", d, 9999, "Force", ctx.char)
-                            ctx:Poll(4000, function() return (ctx:Tricks() or 0) >= a + 3 end, function()
+                            ctx:Poll(4000, function() return (ctx:Tricks() or 0) >= a + R.balance.TRICKS_DETONATOR_REFUND end, function()
                                 local killed = ((TC.Stats() or {}).kills or 0) > k0
                                 local au = (Audience.Stats().refunds or 0) - au0
                                 if not killed then
-                                    ctx:Skip("L4.DETO.KILL_REFUND", "zabojstwo ciosem: +3",
+                                    ctx:Skip("L4.DETO.KILL_REFUND", "zabojstwo ciosem: zwrot z balansu",
                                         "brak KilledBy z postacia AT (manekin nie zginal od Osi.ApplyDamage albo zabojca nie jest postacia)")
                                 else
-                                    balance(ctx, "L4.DETO.KILL_REFUND", ("zabojstwo w %d ms po ciosie: +3 Tricki"):format(DET.KILL_MS), a + 3 + au, sn,
+                                    balance(ctx, "L4.DETO.KILL_REFUND", ("zabojstwo w %d ms po ciosie: +%d Tricki"):format(DET.KILL_MS, R.balance.TRICKS_DETONATOR_REFUND), a + R.balance.TRICKS_DETONATOR_REFUND + au, sn,
                                         au > 0 and ("w tym Publicznosc +" .. au) or nil)
                                 end
                                 if killed then dropDummy(ctx, d) end

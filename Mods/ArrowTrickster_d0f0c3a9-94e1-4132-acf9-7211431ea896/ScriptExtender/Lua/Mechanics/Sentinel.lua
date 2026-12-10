@@ -22,11 +22,13 @@ M.SHOT = "AT_Sentinel_Shot"
 M.STANCE = "AT_SENTINEL_STANCE"
 M.HIT = "AT_SENTINEL_HIT"
 M.SPENT = "AT_SENTINEL_SPENT"
-M.DATA_COST = 2                                  -- koszt w danych (AT_Interrupt_Sentinel.Cost)
--- Koszt kolejnych przechwycen w walce: 2, 4, potem wyczerpany.
-M.COSTS = {2, 4}
-M.NEXT = {[4] = "AT_SENTINEL_NEXT_4"}
-M.TEXT = {[4] = "AT_SENTINEL_TXT_4"}
+M.DATA_COST = R.balance.SENTINEL_COSTS[1]         -- koszt w danych (AT_Interrupt_Sentinel.Cost; balans.json SENTINEL_COSTS[1])
+-- Koszt kolejnych przechwycen w walce (balans.json SENTINEL_COSTS), potem wyczerpany.
+M.COSTS = {}
+for i, v in ipairs(R.balance.SENTINEL_COSTS) do M.COSTS[i] = v end
+-- Status progu nastepnego przechwycenia (drugi koszt; pierwszy jest w danych): AT_SENTINEL_NEXT_<koszt>.
+M.NEXT = {[M.COSTS[2]] = ("AT_SENTINEL_NEXT_%d"):format(M.COSTS[2])}
+M.TEXT = {[M.COSTS[2]] = ("AT_SENTINEL_TXT_%d"):format(M.COSTS[2])}
 M.TEXT_SPENT = "AT_SENTINEL_TXT_SPENT"
 M.TEXT_SEC = 6.0
 
@@ -235,7 +237,7 @@ Events.Command("at_sentinel", function(arg)
     local nxt = {}
     for n, s in pairs(M.NEXT) do if U.HasStatus(char, s) then nxt[#nxt + 1] = n end end
     Log.Info("sentinel: postac", g, "postawa", U.HasStatus(char, M.STANCE), "wyczerpany",
-        U.HasStatus(char, M.SPENT), "prog", #nxt > 0 and table.concat(nxt, ",") or "2", "stan", M.Load(g) or "-",
+        U.HasStatus(char, M.SPENT), "prog", #nxt > 0 and table.concat(nxt, ",") or tostring(M.COSTS[1]), "stan", M.Load(g) or "-",
         "Tricki", tostring(amount) .. "/" .. tostring(max), "walka", U.InCombat(char))
     Log.Info("sentinel: ostatnie", last[g] or "brak")
     Log.Info("sentinel: liczniki", M.Stats())

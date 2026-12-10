@@ -1,0 +1,497 @@
+{
+  "_opis": "Powiazania tekstow loca z kluczami tools/balans.json. check_mod.py renderuje fragmenty i sprawdza, ze wystepuja w tekscie uchwytu (EN i PL). Po zmianie wartosci w balans.json popraw tekst w english.xml i polish.xml.",
+  "_skladnia": "{KLUCZ} = wartosc skalarna; {KLUCZ.N} = element N listy (od 1); {KLUCZ.abs} = wartosc bezwzgledna; {KLUCZ.dice} = ostatnia kosc NdM z formuly (w PL renderowana jako NkM); {KLUCZ.minus} = liczba po pierwszym '-' w formule. Tekst porownywany po usunieciu znacznikow &lt;...&gt;.",
+  "powiazania": [
+    {
+      "uchwyt": "h074c73e9g8d03g4ffcgb10egbeeba5158bde",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h6b51ff5cgf646g4637g94b6g84269016d370",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h8e080259g0d7eg4124gbe55g1e3f315744f5",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hd21e3378g1791g40b8g8080g90aefa7c0c99",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hde36a281gdf8ag4bebg984egeb829594c574",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "he68b5905gd202g4b85ga302g6c0d78c2b993",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h1d4598f6g44ffg4215ga571gacc63f85c494",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hf61c2b48ga30bg48feg9e6agecd4c7910e77",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h8e2f2634g8448g415eg81fdg8cb7fdbd9dca",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hf49c6d3fg3674g45f2g98f5g8e1ca82d109d",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h8c8962f0g094ag4682gaf0dg8193a9c57b6b",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hca918e1dgd964g4c75g9a41gb3d703a8bf36",
+      "opis": "opis statusu debuffu: prog skoku kubka (tury, tury po skoku)",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "ha0048112g3603g47dbg984eg75ddfa84f13d",
+      "opis": "Zguba I: kosc kary i kubek",
+      "en": [
+        "Subtracts 1d{BANE_I_DIE} from Attack Rolls",
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "Odejmuje 1k{BANE_I_DIE} od testów ataku",
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h4541b3a2gace4g4175g932bg08231f803841",
+      "opis": "Zguba II: kosc kary i maks. tur kubka",
+      "en": [
+        "Subtracts 1d{BANE_II_DIE} from Attack Rolls",
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "Odejmuje 1k{BANE_II_DIE} od testów ataku",
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "hafe8b471g8670g4ee8g835fg9f898cb88d63",
+      "opis": "opis statusu debuffu na najwyzszym poziomie: maks. tur kubka",
+      "en": [
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "ha94b02f0gda56g44ebg8207gb56bdb099990",
+      "opis": "opis statusu debuffu na najwyzszym poziomie: maks. tur kubka",
+      "en": [
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "h1949ec14g63c1g4a95g8824g8c698c6085d0",
+      "opis": "opis statusu debuffu na najwyzszym poziomie: maks. tur kubka",
+      "en": [
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "h799f78cbgcda1g589eg9b65g98ca4f8ce294",
+      "opis": "Rozdanie: prog k20 i skok kubka",
+      "en": [
+        "roll of {K20_DEBUFF_DC} or higher",
+        "at {CUP_LEVEL_UP_TURNS} turns, the condition intensifies"
+      ],
+      "pl": [
+        "wyniku {K20_DEBUFF_DC} lub więcej",
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt się nasila"
+      ]
+    },
+    {
+      "uchwyt": "h6622c265g609bg4506g96c9gcf3bf72f8e55",
+      "opis": "status rzutu triku: progi k20 (Rozdanie = K20_DEBUFF_DC; 'pozostale efekty' dotyczy kilku skilli o tym samym progu, wiazane z K20_PIERCING_DC)",
+      "en": [
+        "on {K20_DEBUFF_DC} or higher, other conditions on {K20_PIERCING_DC} or higher"
+      ],
+      "pl": [
+        "od {K20_DEBUFF_DC}, pozostałe efekty od {K20_PIERCING_DC}"
+      ]
+    },
+    {
+      "uchwyt": "h0620ea10g7ed0g4422gbf0fg8b48440337ab",
+      "opis": "status Straznik: koszt 2. przechwycenia",
+      "en": [
+        "costs {SENTINEL_COSTS.2} Tricks"
+      ],
+      "pl": [
+        "kosztuje {SENTINEL_COSTS.2} triki"
+      ]
+    },
+    {
+      "uchwyt": "h99a77682ge16dg4d3cg84b7g340681b95fa7",
+      "opis": "status Straznik: koszt 2. przechwycenia",
+      "en": [
+        "costs {SENTINEL_COSTS.2} Tricks"
+      ],
+      "pl": [
+        "kosztuje {SENTINEL_COSTS.2} triki"
+      ]
+    },
+    {
+      "uchwyt": "h0e175ebdg9921g57dbg84f6g9d4dc87f45e6",
+      "opis": "pasywka/skill Straznik: koszty przechwycen",
+      "en": [
+        "costs {SENTINEL_COSTS.1} Tricks, the second {SENTINEL_COSTS.2}."
+      ],
+      "pl": [
+        "kosztuje {SENTINEL_COSTS.1} triki, drugie {SENTINEL_COSTS.2}."
+      ]
+    },
+    {
+      "uchwyt": "h60fe1689gfa34g443bg89c3g0711fd8a9545",
+      "opis": "status Znikniecie: dystans teleportu",
+      "en": [
+        "teleport {VANISH_TELEPORT_DIST}m away"
+      ],
+      "pl": [
+        "teleportuj się {VANISH_TELEPORT_DIST} m od atakującego"
+      ]
+    },
+    {
+      "uchwyt": "hdb528253ge160g42edga53dg7b5e8666be07",
+      "opis": "Znikniecie: koszt w trikach",
+      "en": [
+        "reaction and {COST_VANISH} Trick to"
+      ],
+      "pl": [
+        "reakcji i {COST_VANISH} triku, by"
+      ]
+    },
+    {
+      "uchwyt": "h4713654dgfbb0g4623ga819gd0dfd0818700",
+      "opis": "Sztuczka (Ukłon): promien, kosc i czas premii",
+      "en": [
+        "within {SLEIGHT_CHEER_RADIUS}m gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
+      ],
+      "pl": [
+        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9",
+      "opis": "Sztuczka (Ukłon): promien, kosc i czas premii",
+      "en": [
+        "within {SLEIGHT_CHEER_RADIUS}m gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
+      ],
+      "pl": [
+        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h5180901agb2c5g40a2g8834g4359d8e3252d",
+      "opis": "pasywka Showman: aura Wielkiego pokazu (promien, premia sojusznikow)",
+      "en": [
+        "allies within {GRAND_SHOW_AURA_RADIUS}m gain +{GRAND_SHOW_ALLY_ATTACK} to Attack Rolls"
+      ],
+      "pl": [
+        "sojusznicy w promieniu {GRAND_SHOW_AURA_RADIUS} m mają +{GRAND_SHOW_ALLY_ATTACK} do testów ataku"
+      ]
+    },
+    {
+      "uchwyt": "h3450e572g61f1g40b2g8444g7f8a2858da4f",
+      "opis": "status AT_SHOW_ALLY: premia do ataku sojusznikow",
+      "en": [
+        "+{GRAND_SHOW_ALLY_ATTACK} to Attack Rolls."
+      ],
+      "pl": [
+        "+{GRAND_SHOW_ALLY_ATTACK} do testów ataku."
+      ]
+    },
+    {
+      "uchwyt": "hbeea0776g56b1g461aga36fg8c1d9b3e3256",
+      "opis": "status AT_SHOW_FINALE: premia sojusznikow (promien z parametru [1])",
+      "en": [
+        "gain +{GRAND_SHOW_ALLY_ATTACK} to Attack Rolls"
+      ],
+      "pl": [
+        "mają +{GRAND_SHOW_ALLY_ATTACK} do testów ataku"
+      ]
+    },
+    {
+      "uchwyt": "h8f3a5ca3g22fbg45ffg918egf712b788e82c",
+      "opis": "Showman/Bis: tury dodawane przy Bisie vs normalnie",
+      "en": [
+        "add {CUP_ADD_TURNS_BIS} turns instead of {CUP_ADD_TURNS}"
+      ],
+      "pl": [
+        "dodają {CUP_ADD_TURNS_BIS} tury zamiast {CUP_ADD_TURNS}"
+      ]
+    },
+    {
+      "uchwyt": "h9ee7be95g9241g46d0g915bgba85baa7d262",
+      "opis": "status Migniecie: doplata za kolejne uzycia",
+      "en": [
+        "cost {STEP_EXTRA_COST} Tricks instead of a bonus action"
+      ],
+      "pl": [
+        "kosztują {STEP_EXTRA_COST} triki zamiast akcji dodatkowej"
+      ]
+    },
+    {
+      "uchwyt": "hbee4b46cgd001g47e9g9066g7f3183402bf6",
+      "opis": "skill Migniecie: doplata za kolejne uzycia",
+      "en": [
+        "cost {STEP_EXTRA_COST} Tricks instead of a bonus action"
+      ],
+      "pl": [
+        "kosztują {STEP_EXTRA_COST} triki zamiast akcji dodatkowej"
+      ]
+    },
+    {
+      "uchwyt": "h3d090bf3g8816g5970g9e17g13c1a666bc9d",
+      "opis": "Kurtyna: start jak po wydaniu N trikow",
+      "en": [
+        "spent {CURTAIN_START_TRICKS} Tricks"
+      ],
+      "pl": [
+        "wydał {CURTAIN_START_TRICKS} triki"
+      ]
+    },
+    {
+      "uchwyt": "h62496e16g0088g561agb014g47a94d7a0bbe",
+      "opis": "Mistrzostwo I: Gwozdz programu II/I + kara; Przetasowanie (Ukłon) promien/kosc/czas",
+      "en": [
+        "{DMG_AIMED_II.dice} instead of {DMG_AIMED_I.dice}, and no {AIMED_I_ATTACK_PENALTY} penalty",
+        "within {SLEIGHT_CHEER_RADIUS}m also gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
+      ],
+      "pl": [
+        "{DMG_AIMED_II.dice} zamiast {DMG_AIMED_I.dice} i bez kary {AIMED_I_ATTACK_PENALTY} do testu ataku",
+        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie też +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hf10e01c3gb7d6g5ffag8507g4573122b1472",
+      "opis": "Mistrzostwo II: Gwozdz programu III/II",
+      "en": [
+        "{DMG_AIMED_III.dice} instead of {DMG_AIMED_II.dice}"
+      ],
+      "pl": [
+        "{DMG_AIMED_III.dice} zamiast {DMG_AIMED_II.dice}"
+      ]
+    },
+    {
+      "uchwyt": "h962cc0f1g03d8g5c58ga420gf19154e4f220",
+      "opis": "Szybkie sztuczki: drabinka kosztow",
+      "en": [
+        "({QUICK_COSTS.1}, {QUICK_COSTS.2}, {QUICK_COSTS.3}, {QUICK_COSTS.4})"
+      ],
+      "pl": [
+        "({QUICK_COSTS.1}, {QUICK_COSTS.2}, {QUICK_COSTS.3}, {QUICK_COSTS.4})",
+        "wraca do {QUICK_COSTS.1} na początku tury"
+      ]
+    },
+    {
+      "uchwyt": "h8f0778e3g693cg5ac5ga245g9dc336fd7fd3",
+      "opis": "pasywka Cień: znizka kosztu",
+      "en": [
+        "cost {SHADOW_DISCOUNT} Trick less"
+      ],
+      "pl": [
+        "kosztują {SHADOW_DISCOUNT} trik mniej"
+      ]
+    },
+    {
+      "uchwyt": "hf16ae4bagbc68g5a4cg96d1gd0ea3a48f1e7",
+      "opis": "status Cien: znizka kosztu",
+      "en": [
+        "cost {SHADOW_DISCOUNT} Trick less"
+      ],
+      "pl": [
+        "kosztują {SHADOW_DISCOUNT} trik mniej"
+      ]
+    },
+    {
+      "uchwyt": "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021",
+      "opis": "Gwozdz programu I: kara do ataku",
+      "en": [
+        "{AIMED_I_ATTACK_PENALTY} to the Attack Roll"
+      ],
+      "pl": [
+        "{AIMED_I_ATTACK_PENALTY} do testu ataku"
+      ]
+    },
+    {
+      "uchwyt": "he9930d28g1fcfg51deg8629ga8e6f1007cec",
+      "opis": "Detonator: zwrot przy zabiciu",
+      "en": [
+        "regain {TRICKS_DETONATOR_REFUND} Tricks"
+      ],
+      "pl": [
+        "odzyskujesz {TRICKS_DETONATOR_REFUND} triki"
+      ]
+    },
+    {
+      "uchwyt": "h0f36dc58g8255g5943gb994g6f2ffadf7c3a",
+      "opis": "Wielki final: darmowe uzycia i doplaty",
+      "en": [
+        "next {FINALE_FREE_USES} uses of Quick Tricks cost no extra Tricks, then {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+      ],
+      "pl": [
+        "kolejne {FINALE_FREE_USES} użycia Szybkich sztuczek nie kosztują dodatkowych trików, potem {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+      ]
+    },
+    {
+      "uchwyt": "he0b38a51g1666g5c8ag8253g419bf36475c1",
+      "opis": "Wielki final: darmowe uzycia i doplaty",
+      "en": [
+        "next {FINALE_FREE_USES} uses of Quick Tricks cost no extra Tricks, then {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+      ],
+      "pl": [
+        "kolejne {FINALE_FREE_USES} użycia Szybkich sztuczek nie kosztują dodatkowych trików, potem {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+      ]
+    },
+    {
+      "uchwyt": "hfdb6380eg283eg5789gac53g45822bed9a85",
+      "opis": "Przebijajacy: zasieg linii",
+      "en": [
+        "{PIERCING_RANGE}m line"
+      ],
+      "pl": [
+        "linii {PIERCING_RANGE} m"
+      ]
+    },
+    {
+      "uchwyt": "ha7c45840gc702g5e47ga090g412607294ca6",
+      "opis": "Seria: obrazenia pomniejszone, doplaty za odbicia",
+      "en": [
+        "reduced by {DMG_SPLIT.minus}",
+        "{SPLIT_HOP_COSTS.2}, {SPLIT_HOP_COSTS.3}, {SPLIT_HOP_COSTS.4}, then none"
+      ],
+      "pl": [
+        "pomniejszone o {DMG_SPLIT.minus}",
+        "{SPLIT_HOP_COSTS.2}, {SPLIT_HOP_COSTS.3}, {SPLIT_HOP_COSTS.4}, potem nic"
+      ]
+    },
+    {
+      "uchwyt": "h1435c733g0048g5b92gb9fdgc6c90b19c69c",
+      "opis": "Salwa: promien obszaru",
+      "en": [
+        "on a {VOLLEY_AREA_RADIUS}m area"
+      ],
+      "pl": [
+        "obszar {VOLLEY_AREA_RADIUS} m"
+      ]
+    },
+    {
+      "uchwyt": "h99ffa26cg3326g513cgad66gbd9661147470",
+      "opis": "status As w rekawie",
+      "en": [
+        "+{TRICKS_ACE_REFUND} Trick"
+      ],
+      "pl": [
+        "+{TRICKS_ACE_REFUND} trik"
+      ]
+    },
+    {
+      "uchwyt": "h665be6f3gac78g5096g9fd3gb46325829742",
+      "opis": "status Oklaski",
+      "en": [
+        "+{TRICKS_AUDIENCE_REFUND} Trick"
+      ],
+      "pl": [
+        "+{TRICKS_AUDIENCE_REFUND} trik"
+      ]
+    },
+    {
+      "uchwyt": "h047a8b45g9ba2g5e63g9834g11fea565bc6a",
+      "opis": "status Prestiz (Detonator): zwrot",
+      "en": [
+        "+{TRICKS_DETONATOR_REFUND} Tricks"
+      ],
+      "pl": [
+        "+{TRICKS_DETONATOR_REFUND} triki"
+      ]
+    }
+  ]
+}

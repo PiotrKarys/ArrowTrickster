@@ -15,7 +15,7 @@ local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 local M = {}
 M.REQ = "AT_PIERCE_REQ"
 M.FAMS = R.debuffFamilies or {}
-M.DC = 10                 -- k20 od 10 (55%), bez ulatwienia (decyzja autora 2026-12-04, audyt B2)
+M.DC = R.balance.K20_PIERCING_DC   -- balans.json; k20 od 10 (55%), bez ulatwienia (decyzja autora 2026-12-04, audyt B2)
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state)
 -- r w [0, 1) -> rodzina (losowanie rowne). Wynik: id rodziny, rodzina.

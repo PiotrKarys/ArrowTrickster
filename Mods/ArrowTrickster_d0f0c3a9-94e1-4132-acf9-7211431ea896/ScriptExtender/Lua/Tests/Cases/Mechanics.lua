@@ -68,19 +68,26 @@ T.AddSync("static", {id = "S.MECH.MYDEBUFFS", name = "moje debuffy z rejestru (1
 end})
 
 -- ---------------------------------------------------------------- state: licznik tury, Szybkie sztuczki, Wielki final
-T.AddSync("state", {id = "ST.TURN.QUICKCOST", name = "Szybkie sztuczki: 1, 2, 4, 8, 8", layer = "L3", check = function()
-    local got = {}
-    for u = 0, 5 do got[#got + 1] = TC.QuickCost(u) end
-    local str = table.concat(got, ",")
-    return str == "1,2,4,8,8,8" and "PASS" or "FAIL", "1,2,4,8,8,8", str
+T.AddSync("state", {id = "ST.TURN.QUICKCOST", name = "Szybkie sztuczki: doplaty z QUICK_COSTS (ostatni prog sie powtarza)", layer = "L3", check = function()
+    local QC = R.balance.QUICK_COSTS
+    local got, want = {}, {}
+    for u = 0, 5 do got[#got + 1] = TC.QuickCost(u) want[#want + 1] = QC[math.min(u + 1, #QC)] end
+    local str, w = table.concat(got, ","), table.concat(want, ",")
+    return str == w and "PASS" or "FAIL", w, str
 end})
 
-T.AddSync("state", {id = "ST.TURN.FINALE", name = "Wielki final: od aktywacji 0,0,0,1,4,8 (A2)", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.TURN.FINALE", name = "Wielki final: od aktywacji FINALE_FREE_USES darmowych, potem FINALE_COSTS (A2)", layer = "L3", check = function()
+    local FC, FREE = R.balance.FINALE_COSTS, R.balance.FINALE_FREE_USES
+    local function fc(i) if i < FREE then return 0 end return FC[math.min(i - FREE + 1, #FC)] end
+    local wa, wb = {}, {}
+    for i = 0, 7 do wa[#wa + 1] = fc(i) end
+    for i = 0, 5 do wb[#wb + 1] = fc(i) end   -- od 2 uzyc przed aktywacja: te same progi liczone od aktywacji
     local a, b = {}, {}
     for u = 0, 7 do a[#a + 1] = TC.QuickCost(u, {finale = true, finaleAt = 0}) end
     for u = 2, 7 do b[#b + 1] = TC.QuickCost(u, {finale = true, finaleAt = 2}) end
     local sa, sb = table.concat(a, ","), table.concat(b, ",")
-    return (sa == "0,0,0,1,4,8,8,8" and sb == "0,0,0,1,4,8") and "PASS" or "FAIL", "0,0,0,1,4,8,8,8 | od 2: 0,0,0,1,4,8", sa .. " | " .. sb
+    local swa, swb = table.concat(wa, ","), table.concat(wb, ",")
+    return (sa == swa and sb == swb) and "PASS" or "FAIL", swa .. " | od 2: " .. swb, sa .. " | " .. sb
 end})
 
 T.AddSync("state", {id = "ST.TURN.SHOW", name = "licznik: Show, powtorka, liczba skilli w turze", layer = "L3", check = function()
@@ -162,18 +169,24 @@ T.AddSync("state", {id = "ST.ACE.DECIDE", name = "As w rekawie: zwrot przy moim 
 end})
 
 -- ---------------------------------------------------------------- state: Rozszczepiony, Tarcza + Kurtyna, Straznik
-T.AddSync("state", {id = "ST.SPLIT.COSTS", name = "Rozszczepiony: doplaty 0/1/3/5/5, obrazenia skoku bez Mocy w statusie", layer = "L3", check = function()
-    local cum = {}
-    for n = 1, 5 do cum[#cum + 1] = Split.CumCost(n) end
+T.AddSync("state", {id = "ST.SPLIT.COSTS", name = "Rozszczepiony: sumy doplat z SPLIT_HOP_COSTS, obrazenia skoku bez Mocy w statusie", layer = "L3", check = function()
+    local cum, wcum, acc = {}, {}, 0
+    for n = 1, #R.balance.SPLIT_HOP_COSTS do
+        cum[#cum + 1] = Split.CumCost(n)
+        acc = acc + R.balance.SPLIT_HOP_COSTS[n]
+        wcum[#wcum + 1] = acc
+    end
     local hs = Split.HopStatuses(false)
     local hc = Split.HopStatuses(true)
-    local ok = table.concat(cum, ",") == "0,1,3,5,5" and #hs == 1 and hs[1] == "AT_SPLIT_DMG" and hc[1] == "AT_SPLIT_DMG_CRIT"
-    return ok and "PASS" or "FAIL", "0,1,3,5,5 / AT_SPLIT_DMG", table.concat(cum, ",") .. " / " .. s(hs[1]) .. " " .. s(hc[1])
+    local ok = table.concat(cum, ",") == table.concat(wcum, ",") and #hs == 1 and hs[1] == "AT_SPLIT_DMG" and hc[1] == "AT_SPLIT_DMG_CRIT"
+    return ok and "PASS" or "FAIL", table.concat(wcum, ",") .. " / AT_SPLIT_DMG", table.concat(cum, ",") .. " / " .. s(hs[1]) .. " " .. s(hc[1])
 end})
 
-T.AddSync("state", {id = "ST.SHIELD.CAP", name = "Tarcza: limit 3 x poziom, Kurtyna 4 x; min. 1 za Trick", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.SHIELD.CAP", name = "Tarcza: limit i Kurtyna z balansu (x poziom); min. THP za Trick z balansu", layer = "L3", check = function()
+    local B = R.balance
     local a, b, c = Shield.Cap(10), Shield.Cap(10, true), Shield.PerTrick(-1, 0)
-    return (a == 30 and b == 40 and c == 1) and "PASS" or "FAIL", "30, 40, 1", ("%s, %s, %s"):format(s(a), s(b), s(c))
+    local wa, wb, wc = 10 * B.SHIELD_CAP_PER_LEVEL, 10 * B.CURTAIN_CAP_PER_LEVEL, B.SHIELD_MIN_THP_PER_TRICK
+    return (a == wa and b == wb and c == wc) and "PASS" or "FAIL", ("%s, %s, %s"):format(wa, wb, wc), ("%s, %s, %s"):format(s(a), s(b), s(c))
 end})
 
 T.AddSync("state", {id = "ST.SHIELD.PLAN", name = "Tarcza: nadanie i limit (Plan)", layer = "L3", check = function()
@@ -183,12 +196,13 @@ T.AddSync("state", {id = "ST.SHIELD.PLAN", name = "Tarcza: nadanie i limit (Plan
     return ok and "PASS" or "FAIL", "+8, +4 (limit 12)", ("+%s, +%s, nadane %s"):format(s(r1.add), s(r2.add), s(r2.st.granted))
 end})
 
-T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga): 2, potem 4, potem wyczerpany; bez Tempa", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga): SENTINEL_COSTS[1], potem [2], potem wyczerpany; bez Tempa", layer = "L3", check = function()
+    local SC = R.balance.SENTINEL_COSTS
     local p1 = Sentinel.Plan(0)
     local p2 = Sentinel.Plan(1)
-    local ok = p1.cost == 2 and p1.extra == 0 and p1.next == 4 and p1.nextStatus == "AT_SENTINEL_NEXT_4" and p2.cost == 4 and p2.extra == 2
+    local ok = p1.cost == SC[1] and p1.extra == 0 and p1.next == SC[2] and p1.nextStatus == "AT_SENTINEL_NEXT_" .. SC[2] and p2.cost == SC[2] and p2.extra == SC[2] - SC[1]
         and p2.spent == true and p1.cancelTempo == nil
-    return ok and "PASS" or "FAIL", "2 -> 4 -> wyczerpany", ("%s/%s -> %s/%s spent %s"):format(s(p1.cost), s(p1.next), s(p2.cost), s(p2.extra), s(p2.spent))
+    return ok and "PASS" or "FAIL", SC[1] .. " -> " .. SC[2] .. " -> wyczerpany", ("%s/%s -> %s/%s spent %s"):format(s(p1.cost), s(p1.next), s(p2.cost), s(p2.extra), s(p2.spent))
 end})
 
 -- ---------------------------------------------------------------- state: Detonator

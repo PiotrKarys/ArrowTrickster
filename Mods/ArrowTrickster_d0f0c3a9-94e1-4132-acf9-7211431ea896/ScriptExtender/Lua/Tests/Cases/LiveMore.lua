@@ -509,7 +509,9 @@ T.Add("combo", {id = "C2.FINALE", name = "Wielki final: Szybkie sztuczki 0, 0, 0
             return done()
         end
         local d, max
-        local WANT = {0, 0, 0, 1}
+        local FC, FREE = R.balance.FINALE_COSTS, R.balance.FINALE_FREE_USES
+        local function fc(i) if i < FREE then return 0 end return FC[math.min(i - FREE + 1, #FC)] end
+        local WANT = {fc(0), fc(1), fc(2), fc(3)}
         local function uses() return tc(ctx).quick or 0 end
         local function step(i)
             return function(nxt)
@@ -571,7 +573,7 @@ T.Add("combo", {id = "C2.FINALE", name = "Wielki final: Szybkie sztuczki 0, 0, 0
             step(1), step(2), step(3), step(4),
             function(nxt)
                 local t = tc(ctx)
-                ctx:Check("C2.FINALE.NEXT_4", "po 4 uzyciach od aktywacji: prog 4", QT.CurrentCost(ctx.char) == 4, 4, s(QT.CurrentCost(ctx.char)))
+                ctx:Check("C2.FINALE.NEXT_4", "po 4 uzyciach od aktywacji: prog z FINALE_COSTS", QT.CurrentCost(ctx.char) == R.balance.FINALE_COSTS[math.min(4 - R.balance.FINALE_FREE_USES + 1, #R.balance.FINALE_COSTS)], R.balance.FINALE_COSTS[math.min(4 - R.balance.FINALE_FREE_USES + 1, #R.balance.FINALE_COSTS)], s(QT.CurrentCost(ctx.char)))
                 ctx:Check("C2.FINALE.SHOW_KEPT", "powtorka skilla w Wielkim finale nie zeruje Show (4 x Rozdzierajaca: Show 1)", t.show == 1, 1, s(t.show))
                 nxt()
             end,

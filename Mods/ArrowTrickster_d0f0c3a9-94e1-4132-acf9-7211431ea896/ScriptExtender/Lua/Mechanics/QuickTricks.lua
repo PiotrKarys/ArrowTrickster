@@ -16,6 +16,7 @@ local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local R = Ext.Require("Core/Registry.lua")
 
 local M = {}
 
@@ -23,10 +24,23 @@ M.PASSIVE = "AT_QuickTricks"
 M.ON = "AT_QUICK_ON"
 M.EV = "AT_QUICK_EV"
 M.BOW = "AT_BOW_FREE"   -- Uklon (Mechanics/Bow.lua): uzycie bez doplaty i bez liczenia (Z1)
-M.COST_STATUS = {[1] = "AT_QUICK_COST_1", [2] = "AT_QUICK_COST_2", [4] = "AT_QUICK_COST_4", [8] = "AT_QUICK_COST_8"}
+-- Progi = QUICK_COSTS u FINALE_COSTS (balans.json), kazdy ma status AT_QUICK_COST_<prog> w danych (check_mod).
+local THRESHOLDS = {}
+do
+    local seen = {}
+    for _, list in ipairs({R.balance.QUICK_COSTS, R.balance.FINALE_COSTS}) do
+        for _, v in ipairs(list) do
+            if not seen[v] then seen[v] = true THRESHOLDS[#THRESHOLDS + 1] = v end
+        end
+    end
+    table.sort(THRESHOLDS)
+end
+M.COST_STATUS = {}
+for _, n in ipairs(THRESHOLDS) do M.COST_STATUS[n] = ("AT_QUICK_COST_%d"):format(n) end
 M.COST_STATUS_FINALE = "AT_QUICK_COST_0"   -- Wielki final (pakiet 5 build 10, D9): doplata 0
 M.COST_STATUS[0] = M.COST_STATUS_FINALE
-M.ALL = {"AT_QUICK_COST_0", "AT_QUICK_COST_1", "AT_QUICK_COST_2", "AT_QUICK_COST_4", "AT_QUICK_COST_8"}
+M.ALL = {M.COST_STATUS_FINALE}
+for _, n in ipairs(THRESHOLDS) do M.ALL[#M.ALL + 1] = M.COST_STATUS[n] end
 M.GATES = {data = true, refresh = true, readd = true}
 M.SWAPS = {now = true, defer = true}
 M.GATE = "refresh"
@@ -41,7 +55,7 @@ end
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state)
 function M.StatusFor(cost)
-    return M.COST_STATUS[tonumber(cost)] or M.COST_STATUS[8]
+    return M.COST_STATUS[tonumber(cost)] or M.COST_STATUS[THRESHOLDS[#THRESHOLDS]]
 end
 
 -- have = zbior statusow progu na postaci, want = nazwa albo nil (nil = zdjac wszystkie), gate = tryb odswiezenia (albo nil).
@@ -226,7 +240,8 @@ Events.On("LeftCombat", function(char) M.ClearFlights("LeftCombat", char) end)
 Events.On("CombatEnded", function() M.ClearFlights("CombatEnded") end)
 
 -- ---------------------------------------------------------------- konsola: !at_quick [1|2|4|8 | gate data|refresh|readd | swap now|defer]
-local INDEX = {[1] = 0, [2] = 1, [4] = 2, [8] = 3}   -- prog -> liczba uzyc w turze, po ktorej obowiazuje
+local INDEX = {}   -- prog -> liczba uzyc w turze, po ktorej obowiazuje (QUICK_COSTS[i] -> i - 1)
+for i, v in ipairs(R.balance.QUICK_COSTS) do INDEX[v] = i - 1 end
 
 Events.Command("at_quick", function(arg, val)
     arg = arg and tostring(arg):lower() or ""

@@ -29,20 +29,20 @@ local LS = Ext.Require("Mechanics/LongShow.lua")
 local M = {}
 
 M.VERSION = "cup1"
-M.DC = 7                  -- sukces od 7 (koncept v5 pkt 4)
-M.DIE = 20
-M.SEC_PER_TURN = 6.0      -- Osi.ApplyStatus: 6 s = 1 tura (Ctx:Apply, Tests/TestRunner.lua:303-306)
+M.DC = R.balance.K20_DEBUFF_DC   -- sukces od 7 (koncept v5 pkt 4; balans.json)
+M.DIE = 20   -- TECH: kosc k20 (regula gry)
+M.SEC_PER_TURN = 6.0   -- TECH: Osi.ApplyStatus: 6 s = 1 tura (Ctx:Apply, Tests/TestRunner.lua:303-306)
 M.SHOW = true             -- pokazuj porazke (status AT_DROLL_FAIL "Odparte"); sukces = napis samego debuffu
 M.NO_STAGGER = false     -- ustawia Tests/TestRunner.lua na czas !at_test (testy sprawdzaja statusy od razu)
 M.STAGGER_MS = C.STAGGER_MS   -- odstep miedzy napisami nad glowa (Core/Constants.lua)
 M.SHOW_SEC = 6.0          -- czas statusu wyniku. VERIFY: czas 0 widoczny nad glowa; plan B 6.0 (status znika po turze)
 
 -- Kubek (decyzja autora 2026-12-04).
-M.ADD = 1                 -- tury za udane nalozenie (Bis: LongShow.Add -> 2)
-M.CUP_UP = 5              -- prog skoku poziomu (decyzja autora 2026-12-05: 1 wiecej, na pasku widac jeszcze 4 tury)
-M.CUP_RESET = 2           -- tury po skoku
-M.CUP_MAX = 4             -- maks. tur na najwyzszym poziomie
-M.TURNS_UNREAD = 1        -- status jest, tur nie da sie odczytac -> przyjmij tyle (log, licznik unread)
+M.ADD = R.balance.CUP_ADD_TURNS   -- tury za udane nalozenie (Bis: LongShow.Add -> 2; balans.json)
+M.CUP_UP = R.balance.CUP_LEVEL_UP_TURNS   -- (balans.json) prog skoku poziomu (decyzja autora 2026-12-05: 1 wiecej, na pasku widac jeszcze 4 tury)
+M.CUP_RESET = R.balance.CUP_RESET_TURNS   -- tury po skoku (balans.json)
+M.CUP_MAX = R.balance.CUP_MAX_TURNS   -- maks. tur na najwyzszym poziomie (balans.json)
+M.TURNS_UNREAD = 1   -- TECH: status jest, tur nie da sie odczytac -> przyjmij tyle (log, licznik unread)
 M.PENDING_MS = 1500       -- wlasny zapis kubka wazniejszy od odczytu z gry przez tyle ms (nalozenie odroczone o STAGGER_MS,
                           -- kilka strzal Salwy na jeden cel w jednej klatce)
 

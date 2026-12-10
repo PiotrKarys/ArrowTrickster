@@ -285,7 +285,8 @@ T.Add("state", {id = "ST.EXTRA.SHOWMAN", name = "Showman: Want/Overhead/Plan (br
     eq(ctx, I .. "LEVELS", "cztery poziomy wskaznika", #Showman.LEVELS, 4)
     ctx:Check(I .. "TEXTS", "napisy tylko dla Show 2/3/4", Showman.TEXTS[1] == nil and Showman.TEXTS[2] ~= nil and Showman.TEXTS[3] ~= nil and Showman.TEXTS[4] ~= nil,
         "nil,t,t,t", s(Showman.TEXTS[1]) .. "," .. s(Showman.TEXTS[2]))
-    eq(ctx, I .. "FINALE", "prog finalu licznika = 4 (aura po 4. skillu)", TC.SHOW_FINALE, #Showman.LEVELS)
+    eq(ctx, I .. "FINALE", "prog finalu licznika = balans SHOW_FINALE_AT = liczba poziomow wskaznika", TC.SHOW_FINALE .. "/" .. B.SHOW_FINALE_AT,
+        B.SHOW_FINALE_AT .. "/" .. #Showman.LEVELS)
     done()
 end})
 
@@ -312,20 +313,22 @@ T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodzin
     local uneven = {}
     for _, f in ipairs(fams) do if cnt[f.id] ~= 100 then uneven[#uneven + 1] = f.id .. "=" .. s(cnt[f.id]) end end
     ctx:Check(I .. "UNIFORM", "400 probek: po 100 na rodzine", #uneven == 0, "100 kazda", table.concat(uneven, ","))
-    -- audyt B2: k20 od Piercing.DC (10) bez ulatwienia; sukces: czysty -> I/1, I(3) -> II/2, zawsze status rodziny z listy moich
+    -- audyt B2: k20 od Piercing.DC (K20_PIERCING_DC) bez ulatwienia; sukces: czysty -> I/A, I na progu -> II/RESET, zawsze status rodziny z listy moich
     local bad = {}
-    local function hi() return 10 end
-    local function lo() return 9 end
+    local PDC = B.K20_PIERCING_DC
+    local PA, PUP, PRS = B.CUP_ADD_TURNS, B.CUP_LEVEL_UP_TURNS, B.CUP_RESET_TURNS
+    local function hi() return PDC end
+    local function lo() return PDC - 1 end
     for _, f in ipairs(fams) do
-        local d1 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
-        local d2 = DR.Decide(DR.FAMS, {f.id}, {[f.id] = {level = 1, turns = 4}}, {dc = Piercing.DC, advantage = false, add = 1, rng = hi})
-        local d0 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = 1, rng = lo})
-        if not d1.rolled or d1.apply[1] ~= f.poziomy[1] or d1.items[1].turns ~= 1 then bad[#bad + 1] = f.id .. "/czysty" end
-        if #d0.apply ~= 0 then bad[#bad + 1] = f.id .. "/k20=9" end
-        if d2.apply[1] ~= f.poziomy[2] or d2.items[1].turns ~= 2 then bad[#bad + 1] = f.id .. "/skok" end
+        local d1 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = PA, rng = hi})
+        local d2 = DR.Decide(DR.FAMS, {f.id}, {[f.id] = {level = 1, turns = PUP - PA}}, {dc = Piercing.DC, advantage = false, add = PA, rng = hi})
+        local d0 = DR.Decide(DR.FAMS, {f.id}, {}, {dc = Piercing.DC, advantage = false, add = PA, rng = lo})
+        if not d1.rolled or d1.apply[1] ~= f.poziomy[1] or d1.items[1].turns ~= PA then bad[#bad + 1] = f.id .. "/czysty" end
+        if #d0.apply ~= 0 then bad[#bad + 1] = f.id .. "/k20=DC-1" end
+        if d2.apply[1] ~= f.poziomy[2] or d2.items[1].turns ~= PRS then bad[#bad + 1] = f.id .. "/skok" end
         if not K.has(R.myDebuffs, d1.apply[1]) then bad[#bad + 1] = f.id .. "/nie-moj" end
     end
-    ctx:Check(I .. "CUP", "k20 10: czysty -> I/1, I(4) -> II/2; k20 9: nic", #bad == 0, "brak", table.concat(bad, ","))
+    ctx:Check(I .. "CUP", "k20 = DC: czysty -> I/A, I na progu -> II/RESET; k20 DC-1: nic", #bad == 0, "brak", table.concat(bad, ","))
     done()
 end})
 
@@ -364,7 +367,7 @@ T.Add("state", {id = "ST.EXTRA.VANISH", name = "Znikajacy lucznik: punkt telepor
     end
     ctx:Check(I .. "PROPS", "dystans 3 m w poziomie, wysokosc bez zmian, 3 m dalej od atakujacego", #bad == 0, "brak", table.concat(bad, " "))
     -- stale
-    eq(ctx, I .. "DIST", "3 m od atakujacego (decyzja: poz. 14)", Vanish.DIST, 3.0)
+    eq(ctx, I .. "DIST", "odleglosc od atakujacego = balans VANISH_TELEPORT_DIST", Vanish.DIST, B.VANISH_TELEPORT_DIST + 0.0)
     eq(ctx, I .. "ANGLES.N", "5 prob", #Vanish.ANGLES, 5)
     eq(ctx, I .. "ANGLES.FIRST", "pierwsza proba wprost od atakujacego", Vanish.ANGLES[1], 0)
     local within, uniq, seen = true, true, {}
@@ -374,7 +377,7 @@ T.Add("state", {id = "ST.EXTRA.VANISH", name = "Znikajacy lucznik: punkt telepor
         seen[a] = true
     end
     ctx:Check(I .. "ANGLES.RANGE", "proby w przod i w bok (|kat| <= 90 st.), bez powtorek", within and uniq, "tak", s(within) .. "/" .. s(uniq))
-    ctx:Check(I .. "SEARCH", "promien FindValidPosition < odleglosc teleportu", Vanish.SEARCH > 0 and Vanish.SEARCH < Vanish.DIST, "0 < r < 3", s(Vanish.SEARCH))
+    ctx:Check(I .. "SEARCH", "promien FindValidPosition < odleglosc teleportu", Vanish.SEARCH > 0 and Vanish.SEARCH < Vanish.DIST and Vanish.DIST == B.VANISH_TELEPORT_DIST, "0 < r < " .. B.VANISH_TELEPORT_DIST, s(Vanish.SEARCH))
     done()
 end})
 
@@ -397,9 +400,9 @@ T.Add("state", {id = "ST.EXTRA.STEP", name = "Migniecie: jeden prog kosztu, bez 
     local function c(n, sh) local x = K.StepNextCost(n, sh) return x.bap .. "/" .. x.tricks end
     eq(ctx, I .. "COST0", "1. uzycie: akcja dodatkowa, 0 Trickow", c(0, false), "1/0")
     eq(ctx, I .. "COST0S", "1. uzycie w cieniu: bez zmian", c(0, true), "1/0")
-    eq(ctx, I .. "COST1", "kolejne: 0 akcji dodatkowej, 2 Tricki", c(1, false), "0/2")
-    eq(ctx, I .. "COST1S", "kolejne w cieniu: 1 Trick", c(1, true), "0/1")
-    eq(ctx, I .. "EXTRA", "K.STEP_EXTRA_COST = 2 (jak ModifyUseCosts(Add,AT_Tricks,2,0) w danych)", K.STEP_EXTRA_COST, 2)
+    eq(ctx, I .. "COST1", "kolejne: 0 akcji dodatkowej, STEP_EXTRA_COST Tricki", c(1, false), "0/" .. B.STEP_EXTRA_COST)
+    eq(ctx, I .. "COST1S", "kolejne w cieniu: znizka SHADOW_DISCOUNT", c(1, true), "0/" .. (B.STEP_EXTRA_COST - B.SHADOW_DISCOUNT))
+    eq(ctx, I .. "EXTRA", "K.STEP_EXTRA_COST = balans (jak ModifyUseCosts(Add,AT_Tricks,N,0) w danych)", K.STEP_EXTRA_COST, B.STEP_EXTRA_COST)
     eq(ctx, I .. "NO_PROD_COST", "UmbralStep bez NextCost/EXTRA_COST (koszt tylko w danych, audyt E)", s(Step.NextCost) .. "/" .. s(Step.EXTRA_COST), "nil/nil")
     -- sekwencja 6 uzyc: prog 1 od 1. uzycia, bez nasycenia i blokady
     local have, got = {}, {}
@@ -573,33 +576,34 @@ end})
 -- ================================================================ Straznik mroku (A1)
 T.Add("state", {id = "ST.EXTRA.SENTINEL", name = "Straznik mroku (A1): Plan dla dowolnej liczby uzyc, Fresh, spojnosc z danymi", layer = "P3", run = function(ctx, done)
     local I = "ST.EXTRA.SENTINEL."
+    local SC = B.SENTINEL_COSTS   -- {1. przechwycenie, 2. przechwycenie}
     local function pl(uses)
         local p = Sentinel.Plan(uses)
         return ("%s/%s/%s/%s/%s"):format(s(p.cost), s(p.extra), s(p.uses), s(p.next), s(p.spent))
     end
-    eq(ctx, I .. "U0", "1. przechwycenie: koszt 2, bez nadwyzki, nastepne 4", pl(0), "2/0/1/4/false")
-    eq(ctx, I .. "U1", "2. przechwycenie: koszt 4, nadwyzka 2, wyczerpany", pl(1), "4/2/2/nil/true")
-    eq(ctx, I .. "U_NIL", "usesBefore nil = 0", pl(nil), "2/0/1/4/false")
-    eq(ctx, I .. "U_STR", "usesBefore \"1\" (napis)", pl("1"), "4/2/2/nil/true")
-    eq(ctx, I .. "U_TEXT", "usesBefore \"x\" = 0", pl("x"), "2/0/1/4/false")
-    -- wlasnosci dla 0..6 uzyc: koszt nie maleje, nie przekracza 4, po 1. uzyciu wyczerpany, bez pola cancelTempo
+    eq(ctx, I .. "U0", "1. przechwycenie: koszt SC[1], bez nadwyzki, nastepne SC[2]", pl(0), ("%d/0/1/%d/false"):format(SC[1], SC[2]))
+    eq(ctx, I .. "U1", "2. przechwycenie: koszt SC[2], nadwyzka SC[2]-SC[1], wyczerpany", pl(1), ("%d/%d/2/nil/true"):format(SC[2], SC[2] - SC[1]))
+    eq(ctx, I .. "U_NIL", "usesBefore nil = 0", pl(nil), ("%d/0/1/%d/false"):format(SC[1], SC[2]))
+    eq(ctx, I .. "U_STR", "usesBefore \"1\" (napis)", pl("1"), ("%d/%d/2/nil/true"):format(SC[2], SC[2] - SC[1]))
+    eq(ctx, I .. "U_TEXT", "usesBefore \"x\" = 0", pl("x"), ("%d/0/1/%d/false"):format(SC[1], SC[2]))
+    -- wlasnosci dla 0..6 uzyc: koszt nie maleje, nie przekracza SC[2], po 1. uzyciu wyczerpany, bez pola cancelTempo
     local prev, bad = 0, {}
     for u = 0, 6 do
         local p = Sentinel.Plan(u)
-        if p.cost < prev or p.cost > 4 or p.cancelTempo ~= nil or (u >= 1) ~= p.spent or p.extra ~= math.max(0, p.cost - 2) then bad[#bad + 1] = u end
+        if p.cost < prev or p.cost > SC[2] or p.cancelTempo ~= nil or (u >= 1) ~= p.spent or p.extra ~= math.max(0, p.cost - SC[1]) then bad[#bad + 1] = u end
         prev = p.cost
     end
-    ctx:Check(I .. "PROPS", "0..6 uzyc: koszt rosnacy do 4, wyczerpany od 2., Tempo kasowane zawsze", #bad == 0, "brak", table.concat(bad, ","))
+    ctx:Check(I .. "PROPS", "0..6 uzyc: koszt rosnacy do SC[2], wyczerpany od 2., Tempo kasowane zawsze", #bad == 0, "brak", table.concat(bad, ","))
     local p1, p2 = Sentinel.Plan(0), Sentinel.Plan(1)
-    eq(ctx, I .. "STATUS.NEXT", "po 1. uzyciu status progu 4", p1.nextStatus, "AT_SENTINEL_NEXT_4")
+    eq(ctx, I .. "STATUS.NEXT", "po 1. uzyciu status progu SC[2]", p1.nextStatus, "AT_SENTINEL_NEXT_" .. SC[2])
     eq(ctx, I .. "STATUS.NONE", "po 2. uzyciu brak statusu progu", p2.nextStatus, nil)
-    eq(ctx, I .. "TEXT1", "po 1. uzyciu napis progu 4", p1.text, "AT_SENTINEL_TXT_4")
+    eq(ctx, I .. "TEXT1", "po 1. uzyciu napis progu SC[2]", p1.text, "AT_SENTINEL_TXT_" .. SC[2])
     eq(ctx, I .. "TEXT2", "po 2. uzyciu napis wyczerpania", p2.text, Sentinel.TEXT_SPENT)
     -- spojnosc z danymi: koszt bazowy = UseCosts przerwania z rejestru, pierwszy prog = koszt danych
     local it = (R.interrupts or {}).AT_Interrupt_Sentinel
     eq(ctx, I .. "DATA_COST", "DATA_COST = koszt przerwania w rejestrze", Sentinel.DATA_COST, T.TrickCost(it and it.koszt))
     eq(ctx, I .. "FIRST_IS_DATA", "1. prog tabeli = koszt z danych (bez nadwyzki)", Sentinel.COSTS[1], Sentinel.DATA_COST)
-    eq(ctx, I .. "TWO", "dokladnie 2 przechwycenia (A1)", #Sentinel.COSTS, 2)
+    eq(ctx, I .. "TWO", "liczba przechwyceni = SENTINEL_COSTS z balansu (A1)", #Sentinel.COSTS, #SC)
     eq(ctx, I .. "NO_RANK_CODE", "bez kodu rang (audyt E): Rank, UNLIMITED, PER_ROUND, NewRound", s(Sentinel.Rank) .. s(Sentinel.UNLIMITED) .. s(Sentinel.PER_ROUND) .. s(Sentinel.NewRound), "nilnilnilnil")
     -- kazdy prog ponad koszt danych ma status i napis
     local miss = {}
@@ -876,48 +880,59 @@ T.Add("state", {id = "ST.EXTRA.DETO", name = "Detonator: liczenie grup, gotowosc
 end})
 
 -- ================================================================ Rozszczepiony: doplaty, bramki, przeniesienie debuffa
-T.Add("state", {id = "ST.EXTRA.SPLIT", name = "Rozszczepiony: doplaty 0/1/2/2/0, progi, nasycenie, przeniesienie debuffa (brzegi)", layer = "L2", run = function(ctx, done)
+T.Add("state", {id = "ST.EXTRA.SPLIT", name = "Rozszczepiony: doplaty z balansu, progi, nasycenie, przeniesienie debuffa (brzegi)", layer = "L2", run = function(ctx, done)
     local I = "ST.EXTRA.SPLIT."
-    eq(ctx, I .. "COSTS", "doplaty za cele 1..5 = 0,1,2,2,0", table.concat(Split.COSTS, ","), "0,1,2,2,0")
-    eq(ctx, I .. "MAX", "maksimum 5 celow", Split.MAX_TARGETS, 5)
-    local hc = {{0, 0}, {1, 0}, {2, 1}, {3, 2}, {4, 2}, {5, 0}, {6, 0}, {100, 0}, {nil, 0}, {-1, 0}}
+    local HC = B.SPLIT_HOP_COSTS
+    local NT = #HC   -- liczba celow = liczba doplat
+    local function cumv(n) local x = 0 for i = 1, math.min(tonumber(n) or 0, NT) do x = x + HC[i] end return x end
+    eq(ctx, I .. "COSTS", "doplaty za kolejne cele = balans SPLIT_HOP_COSTS", table.concat(Split.COSTS, ","), table.concat(HC, ","))
+    eq(ctx, I .. "MAX", "maksimum celow = liczba doplat z balansu", Split.MAX_TARGETS, NT)
+    local hc = {{nil, 0}, {-1, 0}, {0, 0}, {NT + 1, 0}, {100, 0}}
+    for i = 1, NT do hc[#hc + 1] = {i, HC[i]} end
     for _, c in ipairs(hc) do eq(ctx, I .. "HOP." .. s(c[1]), "HopCost(" .. s(c[1]) .. ")", Split.HopCost(c[1]), c[2]) end
-    local cum = {{nil, 0}, {-3, 0}, {0, 0}, {1, 0}, {2, 1}, {3, 3}, {4, 5}, {5, 5}, {6, 5}, {100, 5}}
+    local cum = {{nil, 0}, {-3, 0}, {0, 0}, {NT + 1, cumv(NT)}, {100, cumv(NT)}}
+    for i = 1, NT do cum[#cum + 1] = {i, cumv(i)} end
     for _, c in ipairs(cum) do eq(ctx, I .. "CUM." .. s(c[1]), "CumCost(" .. s(c[1]) .. ")", Split.CumCost(c[1]), c[2]) end
     local sum = 0
     for _, c in ipairs(Split.COSTS) do sum = sum + c end
-    eq(ctx, I .. "SUM", "suma doplat = CumCost(5) = 5", Split.CumCost(5), sum)
+    eq(ctx, I .. "SUM", "suma doplat = CumCost(MAX)", Split.CumCost(NT), sum)
     -- bramki w danych: 4 progi, rosnace (nie malejace), pierwszy = doplata za cel 2
     local gts = Split.Gates()
-    local mono, tgt = true, {}
+    local mono, tgt, wantG = true, {}, {}
     for i, g in ipairs(gts) do
         tgt[#tgt + 1] = g.target .. ":" .. g.need
         if i > 1 and g.need < gts[i - 1].need then mono = false end
     end
-    eq(ctx, I .. "GATES", "progi dla celow 2..5", table.concat(tgt, ","), "2:1,3:3,4:5,5:5")
+    for t = 2, NT do wantG[#wantG + 1] = t .. ":" .. cumv(t) end
+    eq(ctx, I .. "GATES", "progi dla celow 2..MAX = sumy doplat", table.concat(tgt, ","), table.concat(wantG, ","))
     ctx:Check(I .. "GATES.MONO", "progi nie malejace", mono, "tak", s(mono))
     -- CanContinue
-    local cc = {{1, 1, true}, {1, 0, false}, {1, nil, false}, {1, "1", true}, {2, 2, false}, {2, 3, true}, {3, 4, false}, {3, 5, true}, {4, 4, false},
-        {4, 5, true}, {5, 99, false}, {6, 99, false}, {0, 1, true}}
+    local cc = {{NT, 99, false}, {NT + 1, 99, false}, {0, cumv(1) + 1, true}}
+    for n = 1, NT - 1 do
+        cc[#cc + 1] = {n, cumv(n + 1), true}
+        if cumv(n + 1) > 0 then cc[#cc + 1] = {n, cumv(n + 1) - 1, false} end
+    end
+    if cumv(2) > 0 then cc[#cc + 1] = {1, nil, false} end
+    cc[#cc + 1] = {1, tostring(cumv(2)), true}
     for _, c in ipairs(cc) do
         local ok, why = Split.CanContinue(c[1], c[2])
         eq(ctx, I .. ("CAN.%s.%s"):format(s(c[1]), s(c[2])), ("CanContinue(%s, %s)"):format(s(c[1]), s(c[2])), ok, c[3])
     end
-    eq(ctx, I .. "WHY.MAX", "5 celow: powod max", select(2, Split.CanContinue(5, 50)), "max")
-    eq(ctx, I .. "WHY.TRICKS", "brak Trickow: powod no_tricks", select(2, Split.CanContinue(1, 0)), "no_tricks")
-    eq(ctx, I .. "WHY.OK", "ok: brak powodu", select(2, Split.CanContinue(1, 5)), nil)
+    eq(ctx, I .. "WHY.MAX", "MAX celow: powod max", select(2, Split.CanContinue(NT, 50)), "max")
+    eq(ctx, I .. "WHY.TRICKS", "brak Trickow: powod no_tricks", select(2, Split.CanContinue(1, cumv(2) - 1)), "no_tricks")
+    eq(ctx, I .. "WHY.OK", "ok: brak powodu", select(2, Split.CanContinue(1, cumv(NT))), nil)
     -- MaxTargetsFor: nie maleje z pula, w [1, 5]
     local prev, bad = 1, {}
-    for t = 0, 12 do
+    for t = 0, cumv(NT) + 7 do
         local m = Split.MaxTargetsFor(t)
-        if m < prev or m < 1 or m > 5 then bad[#bad + 1] = t end
+        if m < prev or m < 1 or m > NT then bad[#bad + 1] = t end
         prev = m
     end
-    ctx:Check(I .. "MAXFOR.MONO", "MaxTargetsFor(0..12): nie maleje, w [1,5]", #bad == 0, "brak", table.concat(bad, ","))
+    ctx:Check(I .. "MAXFOR.MONO", "MaxTargetsFor(0..suma+7): nie maleje, w [1,MAX]", #bad == 0, "brak", table.concat(bad, ","))
     eq(ctx, I .. "MAXFOR.NIL", "MaxTargetsFor(nil) = 1", Split.MaxTargetsFor(nil), 1)
     eq(ctx, I .. "MAXFOR.NEG", "MaxTargetsFor(-5) = 1", Split.MaxTargetsFor(-5), 1)
-    eq(ctx, I .. "MAXFOR.POOL", "pula 8 (poz. 17+) = 5 celow", Split.MaxTargetsFor(8), 5)
-    eq(ctx, I .. "MAXFOR.POOL2", "pula 2 (poz. 1-4) = 2 cele (doplata 1; 3. cel wymaga 3)", Split.MaxTargetsFor(2), 2)
+    eq(ctx, I .. "MAXFOR.POOL", "pula = suma doplat: MAX celow", Split.MaxTargetsFor(cumv(NT)), NT)
+    eq(ctx, I .. "MAXFOR.POOL2", "pula tuz pod progiem 3. celu = 2 cele", Split.MaxTargetsFor(cumv(3) - 1), 2)
     -- przeniesienie debuffa z 1. celu: priorytet BLEEDING > POISONED > BURNING > BANE > EXPOSED, Okulawienie nigdy
     local function carry(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return Split.CarryFamily(R.debuffFamilies, function(x) return t[x] == true end) end
     eq(ctx, I .. "CARRY.NONE", "cel bez debuffow", carry(), nil)
@@ -957,8 +972,8 @@ T.Add("state", {id = "ST.EXTRA.SPLIT", name = "Rozszczepiony: doplaty 0/1/2/2/0,
     eq(ctx, I .. "HOPS.CLASS", "skok klasyfikowany jako wewnetrzny", TC.Classify("AT_Split_Hop4").kind, "internal")
     -- debuffy Okulawienia w Remaining: wlasnosci (granica promienia)
     local P = {0, 0, 0}
-    local left = Split.Remaining(P, {{g = "in", x = 9, y = 0, z = 0, enemy = true}, {g = "out", x = 9.01, y = 0, z = 0, enemy = true}}, {}, Split.HOP_RADIUS)
-    eq(ctx, I .. "REM.RADIUS", "wrog na granicy promienia 9 m: jest, 9.01 m: brak", #left .. ":" .. (left[1] and left[1].g or "-"), "1:in")
+    local left = Split.Remaining(P, {{g = "in", x = B.SPLIT_HOP_RADIUS, y = 0, z = 0, enemy = true}, {g = "out", x = B.SPLIT_HOP_RADIUS + 0.01, y = 0, z = 0, enemy = true}}, {}, Split.HOP_RADIUS)
+    eq(ctx, I .. "REM.RADIUS", "wrog na granicy promienia (HOP_RADIUS): jest, +0.01 m: brak", #left .. ":" .. (left[1] and left[1].g or "-"), "1:in")
     local left2 = Split.Remaining(P, {{g = "self", x = 0, y = 0, z = 0, enemy = true}, {g = "dead", x = 1, y = 0, z = 0, enemy = true, dead = true},
         {g = "ally", x = 1, y = 0, z = 0, enemy = false}, {g = "nopos", enemy = true}}, {})
     eq(ctx, I .. "REM.FILTER", "pomija: sam cel, martwych, sojusznikow, bez pozycji", #left2, 0)
@@ -1067,10 +1082,12 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     local I = "ST.EXTRA.DROLL."
     local calls
     local function counter(v) calls = 0 return function() calls = calls + 1 return v end end
-    -- stale (decyzje: sukces od 7, k20; kubek 2026-12-04: +1, skok od 4 do 2 tur, maks. 4 na najwyzszym)
-    eq(ctx, I .. "DC", "sukces od 7", DR.DC, 7)
+    -- stale z balans.json (K20_DEBUFF_DC, CUP_*); kosc k20
+    local DC, VDC = B.K20_DEBUFF_DC, B.K20_VOLLEY_DC
+    local A, AB, UP, RS, MX = B.CUP_ADD_TURNS, B.CUP_ADD_TURNS_BIS, B.CUP_LEVEL_UP_TURNS, B.CUP_RESET_TURNS, B.CUP_MAX_TURNS
+    eq(ctx, I .. "DC", "sukces od K20_DEBUFF_DC", DR.DC, DC)
     eq(ctx, I .. "DIE", "kosc k20", DR.DIE, 20)
-    eq(ctx, I .. "CUP", "kubek: ADD/UP/RESET/MAX", DR.ADD .. "/" .. DR.CUP_UP .. "/" .. DR.CUP_RESET .. "/" .. DR.CUP_MAX, "1/5/2/4")
+    eq(ctx, I .. "CUP", "kubek: ADD/UP/RESET/MAX", DR.ADD .. "/" .. DR.CUP_UP .. "/" .. DR.CUP_RESET .. "/" .. DR.CUP_MAX, A .. "/" .. UP .. "/" .. RS .. "/" .. MX)
     -- Roll: liczba wywolan RNG i granice
     local r1 = DR.Roll({rng = counter(10)})
     eq(ctx, I .. "ROLL.ADV_CALLS", "z ulatwieniem: 2 wywolania RNG", calls, 2)
@@ -1085,8 +1102,8 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     eq(ctx, I .. "ROLL.ARGS", "argumenty RNG", lo, "1-20")
     eq(ctx, I .. "ROLL.DC1", "dc 1: zawsze sukces", DR.Roll({rng = counter(1), dc = 1}).ok, true)
     eq(ctx, I .. "ROLL.DC21", "dc 21: nigdy sukces (nawet 20)", DR.Roll({rng = counter(20), dc = 21}).ok, false)
-    eq(ctx, I .. "ROLL.DC_EDGE", "kept == dc: sukces", DR.Roll({rng = counter(7), advantage = false}).ok, true)
-    eq(ctx, I .. "ROLL.DC_BELOW", "kept == dc - 1: porazka", DR.Roll({rng = counter(6), advantage = false}).ok, false)
+    eq(ctx, I .. "ROLL.DC_EDGE", "kept == dc: sukces", DR.Roll({rng = counter(DC), advantage = false}).ok, true)
+    eq(ctx, I .. "ROLL.DC_BELOW", "kept == dc - 1: porazka", DR.Roll({rng = counter(DC - 1), advantage = false}).ok, false)
     local seq = {3, 18}
     local i = 0
     local r4 = DR.Roll({rng = function() i = i + 1 return seq[i] end})
@@ -1109,11 +1126,11 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     eq(ctx, I .. "FORCE.CLAMP", "ForceRolls przycina do 1..20 i obcina ulamki (0, 99, 7.9 -> 1, 20, 7)", fa .. "," .. fb .. "," .. fc, "1,20,7")
     eq(ctx, I .. "FORCE.CLEARED", "ForceRolls(nil) czysci kolejke", DR.ForcedLeft(), 0)
     -- ShowStatus / Describe
-    local ss = {{true, 7, "nil"}, {true, 20, "nil"}, {false, 1, "AT_DROLL_FAIL"}, {false, 6, "AT_DROLL_FAIL"}, {true, 10, "nil"}}
+    local ss = {{true, DC, "nil"}, {true, 20, "nil"}, {false, 1, "AT_DROLL_FAIL"}, {false, DC - 1, "AT_DROLL_FAIL"}, {true, VDC, "nil"}}
     for _, c in ipairs(ss) do eq(ctx, I .. "SHOW." .. tostring(c[1]) .. c[2], "ShowStatus(" .. s(c[1]) .. ", " .. c[2] .. ")", s(DR.ShowStatus({ok = c[1], kept = c[2]})), c[3]) end
     eq(ctx, I .. "DESC.NIL", "Describe(nil)", DR.Describe(nil), "bez rzutu")
-    eq(ctx, I .. "DESC.ADV", "Describe z ulatwieniem", DR.Describe({a = 3, b = 18, kept = 18, dc = 7, ok = true}), "2 x k20: 3 / 18 -> 18 vs 7: sukces")
-    eq(ctx, I .. "DESC.ONE", "Describe bez ulatwienia", DR.Describe({a = 5, kept = 5, dc = 7, ok = false}), "k20: 5 vs 7: porazka")
+    eq(ctx, I .. "DESC.ADV", "Describe z ulatwieniem", DR.Describe({a = 3, b = 18, kept = 18, dc = DC, ok = true}), "2 x k20: 3 / 18 -> 18 vs " .. DC .. ": sukces")
+    eq(ctx, I .. "DESC.ONE", "Describe bez ulatwienia", DR.Describe({a = 5, kept = 5, dc = DC, ok = false}), "k20: 5 vs " .. DC .. ": porazka")
     -- Decide (kubek): zuzycie RNG i rodzaje
     local F = DR.FAMS
     local function dec(ids, has, opts) return DR.Decide(F, ids, has, opts) end
@@ -1131,18 +1148,18 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
     local d5 = dec({"BLEEDING"}, {}, {rng = counter(1), noRoll = true})
     eq(ctx, I .. "D.NOROLL", "noRoll: bez rzutu, bez RNG, wchodzi", s(d5.rolled) .. "/" .. calls .. "/" .. table.concat(d5.apply, ","), "false/0/AT_BLEEDING_I")
     eq(ctx, I .. "D.NOROLL_NIL", "rzut nil przy noRoll", s(d5.roll), "nil")
-    local d6 = dec({"BLEEDING"}, {}, {rng = counter(9), advantage = false, dc = 10})
-    eq(ctx, I .. "D.DC10", "dc 10 (strzala Salwy): 9 = porazka", s(d6.roll.ok) .. "/" .. #d6.lost, "false/1")
+    local d6 = dec({"BLEEDING"}, {}, {rng = counter(VDC - 1), advantage = false, dc = VDC})
+    eq(ctx, I .. "D.DC10", "dc K20_VOLLEY_DC (strzala Salwy): DC-1 = porazka", s(d6.roll.ok) .. "/" .. #d6.lost, "false/1")
     -- rodzaje elementow (kubek)
-    eq(ctx, I .. "K.NEW", "czysty cel: I na 1 ture", kinds(dec({"POISONED"}, {}, {rng = counter(20)})), "POISONED:new:1/1")
-    eq(ctx, I .. "K.NEW_BIS", "czysty cel z Bis (add 2): I na 2 tury", kinds(dec({"POISONED"}, {}, {rng = counter(20), add = 2})), "POISONED:new:1/2")
-    eq(ctx, I .. "K.ADD", "I/1 -> I/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 1}}, {rng = counter(20)})), "POISONED:add:1/2")
-    eq(ctx, I .. "K.UP", "I/4 -> II/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 4}}, {rng = counter(20)})), "POISONED:up:2/2")
-    eq(ctx, I .. "K.UP_BIS", "I/3 + Bis -> II/2", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 3}}, {rng = counter(20), add = 2})), "POISONED:up:2/2")
-    eq(ctx, I .. "K.CAP", "V/4 -> V/4", kinds(dec({"POISONED"}, {POISONED = {level = 5, turns = 4}}, {rng = counter(20)})), "POISONED:cap:5/4")
-    eq(ctx, I .. "K.BANE_CAP", "Zguba II/4 -> II/4 (maks.)", kinds(dec({"BANE"}, {BANE = {level = 2, turns = 4}}, {rng = counter(20)})), "BANE:cap:2/4")
+    eq(ctx, I .. "K.NEW", "czysty cel: I na CUP_ADD_TURNS tur", kinds(dec({"POISONED"}, {}, {rng = counter(20)})), "POISONED:new:1/" .. A)
+    eq(ctx, I .. "K.NEW_BIS", "czysty cel z Bis (add = CUP_ADD_TURNS_BIS): I na tyle tur", kinds(dec({"POISONED"}, {}, {rng = counter(20), add = AB})), "POISONED:new:1/" .. AB)
+    eq(ctx, I .. "K.ADD", "I/1 -> I/(1+add)", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = 1}}, {rng = counter(20)})), "POISONED:add:1/" .. (1 + A))
+    eq(ctx, I .. "K.UP", "I na progu skoku -> II/CUP_RESET_TURNS", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = UP - A}}, {rng = counter(20)})), "POISONED:up:2/" .. RS)
+    eq(ctx, I .. "K.UP_BIS", "I przed progiem + Bis -> II/CUP_RESET_TURNS", kinds(dec({"POISONED"}, {POISONED = {level = 1, turns = UP - AB}}, {rng = counter(20), add = AB})), "POISONED:up:2/" .. RS)
+    eq(ctx, I .. "K.CAP", "V/MAX -> V/MAX", kinds(dec({"POISONED"}, {POISONED = {level = 5, turns = MX}}, {rng = counter(20)})), "POISONED:cap:5/" .. MX)
+    eq(ctx, I .. "K.BANE_CAP", "Zguba II/MAX -> II/MAX (maks.)", kinds(dec({"BANE"}, {BANE = {level = 2, turns = MX}}, {rng = counter(20)})), "BANE:cap:2/" .. MX)
     -- statusy wynikowe
-    local ap = dec({"BLEEDING", "POISONED", "BANE"}, {BLEEDING = {level = 2, turns = 4}, BANE = {level = 1, turns = 1}}, {rng = counter(20)})
+    local ap = dec({"BLEEDING", "POISONED", "BANE"}, {BLEEDING = {level = 2, turns = UP - A}, BANE = {level = 1, turns = 1}}, {rng = counter(20)})
     eq(ctx, I .. "APPLY", "statusy wyniku: Krwawienie II->III, Zatrucie I, Zguba I", table.concat(ap.apply, ","), "AT_BLEEDING_III,AT_POISONED_I,AT_BANE_I")
     local lost = dec({"BLEEDING", "BURNING"}, {}, {rng = counter(1)})
     eq(ctx, I .. "LOST", "porazka: nic nie wchodzi, oba w lost", #lost.apply .. "/" .. table.concat(lost.lost, ","), "0/AT_BLEEDING_I,AT_BURNING_I")
@@ -1150,7 +1167,7 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
         s(DR.FREE_REFRESH) .. "/" .. s(DR.FREE_SURVIVES_FAIL) .. "/" .. s(DR.II_REFRESH_ROLLS), "nil/nil/nil")
     -- has bez wpisu rodziny / puste pola
     local hn = dec({"BLEEDING"}, {BLEEDING = {}}, {rng = counter(20)})
-    eq(ctx, I .. "HAS_EMPTY", "has[rodzina] = {} jak brak", kinds(hn), "BLEEDING:new:1/1")
+    eq(ctx, I .. "HAS_EMPTY", "has[rodzina] = {} jak brak", kinds(hn), "BLEEDING:new:1/" .. A)
     -- pakiety
     local nPack, bad = 0, {}
     for key, ids in pairs(DR.PACKS) do
@@ -1181,6 +1198,14 @@ end})
 -- ================================================================ Szybkie sztuczki: Plan i status progu
 T.Add("state", {id = "ST.EXTRA.QUICK", name = "Szybkie sztuczki: Plan zostawia jeden prog (wszystkie kombinacje), StatusFor, spojnosc z licznikiem", layer = "L3", run = function(ctx, done)
     local I = "ST.EXTRA.QUICK."
+    local QC = B.QUICK_COSTS
+    local qname = function(k) return "AT_QUICK_COST_" .. QC[k] end
+    -- zbior mozliwych doplat: 0 (Wielki final) + QUICK_COSTS + FINALE_COSTS (z balansu)
+    local allSet, allList = {[0] = true}, {0}
+    for _, list in ipairs({QC, B.FINALE_COSTS}) do
+        for _, v in ipairs(list) do if not allSet[v] then allSet[v] = true allList[#allList + 1] = v end end
+    end
+    table.sort(allList)
     -- spojnosc: kazda doplata, jaka licznik moze zwrocic, ma status progu o tej wartosci
     local costs = {}
     for uses = 0, 30 do
@@ -1195,13 +1220,13 @@ T.Add("state", {id = "ST.EXTRA.QUICK", name = "Szybkie sztuczki: Plan zostawia j
         if QT.StatusFor(cost) ~= want or not K.has(QT.ALL, want) then bad[#bad + 1] = cost end
     end
     table.sort(names)
-    ctx:Check(I .. "COST_STATUS", "kazda mozliwa doplata (0/1/2/4/8) ma wlasny status progu na liscie ALL", #bad == 0, "brak", table.concat(bad, ","))
-    eq(ctx, I .. "ALL.N", "5 progow: 0, 1, 2, 4, 8", #QT.ALL, 5)
-    eq(ctx, I .. "COSTS_SET", "licznik zwraca tylko {0,1,2,4,8}", table.concat(names, ","), "0,1,2,4,8")
+    ctx:Check(I .. "COST_STATUS", "kazda mozliwa doplata (zbior z balansu) ma wlasny status progu na liscie ALL", #bad == 0, "brak", table.concat(bad, ","))
+    eq(ctx, I .. "ALL.N", "progow = zbior doplat z balansu (0, QUICK_COSTS, FINALE_COSTS)", #QT.ALL, #allList)
+    eq(ctx, I .. "COSTS_SET", "licznik zwraca tylko zbior doplat z balansu", table.concat(names, ","), table.concat(allList, ","))
     -- Plan: dla kazdego podzbioru statusow x celu x trybu po zastosowaniu zostaje dokladnie jeden prog (albo zero przy want nil)
     local viol = {}
     local gates = {"none", "data", "refresh", "readd"}
-    for mask = 0, 31 do
+    for mask = 0, (1 << #QT.ALL) - 1 do
         local have = {}
         for i, n in ipairs(QT.ALL) do if (mask >> (i - 1)) % 2 == 1 then have[n] = true end end
         local wants = {false}
@@ -1221,28 +1246,28 @@ T.Add("state", {id = "ST.EXTRA.QUICK", name = "Szybkie sztuczki: Plan zostawia j
             end
         end
     end
-    ctx:Check(I .. "PLAN.GRID", "32 stany x 6 celow x 4 tryby: wynik = dokladnie wybrany prog", #viol == 0, "brak", table.concat(viol, " "))
+    ctx:Check(I .. "PLAN.GRID", "wszystkie stany x (progi + brak) x 4 tryby: wynik = dokladnie wybrany prog", #viol == 0, "brak", table.concat(viol, " "))
     -- Plan: brak zbednych operacji
-    eq(ctx, I .. "PLAN.NOOP", "ten sam prog, bez trybu: pusty plan", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", nil), 0)
-    eq(ctx, I .. "PLAN.NOOP_DATA", "ten sam prog, tryb data: pusty plan", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "data"), 0)
-    eq(ctx, I .. "PLAN.REFRESH", "ten sam prog, refresh: naloz ponownie", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "refresh"), 1)
-    eq(ctx, I .. "PLAN.READD", "ten sam prog, readd: zdejmij + naloz", #QT.Plan({AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "readd"), 2)
+    eq(ctx, I .. "PLAN.NOOP", "ten sam prog, bez trybu: pusty plan", #QT.Plan({[qname(2)] = true}, qname(2), nil), 0)
+    eq(ctx, I .. "PLAN.NOOP_DATA", "ten sam prog, tryb data: pusty plan", #QT.Plan({[qname(2)] = true}, qname(2), "data"), 0)
+    eq(ctx, I .. "PLAN.REFRESH", "ten sam prog, refresh: naloz ponownie", #QT.Plan({[qname(2)] = true}, qname(2), "refresh"), 1)
+    eq(ctx, I .. "PLAN.READD", "ten sam prog, readd: zdejmij + naloz", #QT.Plan({[qname(2)] = true}, qname(2), "readd"), 2)
     eq(ctx, I .. "PLAN.CLEAR_EMPTY", "nic nie ma, want nil: pusty plan", #QT.Plan({}, nil, "refresh"), 0)
-    local mix = QT.Plan({AT_QUICK_COST_1 = true, AT_QUICK_COST_4 = true}, nil, nil)
+    local mix = QT.Plan({[qname(1)] = true, [qname(3)] = true}, nil, nil)
     eq(ctx, I .. "PLAN.CLEAR_ALL", "want nil zdejmuje wszystkie progi", #mix .. "/" .. mix[1][1], "2/remove")
-    local sw = QT.Plan({AT_QUICK_COST_1 = true}, "AT_QUICK_COST_4", nil)
-    eq(ctx, I .. "PLAN.SWAP_ORDER", "zmiana progu: najpierw zdejmij stary, potem naloz nowy", sw[1][1] .. sw[1][2] .. "|" .. sw[2][1] .. sw[2][2], "removeAT_QUICK_COST_1|applyAT_QUICK_COST_4")
-    -- StatusFor poza tabela: nasycenie do 8
-    eq(ctx, I .. "SF.NIL", "StatusFor(nil) = prog 8", QT.StatusFor(nil), "AT_QUICK_COST_8")
-    eq(ctx, I .. "SF.STR", "StatusFor(\"2\")", QT.StatusFor("2"), "AT_QUICK_COST_2")
-    eq(ctx, I .. "SF.100", "StatusFor(100) = prog 8", QT.StatusFor(100), "AT_QUICK_COST_8")
+    local sw = QT.Plan({[qname(1)] = true}, qname(3), nil)
+    eq(ctx, I .. "PLAN.SWAP_ORDER", "zmiana progu: najpierw zdejmij stary, potem naloz nowy", sw[1][1] .. sw[1][2] .. "|" .. sw[2][1] .. sw[2][2], "remove" .. qname(1) .. "|apply" .. qname(3))
+    -- StatusFor poza tabela: nasycenie do ostatniego progu QUICK_COSTS
+    eq(ctx, I .. "SF.NIL", "StatusFor(nil) = ostatni prog", QT.StatusFor(nil), qname(#QC))
+    eq(ctx, I .. "SF.STR", "StatusFor(napis z progiem 2.)", QT.StatusFor(tostring(QC[2])), qname(2))
+    eq(ctx, I .. "SF.100", "StatusFor(100) = ostatni prog", QT.StatusFor(100), qname(#QC))
     eq(ctx, I .. "SF.FINALE", "StatusFor(0) = AT_QUICK_COST_0 (Wielki final)", QT.StatusFor(0), QT.COST_STATUS_FINALE)
     -- ShownCost: w trakcie rzutu zostaje zaplacony prog (defer), tryb now bierze nowy; poza walka z licznika
     local st = {combat = "c", inTurn = true, quick = 2}
-    eq(ctx, I .. "SHOWN.DEFER", "w trakcie rzutu (defer) = zaplacony prog", QT.ShownCost(st, {cost = 2}, "defer"), 2)
-    eq(ctx, I .. "SHOWN.NOW", "tryb now = prog z licznika (2 uzycia -> nastepne 4)", QT.ShownCost(st, {cost = 2}, "now"), 4)
-    eq(ctx, I .. "SHOWN.IDLE", "bez rzutu = prog z licznika", QT.ShownCost(st, nil, "defer"), 4)
-    eq(ctx, I .. "SHOWN.NOSTATE", "stan nil = pierwszy prog", QT.ShownCost(nil, nil, "defer"), 1)
+    eq(ctx, I .. "SHOWN.DEFER", "w trakcie rzutu (defer) = zaplacony prog", QT.ShownCost(st, {cost = QC[2]}, "defer"), QC[2])
+    eq(ctx, I .. "SHOWN.NOW", "tryb now = prog z licznika (2 uzycia -> 3. prog)", QT.ShownCost(st, {cost = QC[2]}, "now"), QC[3])
+    eq(ctx, I .. "SHOWN.IDLE", "bez rzutu = prog z licznika", QT.ShownCost(st, nil, "defer"), QC[3])
+    eq(ctx, I .. "SHOWN.NOSTATE", "stan nil = pierwszy prog", QT.ShownCost(nil, nil, "defer"), QC[1])
     eq(ctx, I .. "DEFAULTS", "domyslnie: bramka refresh, zamiana defer", QT.GATE .. "/" .. QT.SWAP, "refresh/defer")
     done()
 end})

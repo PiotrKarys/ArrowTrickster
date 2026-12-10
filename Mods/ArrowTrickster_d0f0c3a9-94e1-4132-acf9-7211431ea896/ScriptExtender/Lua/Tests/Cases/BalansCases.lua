@@ -21,7 +21,7 @@ T.Add("static", {id = "S.BAL.B4", name = "B4: Lacerating bez zwrotu Tricka (zdar
             local n = base .. "_" .. v
             checkField(ctx, "S.BAL.B4." .. n, n, "SpellSuccess", {"AT_MOC_EV"}, {"RestoreResource"})
         end
-        checkField(ctx, "S.BAL.B4.COST." .. base, base, "UseCosts", {"ActionPoint:1", "AT_Tricks:1"})
+        checkField(ctx, "S.BAL.B4.COST." .. base, base, "UseCosts", {"ActionPoint:1", "AT_Tricks:" .. R.balance.COST_LACERATING})
     end
     done()
 end})
@@ -38,9 +38,9 @@ T.Add("static", {id = "S.BAL.LACERATING", name = "Rozdanie: bron + premia, makro
 end})
 
 -- B9: Splitting koszt startowy 1 Trick
-T.Add("static", {id = "S.BAL.B9", name = "B9: Splitting koszt startowy 1 Trick (cien: prog 1 bez doplaty)", layer = "BV2", run = function(ctx, done)
-    checkField(ctx, "S.BAL.B9.COST", "AT_Split", "UseCosts", {"ActionPoint:1", "AT_Tricks:1"})
-    checkField(ctx, "S.BAL.B9.DUAL", "AT_Split", "DualWieldingUseCosts", {"ActionPoint:1", "AT_Tricks:1"})
+T.Add("static", {id = "S.BAL.B9", name = "B9: Splitting koszt startowy = balans COST_SPLIT (cien: prog 1 bez doplaty)", layer = "BV2", run = function(ctx, done)
+    checkField(ctx, "S.BAL.B9.COST", "AT_Split", "UseCosts", {"ActionPoint:1", "AT_Tricks:" .. R.balance.COST_SPLIT})
+    checkField(ctx, "S.BAL.B9.DUAL", "AT_Split", "DualWieldingUseCosts", {"ActionPoint:1", "AT_Tricks:" .. R.balance.COST_SPLIT})
     local v = K.field("AT_QUICK_SHADOW_1", "Boosts")
     if v ~= nil then
         local n = 0
@@ -138,7 +138,7 @@ end})
 
 -- B18: Salwa bez ulatwienia (k20 na strzale, od 10: zad. 3, 2026-12-04), Lacerating z ulatwieniem
 T.Add("state", {id = "ST.BAL.B18", name = "B18: Salwa: k20 bez ulatwienia (czyste)", layer = "BV2", run = function(ctx, done)
-    ctx:Check("ST.BAL.B18.VOLLEY_DC", "Salwa: strzala od 10 (Volley.DC)", Volley.DC == 10, "10", s(Volley.DC))
+    ctx:Check("ST.BAL.B18.VOLLEY_DC", "Salwa: prog DC = balans K20_VOLLEY_DC (Volley.DC)", Volley.DC == R.balance.K20_VOLLEY_DC, s(R.balance.K20_VOLLEY_DC), s(Volley.DC))
     ctx:Check("ST.BAL.B18.NO_PACKS", "Salwa bez pakietow DebuffRoll (AT_VREQ_* w Volley.lua)", DR.PACKS.AT_DREQ_BLOODMIST == nil
         and DR.PACKS.AT_DREQ_ROT == nil and DR.NO_ADVANTAGE == nil, "brak", "jest")
     -- rng: 5, potem 18; bez ulatwienia porazka (5), z ulatwieniem sukces (18)
@@ -157,7 +157,7 @@ end})
 local ADDSPELLS = {[1] = {"AT_Lacerating"}, [2] = {"AT_Volley", "AT_UmbralStep"}, [4] = {"AT_Split"}, [8] = {"AT_Piercing_I"},
     [10] = {"AT_Detonator"}, [20] = {"AT_GrandFinale"}}
 local MASTERY = {
-    {name = "AT_Mastery_I", add = 5, rem = 7, unlock = {"UnlockSpell(AT_Aimed)", "UnlockSpell(AT_Sleight)", "IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,-1)"}},
+    {name = "AT_Mastery_I", add = 5, rem = 7, unlock = {"UnlockSpell(AT_Aimed)", "UnlockSpell(AT_Sleight)", "IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack," .. R.balance.AIMED_I_ATTACK_PENALTY .. ")"}},
     {name = "AT_Mastery_II", add = 7, rem = 11, unlock = {"UnlockSpell(AT_Aimed_II)", "UnlockSpell(AT_Sleight_II)"}},
     {name = "AT_Mastery_III", add = 11, rem = nil, unlock = {"UnlockSpell(AT_Aimed_III)", "UnlockSpell(AT_Sleight_III)"}},
 }

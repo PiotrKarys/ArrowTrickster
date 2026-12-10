@@ -7,11 +7,12 @@
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
+local R = Ext.Require("Core/Registry.lua")
 
 local M = {}
 M.PASSIVE = "AT_LongShow"
-M.ADD = 1          -- tury kubka za nalozenie bez Bis
-M.ADD_BIS = 2      -- z Bis
+M.ADD = R.balance.CUP_ADD_TURNS          -- tury kubka za nalozenie bez Bis (balans.json)
+M.ADD_BIS = R.balance.CUP_ADD_TURNS_BIS   -- z Bis (balans.json)
 
 -- ---------------------------------------------------------------- funkcja czysta (testy state)
 -- hasBis = strzelec ma pasywke Bis. Wynik: tury kubka za jedno udane nalozenie.

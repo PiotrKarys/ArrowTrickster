@@ -12,13 +12,14 @@
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
+local R = Ext.Require("Core/Registry.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 
 local M = {}
 M.FROM = "AT_VANISH_FROM"
 M.VANISHED = "AT_VANISHED"
-M.DIST = 3.0
-M.SEARCH = 1.5          -- promien FindValidPosition wokol punktu docelowego
+M.DIST = R.balance.VANISH_TELEPORT_DIST + 0.0   -- balans.json (metry); +0.0 = zmiennoprzecinkowe jak dawne 3.0
+M.SEARCH = 1.5   -- TECH: promien FindValidPosition wokol punktu docelowego
 M.PENDING_MS = 10000    -- znacznik atakujacego wazny tyle ms (reakcja -> spell -> status trwa ulamek sekundy)
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state)

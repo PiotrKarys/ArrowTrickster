@@ -7,6 +7,11 @@ local K = Ext.Require("Tests/CaseUtil.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 
 local s = K.s
+local QC, FC, FREE = R.balance.QUICK_COSTS, R.balance.FINALE_COSTS, R.balance.FINALE_FREE_USES
+local function qcost(uses) return QC[math.min(math.max(uses, 0) + 1, #QC)] end   -- doplata po `uses` uzyciach w turze
+-- doplata w Wielkim finale po i uzyciach od aktywacji: FREE darmowych, potem FINALE_COSTS (ostatni prog sie powtarza)
+local function fcost(i) if i < FREE then return 0 end return FC[math.min(i - FREE + 1, #FC)] end
+local function fseq(n) local t = {} for i = 0, n do t[#t + 1] = fcost(i) end return table.concat(t, ",") end
 
 -- ---------------------------------------------------------------- static
 T.AddSync("static", {id = "S.TURN2.REGISTRY", name = "licznik: kazdy skill AT ma grupe Showmana albo flage, Szybka reka neutralna", layer = "SE", check = function()
@@ -135,8 +140,8 @@ T.Add("state", {id = "ST.TURN2.SHOWSEQ", name = "licznik: decyzja Showmana w cia
 end})
 
 -- ---------------------------------------------------------------- state: Szybkie sztuczki (progi, Wielki final)
-T.Add("state", {id = "ST.TURN2.QUICK", name = "licznik: progi doplaty 1/2/4/8, uzycia w turze, poza walka", layer = "L3", run = function(ctx, done)
-    for _, c in ipairs({{0, 1}, {1, 2}, {2, 4}, {3, 8}, {4, 8}, {9, 8}, {-1, 1}}) do
+T.Add("state", {id = "ST.TURN2.QUICK", name = "licznik: progi doplaty (QUICK_COSTS), uzycia w turze, poza walka", layer = "L3", run = function(ctx, done)
+    for _, c in ipairs({{0, qcost(0)}, {1, qcost(1)}, {2, qcost(2)}, {3, qcost(3)}, {4, qcost(4)}, {9, qcost(9)}, {-1, qcost(-1)}}) do
         local tag = s(c[1]):gsub("-", "M")
         ctx:Check("ST.TURN2.QUICK.COST_" .. tag, c[1] .. " uzyc", TC.QuickCost(c[1]) == c[2], c[2], TC.QuickCost(c[1]))
     end
@@ -147,33 +152,35 @@ T.Add("state", {id = "ST.TURN2.QUICK", name = "licznik: progi doplaty 1/2/4/8, u
         st, cost = TC.OnQuickUse(st)
         seen[#seen + 1] = cost
     end
-    ctx:Check("ST.TURN2.QUICK.SEQ", "4 uzycia w turze: kolejne progi", table.concat(seen, ",") == "2,4,8,8", "2,4,8,8", table.concat(seen, ","))
+    local wantSeq = {}
+    for k = 1, 4 do wantSeq[k] = qcost(k) end
+    ctx:Check("ST.TURN2.QUICK.SEQ", "4 uzycia w turze: kolejne progi", table.concat(seen, ",") == table.concat(wantSeq, ","), table.concat(wantSeq, ","), table.concat(seen, ","))
     local o, oc, ow = TC.OnQuickUse({combat = nil, quick = 0})
-    ctx:Check("ST.TURN2.QUICK.OUT_OF_COMBAT", "poza walka bez liczenia (prog 1)", (o.quick or 0) == 0 and oc == 1, "0 / 1", s(o.quick) .. " / " .. s(oc) .. " " .. s(ow))
-    ctx:Check("ST.TURN2.QUICK.NO_RUSH", "tabela bez Rozpedu (usuniety): opts nie zmienia progow", TC.QuickCost(1, {rush = true}) == 2 and TC.QuickOpts ~= nil
-        and TC.QUICK_COSTS_RUSH == nil, "2, brak QUICK_COSTS_RUSH", s(TC.QuickCost(1, {rush = true})))
+    ctx:Check("ST.TURN2.QUICK.OUT_OF_COMBAT", "poza walka bez liczenia (pierwszy prog)", (o.quick or 0) == 0 and oc == QC[1], "0 / " .. QC[1], s(o.quick) .. " / " .. s(oc) .. " " .. s(ow))
+    ctx:Check("ST.TURN2.QUICK.NO_RUSH", "tabela bez Rozpedu (usuniety): opts nie zmienia progow", TC.QuickCost(1, {rush = true}) == qcost(1) and TC.QuickOpts ~= nil
+        and TC.QUICK_COSTS_RUSH == nil, qcost(1) .. ", brak QUICK_COSTS_RUSH", s(TC.QuickCost(1, {rush = true})))
     done()
 end})
 
-T.Add("state", {id = "ST.TURN2.FINALE_QUICK", name = "licznik: Wielki final 0,0,0 potem 1,4,8 w trakcie tury (A2)", layer = "L3", run = function(ctx, done)
+T.Add("state", {id = "ST.TURN2.FINALE_QUICK", name = "licznik: Wielki final: darmowe uzycia, potem FINALE_COSTS w trakcie tury (A2)", layer = "L3", run = function(ctx, done)
     local st = {combat = C1, round = 1, inTurn = true, quick = 0, finale = true, finaleAt = 0}
     local out = {TC.Markers(st).quickCost}
     for _ = 1, 6 do
         st = TC.OnQuickUse(st)
         out[#out + 1] = TC.Markers(st).quickCost
     end
-    ctx:Check("ST.TURN2.FINALE_QUICK.FROM_START", "aktywny od startu tury: prog przed kazdym uzyciem", table.concat(out, ",") == "0,0,0,1,4,8,8", "0,0,0,1,4,8,8", table.concat(out, ","))
-    -- Final wlaczony po 2 uzyciach: 3 darmowe od aktywacji, potem 1, 4, 8
+    ctx:Check("ST.TURN2.FINALE_QUICK.FROM_START", "aktywny od startu tury: prog przed kazdym uzyciem", table.concat(out, ",") == fseq(6), fseq(6), table.concat(out, ","))
+    -- Final wlaczony po 2 uzyciach: FINALE_FREE_USES darmowych od aktywacji, potem FINALE_COSTS
     local mid = {combat = C1, round = 1, inTurn = true, quick = 2, finale = true, finaleAt = 2}
     local m = {TC.Markers(mid).quickCost}
     for _ = 1, 4 do
         mid = TC.OnQuickUse(mid)
         m[#m + 1] = TC.Markers(mid).quickCost
     end
-    ctx:Check("ST.TURN2.FINALE_QUICK.MID_TURN", "aktywacja po 2 uzyciach: 0,0,0,1,4", table.concat(m, ",") == "0,0,0,1,4", "0,0,0,1,4", table.concat(m, ","))
+    ctx:Check("ST.TURN2.FINALE_QUICK.MID_TURN", "aktywacja po 2 uzyciach: darmowe, potem FINALE_COSTS", table.concat(m, ",") == fseq(4), fseq(4), table.concat(m, ","))
     local off = {combat = C1, round = 1, inTurn = true, quick = 2, finale = false}
-    ctx:Check("ST.TURN2.FINALE_QUICK.OFF", "bez finalu: po 2 uzyciach prog 4", TC.Markers(off).quickCost == 4, 4, TC.Markers(off).quickCost)
-    ctx:Check("ST.TURN2.FINALE_QUICK.END_TURN", "koniec tury: final zdjety, prog 1", TC.Markers(TC.EndTurn(st)).quickCost == 1, 1, TC.Markers(TC.EndTurn(st)).quickCost)
+    ctx:Check("ST.TURN2.FINALE_QUICK.OFF", "bez finalu: po 2 uzyciach 3. prog", TC.Markers(off).quickCost == qcost(2), qcost(2), TC.Markers(off).quickCost)
+    ctx:Check("ST.TURN2.FINALE_QUICK.END_TURN", "koniec tury: final zdjety, pierwszy prog", TC.Markers(TC.EndTurn(st)).quickCost == QC[1], QC[1], TC.Markers(TC.EndTurn(st)).quickCost)
     done()
 end})
 
@@ -210,7 +217,7 @@ T.Add("state", {id = "ST.TURN2.MARKERS", name = "licznik: znaczniki wracaja do s
             ("prog %d premia %s show %d grand %s"):format(m.quickCost, s(m.armed), m.show, s(m.grand))
     end
     ctx:Check("ST.TURN2.MARKERS.START", "stan startowy: prog 1, bez premii, Show 0, bez grand",
-        start.quickCost == 1 and start.armed == false and start.show == 0 and start.grand == false, "1/false/0/false",
+        start.quickCost == QC[1] and start.armed == false and start.show == 0 and start.grand == false, QC[1] .. "/false/0/false",
         ("%d/%s/%d/%s"):format(start.quickCost, s(start.armed), start.show, s(start.grand)))
     local st = TC.StartTurn({combat = C1, round = 1}, {combat = C1, round = 1, t = 100})
     st = TC.OnUse(st, TC.Classify("AT_Lacerating_Bleed"))
@@ -218,7 +225,7 @@ T.Add("state", {id = "ST.TURN2.MARKERS", name = "licznik: znaczniki wracaja do s
     st = TC.OnUse(st, TC.Classify("AT_Aimed"))
     st = TC.OnQuickUse(st)
     local m = TC.Markers(st)
-    ctx:Check("ST.TURN2.MARKERS.BUSY", "w trakcie tury: prog 4, premia", m.quickCost == 4 and m.armed == true and m.show == 2, "4/true/2",
+    ctx:Check("ST.TURN2.MARKERS.BUSY", "w trakcie tury: prog po 2 uzyciach, premia", m.quickCost == qcost(2) and m.armed == true and m.show == 2, qcost(2) .. "/true/2",
         ("%d/%s/%d"):format(m.quickCost, s(m.armed), m.show))
     local function chk(id, name, x) local ok, a = isStart(x) ctx:Check("ST.TURN2.MARKERS." .. id, name, ok, "start", a) end
     chk("END_TURN", "koniec tury", TC.EndTurn(st))
@@ -231,8 +238,8 @@ T.Add("state", {id = "ST.TURN2.MARKERS", name = "licznik: znaczniki wracaja do s
     local loaded = TC.Copy(st)
     local afterLoad, rl = TC.Ensure(loaded, {combat = C1, round = nil, t = 999999})
     local ml = TC.Markers(afterLoad)
-    ctx:Check("ST.TURN2.MARKERS.LOAD_KEEPS", "wczytanie w trakcie tury: znaczniki = zapisany stan", not rl and ml.quickCost == 4 and ml.armed == true,
-        "4/true", ("%d/%s"):format(ml.quickCost, s(ml.armed)))
+    ctx:Check("ST.TURN2.MARKERS.LOAD_KEEPS", "wczytanie w trakcie tury: znaczniki = zapisany stan", not rl and ml.quickCost == qcost(2) and ml.armed == true,
+        qcost(2) .. "/true", ("%d/%s"):format(ml.quickCost, s(ml.armed)))
     chk("LOAD_THEN_END", "wczytanie w trakcie tury, potem koniec tury", TC.EndTurn(afterLoad))
     chk("LOAD_THEN_ROUND", "wczytanie, potem nowa runda (CombatRoundStarted)", (TC.Ensure(afterLoad, {combat = C1, round = 2, t = 1})))
     chk("LOAD_LOST_END", "wczytanie, zgubiony TurnEnded, nastepny TurnStarted w nieznanej rundzie",

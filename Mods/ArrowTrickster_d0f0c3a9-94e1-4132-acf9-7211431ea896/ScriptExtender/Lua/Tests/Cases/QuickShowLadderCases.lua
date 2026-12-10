@@ -10,6 +10,8 @@ local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local QT = Ext.Require("Mechanics/QuickTricks.lua")
 local SH = Ext.Require("Mechanics/Showman.lua")
 local LD = Ext.Require("Mechanics/Ladder.lua")
+local QC = R.balance.QUICK_COSTS   -- doplaty Szybkich sztuczek za kolejne uzycia w turze (balans.json)
+local function qs(k) return "AT_QUICK_COST_" .. QC[k] end
 
 local s, has = K.s, K.contains
 
@@ -29,7 +31,7 @@ local function extraIds(text, list)
 end
 
 -- ================================================================ Szybkie sztuczki
-T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 0/1/2/4/8 w danych", layer = "L3", run = function(ctx, done)
+T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi (0 + QUICK_COSTS) w danych", layer = "L3", run = function(ctx, done)
     for _, n in ipairs({QT.ON, QT.EV}) do K.exists(ctx, "S.QUICK2.STATUS." .. n, n) end
     for cost, n in pairs(QT.COST_STATUS) do
         local v, exists = K.field(n, "Boosts")
@@ -62,8 +64,8 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 
         local v = K.field(sh, "Boosts")
         if v ~= nil then
             local ok = has(v, "HasStatus('AT_IN_SHADOW',context.Source)") and has(v, "ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)")
-            if cost >= 2 then ok = ok and has(v, "ModifyUseCosts(Add,AT_Tricks," .. (cost - 1) .. ",0)") else ok = ok and not has(v, "ModifyUseCosts(Add,AT_Tricks") end
-            ctx:Check("S.QUICK2.SHADOW." .. sh, sh .. ": doplata " .. math.max(0, cost - 1) .. " w cieniu", ok, "zgodne", s(v):sub(1, 200))
+            if cost - R.balance.SHADOW_DISCOUNT >= 1 then ok = ok and has(v, "ModifyUseCosts(Add,AT_Tricks," .. (cost - R.balance.SHADOW_DISCOUNT) .. ",0)") else ok = ok and not has(v, "ModifyUseCosts(Add,AT_Tricks") end
+            ctx:Check("S.QUICK2.SHADOW." .. sh, sh .. ": doplata " .. math.max(0, cost - R.balance.SHADOW_DISCOUNT) .. " w cieniu", ok, "zgodne", s(v):sub(1, 200))
         else
             ctx:Skip("S.QUICK2.SHADOW." .. sh, sh .. ".Boosts", "pole nieczytelne w Ext.Stats (VERIFY)")
         end
@@ -88,14 +90,17 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 
     -- progi w Lua = tabela licznika
     local bad = {}
     for _, c in ipairs(TC.QUICK_COSTS) do if not QT.COST_STATUS[c] then bad[#bad + 1] = c end end
-    ctx:Check("S.QUICK2.COSTS_MATCH", "TurnCounter.QUICK_COSTS = statusy progu", #bad == 0, "1,2,4,8", #bad == 0 and "ok" or table.concat(bad, ","))
+    ctx:Check("S.QUICK2.COSTS_MATCH", "TurnCounter.QUICK_COSTS = statusy progu", #bad == 0, table.concat(QC, ","), #bad == 0 and "ok" or table.concat(bad, ","))
     ctx:Check("S.QUICK2.MODES", "tryby domyslne", QT.GATES[QT.GATE] and QT.SWAPS[QT.SWAP], "gate/swap znane", QT.GATE .. "/" .. QT.SWAP)
     ctx:Check("S.QUICK2.NO_RUSH", "bez Rozpedu (usuniety): brak kary i pasywki", QT.PEN == nil and QT.PenaltyFor == nil, "brak", "jest")
     done()
 end})
 
 T.Add("state", {id = "ST.QUICK2", name = "Szybkie sztuczki: wybor progu, plan i prog w trakcie rzutu (czyste)", layer = "L3", run = function(ctx, done)
-    for _, c in ipairs({{0, "AT_QUICK_COST_0"}, {1, "AT_QUICK_COST_1"}, {2, "AT_QUICK_COST_2"}, {4, "AT_QUICK_COST_4"}, {8, "AT_QUICK_COST_8"}, {16, "AT_QUICK_COST_8"}}) do
+    local sfc = {{0, "AT_QUICK_COST_0"}}
+    for k = 1, #QC do sfc[#sfc + 1] = {QC[k], qs(k)} end
+    sfc[#sfc + 1] = {QC[#QC] * 2, qs(#QC)}   -- ponad ostatni prog: nasycenie
+    for _, c in ipairs(sfc) do
         ctx:Check("ST.QUICK2.STATUS_FOR_" .. c[1], "prog " .. c[1], QT.StatusFor(c[1]) == c[2], c[2], QT.StatusFor(c[1]))
     end
     local function plan(have, want, gate)
@@ -104,15 +109,15 @@ T.Add("state", {id = "ST.QUICK2", name = "Szybkie sztuczki: wybor progu, plan i 
         return table.concat(out, " ")
     end
     local cases = {
-        {"EMPTY_APPLY", {}, "AT_QUICK_COST_1", nil, "apply:1"},
-        {"SAME_NOOP", {AT_QUICK_COST_1 = true}, "AT_QUICK_COST_1", nil, ""},
-        {"SWAP", {AT_QUICK_COST_1 = true}, "AT_QUICK_COST_2", nil, "remove:1 apply:2"},
-        {"CLEAN_EXTRA", {AT_QUICK_COST_2 = true, AT_QUICK_COST_8 = true}, "AT_QUICK_COST_8", nil, "remove:2"},
-        {"NO_PASSIVE", {AT_QUICK_COST_4 = true}, nil, nil, "remove:4"},
-        {"REFRESH", {AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "refresh", "apply:2"},
-        {"READD", {AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "readd", "remove:2 apply:2"},
-        {"DATA_NOOP", {AT_QUICK_COST_2 = true}, "AT_QUICK_COST_2", "data", ""},
-        {"FINALE_SWAP", {AT_QUICK_COST_4 = true}, "AT_QUICK_COST_0", nil, "remove:4 apply:0"},
+        {"EMPTY_APPLY", {}, qs(1), nil, "apply:" .. QC[1]},
+        {"SAME_NOOP", {[qs(1)] = true}, qs(1), nil, ""},
+        {"SWAP", {[qs(1)] = true}, qs(2), nil, "remove:" .. QC[1] .. " apply:" .. QC[2]},
+        {"CLEAN_EXTRA", {[qs(2)] = true, [qs(#QC)] = true}, qs(#QC), nil, "remove:" .. QC[2]},
+        {"NO_PASSIVE", {[qs(3)] = true}, nil, nil, "remove:" .. QC[3]},
+        {"REFRESH", {[qs(2)] = true}, qs(2), "refresh", "apply:" .. QC[2]},
+        {"READD", {[qs(2)] = true}, qs(2), "readd", "remove:" .. QC[2] .. " apply:" .. QC[2]},
+        {"DATA_NOOP", {[qs(2)] = true}, qs(2), "data", ""},
+        {"FINALE_SWAP", {[qs(3)] = true}, "AT_QUICK_COST_0", nil, "remove:" .. QC[3] .. " apply:0"},
     }
     for _, c in ipairs(cases) do
         local got = plan(c[2], c[3], c[4])
@@ -120,14 +125,14 @@ T.Add("state", {id = "ST.QUICK2", name = "Szybkie sztuczki: wybor progu, plan i 
     end
     -- prog w trakcie rzutu: defer pokazuje zaplacony, now od razu nowy
     local st = {combat = "C", inTurn = true, quick = 1}
-    ctx:Check("ST.QUICK2.SHOWN.DEFER", "w trakcie rzutu (defer): stary prog", QT.ShownCost(st, {cost = 1}, "defer") == 1, 1, QT.ShownCost(st, {cost = 1}, "defer"))
-    ctx:Check("ST.QUICK2.SHOWN.NOW", "w trakcie rzutu (now): nowy prog", QT.ShownCost(st, {cost = 1}, "now") == 2, 2, QT.ShownCost(st, {cost = 1}, "now"))
-    ctx:Check("ST.QUICK2.SHOWN.IDLE", "po rzucie: prog z licznika", QT.ShownCost(st, nil, "defer") == 2, 2, QT.ShownCost(st, nil, "defer"))
+    ctx:Check("ST.QUICK2.SHOWN.DEFER", "w trakcie rzutu (defer): stary prog", QT.ShownCost(st, {cost = QC[1]}, "defer") == QC[1], QC[1], QT.ShownCost(st, {cost = QC[1]}, "defer"))
+    ctx:Check("ST.QUICK2.SHOWN.NOW", "w trakcie rzutu (now): nowy prog", QT.ShownCost(st, {cost = QC[1]}, "now") == QC[2], QC[2], QT.ShownCost(st, {cost = QC[1]}, "now"))
+    ctx:Check("ST.QUICK2.SHOWN.IDLE", "po rzucie: prog z licznika", QT.ShownCost(st, nil, "defer") == QC[2], QC[2], QT.ShownCost(st, nil, "defer"))
     local fin = {combat = "C", inTurn = true, quick = 1, finale = true, finaleAt = 0}
     ctx:Check("ST.QUICK2.SHOWN.FINALE", "Wielki final: po 1 uzyciu prog 0", QT.ShownCost(fin, nil, "defer") == 0, 0, QT.ShownCost(fin, nil, "defer"))
     -- reset i koniec tury: prog startowy (wymaganie autora; licznik: ST.TURN2.MARKERS)
     local ended = QT.ShownCost(TC.EndTurn({combat = "C", inTurn = true, quick = 3}), nil, "defer")
-    ctx:Check("ST.QUICK2.SHOWN.END_TURN", "koniec tury: prog 1", ended == 1, 1, ended)
+    ctx:Check("ST.QUICK2.SHOWN.END_TURN", "koniec tury: pierwszy prog", ended == QC[1], QC[1], ended)
     done()
 end})
 
@@ -160,7 +165,7 @@ T.Add("static", {id = "S.SHOW2", name = "Showman: pasywka, premia (lista ACE), w
     else
         ctx:Check("S.SHOW2.FINALE.AURA", "aura: sojusznicy bez strzelca", has(aura, "AT_SHOW_ALLY"), "AT_SHOW_ALLY", s(aura))
     end
-    ctx:Check("S.SHOW2.LEVELS", "4 statusy wskaznika", #SH.LEVELS == 4 and TC.SHOW_FINALE == 4, "4", #SH.LEVELS)
+    ctx:Check("S.SHOW2.LEVELS", "statusy wskaznika = SHOW_FINALE_AT", #SH.LEVELS == R.balance.SHOW_FINALE_AT and TC.SHOW_FINALE == R.balance.SHOW_FINALE_AT, R.balance.SHOW_FINALE_AT, #SH.LEVELS)
     for i = 2, 4 do
         local n = SH.TEXTS[i]
         ctx:Check("S.SHOW2.TEXT." .. i, "napis Show " .. i .. " (" .. s(n) .. ") istnieje", n ~= nil and Ext.Stats.Get(n) ~= nil, "istnieje", n and Ext.Stats.Get(n) and "istnieje" or "brak")
@@ -321,11 +326,11 @@ end})
 -- P6 (2026-12-08, 05 §2 poz. 10): wpis "w trakcie rzutu" (SWAP "defer") nie przechodzi do nastepnej walki.
 T.Add("state", {id = "ST.P6.QUICK", name = "Szybkie sztuczki: pamiec inFlight czyszczona po walce (P6, 05 §2 poz. 10)", layer = "L3", run = function(ctx, done)
     QT.ClearFlights("test")
-    QT.NoteFlight("g1", 2, 100)
-    QT.NoteFlight("g2", 4, 100)
+    QT.NoteFlight("g1", QC[2], 100)
+    QT.NoteFlight("g2", QC[3], 100)
     local f1, f2 = QT.InFlight("g1"), QT.InFlight("g2")
-    ctx:Check("ST.P6.QUICK.SET", "wpisy zapisane (prog zaplacony w rzucie)", f1 ~= nil and f2 ~= nil and f1.cost == 2 and f2.cost == 4,
-        "2/4", s(f1 and f1.cost) .. "/" .. s(f2 and f2.cost))
+    ctx:Check("ST.P6.QUICK.SET", "wpisy zapisane (prog zaplacony w rzucie)", f1 ~= nil and f2 ~= nil and f1.cost == QC[2] and f2.cost == QC[3],
+        QC[2] .. "/" .. QC[3], s(f1 and f1.cost) .. "/" .. s(f2 and f2.cost))
     local one = QT.ClearFlights("LeftCombat", "g1")
     ctx:Check("ST.P6.QUICK.LEFT", "LeftCombat czysci tylko te postac", one == 1 and QT.InFlight("g1") == nil and QT.InFlight("g2") ~= nil,
         "1, g1 nil, g2 zostaje", ("%d, %s, %s"):format(one, s(QT.InFlight("g1")), s(QT.InFlight("g2") ~= nil)))
@@ -336,7 +341,7 @@ T.Add("state", {id = "ST.P6.QUICK", name = "Szybkie sztuczki: pamiec inFlight cz
     ctx:Check("ST.P6.QUICK.IDLE", "drugie czyszczenie nic nie robi (idempotentne)", zero == 0, 0, zero)
     -- czyszczenie nie rusza logiki progu: pokazany koszt dalej liczy sie z licznika tury, nie z pamieci wpisu
     local st = {combat = "C", inTurn = true, quick = 2}
-    ctx:Check("ST.P6.QUICK.LOGIC", "prog z licznika tury bez zmian (2 uzycia -> 4)", QT.ShownCost(st, nil, "defer") == 4, 4, QT.ShownCost(st, nil, "defer"))
+    ctx:Check("ST.P6.QUICK.LOGIC", "prog z licznika tury bez zmian (2 uzycia -> 3. prog)", QT.ShownCost(st, nil, "defer") == QC[3], QC[3], QT.ShownCost(st, nil, "defer"))
     done()
 end})
 

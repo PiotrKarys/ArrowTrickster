@@ -40,3 +40,12 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - Seria: martwy cel nie jest celem skoku (`ExtraProjectileTargetConditions "Enemy() and not Dead();"` w `AT_Split_Base`), żeby trup nie przerywał serii; VERIFY w grze.
 - Nie przeniesione: P1 (Prestiż po wczytaniu i pamięć Detonatora: zostaje jak jest), P2 (Ostatni trik bez Tempa: zostaje tylko z Tempem), P3 (dwie Salwy na ten sam cel: gra blokuje dwie Salwy naraz).
 - Komentarze Ukłonu w `stats_src` poprawione na Z1 (0 Tricków, 0 akcji także z Szybkimi sztuczkami).
+
+## 2026-12-10: centralizacja balansu w `tools/balans.json` (decyzje autora 1–9)
+- Wszystkie liczby rozgrywki w `tools/balans.json` (`wartosci`): progi k20, kubek, koszty w Trikach (rejestr: `koszt` z makrem `{{VAL:COST_*}}`, staty `{{COST:SPELL}}`), dopłaty i promień Serii (`SPLIT_HOP_COSTS`, `SPLIT_HOP_RADIUS`; sekcja `splitting` usunięta z rejestru, P5 zastąpione), Strażnik, Szybkie sztuczki, Wielki finał, zasięgi, kości, czasy, HP klasy (`ClassDescriptions.lsx`) i LevelMapy (`AT_SkillBonus`, `AT_Moc`, `AT_MocHalf`) — generowane przez `gen_registry.py`.
+- Makra stats_src: `{{VAL:K}}`, `{{IDX:K:N}}`, `{{SUM:K:N}}`, `{{COST:SPELL}}`. Lua: tylko `R.balance` przy ładowaniu modułu do `M.*`.
+- Statusy z wartością w nazwie (`AT_QUICK_COST_N`, `AT_SENTINEL_NEXT_N`, `AT_DETO_D10_n`, `AT_STEP_SHADOW_1`): bez szablonu, reguła spójności w `check_mod`.
+- Loca: tabela `tools/balans_loca.json` (fragmenty z liczbami balansu w EN/PL); `check_mod` = FAIL, gdy tekst nie zgadza się z balansem. Tekst poprawia autor ręcznie.
+- `check_mod` 10d: nieużywane i nieznane klucze, liczby w stałych `Mechanics/*.lua` (wyjątki: `*_MS`, `*_SEC`, `-- TECH:`), literały kosztów/zasięgów/kości/zwrotów w `stats_src`.
+- Testy offline bez liczb balansu na sztywno (oczekiwania z `R.balance`). Pominięte (decyzja 9): krytyk 19/20, KP awaryjne 13, `TURNS_UNREAD`, okna ms.
+- Refaktor bez zmian w grze: `Public/**` bajt w bajt jak przed (porównanie z kopią), liczby testów jak przed.

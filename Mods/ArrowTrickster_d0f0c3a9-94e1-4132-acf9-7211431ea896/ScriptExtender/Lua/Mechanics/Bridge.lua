@@ -24,12 +24,12 @@ M.RESULT_FILE = "AT_CmdResult.json"
 M.DONE_FILE = "AT_CmdDone.json"
 M.ALIVE_FILE = "AT_BridgeAlive.json"
 M.POLL_MS = 1000
-M.ALIVE_TICKS = 5            -- puls co 5 obiegow (ok. 5 s)
-M.DONE_MAX = 500             -- decyzja autora 2026-11-29
+M.ALIVE_TICKS = 5   -- TECH: puls co 5 obiegow (ok. 5 s)
+M.DONE_MAX = 500   -- TECH: decyzja autora 2026-11-29
 M.DEFAULT_WAIT_MS = 3000     -- okno zbierania wyjscia komendy synchronicznej
-M.OUTPUT_MAX = 400           -- linii wyjscia w wyniku
-M.MAX_ARGS = 8
-M.MAX_ARG_LEN = 64
+M.OUTPUT_MAX = 400   -- TECH: linii wyjscia w wyniku
+M.MAX_ARGS = 8   -- TECH: limit mostu plikowego (argumenty)
+M.MAX_ARG_LEN = 64   -- TECH: limit mostu plikowego (dlugosc argumentu)
 
 -- Biala lista. wait = okno zbierania wyjscia (ms); done = wzorzec linii logu konczacej komende (wtedy wynik od razu);
 -- stop = wzorce linii odmowy (wynik "blad" od razu); deny = argumenty zabronione (dowolna pozycja); only = dozwolone pierwsze argumenty; files = logi, ktore komenda pisze.

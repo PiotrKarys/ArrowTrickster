@@ -566,7 +566,7 @@ def _split_carry_in_data():
 
 def _split_surcharge_in_data():
     for k in ('UseCosts', 'DualWieldingUseCosts'):
-        if any(p.strip() != 'AT_Tricks:1' for p in (resolved('AT_Split', k) or '').split(';') if 'AT_Tricks' in p):
+        if any(p.strip() != f'AT_Tricks:{_bal().get("COST_SPLIT")}' for p in (resolved('AT_Split', k) or '').split(';') if 'AT_Tricks' in p):
             return True
     for n in _split_spells():
         if n != 'AT_Split' and _fields(n, ('UseCosts', 'DualWieldingUseCosts')):
@@ -646,7 +646,23 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_ON|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
                               r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
-QUICK_N = (1, 2, 4, 8)
+_BAL_CACHE = {}
+
+
+def _bal():
+    """tools/balans.json (wartosci) po walidacji generatora; pusty slownik, gdy nieczytelny (blad zglasza gen_registry --check)."""
+    if 'v' not in _BAL_CACHE:
+        try:
+            sys.path.insert(0, os.path.join(ROOT, 'tools'))
+            import gen_registry as _grb
+            _BAL_CACHE['v'] = _grb.load_registry()['_balans']
+        except (OSError, ValueError, ImportError):
+            _BAL_CACHE['v'] = {}
+    return _BAL_CACHE['v']
+
+
+# progi doplaty Szybkich sztuczek (statusy AT_QUICK_COST_N): balans.json QUICK_COSTS + FINALE_COSTS
+QUICK_N = tuple(sorted(set(_bal().get('QUICK_COSTS', [])) | set(_bal().get('FINALE_COSTS', []))))
 Q_ON = "HasStatus('AT_QUICK_ON',context.Source)"
 Q_SH = "HasStatus('AT_IN_SHADOW',context.Source)"
 Q_BOW = "HasStatus('AT_BOW_FREE',context.Source)"
@@ -678,10 +694,11 @@ def _rules_errors(reg_lists, reg=None):
     if step_used != ['AT_STEP_SHADOW_1', 'AT_STEP_USED_1']:
         out.append(f'Migniecie: progi kosztu {step_used} != [AT_STEP_SHADOW_1, AT_STEP_USED_1] (jeden prog, bez limitu)')
     bvar = "UnlockSpellVariant(SpellId('AT_UmbralStep'),ModifyUseCosts(Replace,BonusActionPoint,0,0,BonusActionPoint),ModifyUseCosts(Add,AT_Tricks,{},0),"
-    if not (resolved('AT_STEP_USED_1', 'Boosts') or '').startswith(f'IF(not {Q_SH}):' + bvar.format(2)):
-        out.append('AT_STEP_USED_1.Boosts: poza cieniem akcja dodatkowa 0, +2 Tricki')
-    if not (resolved('AT_STEP_SHADOW_1', 'Boosts') or '').startswith(f'IF({Q_SH}):' + bvar.format(1)):
-        out.append('AT_STEP_SHADOW_1.Boosts: w cieniu akcja dodatkowa 0, +1 Trick')
+    step, disc = balance.get('STEP_EXTRA_COST'), balance.get('SHADOW_DISCOUNT', 0)
+    if not (resolved('AT_STEP_USED_1', 'Boosts') or '').startswith(f'IF(not {Q_SH}):' + bvar.format(step)):
+        out.append(f'AT_STEP_USED_1.Boosts: poza cieniem akcja dodatkowa 0, +{step} Tricki (balans.json STEP_EXTRA_COST)')
+    if not (resolved('AT_STEP_SHADOW_1', 'Boosts') or '').startswith(f'IF({Q_SH}):' + bvar.format(max(0, step - disc))):
+        out.append(f'AT_STEP_SHADOW_1.Boosts: w cieniu akcja dodatkowa 0, +{max(0, step - disc)} (STEP_EXTRA_COST - SHADOW_DISCOUNT)')
     # V1 (plan naprawczy 2026-12-05): funktory progu (w grze nieczytelne w Ext.Stats, test static robi SKIP)
     if resolved('AT_STEP_USED_1', 'OnApplyFunctors') != 'ApplyStatus(SELF,AT_STEP_SHADOW_1,100,-1)'             or resolved('AT_STEP_USED_1', 'OnRemoveFunctors') != 'RemoveStatus(AT_STEP_SHADOW_1)':
         out.append('AT_STEP_USED_1: OnApply naklada AT_STEP_SHADOW_1, OnRemove go zdejmuje')
@@ -729,8 +746,9 @@ def _rules_errors(reg_lists, reg=None):
             out.append(f'{sh}.Boosts: kazdy skill QUICK dokladnie raz (G7)')
         if any(f'IF({Q_ON} and {Q_SH} and not {Q_BOW}):' not in ('IF(' + x if not x.startswith('IF(') else x) for x in sb.split(';IF(') if x):
             out.append(f'{sh}.Boosts: kazdy wariant ma wymagac Szybkich sztuczek, cienia i braku Uklonu')
-        if n >= 2 and f'ModifyUseCosts(Add,AT_Tricks,{n - 1},0)' not in sb:
-            out.append(f'{sh}.Boosts: brak doplaty +{n - 1} (cien: N-1)')
+        sd = n - balance.get('SHADOW_DISCOUNT', 0)
+        if sd > 0 and f'ModifyUseCosts(Add,AT_Tricks,{sd},0)' not in sb:
+            out.append(f'{sh}.Boosts: brak doplaty +{sd} (cien: N - SHADOW_DISCOUNT)')
     if 'ModifyUseCosts(Add,' in (resolved('AT_QUICK_SHADOW_0', 'Boosts') or '') or 'ModifyUseCosts(Add,' in (resolved('AT_IN_SHADOW', 'Boosts') or ''):
         out.append('cien: zniżka tylko przez Replace (ujemny Add nie dziala, G6)'.replace('ż', 'z'))
     if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2:
@@ -752,20 +770,16 @@ def _rules_errors(reg_lists, reg=None):
             nobow.update(sp.get('warianty', []))
     if nobow & (set(_ids(bf)) | set(qids)):
         out.append(f'Uklon (A4): {sorted(nobow & (set(_ids(bf)) | set(qids)))} z flaga bez_uklonu ma wariant kosztu 0')
-    qlua = os.path.join(LUA_DIR, 'Mechanics', 'QuickTricks.lua')
+    # Szybkie sztuczki i Wielki final: progi tylko z balans.json (Lua czyta R.balance; statusy AT_QUICK_COST_N w danych
+    # sprawdza petla wyzej). Wielki final (A2): progi po darmowych musza miec statusy AT_QUICK_COST_N.
+    if not set(balance.get('FINALE_COSTS', [])) <= set(balance.get('QUICK_COSTS', [])):
+        out.append('balans.json: FINALE_COSTS musi byc podzbiorem QUICK_COSTS (statusy AT_QUICK_COST_N)')
     tlua = os.path.join(LUA_DIR, 'Mechanics', 'TurnCounter.lua')
-    if os.path.isfile(qlua) and os.path.isfile(tlua):
-        got = tuple(sorted(int(x) for x in re.findall(r'\[(\d+)\] = "AT_QUICK_COST_\d+"', open(qlua, encoding='utf-8').read())))
-        if got != QUICK_N:
-            out.append(f'QuickTricks.lua: COST_STATUS {got} != {QUICK_N}')
+    if os.path.isfile(tlua):
         tsrc = open(tlua, encoding='utf-8').read()
-        m = re.search(r'M\.QUICK_COSTS\s*=\s*\{([^}]*)\}', tsrc)
-        if not m or tuple(int(x) for x in re.findall(r'\d+', m.group(1))) != QUICK_N:
-            out.append(f'TurnCounter.lua: M.QUICK_COSTS != {QUICK_N}')
-        # Wielki final (A2): progi po darmowych musza miec statusy AT_QUICK_COST_N
-        m2 = re.search(r'M\.FINALE_COSTS\s*=\s*\{([^}]*)\}', tsrc)
-        if not m2 or not set(int(x) for x in re.findall(r'\d+', m2.group(1))) <= set(QUICK_N):
-            out.append(f'TurnCounter.lua: M.FINALE_COSTS musi byc podzbiorem {QUICK_N} (statusy AT_QUICK_COST_N)')
+        for key in ('QUICK_COSTS', 'FINALE_COSTS', 'FINALE_FREE_USES', 'SHOW_FINALE_AT'):
+            if f'R.balance.{key}' not in tsrc:
+                out.append(f'TurnCounter.lua: brak odczytu R.balance.{key} (liczby Szybkich sztuczek i Show tylko z balans.json)')
     # --- Showman i Ostatni trik: premie tylko dla skilli z rzutem na trafienie (lista ACE), Wielki pokaz: DMG
     ace, dmg = set(reg_lists.get('ACE', [])), set(reg_lists.get('DMG', []))
     for st, want, tail in (('AT_SHOW_ARMED', ace, ':RollBonus(Attack,CharismaModifier)'), ('AT_LAST_TRICK', ace, ':Advantage(AttackRoll)'),
@@ -776,9 +790,9 @@ def _rules_errors(reg_lists, reg=None):
     for n in ('AT_SHOW_1', 'AT_SHOW_2', 'AT_SHOW_3', 'AT_SHOW_4'):
         if 'DisablePortraitIndicator' in (resolved(n, 'StatusPropertyFlags') or '') or resolved(n, 'Boosts'):
             out.append(f'{n}: wskaznik widoczny na portrecie, bez Boosts')
-    if resolved('AT_SHOW_FINALE', 'AuraRadius') != '6' or resolved('AT_SHOW_FINALE', 'TickType') != 'StartTurn' \
-            or resolved('AT_SHOW_ALLY', 'Boosts') != 'RollBonus(Attack,1)':
-        out.append('AT_SHOW_FINALE / AT_SHOW_ALLY: aura 6 m do poczatku Twojej tury, sojusznicy +1 do testow ataku')
+    if resolved('AT_SHOW_FINALE', 'AuraRadius') != str(balance.get('GRAND_SHOW_AURA_RADIUS')) or resolved('AT_SHOW_FINALE', 'TickType') != 'StartTurn' \
+            or resolved('AT_SHOW_ALLY', 'Boosts') != f'RollBonus(Attack,{balance.get("GRAND_SHOW_ALLY_ATTACK")})':
+        out.append('AT_SHOW_FINALE / AT_SHOW_ALLY: aura GRAND_SHOW_AURA_RADIUS do poczatku Twojej tury, sojusznicy +GRAND_SHOW_ALLY_ATTACK do testow ataku')
     # --- drabinka: hak krytyka = lista ACE (bez skokow), zwroty widoczne w dzienniku
     lt = 'AT_Ladder_Track'
     if resolved(lt, 'StatsFunctorContext') != 'OnAttack' or resolved(lt, 'Properties') != 'IsHidden' \
@@ -788,7 +802,7 @@ def _rules_errors(reg_lists, reg=None):
                  ('AT_LADDER_TRICK', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_LADDER_REFUND")},0)'),
                  ('AT_ACE_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_ACE_REFUND")},0)'),
                  ('AT_AUDIENCE_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_AUDIENCE_REFUND")},0)'),
-                 ('AT_DETO_REFUND', 'RestoreResource(AT_Tricks,3,0)')):
+                 ('AT_DETO_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_DETONATOR_REFUND")},0)')):
         if resolved(n, 'OnApplyFunctors') != f:
             out.append(f'{n}: OnApplyFunctors ma byc {f}')
         if 'DisableCombatlog' in (resolved(n, 'StatusPropertyFlags') or ''):
@@ -835,9 +849,12 @@ def _mechanics_errors():
     """Reguly zgodnosci danych z rejestrem i mechanikami (FAIL, nie tylko wykrywacze podwojnej logiki)."""
     out = []
     try:
-        reg = json.load(open(os.path.join(ROOT, 'tools', 'at_registry.json'), encoding='utf-8'))
-        balance = json.load(open(os.path.join(ROOT, 'tools', 'balans.json'), encoding='utf-8'))['wartosci']
-    except (OSError, ValueError) as e:
+        # rejestr po rozwinieciu makr balansu (koszt = {{VAL:COST_*}}) - ta sama sciezka co generator
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import gen_registry as _gr0
+        reg = _gr0.load_registry()
+        balance = reg['_balans']
+    except (OSError, ValueError, ImportError) as e:
         return [f'rejestr nieczytelny: {e}']
     norm = lambda c: ';'.join(sorted(x.strip() for x in (c or '').split(';') if x.strip()))
     req_of = {z.get('wariant'): z['name'] for z in reg.get('zadania_debuffow', []) if 'name' in z}   # audyt E
@@ -877,8 +894,8 @@ def _mechanics_errors():
                 want = req_of.get(t)
                 if reqs and want != reqs[0]:
                     out.append(f'DebuffRoll: {t} konczy sie zadaniem {reqs[0]}, a rejestr zadania_debuffow mowi {want}')
-    # Rozszczepiony: progi spawnu = suma doplat (rejestr splitting.koszty_skokow), bramka STOP na skokach
-    costs = (reg.get('splitting') or {}).get('koszty_skokow') or []
+    # Rozszczepiony: progi spawnu = suma doplat (balans.json SPLIT_HOP_COSTS), bramka STOP na skokach
+    costs = balance.get('SPLIT_HOP_COSTS') or []
     chain = [('AT_Split', 'AT_Split_Hop', 2), ('AT_Split_Hop', 'AT_Split_Hop3', 3), ('AT_Split_Hop3', 'AT_Split_Hop4', 4), ('AT_Split_Hop4', 'AT_Split_Hop5', 5)]
     for src, dst, k in chain:
         need = sum(costs[i - 1] for i in range(2, k + 1)) if len(costs) >= k else None
@@ -959,6 +976,9 @@ else:
         code = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', _keep, code)
         code = re.sub(r'--[^\n]*', ' ', code)
         for s in strings:
+            # prefiks "AT_X_" (nazwa skladana z liczby balansu, np. "AT_QUICK_COST_" .. n): ma istniec wpis z tym prefiksem
+            if s.endswith('_') and re.fullmatch(r'AT_[A-Za-z0-9_]+', s) and any(n.startswith(s) for n in ENTRIES):
+                continue
             if re.fullmatch(r'AT_[A-Za-z0-9_]+', s) and s not in ENTRIES and s not in LUA_LITERAL_EXCEPTIONS:
                 err(f'Lua: literal "{s}" nie istnieje w Stats ani na liscie wyjatkow ({rel})')
         if luac:
@@ -1224,6 +1244,144 @@ for _fn in sorted(os.listdir(os.path.join(ROOT, 'tools', 'stats_src'))):
             if (_line.startswith('data ') and 'DealDamage(' in _line and '{{VAL:' not in _line
                     and (_is_skill or _is_balance_status)):
                 err(f'stats_src/{_fn}:{_i} ({_entry}): obrazenia wpisane recznie - uzyj {{{{VAL:KLUCZ}}}} z tools/balans.json')
+
+# 10d. balans w jednym pliku (centralizacja 2026-12-10, decyzje autora 1-9): tools/balans.json = jedyne zrodlo liczb
+# rozgrywki. Kazdy klucz uzyty; Lua bez nieznanych kluczy i bez golych liczb w stalych modulow; stats_src bez
+# literalow kosztow/zasiegow/kosci/zwrotow; statusy kodujace wartosc w nazwie zgodne z balansem; liczby w loca z tabela.
+_BAL = _bal()
+_SRC_DIR = os.path.join(ROOT, 'tools', 'stats_src')
+_src_text = ''.join(open(os.path.join(_SRC_DIR, f), encoding='utf-8').read() for f in sorted(os.listdir(_SRC_DIR)) if f.endswith('.txt'))
+_reg_text = open(os.path.join(ROOT, 'tools', 'at_registry.json'), encoding='utf-8').read()
+_lua_mech = {}
+for _p in lua_files:
+    _rel = os.path.relpath(_p, LUA_DIR).replace('\\', '/')
+    if not _rel.startswith('Tests/') and _rel not in ('Core/Registry.lua', 'Core/ProgressionData.lua', 'Core/BuildInfo.lua'):
+        _lua_mech[_rel] = open(_p, encoding='utf-8').read()
+_lua_all = {os.path.relpath(_p, LUA_DIR).replace('\\', '/'): open(_p, encoding='utf-8').read() for _p in lua_files}
+try:
+    import gen_registry as _grk
+    _gen_keys = set(_grk.GENERATOR_KEYS)
+except (ImportError, AttributeError):
+    _gen_keys = set()
+_used = set(re.findall(r'\{\{(?:VAL|IDX|SUM):([A-Z0-9_]+)', _src_text + _reg_text)) | _gen_keys
+# klucze, z ktorych check_mod liczy wartosci pochodne w danych (np. cien = koszt - SHADOW_DISCOUNT)
+_used |= set(re.findall(r"(?:balance|_BAL|_bal\(\))(?:\.get\(|\[)['\"]([A-Z0-9_]+)['\"]", open(os.path.abspath(__file__), encoding='utf-8').read()))
+for _src in _lua_mech.values():
+    _used |= set(re.findall(r'R\.balance\.([A-Z0-9_]+)', _src))
+for _k in sorted(set(_BAL) - _used):
+    err(f'balans.json: klucz {_k} nieuzywany (brak {{{{VAL:{_k}}}}} w stats_src/at_registry, R.balance.{_k} w Lua i w generatorze)')
+for _rel, _src in sorted(_lua_all.items()):
+    for _k in sorted(set(re.findall(r'R\.balance\.([A-Z0-9_]+)', _src)) - set(_BAL)):
+        err(f'Lua {_rel}: R.balance.{_k} - brak klucza w tools/balans.json')
+# Lua: stale modulu M.X = liczba / {liczby} tylko z R.balance; wyjatki: timery *_MS/*_SEC i linie z "-- TECH:"
+_NUM_RHS = re.compile(r'^\s*(?:-?\d+(?:\.\d+)?|\{\s*-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)*\s*,?\s*\})\s*$')
+for _rel, _src in sorted(_lua_mech.items()):
+    if not _rel.startswith('Mechanics/'):
+        continue
+    for _i, _line in enumerate(_src.splitlines(), 1):
+        _m = re.match(r'^(?:M\.|local\s+)([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*(--.*)?$', _line)
+        if not _m or not _NUM_RHS.match(_m.group(2)):
+            continue
+        if re.search(r'_(?:MS|SEC)$', _m.group(1)) or (_m.group(3) or '').startswith('-- TECH:'):
+            continue
+        err(f'Lua {_rel}:{_i}: {_m.group(1)} = {_m.group(2)} - liczba balansu tylko z R.balance (tools/balans.json); techniczna: dopisz "-- TECH: powod"')
+# stats_src: literaly balansu w polach (zrodlo, przed rozwinieciem makr). Wyjatki jawnie: (wpis, pole).
+_LIT_FIELDS = {
+    'UseCosts': r'AT_Tricks:\d', 'DualWieldingUseCosts': r'AT_Tricks:\d', 'Cost': r'AT_Tricks:\d',
+    'TargetRadius': r'^\d+(?:\.\d+)?$', 'AreaRadius': r'^\d+(?:\.\d+)?$', 'AuraRadius': r'^\d+(?:\.\d+)?$', 'Range': r'^\d+(?:\.\d+)?$',
+}
+# pola z formulami (nie animacje/efekty z UUID, w ktorych "3d4" to fragment szesnastkowy)
+_LIT_ANY_FIELDS = {'SpellSuccess', 'SpellFail', 'SpellProperties', 'SpellRoll', 'TooltipDamageList', 'TooltipStatusApply',
+                   'DescriptionParams', 'ExtraDescriptionParams', 'TooltipDamage', 'TickFunctors', 'OnApplyFunctors',
+                   'OnRemoveFunctors', 'Boosts', 'StatsFunctors', 'Conditions', 'RequirementConditions', 'TargetConditions',
+                   'EnableCondition', 'ToggleOnFunctors', 'ToggleOffFunctors'}
+_LIT_ANY = [(r"RestoreResource\((?:SELF,)?AT_Tricks, ?\d", 'zwrot Trikow'), (r"HasActionResource\('AT_Tricks',\d", 'prog Trikow'),
+            (r'(?<![\w{}])\d+d\d+', 'kosc'), (r'Distance\(\d', 'zasieg w opisie')]
+# swiadome wyjatki: geometria ciosu Detonatora, opis Lucznika z cienia (widzenie 18 m, vanilla), progi/koszty statusow
+# kodujacych wartosc w nazwie (AT_QUICK_*, AT_STEP_SHADOW_1 = STEP_EXTRA_COST - SHADOW_DISCOUNT; spojnosc ponizej i w Regulach)
+_LIT_EXEMPT_ENTRIES = re.compile(r'^AT_(?:QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_SHADOW_1|IN_SHADOW|BOW_FREE)$')
+_LIT_EXEMPT = {('AT_Detonator_Strike', 'TargetRadius'), ('AT_ShadowArcher', 'DescriptionParams')}
+for _fn in sorted(os.listdir(_SRC_DIR)):
+    if not _fn.endswith('.txt'):
+        continue
+    _entry = None
+    for _i, _line in enumerate(open(os.path.join(_SRC_DIR, _fn), encoding='utf-8'), 1):
+        _m = re.match(r'new entry "([^"]+)"', _line)
+        if _m:
+            _entry = _m.group(1)
+        _d = DATA_RE.match(_line)
+        if not _d or not _entry or _LIT_EXEMPT_ENTRIES.match(_entry) or (_entry, _d.group(1)) in _LIT_EXEMPT:
+            continue
+        _f, _v = _d.group(1), re.sub(r'\{\{[^}]*\}\}', 'X', _d.group(2))
+        _rx = _LIT_FIELDS.get(_f)
+        _functor = _f in _LIT_ANY_FIELDS
+        if _rx and re.search(_rx, _v):
+            err(f'stats_src/{_fn}:{_i} ({_entry}.{_f}): liczba wpisana recznie - uzyj {{{{VAL:}}}}/{{{{COST:}}}} z tools/balans.json')
+        for _rx2, _what in (_LIT_ANY if _functor else ()):
+            if re.search(_rx2, _v):
+                err(f'stats_src/{_fn}:{_i} ({_entry}.{_f}): {_what} wpisany recznie - uzyj makra z tools/balans.json')
+# spojnosc: statusy kodujace wartosc w nazwie i liczby kosci Detonatora (decyzja autora 5: regula, nie szablon)
+if _BAL:
+    _sc = _BAL.get('SENTINEL_COSTS') or []
+    if len(_sc) >= 2:
+        for _n in (f'AT_SENTINEL_NEXT_{_sc[1]}', f'AT_SENTINEL_TXT_{_sc[1]}'):
+            if _n not in ENTRIES:
+                err(f'balans.json SENTINEL_COSTS[2]={_sc[1]}: brak statusu {_n} w danych')
+    for _n in range(1, 8):
+        _dd = resolved(f'AT_DETO_D10_{_n}', 'OnApplyFunctors') or ''
+        _want = f"DealDamage({_n * _BAL['DETONATOR_DICE_PER_DEBUFF']}d{_BAL['DETONATOR_DIE']},Force,Magical)"
+        if f'AT_DETO_D10_{_n}' in ENTRIES and _dd != _want:
+            err(f'AT_DETO_D10_{_n}: OnApplyFunctors ma byc {_want} (n x DETONATOR_DICE_PER_DEBUFF, DETONATOR_DIE)')
+# loca: tools/balans_loca.json - fragmenty z liczbami balansu musza wystepowac w tekscie uchwytu (EN i PL)
+def _loca_raw(lang, fname):
+    t = open(os.path.join(MOD_DIR, 'Localization', lang, fname), encoding='utf-8').read()
+    return {m.group(1): re.sub(r'&lt;.*?&gt;', '', m.group(2))
+            for m in re.finditer(r'<content contentuid="([^"]+)"[^>]*>(.*?)</content>', t, re.S)}
+
+
+def _render_loca(tpl, lang):
+    def r(m):
+        k, mod = m.group(1), m.group(2)
+        if k not in _BAL:
+            raise KeyError(k)
+        v = _BAL[k]
+        if mod is None:
+            return str(v)
+        if mod.isdigit():
+            return str(v[int(mod) - 1])
+        if mod == 'abs':
+            return str(abs(v))
+        if mod == 'dice':
+            d = re.findall(r'\d+d\d+', v)[-1]
+            return d.replace('d', 'k') if lang == 'pl' else d
+        if mod == 'minus':
+            return re.search(r'-(\d+)', v).group(1)
+        raise KeyError(f'{k}.{mod}')
+    return re.sub(r'\{([A-Z0-9_]+)(?:\.(\w+))?\}', r, tpl)
+
+
+_loca_tab = os.path.join(ROOT, 'tools', 'balans_loca.json')
+if _BAL and os.path.isfile(_loca_tab):
+    _texts = {'en': _loca_raw('English', 'english.xml'), 'pl': _loca_raw('Polish', 'polish.xml')}
+    try:
+        _links = json.load(open(_loca_tab, encoding='utf-8')).get('powiazania', [])
+    except ValueError as _e:
+        _links = []
+        err(f'balans_loca.json nie parsuje sie: {_e}')
+    for _l in _links:
+        for _lang in ('en', 'pl'):
+            _t = _texts[_lang].get(_l.get('uchwyt'))
+            if _t is None:
+                err(f'balans_loca.json: brak uchwytu {_l.get("uchwyt")} w loca {_lang.upper()}')
+                continue
+            for _tpl in _l.get(_lang, []):
+                try:
+                    _frag = _render_loca(_tpl, _lang)
+                except (KeyError, IndexError, TypeError, AttributeError) as _e:
+                    err(f'balans_loca.json {_l["uchwyt"]}: zly szablon "{_tpl}" ({_e})')
+                    continue
+                if _frag not in _t:
+                    err(f'loca {_lang.upper()} {_l["uchwyt"]} ({_l.get("opis", "")}): brak "{_frag}" - tekst nie zgadza sie z tools/balans.json (popraw english.xml i polish.xml)')
 
 # ---------------------------------------------------------------- raport
 print(f'Lua: {len(lua_files)} plikow')

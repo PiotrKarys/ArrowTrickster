@@ -10,6 +10,9 @@ local T = Ext.Require("Tests/TestRunner.lua")
 local K = Ext.Require("Tests/CaseUtil.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 
+local BAL = R.balance
+local DC, VDC = BAL.K20_DEBUFF_DC, BAL.K20_VOLLEY_DC
+local A, AB, UP, RS, MX = BAL.CUP_ADD_TURNS, BAL.CUP_ADD_TURNS_BIS, BAL.CUP_LEVEL_UP_TURNS, BAL.CUP_RESET_TURNS, BAL.CUP_MAX_TURNS
 local STEP_MS = 500
 local CAST_MS = 4000
 
@@ -36,22 +39,23 @@ T.AddSync("static", {id = "S.DROLL2.BOUNDARY", name = "2 x k20: 6/6 porazka, 6/7
     return ok and "PASS" or "FAIL", "false,true,true,false", ("%s,%s,%s,%s"):format(s(r[1]), s(r[2]), s(r[3]), s(r[4]))
 end})
 
-T.AddSync("static", {id = "S.DROLL2.EXACT_91", name = "2 x k20, sukces od 7: 364/400 par = 91%", layer = "L2", check = function()
+T.AddSync("static", {id = "S.DROLL2.EXACT_91", name = "2 x k20, sukces od DC: 400 - (DC-1)^2 z 400 par", layer = "L2", check = function()
     local n = 0
     for x = 1, 20 do for y = 1, 20 do
         if DR.Roll({rng = seq({x, y})}).ok then n = n + 1 end
     end end
-    return n == 364 and "PASS" or "FAIL", "364", s(n)
+    local want = 400 - (DC - 1) ^ 2   -- para porazka, gdy oba k20 < DC
+    return n == want and "PASS" or "FAIL", s(want), s(n)
 end})
 
-T.AddSync("static", {id = "S.DROLL2.EXACT_70", name = "1 x k20 bez ulatwienia (Salwa, B18): sukces od 7 = 14/20 = 70%", layer = "L2", check = function()
+T.AddSync("static", {id = "S.DROLL2.EXACT_70", name = "1 x k20 bez ulatwienia (Salwa, B18): sukces od DC = 21 - DC z 20", layer = "L2", check = function()
     local n, bExtra = 0, 0
     for x = 1, 20 do
         local r = DR.Roll({rng = seq({x, 20}), advantage = false})
         if r.ok then n = n + 1 end
         if r.b ~= nil then bExtra = bExtra + 1 end
     end
-    return (n == 14 and bExtra == 0) and "PASS" or "FAIL", "14 sukcesow, 0 drugich kosci", ("%d, %d"):format(n, bExtra)
+    return (n == 21 - DC and bExtra == 0) and "PASS" or "FAIL", (21 - DC) .. " sukcesow, 0 drugich kosci", ("%d, %d"):format(n, bExtra)
 end})
 
 T.AddSync("static", {id = "S.DROLL2.RNG_RANGE", name = "Ext.Math.Random(1,20): calkowite w [1,20], obie skrajne", layer = "SE", check = function()
@@ -76,13 +80,13 @@ T.Add("static", {id = "S.DROLL2.DATA", name = "dane rzutu: zadania, rodziny, sta
         end
     end
     local missing = {}
-    for _, dc in ipairs({DR.DC, 10}) do   -- 10: pojedyncze strzaly Salwy (CupApply dc = 10, zad. 3)
+    for _, dc in ipairs({DR.DC, R.balance.K20_VOLLEY_DC}) do   -- pojedyncze strzaly Salwy (CupApply dc = K20_VOLLEY_DC)
         for n = 1, DR.DIE do
             local name = DR.ShowStatus({ok = n >= dc, kept = n})
             if name ~= nil and Ext.Stats.Get(name) == nil then missing[#missing + 1] = name end
         end
     end
-    ctx:Check("S.DROLL2.SHOW_STATUSES", "status porazki dla 1..20 (DC " .. DR.DC .. " i 10)", #missing == 0, "0 brakow", #missing, join(missing))
+    ctx:Check("S.DROLL2.SHOW_STATUSES", "status porazki dla 1..20 (DC " .. DR.DC .. " i " .. R.balance.K20_VOLLEY_DC .. ")", #missing == 0, "0 brakow", #missing, join(missing))
     -- SpellSuccess wariantow: zadanie zamiast bezposredniego ApplyStatus debuffa (funktory jako JSON; nieczytelne = SKIP)
     for _, base in ipairs({"AT_Lacerating"}) do
         for _, sp in ipairs((R.spells[base] or {}).warianty or {}) do
@@ -127,28 +131,28 @@ end})
 -- ---------------------------------------------------------------- state: kubek (czysty)
 -- {id, poziom, tury, dodaj, maks, oczekiwany poziom, tury, rodzaj}
 local CUP = {
-    {"NEW", 0, nil, 1, 5, 1, 1, "new"},
-    {"NEW_BIS", 0, nil, 2, 5, 1, 2, "new"},
-    {"ADD", 1, 1, 1, 5, 1, 2, "add"},
-    {"ADD_3", 1, 2, 1, 5, 1, 3, "add"},
-    {"ADD_4", 1, 3, 1, 5, 1, 4, "add"},
-    {"UP_AT_5", 1, 4, 1, 5, 2, 2, "up"},
-    {"UP_II_III", 2, 4, 1, 5, 3, 2, "up"},
-    {"UP_IV_V", 4, 4, 1, 5, 5, 2, "up"},
-    {"MAX_ADD", 5, 2, 1, 5, 5, 3, "add"},
-    {"MAX_4", 5, 3, 1, 5, 5, 4, "add"},
-    {"MAX_CAP", 5, 4, 1, 5, 5, 4, "cap"},
-    {"BIS_ADD", 1, 1, 2, 5, 1, 3, "add"},
-    {"BIS_ADD_4", 1, 2, 2, 5, 1, 4, "add"},
-    {"BIS_UP", 1, 3, 2, 5, 2, 2, "up"},
-    {"BIS_MAX_CAP", 5, 3, 2, 5, 5, 4, "cap"},
-    {"BANE_UP", 1, 4, 1, 2, 2, 2, "up"},
-    {"BANE_MAX", 2, 3, 1, 2, 2, 4, "add"},
-    {"BANE_MAX_CAP", 2, 4, 1, 2, 2, 4, "cap"},
-    {"UNREAD_AS_1", 1, nil, 1, 5, 1, 2, "add"},
-    {"ZERO_TURNS", 1, 0, 1, 5, 1, 1, "add"},
+    {"NEW", 0, nil, A, 5, 1, A, "new"},
+    {"NEW_BIS", 0, nil, AB, 5, 1, AB, "new"},
+    {"ADD", 1, 1, A, 5, 1, 1 + A, "add"},
+    {"ADD_3", 1, 2, A, 5, 1, 2 + A, "add"},
+    {"ADD_4", 1, UP - 1 - A, A, 5, 1, UP - 1, "add"},
+    {"UP_AT_5", 1, UP - A, A, 5, 2, RS, "up"},
+    {"UP_II_III", 2, UP - A, A, 5, 3, RS, "up"},
+    {"UP_IV_V", 4, UP - A, A, 5, 5, RS, "up"},
+    {"MAX_ADD", 5, MX - 1 - A, A, 5, 5, MX - 1, "add"},
+    {"MAX_4", 5, MX - A, A, 5, 5, MX, "add"},
+    {"MAX_CAP", 5, MX, A, 5, 5, MX, "cap"},
+    {"BIS_ADD", 1, 1, AB, 5, 1, 1 + AB, "add"},
+    {"BIS_ADD_4", 1, UP - 1 - AB, AB, 5, 1, UP - 1, "add"},
+    {"BIS_UP", 1, UP - AB, AB, 5, 2, RS, "up"},
+    {"BIS_MAX_CAP", 5, MX - 1, AB, 5, 5, MX, "cap"},
+    {"BANE_UP", 1, UP - A, A, 2, 2, RS, "up"},
+    {"BANE_MAX", 2, MX - A, A, 2, 2, MX, "add"},
+    {"BANE_MAX_CAP", 2, MX, A, 2, 2, MX, "cap"},
+    {"UNREAD_AS_1", 1, nil, A, 5, 1, 1 + A, "add"},
+    {"ZERO_TURNS", 1, 0, A, 5, 1, A, "add"},
 }
-T.Add("state", {id = "ST.DROLL2.CUP", name = "kubek: +1 tura, skok przy 5 na 2 tury, maksimum V/II do 4 tur, Bis +2", layer = "L2", run = function(ctx, done)
+T.Add("state", {id = "ST.DROLL2.CUP", name = "kubek: tury za nalozenie, skok na progu, maksimum V/II, Bis (wszystko z balansu CUP_*)", layer = "L2", run = function(ctx, done)
     for _, c in ipairs(CUP) do
         local r = DR.Cup(c[2], c[3], c[4], c[5])
         local want = ("%d/%d %s"):format(c[6], c[7], c[8])
@@ -165,11 +169,27 @@ T.Add("state", {id = "ST.DROLL2.CUP", name = "kubek: +1 tura, skok przy 5 na 2 t
         end
         return table.concat(out, " ")
     end
-    local a, b = run(1, 6, 5), run(2, 6, 5)
-    ctx:Check("ST.DROLL2.CUP.SEQ", "6 nalozen bez Bis", a == "1:1 1:2 1:3 1:4 2:2 2:3", "1:1 1:2 1:3 1:4 2:2 2:3", a)
-    ctx:Check("ST.DROLL2.CUP.SEQ_BIS", "6 nalozen z Bis", b == "1:2 1:4 2:2 2:4 3:2 3:4", "1:2 1:4 2:2 2:4 3:2 3:4", b)
-    local c = run(1, 15, 5)
-    ctx:Check("ST.DROLL2.CUP.SEQ_V", "15 nalozen bez Bis: V od 14. (5:2), potem 5:3", c:sub(-7) == "5:2 5:3", "... 5:2 5:3", c)
+    -- wzorzec: osobny model kubka liczony z balansu (nowy: poziom 1 na add tur; dalej +add; >= UP: poziom + 1 na RS; maksimum: do MX)
+    local function model(add, n, maxL)
+        local lv, t, out = 0, nil, {}
+        for _ = 1, n do
+            if lv == 0 then lv, t = 1, add
+            elseif lv >= maxL then t = math.min(t + add, MX)
+            elseif t + add >= UP then lv, t = lv + 1, RS
+            else t = t + add end
+            out[#out + 1] = lv .. ":" .. t
+        end
+        return out
+    end
+    local function join_(o, from, to) return table.concat(o, " ", from, to) end
+    local a, b = run(A, 6, 5), run(AB, 6, 5)
+    local ma, mb = model(A, 6, 5), model(AB, 6, 5)
+    ctx:Check("ST.DROLL2.CUP.SEQ", "6 nalozen bez Bis (model z balansu)", a == join_(ma, 1, 6), join_(ma, 1, 6), a)
+    ctx:Check("ST.DROLL2.CUP.SEQ_BIS", "6 nalozen z Bis (model z balansu)", b == join_(mb, 1, 6), join_(mb, 1, 6), b)
+    local c = run(A, 15, 5)
+    local mc = model(A, 15, 5)
+    ctx:Check("ST.DROLL2.CUP.SEQ_V", "15 nalozen bez Bis: koniec na maksimum V (model z balansu)", c:sub(-#join_(mc, 14, 15)) == join_(mc, 14, 15),
+        "... " .. join_(mc, 14, 15), c)
     done()
 end})
 
@@ -177,25 +197,25 @@ end})
 -- {id, pakiet, stan celu (id -> {level, turns}), k20 (wymuszone), opts, nalozone (status/tury), utracone, rzut?, k20 uzyte}
 local B, P, BU, BN = "BLEEDING", "POISONED", "BURNING", "BANE"
 local DECIDE = {
-    {"CLEAN_OK",          {B}, {},                          {20, 20}, nil, {"AT_BLEEDING_I/1"},  {},                 true},
-    {"CLEAN_FAIL",        {B}, {},                          {1, 6},   nil, {},                   {"AT_BLEEDING_I"},  true},
-    {"ADD_OK",            {B}, {[B] = {level = 1, turns = 1}}, {3, 7}, nil, {"AT_BLEEDING_I/2"},  {},                 true},
-    {"ADD_FAIL",          {B}, {[B] = {level = 1, turns = 2}}, {6, 6}, nil, {},                   {"AT_BLEEDING_I"},  true},
-    {"UP_OK",             {P}, {[P] = {level = 1, turns = 4}}, {9, 9}, nil, {"AT_POISONED_II/2"}, {},                 true},
-    {"UP_FAIL",           {P}, {[P] = {level = 1, turns = 4}}, {1, 2}, nil, {},                   {"AT_POISONED_II"}, true},
-    {"V_CAP",             {BU}, {[BU] = {level = 5, turns = 4}}, {20, 1}, nil, {"AT_BURNING_V/4"}, {},                 true},
-    {"BANE_UP",           {BN}, {[BN] = {level = 1, turns = 4}}, {8, 1}, nil, {"AT_BANE_II/2"},   {},                 true},
-    {"BANE_II_ADD",       {BN}, {[BN] = {level = 2, turns = 2}}, {8, 1}, nil, {"AT_BANE_II/3"},   {},                 true},
-    {"BIS_NEW",           {B}, {},                          {20, 20}, {add = 2}, {"AT_BLEEDING_I/2"}, {},              true},
-    {"BIS_UP",            {B}, {[B] = {level = 1, turns = 3}}, {20, 20}, {add = 2}, {"AT_BLEEDING_II/2"}, {},          true},
-    {"NOROLL",            {B}, {[B] = {level = 2, turns = 1}}, {},     {noRoll = true}, {"AT_BLEEDING_II/2"}, {},      false},
-    -- Salwa (B18): jeden k20 bez ulatwienia, sukces od 7
-    {"VOLLEY_NOADV_OK",   {B}, {},                          {7},      {advantage = false}, {"AT_BLEEDING_I/1"}, {}, true, 1},
-    {"VOLLEY_NOADV_FAIL", {B}, {},                          {6},      {advantage = false}, {}, {"AT_BLEEDING_I"}, true, 1},
-    {"VOLLEY_NOADV_BLOCKS_ADV", {B}, {},                    {5, 18},  {advantage = false}, {}, {"AT_BLEEDING_I"}, true, 1},
-    -- pojedyncza strzala Salwy (zad. 3): k20 od 10 bez ulatwienia
-    {"DC10_FAIL_9",       {P}, {},                          {9},      {advantage = false, dc = 10}, {}, {"AT_POISONED_I"}, true, 1},
-    {"DC10_OK_10",        {P}, {},                          {10},     {advantage = false, dc = 10}, {"AT_POISONED_I/1"}, {}, true, 1},
+    {"CLEAN_OK",          {B}, {},                          {20, 20}, nil, {"AT_BLEEDING_I/" .. A},  {},                 true},
+    {"CLEAN_FAIL",        {B}, {},                          {1, DC - 1},   nil, {},                   {"AT_BLEEDING_I"},  true},
+    {"ADD_OK",            {B}, {[B] = {level = 1, turns = 1}}, {3, DC}, nil, {"AT_BLEEDING_I/" .. (1 + A)},  {},                 true},
+    {"ADD_FAIL",          {B}, {[B] = {level = 1, turns = 2}}, {DC - 1, DC - 1}, nil, {},                   {"AT_BLEEDING_I"},  true},
+    {"UP_OK",             {P}, {[P] = {level = 1, turns = UP - A}}, {DC + 2, DC + 2}, nil, {"AT_POISONED_II/" .. RS}, {},                 true},
+    {"UP_FAIL",           {P}, {[P] = {level = 1, turns = UP - A}}, {1, 2}, nil, {},                   {"AT_POISONED_II"}, true},
+    {"V_CAP",             {BU}, {[BU] = {level = 5, turns = MX}}, {20, 1}, nil, {"AT_BURNING_V/" .. MX}, {},                 true},
+    {"BANE_UP",           {BN}, {[BN] = {level = 1, turns = UP - A}}, {DC + 1, 1}, nil, {"AT_BANE_II/" .. RS},   {},                 true},
+    {"BANE_II_ADD",       {BN}, {[BN] = {level = 2, turns = 2}}, {DC + 1, 1}, nil, {"AT_BANE_II/" .. (2 + A)},   {},                 true},
+    {"BIS_NEW",           {B}, {},                          {20, 20}, {add = AB}, {"AT_BLEEDING_I/" .. AB}, {},              true},
+    {"BIS_UP",            {B}, {[B] = {level = 1, turns = UP - AB}}, {20, 20}, {add = AB}, {"AT_BLEEDING_II/" .. RS}, {},          true},
+    {"NOROLL",            {B}, {[B] = {level = 2, turns = 1}}, {},     {noRoll = true}, {"AT_BLEEDING_II/" .. (1 + A)}, {},      false},
+    -- Salwa (B18): jeden k20 bez ulatwienia, sukces od DC
+    {"VOLLEY_NOADV_OK",   {B}, {},                          {DC},      {advantage = false}, {"AT_BLEEDING_I/" .. A}, {}, true, 1},
+    {"VOLLEY_NOADV_FAIL", {B}, {},                          {DC - 1},      {advantage = false}, {}, {"AT_BLEEDING_I"}, true, 1},
+    {"VOLLEY_NOADV_BLOCKS_ADV", {B}, {},                    {DC - 2, 20},  {advantage = false}, {}, {"AT_BLEEDING_I"}, true, 1},
+    -- pojedyncza strzala Salwy (zad. 3): k20 od K20_VOLLEY_DC bez ulatwienia
+    {"DC10_FAIL_9",       {P}, {},                          {VDC - 1},      {advantage = false, dc = VDC}, {}, {"AT_POISONED_I"}, true, 1},
+    {"DC10_OK_10",        {P}, {},                          {VDC},     {advantage = false, dc = VDC}, {"AT_POISONED_I/" .. A}, {}, true, 1},
 }
 
 T.Add("state", {id = "ST.DROLL2.DECIDE", name = "decyzja pakietu: kubek, porazka bez zmian, Bis, bez rzutu, Salwa (bez gry)", layer = "L2", run = function(ctx, done)
@@ -217,7 +237,7 @@ T.Add("state", {id = "ST.DROLL2.DECIDE", name = "decyzja pakietu: kubek, porazka
 end})
 
 T.Add("state", {id = "ST.DROLL2.SHOW_NAME", name = "nazwa statusu wyniku", layer = "L2", run = function(ctx, done)
-    local a, b, c = DR.ShowStatus({ok = true, kept = 14}), DR.ShowStatus({ok = false, kept = 4}), DR.ShowStatus({ok = true, kept = 7})
+    local a, b, c = DR.ShowStatus({ok = true, kept = DR.DIE}), DR.ShowStatus({ok = false, kept = DR.DC - 1}), DR.ShowStatus({ok = true, kept = DR.DC})
     ctx:Check("ST.DROLL2.SHOW_NAME", "sukces bez napisu, porazka AT_DROLL_FAIL (Odparte)", a == nil and b == "AT_DROLL_FAIL" and c == nil,
         "nil,AT_DROLL_FAIL,nil", s(a) .. "," .. s(b) .. "," .. s(c))
     done()
@@ -304,7 +324,7 @@ T.Add("state", {id = "ST.DROLL2.REQUEST", name = "zadanie AT_DREQ_*: kubek (I, +
             end)
         end,
         function(nxt)   -- porazka -> bez zmian (bez odswiezenia czasu)
-            DR.ForceRolls({1, 6}) req("AT_DREQ_BLEED")
+            DR.ForceRolls({1, DR.DC - 1}) req("AT_DREQ_BLEED")
             ctx:Wait(STEP_MS, function()
                 local hasI, hasII = U.HasStatus(d, "AT_BLEEDING_I"), U.HasStatus(d, "AT_BLEEDING_II")
                 ctx:Check("ST.DROLL2.FAIL_I_STAYS", "porazka: I zostaje, bez II", hasI and not hasII, "I, bez II",
@@ -319,7 +339,7 @@ T.Add("state", {id = "ST.DROLL2.REQUEST", name = "zadanie AT_DREQ_*: kubek (I, +
         end,
         function(nxt)   -- I z 3 turami (recznie), sukces -> II na 2 tury bez I
             ctx:CleanDummy(d) DR.ClearPending() ctx:Apply(d, "AT_BLEEDING_I", 3)
-            DR.ForceRolls({7, 1}) req("AT_DREQ_BLEED")
+            DR.ForceRolls({DR.DC, 1}) req("AT_DREQ_BLEED")
             ctx:Wait(STEP_MS, function()
                 ctx:Check("ST.DROLL2.UP", "4 tury: I -> II", U.HasStatus(d, "AT_BLEEDING_II") and not U.HasStatus(d, "AT_BLEEDING_I"),
                     "II bez I", ("II %s, I %s"):format(s(U.HasStatus(d, "AT_BLEEDING_II")), s(U.HasStatus(d, "AT_BLEEDING_I"))))
@@ -338,14 +358,14 @@ T.Add("state", {id = "ST.DROLL2.REQUEST", name = "zadanie AT_DREQ_*: kubek (I, +
             end)
         end,
         function(nxt)   -- maksimum: V na 4 tury + sukces -> V na 4 tury
-            ctx:CleanDummy(d) DR.ClearPending() ctx:Apply(d, "AT_BURNING_V", 4)
+            ctx:CleanDummy(d) DR.ClearPending() ctx:Apply(d, "AT_BURNING_V", BAL.CUP_MAX_TURNS)
             DR.ForceRolls({20, 20}) req("AT_DREQ_BURN")
             ctx:Wait(STEP_MS, function()
                 local last = DR.Last(d)
                 local it = last and last.items and last.items[1]
-                ctx:Check("ST.DROLL2.MAX", "V: zostaje V, maks. 4 tury", U.HasStatus(d, "AT_BURNING_V") and it ~= nil and it.kind == "cap",
+                ctx:Check("ST.DROLL2.MAX", "V: zostaje V, maks. CUP_MAX_TURNS tur", U.HasStatus(d, "AT_BURNING_V") and it ~= nil and it.kind == "cap",
                     "V, cap", yn(U.HasStatus(d, "AT_BURNING_V")) .. ", " .. s(it and it.kind))
-                checkTurns("ST.DROLL2.MAX.TURNS", "AT_BURNING_V", 4)
+                checkTurns("ST.DROLL2.MAX.TURNS", "AT_BURNING_V", BAL.CUP_MAX_TURNS)
                 ctx:CleanDummy(d) DR.ClearPending()
                 nxt()
             end)
@@ -377,7 +397,7 @@ T.Add("live", {id = "L2.DROLL2.LACERATING", name = "Lacerating: porazka rzutu (c
                 ctx:Cast("AT_Lacerating_Bleed", d, CAST_MS, function(ok, why)
                     if not ok then ctx:Skip("L2.DROLL2.LACERATING", "rzut", why) return done() end
                     local last = DR.Last(d)
-                    ctx:CheckTricks("L2.DROLL2.FAIL_CLEAN.TRICKS", "porazka: koszt 1, bez zwrotu", ctx:Tricks() == a - 1, a - 1, ctx:Tricks())
+                    ctx:CheckTricks("L2.DROLL2.FAIL_CLEAN.TRICKS", "porazka: sam koszt, bez zwrotu", ctx:Tricks() == a - BAL.COST_LACERATING, a - BAL.COST_LACERATING, ctx:Tricks())
                     ctx:Check("L2.DROLL2.FAIL_CLEAN.NO_DEBUFF", "porazka: brak Krwawienia", not U.HasStatus(d, "AT_BLEEDING_I"), "brak", yn(U.HasStatus(d, "AT_BLEEDING_I")))
                     ctx:Check("L2.DROLL2.FAIL_CLEAN.SHOW", "porazka: AT_DROLL_FAIL", last ~= nil and last.show == "AT_DROLL_FAIL", "AT_DROLL_FAIL",
                         last and s(last.show) or "brak decyzji (zadanie nie doszlo?)")
@@ -386,9 +406,9 @@ T.Add("live", {id = "L2.DROLL2.LACERATING", name = "Lacerating: porazka rzutu (c
             end,
             function(nxt)   -- cel z I (3 tury), porazka: bez zwrotu (koszt 1), I zostaje, bez II
                 DR.ClearPending() ctx:Apply(d, "AT_BLEEDING_I", 3) ctx:PrepTricks() a = ctx:Tricks()
-                DR.ForceRolls({6, 1})
+                DR.ForceRolls({DR.DC - 1, 1})
                 ctx:Cast("AT_Lacerating_Bleed", d, CAST_MS, function()
-                    ctx:CheckTricks("L2.DROLL2.FAIL_PROMOTE.COST", "debuff sprzed strzalu, porazka: koszt 1, bez zwrotu", ctx:Tricks() == a - 1, a - 1, ctx:Tricks())
+                    ctx:CheckTricks("L2.DROLL2.FAIL_PROMOTE.COST", "debuff sprzed strzalu, porazka: sam koszt, bez zwrotu", ctx:Tricks() == a - BAL.COST_LACERATING, a - BAL.COST_LACERATING, ctx:Tricks())
                     ctx:Check("L2.DROLL2.FAIL_PROMOTE.I_STAYS", "porazka: I zostaje, bez II", U.HasStatus(d, "AT_BLEEDING_I") and not U.HasStatus(d, "AT_BLEEDING_II"),
                         "I bez II", ("I %s, II %s"):format(s(U.HasStatus(d, "AT_BLEEDING_I")), s(U.HasStatus(d, "AT_BLEEDING_II"))))
                     nxt()
@@ -425,7 +445,7 @@ end})
 T.AddSync("static", {id = "S.DROLL.LOG", name = "faza A: wpis k20 wylaczony (LOG_ROLL false); dane AT_DROLL_OK_nn/FAIL_nn kompletne na faze B", layer = "L2", check = function()
     local miss = {}
     for k = 1, 20 do
-        for _, dc in ipairs({7, 10}) do
+        for _, dc in ipairs({DR.DC, R.balance.K20_VOLLEY_DC}) do
             local n = DR.LogStatus({kept = k, ok = k >= dc})
             if Ext.Stats.Get(n) == nil then miss[#miss + 1] = n end
         end

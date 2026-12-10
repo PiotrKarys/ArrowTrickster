@@ -38,18 +38,18 @@ local Events = Ext.Require("Core/Events.lua")
 local M = {}
 
 -- ---------------------------------------------------------------- tabela (z rejestru)
--- P5 (2026-12-08): doplaty i promien skoku pochodza z at_registry.json (sekcja "splitting") przez Core/Registry.lua;
--- w Lua nie ma juz literałow. Brak sekcji = blad przy ladowaniu (glosny) zamiast cichych zer; pilnuje gen_registry.py
--- (check_splitting) i check_mod (progi HasActionResource w danych).
+-- Doplaty i promien skoku pochodza z tools/balans.json (SPLIT_HOP_COSTS, SPLIT_HOP_RADIUS) przez R.balance (Core/Registry.lua);
+-- w Lua nie ma literalow. Brak kluczy = blad przy ladowaniu (glosny) zamiast cichych zer; pilnuje check_mod (progi
+-- HasActionResource w danych).
 M.SPELL = "AT_Split"
-local SPLIT = R.splitting
-if type(SPLIT) ~= "table" or type(SPLIT.koszty_skokow) ~= "table" or type(SPLIT.promien_skoku) ~= "number" then
-    error("Splitting: brak R.splitting w Core/Registry.lua (rejestr tools/at_registry.json; uruchom gen_registry.py)", 0)
+local BAL = R.balance
+if type(BAL) ~= "table" or type(BAL.SPLIT_HOP_COSTS) ~= "table" or type(BAL.SPLIT_HOP_RADIUS) ~= "number" then
+    error("Splitting: brak SPLIT_HOP_COSTS / SPLIT_HOP_RADIUS w R.balance (Core/Registry.lua; zrodlo tools/balans.json, uruchom gen_registry.py)", 0)
 end
 M.COSTS = {}                      -- doplata za trafiony cel k (cel 1 = strzal startowy, 0). Suma 0/1/3/5/5.
-for i, v in ipairs(SPLIT.koszty_skokow) do M.COSTS[i] = tonumber(v) or 0 end
+for i, v in ipairs(BAL.SPLIT_HOP_COSTS) do M.COSTS[i] = tonumber(v) or 0 end
 M.MAX_TARGETS = #M.COSTS          -- 5
-M.HOP_RADIUS = SPLIT.promien_skoku -- = TargetRadius skokow w danych (diagnostyka zatrzymania lancucha)
+M.HOP_RADIUS = BAL.SPLIT_HOP_RADIUS -- = TargetRadius skokow w danych (diagnostyka zatrzymania lancucha)
 M.EV = {["AT_SPLIT_EV_HIT"] = "hit", ["AT_SPLIT_EV_MISS"] = "miss", ["AT_SPLIT_EV_CRIT"] = "crit"}
 M.VISITED = "AT_SPLIT_VISITED"    -- znacznik "trafiony w tym lancuchu" (SpellProperties), zdejmowany na koncu lancucha
 M.STOP = "AT_SPLIT_STOP"          -- nakladany przez hook na strzelca przy pudle; bramka spawnu w danych; zdejmowany tu
@@ -285,7 +285,7 @@ local DR_LOADED = Ext.Require("Mechanics/DebuffRoll.lua")
 local Power = Ext.Require("Mechanics/Power.lua")
 local DR, drTried = nil, false
 function M.SetDebuffRoll(mod) DR, drTried = mod, true end   -- testy (atrapa)
-M.CARRY_DC = 10          -- k20 przeniesienia debuffu na skok (audyt B6)
+M.CARRY_DC = R.balance.K20_SPLIT_CARRY_DC   -- balans.json; k20 przeniesienia debuffu na skok (audyt B6)
 local function getDR()
     if not drTried then
         drTried = true

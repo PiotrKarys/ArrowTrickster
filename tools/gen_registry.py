@@ -10,8 +10,13 @@ Makra w tools/stats_src/*.txt (tylko w wartosciach data "..."):
   {{SPELLID_OR:LISTA}}   SpellId('A') or SpellId('B') ...       (warunki: Conditions, IF(...))
   {{NAMES:LISTA}}        A;B;C                                    (ContainerSpells, listy nazw)
   {{VAL:KLUCZ}}          wartosc z tools/balans.json "wartosci"   (formuly obrazen, liczby balansu)
-Z tools/balans.json idzie tez TRICKS_PER_LEVEL -> ActionResource(AT_Tricks,N,0) w Progressions.lsx i ProgressionDescriptions.lsx
-oraz liczba w opisie przyrostu puli (loca EN/PL), a cala sekcja "wartosci" -> Registry.lua (pole balance).
+  {{IDX:KLUCZ:N}}        element N (od 1) listy z balans.json
+  {{SUM:KLUCZ:N}}        suma pierwszych N elementow listy (progi Serii z SPLIT_HOP_COSTS)
+  {{COST:SPELL}}         pole koszt spella/przerwania z at_registry.json (po rozwinieciu {{VAL:COST_*}})
+Pole koszt w at_registry.json tez moze zawierac {{VAL:}}/{{IDX:}} (rozwijane przy wczytaniu, przed listami).
+Z tools/balans.json idzie tez TRICKS_PER_LEVEL -> ActionResource(AT_Tricks,N,0) w Progressions.lsx i ProgressionDescriptions.lsx,
+liczby w 9 opisach loca EN/PL, HP_BASE/HP_PER_LEVEL -> ClassDescriptions.lsx, *_BY_LEVEL -> Levelmaps/LevelMapValues.lsx,
+a cala sekcja "wartosci" -> Registry.lua (pole balance).
 Lista = klucz z "listy" w rejestrze; sklad liczony z flag spelli (kontener + warianty). Pusta lista w makrze = blad.
 Kod wyjscia: 0 OK, 1 --check: roznice, 2 blad rejestru/zrodla.
 """
@@ -25,7 +30,7 @@ REG = os.path.join(ROOT, 'tools', 'at_registry.json')
 BAL = os.path.join(ROOT, 'tools', 'balans.json')
 SRC = os.path.join(ROOT, 'tools', 'stats_src')
 GEN_HEADER = '// GENEROWANE przez tools/gen_registry.py z tools/stats_src/{name}. NIE EDYTOWAC RECZNIE.\n'
-MACRO_RE = re.compile(r'\{\{([A-Z_]+):([A-Z0-9_]+)\}\}')
+MACRO_RE = re.compile(r'\{\{([A-Z_]+):([A-Za-z0-9_]+)(?::(\d+))?\}\}')
 # Pliki ze stats_src, ktore trafiaja do Stats/Generated/ (nie do Data/): ekwipunek startowy.
 OUTSIDE_DATA = {'Equipment.txt'}
 
@@ -49,33 +54,105 @@ def load_registry():
     with open(BAL, encoding='utf-8') as f:
         bal = json.load(f)
     reg['_balans'] = {k: v for k, v in bal.get('wartosci', {}).items() if not k.startswith('_')}
-    for k, v in reg['_balans'].items():
+    validate_balance(reg['_balans'])
+    # koszt w rejestrze odwoluje sie do balansu ({{VAL:}} / {{IDX:}}): rozwijamy przed listami i tricks_cost()
+    errors = []
+    for section in ('spells', 'interrupts'):
+        for s in reg.get(section, []):
+            if isinstance(s.get('koszt'), str) and '{{' in s['koszt']:
+                s['koszt'] = expand(s['koszt'], {}, f'at_registry.json {s["name"]}.koszt', errors, reg['_balans'])
+    if errors:
+        raise ValueError('; '.join(errors))
+    return reg
+
+
+def _is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _is_text(v):
+    return isinstance(v, str) and v.isascii() and '"' not in v and bool(v.strip())
+
+
+# Zakresy liczb calkowitych w balans.json: klucz -> (min, max albo None). Brak klucza = blad generatora.
+BALANCE_INTS = {
+    'TRICKS_PER_LEVEL': (1, None),
+    'TRICKS_POOL_THRESHOLD_1': (1, None), 'TRICKS_POOL_THRESHOLD_2': (1, None), 'TRICKS_POOL_THRESHOLD_3': (1, None),
+    'TRICKS_POOL_THRESHOLD_4': (1, None), 'TRICKS_POOL_THRESHOLD_5': (1, None), 'TRICKS_POOL_GAIN': (1, None),
+    'TRICKS_SHORT_REST_PERCENT': (0, 100),
+    # Tempo 0..3: dostepne statusy napisu AT_TEMPO_TXT_0..3 (Mechanics/Tempo.lua)
+    'TRICKS_TEMPO_FIRST_TURN': (0, 3), 'TRICKS_TEMPO_EMPTY': (0, 3), 'TRICKS_TEMPO_NONEMPTY': (0, 3),
+    'TRICKS_BASIC_ATTACK_GAIN': (0, None), 'TRICKS_ACE_REFUND': (0, None),
+    'TRICKS_AUDIENCE_REFUND': (0, None), 'TRICKS_LADDER_REFUND': (0, None), 'TRICKS_DETONATOR_REFUND': (0, None),
+    'SHIELD_MIN_THP_PER_TRICK': (1, None), 'SHIELD_CAP_PER_LEVEL': (1, None),
+    'CURTAIN_CAP_PER_LEVEL': (1, None), 'CURTAIN_START_TRICKS': (1, None),
+    'K20_DEBUFF_DC': (1, 20), 'K20_PIERCING_DC': (1, 20), 'K20_VOLLEY_DC': (1, 20), 'K20_SPLIT_CARRY_DC': (1, 20),
+    'CUP_ADD_TURNS': (1, None), 'CUP_ADD_TURNS_BIS': (1, None), 'CUP_LEVEL_UP_TURNS': (1, None),
+    'CUP_RESET_TURNS': (1, None), 'CUP_MAX_TURNS': (1, None),
+    'COST_LACERATING': (0, None), 'COST_SPLIT': (0, None), 'COST_VOLLEY': (0, None), 'COST_PIERCING': (0, None),
+    'COST_AIMED': (0, None), 'COST_AIMED_MOVEMENT': (0, None), 'COST_DETONATOR': (0, None), 'COST_VANISH': (0, None),
+    'FINALE_FREE_USES': (0, None), 'STEP_EXTRA_COST': (0, None), 'SHADOW_DISCOUNT': (0, None),
+    'DETONATOR_MIN_DEBUFFS': (1, None),
+    'SPLIT_HOP_RADIUS': (1, None), 'VOLLEY_AREA_RADIUS': (1, None), 'UMBRAL_STEP_RANGE': (1, None),
+    'SENTINEL_RANGE': (1, None), 'DETONATOR_RANGE': (1, None), 'PIERCING_RANGE': (1, None),
+    'SLEIGHT_CHEER_RADIUS': (1, None), 'GRAND_SHOW_AURA_RADIUS': (1, None), 'VANISH_TELEPORT_DIST': (1, None),
+    'DOT_DIE': (2, None), 'BANE_I_DIE': (2, None), 'BANE_II_DIE': (2, None), 'DETONATOR_DIE': (2, None),
+    'DETONATOR_DICE_PER_DEBUFF': (1, None), 'SLEIGHT_CHEER_DIE': (2, None), 'SLEIGHT_CHEER_TURNS': (1, None),
+    'ACE_MARK_TURNS': (1, None), 'AIMED_I_ATTACK_PENALTY': (None, 0), 'AIMED_SLOW_PERCENT': (0, 100),
+    'GRAND_SHOW_ALLY_ATTACK': (0, None), 'PIERCING_SAVE_DC_BASE': (0, None),
+    'VOLLEY_SHOTS_MIN': (1, None), 'VOLLEY_SHOTS_MAX': (1, None), 'SHOW_FINALE_AT': (1, None),
+    'HP_BASE': (1, None), 'HP_PER_LEVEL': (1, None),
+}
+# Listy liczb calkowitych: klucz -> (dlugosc albo None, minimum elementu, rosnaca?)
+BALANCE_INT_LISTS = {
+    'SPLIT_HOP_COSTS': (None, 0, False), 'SENTINEL_COSTS': (2, 0, True), 'QUICK_COSTS': (4, 1, True),
+    'FINALE_COSTS': (3, 1, True), 'SKILL_BONUS_BY_LEVEL': (20, 0, False),
+}
+# Klucze czytane bezposrednio przez ten generator (progresja, loca, ClassDescriptions, LevelMapy); check_mod.py liczy je
+# jako uzyte (pozostale klucze musza wystapic w stats_src, at_registry.json albo R.balance w Lua).
+GENERATOR_KEYS = {
+    'TRICKS_PER_LEVEL', 'TRICKS_POOL_THRESHOLD_1', 'TRICKS_POOL_THRESHOLD_2', 'TRICKS_POOL_THRESHOLD_3',
+    'TRICKS_POOL_THRESHOLD_4', 'TRICKS_POOL_THRESHOLD_5', 'TRICKS_POOL_GAIN', 'TRICKS_SHORT_REST_PERCENT',
+    'TRICKS_TEMPO_FIRST_TURN', 'TRICKS_TEMPO_EMPTY', 'TRICKS_TEMPO_NONEMPTY', 'TRICKS_BASIC_ATTACK_GAIN',
+    'TRICKS_ACE_REFUND', 'TRICKS_AUDIENCE_REFUND', 'TRICKS_LADDER_REFUND',
+    'HP_BASE', 'HP_PER_LEVEL', 'MOC_BY_LEVEL', 'MOC_HALF_BY_LEVEL', 'SKILL_BONUS_BY_LEVEL',
+}
+# Listy tekstow (formuly kosci) dlugosci 20: wartosci LevelMap na poziomy 1..20
+BALANCE_TEXT_LISTS = {'MOC_BY_LEVEL': 20, 'MOC_HALF_BY_LEVEL': 20}
+
+
+def validate_balance(bal):
+    for k, v in bal.items():
         if not re.fullmatch(r'[A-Z0-9_]+', k):
             raise ValueError(f'balans.json: klucz {k} (tylko A-Z, 0-9, _)')
-        if not isinstance(v, (int, str)) or isinstance(v, bool) or (isinstance(v, str) and (not v.isascii() or '"' in v or not v.strip())):
-            raise ValueError(f'balans.json: {k} = {v!r} (liczba albo niepusty tekst ASCII bez cudzyslowow)')
-    if not isinstance(reg['_balans'].get('TRICKS_PER_LEVEL'), int) or reg['_balans']['TRICKS_PER_LEVEL'] < 1:
-        raise ValueError('balans.json: TRICKS_PER_LEVEL musi byc liczba calkowita >= 1')
-    required_ints = {
-        'TRICKS_POOL_THRESHOLD_1': 1, 'TRICKS_POOL_THRESHOLD_2': 1, 'TRICKS_POOL_THRESHOLD_3': 1,
-        'TRICKS_POOL_THRESHOLD_4': 1, 'TRICKS_POOL_THRESHOLD_5': 1, 'TRICKS_POOL_GAIN': 1,
-        'TRICKS_SHORT_REST_PERCENT': 0, 'TRICKS_TEMPO_FIRST_TURN': 0, 'TRICKS_TEMPO_EMPTY': 0,
-        'TRICKS_TEMPO_NONEMPTY': 0, 'TRICKS_BASIC_ATTACK_GAIN': 0, 'TRICKS_ACE_REFUND': 0,
-        'TRICKS_AUDIENCE_REFUND': 0, 'TRICKS_LADDER_REFUND': 0, 'SHIELD_MIN_THP_PER_TRICK': 1,
-        'SHIELD_CAP_PER_LEVEL': 1, 'CURTAIN_CAP_PER_LEVEL': 1, 'CURTAIN_START_TRICKS': 1,
-    }
-    for key, minimum in required_ints.items():
-        value = reg['_balans'].get(key)
-        if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
-            raise ValueError(f'balans.json: {key} musi byc liczba calkowita >= {minimum}')
-    thresholds = [reg['_balans'][f'TRICKS_POOL_THRESHOLD_{i}'] for i in range(1, 6)]
+        if isinstance(v, list):
+            if not v or not (all(_is_int(x) for x in v) or all(_is_text(x) for x in v)):
+                raise ValueError(f'balans.json: {k} = {v!r} (niepusta lista samych liczb calkowitych albo samych tekstow ASCII)')
+        elif not (_is_int(v) or _is_text(v)):
+            raise ValueError(f'balans.json: {k} = {v!r} (liczba, niepusty tekst ASCII bez cudzyslowow albo lista)')
+    for key, (lo, hi) in BALANCE_INTS.items():
+        v = bal.get(key)
+        if not _is_int(v) or (lo is not None and v < lo) or (hi is not None and v > hi):
+            raise ValueError(f'balans.json: {key} musi byc liczba calkowita w zakresie {lo if lo is not None else "..."}..{hi if hi is not None else "..."}')
+    for key, (n, lo, rising) in BALANCE_INT_LISTS.items():
+        v = bal.get(key)
+        if not isinstance(v, list) or not v or not all(_is_int(x) and x >= lo for x in v) or (n and len(v) != n):
+            raise ValueError(f'balans.json: {key} musi byc lista {n or ">= 2"} liczb calkowitych >= {lo}')
+        if rising and v != sorted(set(v)):
+            raise ValueError(f'balans.json: {key} musi rosnac')
+    if len(bal['SPLIT_HOP_COSTS']) < 2:
+        raise ValueError('balans.json: SPLIT_HOP_COSTS - co najmniej 2 cele (doplata za cel k, cel 1 = strzal startowy)')
+    for key, n in BALANCE_TEXT_LISTS.items():
+        v = bal.get(key)
+        if not isinstance(v, list) or len(v) != n or not all(_is_text(x) for x in v):
+            raise ValueError(f'balans.json: {key} musi byc lista {n} tekstow (poziomy 1..{n})')
+    thresholds = [bal[f'TRICKS_POOL_THRESHOLD_{i}'] for i in range(1, 6)]
     if thresholds != sorted(set(thresholds)):
         raise ValueError('balans.json: progi TRICKS_POOL_THRESHOLD_1..5 musza byc rosnace')
-    if reg['_balans']['TRICKS_SHORT_REST_PERCENT'] > 100:
-        raise ValueError('balans.json: TRICKS_SHORT_REST_PERCENT musi byc w zakresie 0..100')
-    if max(reg['_balans'][key] for key in ('TRICKS_TEMPO_FIRST_TURN', 'TRICKS_TEMPO_EMPTY', 'TRICKS_TEMPO_NONEMPTY')) > 3:
-        raise ValueError('balans.json: wartosci Tempo musza byc w zakresie 0..3 (dostepne opisy statusow 0..3)')
-    return reg
+    if bal['VOLLEY_SHOTS_MIN'] > bal['VOLLEY_SHOTS_MAX']:
+        raise ValueError('balans.json: VOLLEY_SHOTS_MIN > VOLLEY_SHOTS_MAX')
+    if not _is_text(bal.get('SLEIGHT_RESTORE')):
+        raise ValueError('balans.json: SLEIGHT_RESTORE musi byc formula (tekst)')
 
 
 def tricks_cost(spell):
@@ -112,14 +189,33 @@ def lists(reg):
     return out
 
 
-def expand(text, lst, where, errors, bal=None):
+def expand(text, lst, where, errors, bal=None, reg=None):
     def sub(m):
-        kind, key = m.group(1), m.group(2)
-        if kind == 'VAL':
+        kind, key, idx = m.group(1), m.group(2), m.group(3)
+        if (idx is not None) != (kind in ('IDX', 'SUM')):
+            errors.append(f'{where}: makro {kind} {"wymaga" if kind in ("IDX", "SUM") else "nie przyjmuje"} indeksu :N')
+            return m.group(0)
+        if kind == 'COST':
+            spells = {s['name']: s for s in (reg or {}).get('spells', []) + (reg or {}).get('interrupts', [])}
+            if key not in spells or not spells[key].get('koszt'):
+                errors.append(f'{where}: COST - brak kosztu {key} w at_registry.json')
+                return m.group(0)
+            return spells[key]['koszt']
+        if kind in ('VAL', 'IDX', 'SUM'):
             if key not in (bal or {}):
                 errors.append(f'{where}: nieznany klucz balansu {key} (tools/balans.json)')
                 return m.group(0)
-            return str(bal[key])
+            v = bal[key]
+            if kind == 'VAL':
+                if isinstance(v, list):
+                    errors.append(f'{where}: {key} to lista - uzyj {{{{IDX:{key}:N}}}} albo {{{{SUM:{key}:N}}}}')
+                    return m.group(0)
+                return str(v)
+            n = int(idx)
+            if not isinstance(v, list) or not 1 <= n <= len(v) or (kind == 'SUM' and not all(_is_int(x) for x in v)):
+                errors.append(f'{where}: {kind}:{key}:{n} - poza lista (1..{len(v) if isinstance(v, list) else 0})')
+                return m.group(0)
+            return str(v[n - 1]) if kind == 'IDX' else str(sum(v[:n]))
         if key not in lst:
             errors.append(f'{where}: nieznana lista {key}')
             return m.group(0)
@@ -151,7 +247,7 @@ def gen_stats(reg, errors):
         for i, line in enumerate(src_lines, 1):
             if '{{' in line and not line.lstrip().startswith('data '):
                 errors.append(f'stats_src/{fn}:{i}: makro poza wartoscia data')
-            lines.append(expand(line, lst, f'stats_src/{fn}:{i}', errors, reg['_balans']))
+            lines.append(expand(line, lst, f'stats_src/{fn}:{i}', errors, reg['_balans'], reg))
         if fn in OUTSIDE_DATA:   # Equipment.txt: bez naglowka-komentarza (inny format pliku niz Data/*.txt)
             out[os.path.join(os.path.dirname(DATA_DIR), fn)] = '\n'.join(lines).rstrip('\n') + '\n'
         else:
@@ -216,7 +312,6 @@ def gen_lua(reg):
         'choices': {k: strip(v) for k, v in reg.get('wybory', {}).items() if not k.startswith('_')},
         'interrupts': {i['name']: strip(i) for i in reg.get('interrupts', [])},
         'basicAttacks': list(reg.get('zwykle_ataki', [])),
-        'splitting': strip(reg.get('splitting') or {}),
         'lists': lists(reg),
         'probe': {'spells': list(reg.get('probe', {}).get('spells', []))},
         'balance': dict(reg['_balans']),
@@ -250,22 +345,6 @@ def check_requests(reg, errors):
         for w in (spells.get(sk) or {}).get('warianty', []):
             if len(seen.get(w, [])) != 1:
                 errors.append(f'zadania_debuffow: wariant {w} ma {len(seen.get(w, []))} zadan (ma byc 1)')
-
-
-def check_splitting(reg, errors):
-    """P5 (2026-12-08): sekcja splitting = jedyne zrodlo M.COSTS i M.HOP_RADIUS (Mechanics/Splitting.lua czyta R.splitting).
-    Wartosci liczbowe bez zmian względem poprzednich literałow; walidacja pilnuje, zeby eksport nie zniknal po cichu."""
-    sp = reg.get('splitting')
-    if not isinstance(sp, dict):
-        errors.append('splitting: brak sekcji w at_registry.json (R.splitting w Core/Registry.lua)')
-        return
-    costs = sp.get('koszty_skokow')
-    if not isinstance(costs, list) or len(costs) < 2 or any(
-            not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in costs):
-        errors.append('splitting.koszty_skokow: lista co najmniej 2 liczb calkowitych >= 0 (doplata za cel k)')
-    radius = sp.get('promien_skoku')
-    if not isinstance(radius, (int, float)) or isinstance(radius, bool) or radius <= 0:
-        errors.append('splitting.promien_skoku: liczba > 0 (TargetRadius skokow w danych)')
 
 
 TRICKS_RX = re.compile(r'ActionResource\(AT_Tricks,\d+,0\)')
@@ -436,12 +515,60 @@ def gen_tricks_per_level(reg, errors):
     return out
 
 
+LEVELMAP_KEYS = {'AT_Moc': 'MOC_BY_LEVEL', 'AT_MocHalf': 'MOC_HALF_BY_LEVEL', 'AT_SkillBonus': 'SKILL_BONUS_BY_LEVEL'}
+
+
+def gen_class_numbers(reg, errors):
+    """balans.json -> HP klasy (ClassDescriptions.lsx: BaseHp, HpPerLevel) i LevelMapy AT_Moc/AT_MocHalf/AT_SkillBonus
+    (Levelmaps/LevelMapValues.lsx: Level1..Level20). Podmiana wartosci w miejscu; reszta pliku bez zmian."""
+    bal, out = reg['_balans'], {}
+    p = os.path.join(PUB_DIR, 'ClassDescriptions', 'ClassDescriptions.lsx')
+    body = read(p)
+    if body is None:
+        errors.append('ClassDescriptions.lsx: brak pliku')
+    else:
+        for attr, key in (('BaseHp', 'HP_BASE'), ('HpPerLevel', 'HP_PER_LEVEL')):
+            body, k = re.subn(r'(<attribute id="' + attr + r'" type="int32" value=")\d+(")',
+                              lambda m: f'{m.group(1)}{bal[key]}{m.group(2)}', body)
+            if k != 1:
+                errors.append(f'ClassDescriptions.lsx: {attr} wystepuje {k} razy (ma byc 1)')
+        out[p] = body
+    p = os.path.join(PUB_DIR, 'Levelmaps', 'LevelMapValues.lsx')
+    body = read(p)
+    if body is None:
+        errors.append('LevelMapValues.lsx: brak pliku')
+        return out
+    nodes = list(re.finditer(r'<node id="LevelMapSeries">.*?</node>', body, re.S))
+    found, parts, pos = set(), [], 0
+    for m in nodes:
+        node = m.group(0)
+        name = re.search(r'<attribute id="Name" type="FixedString" value="([^"]+)"/>', node)
+        key = LEVELMAP_KEYS.get(name.group(1)) if name else None
+        if key:
+            found.add(name.group(1))
+            values = bal[key]
+
+            def level(mm, values=values):
+                return f'{mm.group(1)}{values[int(mm.group(2)) - 1]}{mm.group(3)}'
+            node, k = re.subn(r'(<attribute id="Level(\d+)" type="LSString" value=")[^"]*(")', level, node)
+            if k != 20:
+                errors.append(f'LevelMapValues.lsx: {name.group(1)} ma {k} poziomow (ma byc 20)')
+        parts.append(body[pos:m.start()] + node)
+        pos = m.end()
+    parts.append(body[pos:])
+    for n in LEVELMAP_KEYS:
+        if n not in found:
+            errors.append(f'LevelMapValues.lsx: brak LevelMap {n}')
+    out[p] = ''.join(parts)
+    return out
+
+
 def outputs(reg, errors):
     check_requests(reg, errors)
-    check_splitting(reg, errors)
     out = {LUA_OUT: gen_lua(reg)}
     out.update(gen_stats(reg, errors))
     out.update(gen_tricks_per_level(reg, errors))
+    out.update(gen_class_numbers(reg, errors))
     return out
 
 

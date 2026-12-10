@@ -11,6 +11,9 @@ local K = Ext.Require("Tests/CaseUtil.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 local Volley = Ext.Require("Mechanics/Volley.lua")
 
+local BAL = R.balance
+local VDC, SMIN, SMAX = BAL.K20_VOLLEY_DC, BAL.VOLLEY_SHOTS_MIN, BAL.VOLLEY_SHOTS_MAX
+local A, AB, RS = BAL.CUP_ADD_TURNS, BAL.CUP_ADD_TURNS_BIS, BAL.CUP_RESET_TURNS
 local STEP_MS = 500
 local CAST_MS = 4000
 
@@ -21,7 +24,7 @@ for _, f in ipairs(R.debuffFamilies or {}) do FAMS[f.id] = f end
 local DOTS = {BLEEDING = true, POISONED = true, BURNING = true}
 
 -- ---------------------------------------------------------------- static: dane
-T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-ow, zadania AT_VREQ_*, strzaly 2-3", layer = "L2", run = function(ctx, done)
+T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-ow, zadania AT_VREQ_*, strzaly SHOTS_MIN..SHOTS_MAX", layer = "L2", run = function(ctx, done)
     local vars = (R.spells.AT_Volley or {}).warianty or {}
     local want = {}
     local VARIANTS = K.RequestsBySkill("AT_Volley")   -- rejestr zadania_debuffow (audyt E)
@@ -37,7 +40,7 @@ T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-o
         local pair = req and Volley.PAIRS[req]
         K.exists(ctx, "S.VOLLEY3.SPELL." .. v, v)
         ctx:Check("S.VOLLEY3.CONTAINER." .. v, v .. ".SpellContainerID = AT_Volley", K.field(v, "SpellContainerID") == "AT_Volley", "AT_Volley", s(K.field(v, "SpellContainerID")))
-        ctx:Check("S.VOLLEY3.COST." .. v, v .. ".UseCosts", K.field(v, "UseCosts") == "ActionPoint:1;AT_Tricks:2", "ActionPoint:1;AT_Tricks:2", s(K.field(v, "UseCosts")))
+        ctx:Check("S.VOLLEY3.COST." .. v, v .. ".UseCosts", K.field(v, "UseCosts") == "ActionPoint:1;AT_Tricks:" .. BAL.COST_VOLLEY, "ActionPoint:1;AT_Tricks:" .. BAL.COST_VOLLEY, s(K.field(v, "UseCosts")))
         if req then K.exists(ctx, "S.VOLLEY3.REQ." .. req, req) end
         local okPair = pair ~= nil and #pair == 2 and pair[1] ~= pair[2] and DOTS[pair[1]] and DOTS[pair[2]] and FAMS[pair[1]] ~= nil and FAMS[pair[2]] ~= nil
         ctx:Check("S.VOLLEY3.PAIR." .. v, v .. ": para 2 roznych DoT-ow z rejestru", okPair == true, "2 DoT-y", pair and join(pair) or "brak")
@@ -56,26 +59,26 @@ T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-o
     for k = 2, Volley.SHOTS_MAX do K.exists(ctx, "S.VOLLEY3.SHOT_STATUS." .. k, Volley.SHOT_STATUS:format(k)) end
     K.exists(ctx, "S.VOLLEY3.SHOT_CRIT", Volley.SHOT_CRIT)
     for _, st in pairs(Volley.TXT) do K.exists(ctx, "S.VOLLEY3.TXT." .. st, st) end
-    ctx:Check("S.VOLLEY3.DC", "k20 od 10, 2-3 strzaly", Volley.DC == 10 and Volley.SHOTS_MIN == 2 and Volley.SHOTS_MAX == 3, "10, 2..3",
+    ctx:Check("S.VOLLEY3.DC", "balans: k20 od K20_VOLLEY_DC, strzaly SHOTS_MIN..SHOTS_MAX", Volley.DC == VDC and Volley.SHOTS_MIN == SMIN and Volley.SHOTS_MAX == SMAX, VDC .. ", " .. SMIN .. ".." .. SMAX,
         ("%s, %s..%s"):format(s(Volley.DC), s(Volley.SHOTS_MIN), s(Volley.SHOTS_MAX)))
     local missing = {}
     for kept = 1, DR.DIE do
         local name = DR.ShowStatus({ok = kept >= Volley.DC, kept = kept})
         if name ~= nil and Ext.Stats.Get(name) == nil then missing[#missing + 1] = name end
     end
-    ctx:Check("S.VOLLEY3.SHOW", "status porazki k20 dla DC 10 (1..20)", #missing == 0, "0 brakow", join(missing))
+    ctx:Check("S.VOLLEY3.SHOW", "status porazki k20 dla DC Salwy (1..20)", #missing == 0, "0 brakow", join(missing))
     done()
 end})
 
 -- ---------------------------------------------------------------- static: plan strzal (czysty)
-T.AddSync("static", {id = "S.VOLLEY3.PLAN", name = "plan: 2 albo 3 strzaly, kazda jeden DoT z pary, przyciecie poza 2..3", layer = "L2", check = function()
+T.AddSync("static", {id = "S.VOLLEY3.PLAN", name = "plan: 2 albo 3 strzaly, kazda jeden DoT z pary, przyciecie poza SHOTS_MIN..SHOTS_MAX", layer = "L2", check = function()
     local pair = {"BLEEDING", "BURNING"}
     local p2 = Volley.Plan(pair, seq({2, 1, 2}))
     local p3 = Volley.Plan(pair, seq({3, 2, 2, 1}))
     local lo = Volley.Plan(pair, seq({1, 1, 1}))
     local hi = Volley.Plan(pair, seq({9, 2, 2, 2}))
     local got = ("%d:%s|%d:%s|%d|%d"):format(p2.shots, table.concat(p2.fams, ","), p3.shots, table.concat(p3.fams, ","), lo.shots, hi.shots)
-    local want = "2:BLEEDING,BURNING|3:BURNING,BURNING,BLEEDING|2|3"
+    local want = "2:BLEEDING,BURNING|3:BURNING,BURNING,BLEEDING|" .. SMIN .. "|" .. SMAX   -- przyciecie: 1 -> SHOTS_MIN, 9 -> SHOTS_MAX
     return got == want and "PASS" or "FAIL", want, got
 end})
 
@@ -153,13 +156,13 @@ local function fopts(w, dice, extra)
     return o
 end
 
-T.Add("state", {id = "ST.VOLLEY3.SHOTS", name = "Salwa (bez gry): 2-3 strzaly, obrazenia 2. i 3., k20 od 10 bez ulatwienia, kubek", layer = "L2", run = function(ctx, done)
+T.Add("state", {id = "ST.VOLLEY3.SHOTS", name = "Salwa (bez gry): strzaly, obrazenia 2. i 3., k20 od K20_VOLLEY_DC bez ulatwienia, kubek", layer = "L2", run = function(ctx, done)
     local I = "ST.VOLLEY3.SHOTS."
     local pair = Volley.PAIRS.AT_VREQ_BLEED_POISON
-    -- 3 strzaly: Krwawienie, Krwawienie, Zatrucie; k20 10 / 15 / 9
+    -- 3 strzaly: Krwawienie, Krwawienie, Zatrucie; k20 DC / DC+5 / DC-1
     local w = fakeWorld(1)
     Volley.Force({3, 1, 1, 2})
-    DR.ForceRolls({10, 15, 9})
+    DR.ForceRolls({VDC, VDC + 5, VDC - 1})
     local p = Volley.Fire("S_VolleyCaster", "S_VolleyTarget", pair, fopts(w))
     local r = p.results
     ctx:Check(I .. "N3", "3 strzaly: Krwawienie, Krwawienie, Zatrucie", p.shots == 3 and join(p.fams) == "BLEEDING,BLEEDING,POISONED", "3: BLEEDING,BLEEDING,POISONED",
@@ -168,10 +171,10 @@ T.Add("state", {id = "ST.VOLLEY3.SHOTS", name = "Salwa (bez gry): 2-3 strzaly, o
     ctx:Check(I .. "TXT3", "napis Trafienie na 2. i 3. strzale (1. bez rzutu Lua)", join(w.texts) == "AT_VOLLEY_TXT_HIT,AT_VOLLEY_TXT_HIT", "HIT,HIT", join(w.texts))
     ctx:Check(I .. "HITROLL", "2. strzala: 12 + 5 = 17 przeciw KP 15", r[2].hit and r[2].hit.total == 17 and r[2].hit.ac == 15 and r[2].hit.hit == true and r[1].hit == nil,
         "17/15 trafienie", r[2].hit and ("%s/%s %s"):format(s(r[2].hit.total), s(r[2].hit.ac), s(r[2].hit.hit)) or "brak")
-    ctx:Check(I .. "CALLS", "kazda strzala: CupApply z DC 10, bez ulatwienia, why volley#k", join(w.calls) ==
-        "BLEEDING/dc10/false/volley#1,BLEEDING/dc10/false/volley#2,POISONED/dc10/false/volley#3", "dc10/false x3", join(w.calls))
-    ctx:Check(I .. "KUBEK", "Krwawienie I: 1 tura, potem 2 tury; Zatrucie porazka (9)", r[1].status == "AT_BLEEDING_I" and r[1].turns == 1
-        and r[2].status == "AT_BLEEDING_I" and r[2].turns == 2 and r[3].ok == false and r[3].status == nil, "I/1, I/2, porazka",
+    ctx:Check(I .. "CALLS", "kazda strzala: CupApply z DC Salwy, bez ulatwienia, why volley#k", join(w.calls) ==
+        ("BLEEDING/dc%d/false/volley#1,BLEEDING/dc%d/false/volley#2,POISONED/dc%d/false/volley#3"):format(VDC, VDC, VDC), "dc" .. VDC .. "/false x3", join(w.calls))
+    ctx:Check(I .. "KUBEK", "Krwawienie I: A tur, potem 2A tur; Zatrucie porazka (DC-1)", r[1].status == "AT_BLEEDING_I" and r[1].turns == A
+        and r[2].status == "AT_BLEEDING_I" and r[2].turns == 2 * A and r[3].ok == false and r[3].status == nil, "I/" .. A .. ", I/" .. 2 * A .. ", porazka",
         ("%s/%s, %s/%s, %s"):format(s(r[1].status), s(r[1].turns), s(r[2].status), s(r[2].turns), s(r[3].ok)))
     ctx:Check(I .. "ROLLS", "zuzyte 3 k20 (jeden na strzale)", DR.ForcedLeft() == 0 and Volley.ForcedLeft() == 0, "0/0", ("%d/%d"):format(DR.ForcedLeft(), Volley.ForcedLeft()))
     -- 2 strzaly: obie Zatrucie, 20 / 20 -> I/1, I/2; jedna strzala obrazen dodatkowych
@@ -181,28 +184,28 @@ T.Add("state", {id = "ST.VOLLEY3.SHOTS", name = "Salwa (bez gry): 2-3 strzaly, o
     local p2 = Volley.Fire("S_VolleyCaster", "S_VolleyTarget", pair, fopts(w2))
     ctx:Check(I .. "N2", "2 strzaly, obie Zatrucie, 1 dodatkowe obrazenie", p2.shots == 2 and join(p2.fams) == "POISONED,POISONED" and join(w2.hits) == "AT_VOLLEY_SHOT_2",
         "2: POISONED,POISONED; AT_VOLLEY_SHOT_2", ("%s: %s; %s"):format(s(p2.shots), join(p2.fams), join(w2.hits)))
-    ctx:Check(I .. "N2.CUP", "Zatrucie I/2 po 2 sukcesach", w2.has.POISONED and w2.has.POISONED.level == 1 and w2.has.POISONED.turns == 2, "1/2",
+    ctx:Check(I .. "N2.CUP", "Zatrucie I/2 po 2 sukcesach", w2.has.POISONED and w2.has.POISONED.level == 1 and w2.has.POISONED.turns == 2 * A, "1/" .. 2 * A,
         w2.has.POISONED and ("%s/%s"):format(s(w2.has.POISONED.level), s(w2.has.POISONED.turns)) or "brak")
     -- Bis (+2): 3 sukcesy na tej samej rodzinie: I/2, 2+2=4 -> I/4, 4+2=6 -> II/2 (prog 5)
+    local wantBis = ("AT_BLEEDING_I/%d/new,AT_BLEEDING_I/%d/add,AT_BLEEDING_II/%d/up"):format(AB, 2 * AB, RS)
     local w3 = fakeWorld(2)
     Volley.Force({3, 1, 1, 1})
     DR.ForceRolls({12, 12, 12})
     local p3 = Volley.Fire("S_VolleyCaster", "S_VolleyTarget", pair, fopts(w3))
     local k3 = {}
     for k = 1, p3.shots do k3[#k3 + 1] = ("%s/%s/%s"):format(s(p3.results[k].status), s(p3.results[k].turns), s(p3.results[k].kind)) end
-    ctx:Check(I .. "BIS", "Bis: I/2 new, I/4 add, II/2 up", join(k3) == "AT_BLEEDING_I/2/new,AT_BLEEDING_I/4/add,AT_BLEEDING_II/2/up",
-        "AT_BLEEDING_I/2/new,AT_BLEEDING_I/4/add,AT_BLEEDING_II/2/up", join(k3))
+    ctx:Check(I .. "BIS", "Bis: I/AB new, I/2AB add, II/RESET up", join(k3) == wantBis, wantBis, join(k3))
     -- audyt B3: pudlo 2. strzaly (9 + 5 = 14 < 15) = bez obrazen i bez k20 triku; krytyk 3. strzaly (20) = 2k4 i k20 triku
     local w5 = fakeWorld(1)
     Volley.Force({3, 1, 1, 1})
-    DR.ForceRolls({10, 10})
+    DR.ForceRolls({VDC, VDC})
     local p5 = Volley.Fire("S_VolleyCaster", "S_VolleyTarget", pair, fopts(w5, {9, 20}))
     local r5 = p5.results
     ctx:Check(I .. "MISS", "pudlo: napis Pudlo, bez obrazen i bez rzutu triku", r5[2].miss == true and r5[2].roll == nil and #w5.calls == 2, "pudlo, 2 rzuty triku",
         ("%s, %d rzuty"):format(s(r5[2].miss), #w5.calls))
     ctx:Check(I .. "CRIT", "20: trafienie krytyczne (AT_VOLLEY_SHOT_CRIT, napis _CRIT)", join(w5.hits) == "AT_VOLLEY_SHOT_CRIT" and join(w5.texts) == "AT_VOLLEY_TXT_MISS,AT_VOLLEY_TXT_CRIT",
         "SHOT_CRIT; MISS,CRIT", join(w5.hits) .. "; " .. join(w5.texts))
-    ctx:Check(I .. "MISS_CUP", "kubek: 1. i 3. strzala sukces -> Krwawienie I/2", w5.has.BLEEDING and w5.has.BLEEDING.turns == 2, "I/2",
+    ctx:Check(I .. "MISS_CUP", "kubek: 1. i 3. strzala sukces -> Krwawienie I/2A", w5.has.BLEEDING and w5.has.BLEEDING.turns == 2 * A, "I/" .. 2 * A,
         w5.has.BLEEDING and ("%s/%s"):format(s(w5.has.BLEEDING.level), s(w5.has.BLEEDING.turns)) or "brak")
     -- KP nieczytelne: zapas 13 (13 + 0 = 13 trafia)
     local w6 = fakeWorld(1)
@@ -240,7 +243,7 @@ T.Add("state", {id = "ST.VOLLEY3.FIRE", name = "Salwa: 3 strzaly, k20 od 10 na k
             local e1 = DR.Cup(0, nil, add, maxB)
             local e2 = DR.Cup(e1.level, e1.turns, add, maxB)
             Volley.Force({3, 1, 1, 1})
-            DR.ForceRolls({10, 10, 9})
+            DR.ForceRolls({VDC, VDC, VDC - 1})
             Volley.ForceHits({20, 20})   -- trafienia 2. i 3. strzaly (audyt B3): 20 = zawsze trafia
             local p = Volley.Fire(ctx.char, d, Volley.PAIRS.AT_VREQ_BLEED_POISON)
             ctx:Wait(STEP_MS, function()
@@ -248,8 +251,8 @@ T.Add("state", {id = "ST.VOLLEY3.FIRE", name = "Salwa: 3 strzaly, k20 od 10 na k
                 local r1, r2, r3 = r[1] or {}, r[2] or {}, r[3] or {}
                 ctx:Check("ST.VOLLEY3.FIRE.SHOTS", "3 strzaly, wszystkie Krwawienie", p.shots == 3 and r1.fam == "BLEEDING" and r3.fam == "BLEEDING",
                     "3 x BLEEDING", ("%s: %s"):format(s(p.shots), join(p.fams)))
-                ctx:Check("ST.VOLLEY3.FIRE.DC10_OK", "k20 = 10: sukces (DC 10)", r1.ok == true and r1.roll == 10, "10 sukces", ("%s %s"):format(s(r1.roll), s(r1.ok)))
-                ctx:Check("ST.VOLLEY3.FIRE.DC10_FAIL", "k20 = 9: porazka", r3.ok == false and r3.roll == 9, "9 porazka", ("%s %s"):format(s(r3.roll), s(r3.ok)))
+                ctx:Check("ST.VOLLEY3.FIRE.DC10_OK", "k20 = DC: sukces", r1.ok == true and r1.roll == VDC, VDC .. " sukces", ("%s %s"):format(s(r1.roll), s(r1.ok)))
+                ctx:Check("ST.VOLLEY3.FIRE.DC10_FAIL", "k20 = DC-1: porazka", r3.ok == false and r3.roll == VDC - 1, (VDC - 1) .. " porazka", ("%s %s"):format(s(r3.roll), s(r3.ok)))
                 ctx:Check("ST.VOLLEY3.FIRE.CUP_1", "1. strzala: kubek od zera", r1.status == FAMS.BLEEDING.poziomy[e1.level] and r1.turns == e1.turns,
                     ("%s/%d"):format(FAMS.BLEEDING.poziomy[e1.level], e1.turns), ("%s/%s"):format(s(r1.status), s(r1.turns)))
                 ctx:Check("ST.VOLLEY3.FIRE.CUP_2", "2. strzala: kubek od wyniku 1. (pamiec)", r2.status == FAMS.BLEEDING.poziomy[e2.level] and r2.turns == e2.turns,

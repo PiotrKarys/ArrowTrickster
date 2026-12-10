@@ -55,6 +55,42 @@ Obrazenia statusowych skokow Serii i kolejnych strzalow Salwy trzeba zweryfikowa
 Zwroty Tempo maja zakres 0-3, bo dla tych wartosci istnieja osobne statusy/opisy.
 Generator sprawdza poprawne typy, zakresy i rosnace progi.
 
+### Pozostale liczby (centralizacja 2026-12-10)
+
+Grupy w `balans.json` (komentarz `_grupa` nad kazda opisuje znaczenie):
+
+| Grupa | Klucze | Gdzie trafiaja |
+|---|---|---|
+| Klasa | `HP_BASE`, `HP_PER_LEVEL`, `SKILL_BONUS_BY_LEVEL` (20 liczb), `MOC_BY_LEVEL`, `MOC_HALF_BY_LEVEL` (20 kosci) | `ClassDescriptions.lsx`, `Levelmaps/LevelMapValues.lsx` (generator) |
+| k20 | `K20_DEBUFF_DC`, `K20_PIERCING_DC`, `K20_VOLLEY_DC`, `K20_SPLIT_CARRY_DC` | Lua: DebuffRoll, Piercing, Volley, Splitting |
+| Kubek | `CUP_ADD_TURNS`, `CUP_ADD_TURNS_BIS`, `CUP_LEVEL_UP_TURNS`, `CUP_RESET_TURNS`, `CUP_MAX_TURNS` | Lua: DebuffRoll, LongShow |
+| Koszty | `COST_*`, `SENTINEL_COSTS`, `SPLIT_HOP_COSTS`, `QUICK_COSTS`, `FINALE_FREE_USES`, `FINALE_COSTS`, `STEP_EXTRA_COST`, `SHADOW_DISCOUNT`, `TRICKS_DETONATOR_REFUND`, `DETONATOR_MIN_DEBUFFS` | `at_registry.json` (pole `koszt`), staty (`{{COST:}}`, `{{IDX:}}`, `{{SUM:}}`), Lua |
+| Zasiegi | `SPLIT_HOP_RADIUS`, `VOLLEY_AREA_RADIUS`, `UMBRAL_STEP_RANGE`, `SENTINEL_RANGE`, `DETONATOR_RANGE`, `PIERCING_RANGE`, `SLEIGHT_CHEER_RADIUS`, `GRAND_SHOW_AURA_RADIUS`, `VANISH_TELEPORT_DIST` | staty, Lua (Seria, Znikanie) |
+| Kosci i czasy | `DOT_DIE`, `BANE_I_DIE`, `BANE_II_DIE`, `DETONATOR_DIE`, `DETONATOR_DICE_PER_DEBUFF`, `SLEIGHT_*`, `ACE_MARK_TURNS`, `AIMED_I_ATTACK_PENALTY`, `AIMED_SLOW_PERCENT`, `GRAND_SHOW_ALLY_ATTACK`, `PIERCING_SAVE_DC_BASE`, `VOLLEY_SHOTS_MIN/MAX`, `SHOW_FINALE_AT` | staty, Lua |
+
+Makra w `tools/stats_src/*.txt` (tylko w liniach `data`): `{{VAL:KLUCZ}}`, `{{IDX:LISTA:N}}` (element od 1),
+`{{SUM:LISTA:N}}` (suma pierwszych N), `{{COST:SPELL}}` (cale pole `koszt` z `at_registry.json`).
+
+**Statusy z wartoscia w nazwie** (`AT_QUICK_COST_N`, `AT_QUICK_SHADOW_N`, `AT_SENTINEL_NEXT_N`, `AT_DETO_D10_n`,
+`AT_STEP_SHADOW_1`) nie sa generowane. Po zmianie `QUICK_COSTS`, `FINALE_COSTS`, `SENTINEL_COSTS`, `SHADOW_DISCOUNT`,
+`STEP_EXTRA_COST` albo kosci Detonatora `check_mod` powie, ktorego statusu lub ktorej liczby brakuje w danych —
+dopisz go w `Status_BOOST.txt`.
+
+## Opisy (loca EN/PL)
+
+`tools/balans_loca.json` wiaze teksty z kluczami: kazdy fragment (np. `"costs {SENTINEL_COSTS.2} Tricks"`)
+musi wystapic w tekscie uchwytu. Po zmianie wartosci `check_mod` da FAIL z dokladnym brakujacym fragmentem —
+popraw wtedy tekst w `english.xml` i `polish.xml` (terminy PL tylko z gry). Skladnia: `{KLUCZ}`, `{KLUCZ.N}`,
+`{KLUCZ.abs}`, `{KLUCZ.dice}` (ostatnia kosc formuly, w PL `NkM`), `{KLUCZ.minus}`. Liczby w `[1]`, `[2]`
+(DescriptionParams) zmieniaja sie same.
+
+## Co pilnuje check_mod (10d)
+
+- kazdy klucz `balans.json` jest gdzies uzyty; `R.balance.X` w Lua istnieje w JSON;
+- w `Mechanics/*.lua` stale `M.X = liczba` tylko z `R.balance` (wyjatki: `*_MS`, `*_SEC`, linia z `-- TECH: powod`);
+- w `stats_src` zadnych recznych kosztow `AT_Tricks:N`, promieni, `Distance(N)`, kosci `NdM`, zwrotow i progow Trikow;
+- statusy z wartoscia w nazwie zgodne z balansem; liczby w loca z tabela powiazan.
+
 ## Jak dodac modyfikator
 
 1. Zmien formule istniejacego klucza `DMG_*` albo dodaj nowy, unikalny klucz z liter,

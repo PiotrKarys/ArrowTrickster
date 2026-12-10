@@ -24,12 +24,12 @@ local Audience = Ext.Require("Mechanics/Audience.lua")
 
 local M = {}
 M.MARK = "AT_DETONABLE"
-M.MIN_DOTS = 3            -- v4/R12: 3 rozne moje DoT-y na celu
+M.MIN_DOTS = R.balance.DETONATOR_MIN_DEBUFFS   -- balans.json; v4/R12: 3 rozne moje DoT-y na celu
 -- Cios: 2 kosci k10 za kazdy detonowany debuff (AT_DETO_D10_<k>, k = liczba moich debuffow na celu), bez limitu (BV2 B6).
 -- Status obrazen = Force; Moc osobnym statusem. Wiecej grup niz statusow (nowa rodzina w rejestrze) = ostatni status + log.
 M.HIT = "AT_DETO_HIT"
 M.DMG = {"AT_DETO_D10_1", "AT_DETO_D10_2", "AT_DETO_D10_3", "AT_DETO_D10_4", "AT_DETO_D10_5", "AT_DETO_D10_6", "AT_DETO_D10_7"}
-M.REFUND = "AT_DETO_REFUND"   -- zabojstwo ciosem: +3 Tricki (RestoreResource w danych)
+M.REFUND = "AT_DETO_REFUND"   -- zabojstwo ciosem: zwrot TRICKS_DETONATOR_REFUND Trickow (balans.json; RestoreResource w danych)
 M.KILL_MS = 3000               -- okno: KilledBy celu po ciosie
 -- Tiki DoT-ow (B7). Kosci tiku = numer poziomu (rejestr rodziny_debuffow: poziomy, dot.typ; Status_BOOST.txt AT_BLEEDING_I 1d4 ...
 -- AT_BLEEDING_V 5d4); pola funktorow nieczytelne w SE v33, zgodnosc pilnuje test S.BV2.B7.DATA w atrapie offline.
@@ -40,10 +40,10 @@ for _, f in ipairs(R.debuffFamilies or {}) do
         for i, s in ipairs(f.poziomy or {}) do M.DOTS[s] = {fam = M.TICK_FAM[f.id], dice = i, type = f.dot.typ} end
     end
 end
-M.TICK_MAX = 20           -- najwiecej kosci w jednym statusie (statusy _1.._20: poziom V x 4 tury); wiecej = przyciecie + log
+M.TICK_MAX = 20   -- TECH: najwiecej kosci w jednym statusie (statusy _1.._20: poziom V x 4 tury); wiecej = przyciecie + log
 M.TICK_FMT = "AT_DETO_TICK_%s_%d"
 -- VERIFY (B7, test w grze): czy GetStatusTurns liczy takze tik biezacej rundy. Pozostale tiki = tury + TICK_OFFSET.
-M.TICK_OFFSET = 0
+M.TICK_OFFSET = 0   -- TECH: przesuniecie indeksu statusu (techniczne)
 -- Wskazany cel (UsingSpellOnTarget); znacznik AT_DETO_HIT na innym celu jest pomijany.
 M.SPELL = "AT_Detonator"
 M.STRIKE = "AT_Detonator_Strike"
@@ -54,17 +54,17 @@ M.STRIKE_DELAY_MS = 50          -- odstep po zakonczeniu teleportu
 -- Teleport z Lua (wariant (a), 2026-12-05). Punkt na linii cel -> postac, TP_DIST od celu; zajete = obrot o TP_ANGLES.
 -- Akceptowany punkt: w poziomie TP_MIN..TP_MAX od celu (zasieg sztyletu 1,5 m, cios TargetRadius 4).
 -- Gra 2026-12-05: przy 1,5 m animacja ciosu cofala postac do ~2,2 m; decyzja autora: blizej (1,0 m).
-M.TP_DIST = 1.0
-M.TP_SEARCH = 1.0               -- promien FindValidPosition
-M.TP_MIN = 0.5
-M.TP_MAX = 1.8
+M.TP_DIST = 1.0   -- TECH: geometria teleportu za cel (metry, techniczne)
+M.TP_SEARCH = 1.0   -- TECH: promien FindValidPosition
+M.TP_MIN = 0.5   -- TECH: geometria teleportu (minimum, techniczne)
+M.TP_MAX = 1.8   -- TECH: geometria teleportu (maksimum, techniczne)
 -- Bez ataku okazyjnego od teleportu do konca ciosu (decyzja autora 2026-12-05): status z IgnoreLeaveAttackRange().
 M.NOAOO = "AT_DETO_NOAOO"
 M.NOAOO_SEC = 6                 -- zapas w danych; Lua zdejmuje po ciosie
 M.NOAOO_TAIL_MS = 800           -- zdjecie po detonacji (koniec animacji ciosu)
 M.TP_ANGLES = {0, math.pi / 4, -math.pi / 4, math.pi / 2, -math.pi / 2}
 M.TP_WAIT_STEP_MS = 100         -- cios dopiero gdy pozycja po teleporcie widoczna (odleglosc <= TP_MAX + 0.3)
-M.TP_WAIT_TRIES = 8
+M.TP_WAIT_TRIES = 8   -- TECH: liczba prob oczekiwania na teleport (techniczne)
 M.STRIKE_FALLBACK_MS = 3000     -- brak AT_DETO_HIT po tym czasie -> detonacja z Lua
 
 -- Grupy liczenia: rodziny lekkie (I/II) + kazdy ciezki debuff osobno. Zbior wszystkich "moich" statusow.
