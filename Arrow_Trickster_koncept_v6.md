@@ -1,6 +1,6 @@
 # Arrow Trickster — koncept aktualny (progresja v6)
 
-Stan opisany na podstawie kodu i danych repozytorium: 2026-12-07. Ten dokument przedstawia bieżący zamysł klasy i jego implementację. Historia wariantów oraz decyzji autora znajduje się w [`decyzje_i_zmiany.md`](./decyzje_i_zmiany.md); obowiązujący układ poziomów opisuje [`docs/projekt_progresji.md`](./docs/projekt_progresji.md), a bieżące zadania i stan weryfikacji — [`docs/STAN_PROJEKTU.md`](./docs/STAN_PROJEKTU.md).
+Stan opisany na podstawie kodu i danych repozytorium: 2026-12-07. Ten dokument przedstawia bieżący zamysł klasy i jego implementację. Obowiązujące decyzje autora: [`decyzje_i_zmiany.md`](./decyzje_i_zmiany.md) (pełna historia: [archiwum](./docs/archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md)); obowiązujący układ poziomów opisuje [`docs/projekt_progresji.md`](./docs/projekt_progresji.md), a bieżące zadania i stan weryfikacji — [`docs/STAN_PROJEKTU.md`](./docs/STAN_PROJEKTU.md).
 
 ## 1. Tożsamość klasy
 
@@ -91,6 +91,6 @@ Atuty są dostępne na poziomach 4, 8, 12 i 16. Poziom 19 nie dodaje obecnie now
 - `tools/check_mod.py` waliduje spójność projektu i jest bramką buildu. Testy offline uruchamia się przez `tools/offline/run_tests.py`; testy w grze istnieją, ale wyniki dla najnowszego stanu kodu nie są jeszcze potwierdzone.
 - Wymagania: BG3 Script Extender co najmniej v33 oraz UnlockLevelCurve dla poziomów 13–20.
 
-## 7. Stan weryfikacji (2026-12-07)
+## 7. Stan weryfikacji
 
-Kod i dane obejmują klasę 1–20, progresję v6, obecne zdolności i zmiany formuł obrażeń. Ostatni zapis `BuildInfo.lua` wskazuje build developerski z 2026-12-06; najnowszy pak wydaniowy v2.1 jest starszy. Nie ma potwierdzenia świeżego buildu ani testu w grze obejmującego wszystkie zmiany z 6–7 grudnia. Testy offline i testy BG3SE są częścią projektu, ale ich istnienie nie oznacza, że najnowszy kod został już przetestowany w grze.
+Stan buildu, testów i weryfikacji w grze: [`docs/STAN_PROJEKTU.md`](./docs/STAN_PROJEKTU.md).

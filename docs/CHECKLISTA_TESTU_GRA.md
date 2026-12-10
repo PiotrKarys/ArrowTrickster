@@ -1,6 +1,6 @@
 # Checklista testu w grze (v2.0, progresja v6)
 
-Stan na 2026-12-04. Nazwy z loca PL (jak w grze), w nawiasach nazwy wewnętrzne/komendy. Wyniki i uwagi bieżącego testu: `docs/TEST_2026-12-04_UWAGI.md` (zasada: w trakcie testu nic nie poprawiamy, uwagi zbieramy, jeden build na końcu). Komendy w konsoli SE z `!` (np. `!at_test static`). Gdy działa most, część wysyła agent sam; przed komendami z manekinami (`live`, `combo`, `at_spawn`) napisz w czacie „stoję bezpiecznie na save'ie testowym”.
+Stan na 2026-12-04. Nazwy z loca PL (jak w grze), w nawiasach nazwy wewnętrzne/komendy. Wyniki i uwagi bieżącego testu: `docs/archiwum/testy/TEST_2026-12-04_UWAGI.md` (zasada: w trakcie testu nic nie poprawiamy, uwagi zbieramy, jeden build na końcu). Komendy w konsoli SE z `!` (np. `!at_test static`). Gdy działa most, część wysyła agent sam; przed komendami z manekinami (`live`, `combo`, `at_spawn`) napisz w czacie „stoję bezpiecznie na save'ie testowym”.
 
 ## A. Przygotowanie
 - [x] Gra **wyłączona**. Build **testowy**: `powershell -File build.ps1` (bramka `check_mod`). Nie `-Release`: w wydaniu nie ma logów `[AT]`, mostu ani `!at_test` (punkt F/D5).
@@ -99,7 +99,7 @@ Przekazanie: w czacie poziom, co robiłeś i objaw, potem „czytaj logi” (age
 | `at_test` odmawia | brak `--safe`/zgody w czacie; „test już trwa”; brak postaci hosta |
 | Cokolwiek podejrzane po teście | `!at_spawn clear`, `!at_watch off`, wczytaj save sprzed testu |
 
-## E. Ryzyka z audytu 2026-12-04 (`docs/AUDYT_2026-12-04.md`, B i C)
+## E. Ryzyka z audytu 2026-12-04 (`docs/archiwum/audyty/AUDYT_2026-12-04.md`, B i C)
 - [ ] **C1 Przebicie a Atut:** Przebicie w czystego wroga, który obleje Siłę → bez Atutu (licznik `freshSkipped`); drugie Przebicie w tego samego przewróconego → Atut jest. `!at_moc`, `!at_piercing`
 - [x] **B3 Deszcz, rzut 2. i 3. strzały:** KP zgodne z kartą celu (ręcznie bez „(zapas)”; `acFallback` 2 tylko z manekinów), nat 20 = krytyk 2k4.
 - [ ] **B3 napisy:** „Trafienie” / „Pudło” / „Trafienie krytyczne”, potem nazwa efektu albo „Odparte” — nie zlewają się.
@@ -110,7 +110,7 @@ Przekazanie: w czacie poziom, co robiłeś i objaw, potem „czytaj logi” (age
 - [ ] **C5 Mignięcie po wczytaniu:** save w walce po Mignięciu, wczytanie poza walką → znów za akcję dodatkową. `!at_step`
 - [ ] **D3 router statusów:** po walce mechaniki reagują jak wcześniej (Deszcz, Prestiż, Oklaski, Odwrócenie uwagi); brak błędów `[AT]`.
 
-## F. Po audycie (`docs/PLAN_PO_AUDYCIE.md`)
+## F. Po audycie (`docs/archiwum/plany/PLAN_PO_AUDYCIE.md`)
 Obszar 1, czytelność:
 - [ ] Tooltipy efektów I–V pokazują kość z gry (nie pusty `[1]`); Gwóźdź programu I–III: zakres + wzór; Deszcz sztuczek i 3 warianty: obrażenia strzały i krytyka (2k4).
 - [x] Napisy rzutu triku: nad celem tylko nazwa efektu albo „Odparte”, bez liczby k20.

@@ -95,7 +95,7 @@ Przeniesione 1:1 ze starej klasy (plan pkt 1a: wlasne UUID zasobow z prefiksem `
 
 
 ## Skille przez AddSpells (2026-12-04, przebudowa bez rang, zadanie 1)
-Nowe listy `AddSpells` (uuid4). Tagi `AT_SKILL_*` i ich 4 wpisy ProgressionDescription (968acd08, baf46b72, 4df2e8a6, 0d4ca98c, 99c0f138, d7ddf2ef, 9ac6981c) usunięte; UUID nie wracają.
+Nowe listy `AddSpells` (uuid4). Tagi `AT_SKILL_*` i ich 7 wpisów ProgressionDescription (968acd08, baf46b72, 4df2e8a6, 0d4ca98c, 99c0f138, d7ddf2ef, 9ac6981c) usunięte; UUID nie wracają.
 | UUID | Co | Gdzie | Od |
 |---|---|---|---|
 | 74e64130-c12d-4036-a5e6-9fc9f9adbbd0 | SpellList "AT Arrow Trickster L1 Lacerating" (AddSpells poz. 1, oba węzły: AT_Lacerating) | `Public/…/Lists/SpellLists.lsx` | 2026-12-04 |

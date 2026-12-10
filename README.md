@@ -76,7 +76,7 @@ Wydanie buduj parametrem `-Release <wersja>`. Build wydaniowy pomija testy i mos
 - [Stan projektu](./docs/STAN_PROJEKTU.md) — aktualny etap, otwarte testy i build.
 - [Koncept klasy](./Arrow_Trickster_koncept_v6.md) — mechaniki i techniczne szczegóły.
 - [Progresja v6](./docs/projekt_progresji.md) — układ poziomów.
-- [Dziennik decyzji i zmian](./decyzje_i_zmiany.md) — historia rozstrzygnięć autora.
+- [Decyzje](./decyzje_i_zmiany.md) — wyciąg obowiązujących decyzji (pełna historia w archiwum).
 - [Model balansu v6](./docs/BALANS_v6.md) — model historyczny; wymaga aktualizacji przed użyciem do końcowej oceny obrażeń.
 - [Archiwum dokumentacji](./docs/archiwum/README.md) — dawne plany, audyty, testy, wydania i szkice.
 - `Mods/` — dane moda, lokalizacja EN/PL i Lua dla BG3SE.

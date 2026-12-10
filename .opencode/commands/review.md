@@ -7,7 +7,7 @@ Zrecenzuj zmiany w projekcie Arrow Trickster.
 
 1. Pokaż `git status` i `git diff --stat`.
 2. Dla każdego zmienionego pliku sprawdź:
-   - Czy zmiany są zgodne z `AGENTS.md` i `docs/opencode/01_DECYZJE.md`?
+   - Czy zmiany są zgodne z `CLAUDE.md` i `docs/opencode/00_ZASADY_I_PULAPKI.md`?
    - Czy prefiks `AT_` jest zachowany?
    - Czy nie ma kolizji z vanilli ani innymi modami?
    - Czy pliki Lua mają `-- OWNS:` i wykrywacz w `check_mod.py`?

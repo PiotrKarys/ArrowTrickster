@@ -7,24 +7,25 @@ Dokument należy aktualizować po każdej większej zmianie projektu.
 
 Arrow Trickster 1–20 jest zaimplementowany; repozytorium zawiera testy offline i testy do uruchomienia w grze, a część mechanik była już sprawdzana w BG3. Bieżący etap to playtest i zbiorcza weryfikacja zmian przed kolejnym wydaniem.
 
-Ostatni zapis `BuildInfo.lua` wskazuje build deweloperski z 2026-12-06 22:29:22 (`release = false`, wersja wewnętrzna 2.0.0.0). Najnowszy pak wydaniowy v2.1 jest z 2026-12-05. Nie ma potwierdzenia świeżego buildu ani testu w grze obejmującego wszystkie zmiany źródeł z 6–7 grudnia.
+Stan buildu: sekcja „Build i wydanie” niżej.
 
 ### Wizja i progresja
 
 - Klasa 1–20 bez podklas i bez czarowania; główny filar to częste używanie skilli i odnawianie zasobu Tricks. Debuffy są dodatkiem.
 - Obowiązuje progresja v6. Rangi mają wyłącznie Mistrzostwo trików oraz powiązane z nim skille Gwóźdź programu i Przetasowanie; pozostałe skille nie mają rang.
-- Aktualny [koncept v6.5](../Arrow_Trickster_koncept_v6.md) wskazuje kolejno: potwierdzić obrażenia broni i efekty statusowych strzałów/skoków Serii w grze, sprawdzić ekonomię Tricks i Tempo, a następnie wrócić do balansu.
+- Aktualny [koncept v6](../Arrow_Trickster_koncept_v6.md) wskazuje kolejno: potwierdzić obrażenia broni i efekty statusowych strzałów/skoków Serii w grze, sprawdzić ekonomię Tricks i Tempo, a następnie wrócić do balansu.
 - [Raport balansu v6](./BALANS_v6.md) nie obejmuje jeszcze wdrożonych 6 grudnia formuł obrażeń głównej broni i obrażeń sztyletu Prestiżu. Procentów z raportu nie należy traktować jako przeliczenia bieżącego kodu; aktualizację modelu należy wykonać po weryfikacji obrażeń w grze.
 
 ## Implementacja i technologia
 
-- Klasa i progresja 1–20 są zaimplementowane. Kluczowe decyzje progresji v6 pozostają aktualne; wcześniejsze warianty w [dokumencie progresji](./projekt_progresji.md) są historią.
+- Klasa i progresja 1–20 są zaimplementowane. [Dokument progresji](./projekt_progresji.md) zawiera tylko obowiązującą wersję 6; wcześniejsze warianty są w historii Git i w [pełnym dzienniku](./archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md).
 - Projekt używa danych BG3 i BG3SE (Lua). Staty źródłowe edytuje się wyłącznie w [`tools/stats_src/`](../tools/stats_src/); lokalizacja jest w `Mods/`, a staty wygenerowane w `Public/`.
 - [`tools/at_registry.json`](../tools/at_registry.json) jest rejestrem spelli, pasywek, statusów i list. [`tools/balans.json`](../tools/balans.json) przechowuje konfigurowalne wartości balansu. [`tools/gen_registry.py`](../tools/gen_registry.py) generuje m.in. staty, rejestr Lua i dane progresji; plików wygenerowanych nie edytuje się ręcznie.
 - [`tools/check_mod.py`](../tools/check_mod.py) jest bramką walidacji, uruchamianą również przez [`build.ps1`](../build.ps1). Build wydaniowy usuwa testy i most diagnostyczny.
 - Logika mechanik działa w Lua po stronie serwera BG3SE; stan moda jest przechowywany w `AT_State`. Synchronizacja save’a nie działa automatycznie, a `at_sync` jest suchym przebiegiem.
 - Wymagane są BG3SE (wymagana wersja 33) oraz zależności danych gry GustavDev/GustavX. Poziomy 13–20 wymagają moda UnlockLevelCurve.
 - Testy offline i testy BG3SE są obecne w repozytorium. Zgodnie z ustaleniem autora w tym dokumencie opisujemy je zbiorczo, bez katalogu przypadków.
+- Zasady architektury i pułapki silnika: [`docs/opencode/00_ZASADY_I_PULAPKI.md`](./opencode/00_ZASADY_I_PULAPKI.md); odrzucone pomysły, otwarte pytania i VERIFY: [`docs/opencode/01_ODRZUCONE_I_OTWARTE.md`](./opencode/01_ODRZUCONE_I_OTWARTE.md).
 
 ## Build i wydanie
 

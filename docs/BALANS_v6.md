@@ -1,7 +1,7 @@
 # Balans v6 (obecna klasa = wersja boosted) — model Monte Carlo, 2026-12-04
 
 Liczy: `python -I tools/balance_v6.py [--levels 5,9] [--n 3000] [-v] [--json plik]`. Bazy: `tools/vanilla_top_model.py` (te same założenia co `docs/BAZY_PORÓWNAWCZE.md`; nowa zmienna `ACS` = premia KP bossa).
-**Zastępuje `docs/BALANS_v1.0.md`**: tamten model (`balance_model.py --v4`) liczył klasę sprzed przebudowy bez rang (stara Salwa, kubek bez poziomów, Seria na 5, Mistrzostwo 6/11).
+**Zastępuje `docs/archiwum/balans/BALANS_v1.0.md`**: tamten model (`balance_model.py --v4`) liczył klasę sprzed przebudowy bez rang (stara Salwa, kubek bez poziomów, Seria na 5, Mistrzostwo 6/11).
 Szacunek ±10–15% (polityka gracza, uproszczenia); służy do porównań, nie do pojedynczych liczb. Szum Monte Carlo przy n=3000: ok. ±1%.
 
 Kolumna `NB` w tym raporcie pozostaje bazowym Nightbringerem bez dodatkowych modów wyposażenia. Osobne porównanie z paczką Nightbringer Weapons i pełnym Dreamvein setem (dwa miecze / włócznia poza Realm / włócznia w Realm) jest w `docs/BAZY_PORÓWNAWCZE.md`.
