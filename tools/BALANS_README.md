@@ -84,12 +84,20 @@ popraw wtedy tekst w `english.xml` i `polish.xml` (terminy PL tylko z gry). Skla
 `{KLUCZ.abs}`, `{KLUCZ.dice}` (ostatnia kosc formuly, w PL `NkM`), `{KLUCZ.minus}`. Liczby w `[1]`, `[2]`
 (DescriptionParams) zmieniaja sie same.
 
+## Dokumenty (.md)
+
+Liczby balansu w dokumentach pisz jako `` `KLUCZ` (wartosc) ``, np. `` `QUICK_COSTS` (1/2/4/8) ``, `` `K20_DEBUFF_DC` (7) ``
+(lista = wartosci rozdzielone `/`, kosci `NdM` pisane `NkM`). `check_mod` sprawdza wartosc w nawiasie w plikach z listy
+`dokumenty` w `tools/balans_loca.json` (README, koncept, progresja, stan, checklista). Zdania bez kluczy (README dla gracza)
+wiaze sie fragmentami `pl` w tej samej liscie (skladnia jak dla loca). Po zmianie wartosci popraw tekst dokumentu.
+Dziennik decyzji (`decyzje_i_zmiany.md`) i archiwum nie sa sprawdzane: zapisuja stan z dnia decyzji.
+
 ## Co pilnuje check_mod (10d)
 
 - kazdy klucz `balans.json` jest gdzies uzyty; `R.balance.X` w Lua istnieje w JSON;
 - w `Mechanics/*.lua` stale `M.X = liczba` tylko z `R.balance` (wyjatki: `*_MS`, `*_SEC`, linia z `-- TECH: powod`);
 - w `stats_src` zadnych recznych kosztow `AT_Tricks:N`, promieni, `Distance(N)`, kosci `NdM`, zwrotow i progow Trikow;
-- statusy z wartoscia w nazwie zgodne z balansem; liczby w loca z tabela powiazan.
+- statusy z wartoscia w nazwie zgodne z balansem; liczby w loca i w dokumentach z tabela powiazan.
 
 ## Jak dodac modyfikator
 

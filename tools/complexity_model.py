@@ -4,7 +4,7 @@ Uzycie (z katalogu projektu):
   python -I tools/complexity_model.py --dump     lista wpisow per poziom (do recznej kontroli)
 Zrodla (scalone po UUID, pozniejsze nadpisuja wczesniejsze): Shared, SharedDev, Gustav, GustavDev, GustavX,
 BG3Reference/UnlockLevelCurve (poz. 13-20), BG3Reference/Nightbringer, Public/ArrowTrickster.
-Metoda: docs/ZLOZONOSC.md."""
+Metoda: docs/archiwum/analizy/ZLOZONOSC.md."""
 
 import os, re, sys
 import xml.etree.ElementTree as ET

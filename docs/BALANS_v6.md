@@ -133,7 +133,7 @@ Na poz. 9 bez Bis (1 cel) zachłanna polityka trafia przy jednym λ na wyjątkow
 2. **9–20: AT na poziomie topek na 1 celu i bossie (98–114%)**, z przewagą ok. 1/3 na grupie (125–157%). Najwięcej ponad topkami: 9 (skok puli i Moc 3k4), 16–18 na bossie.
 3. **Bis to najmocniejszy wybór klasy:** +14–25% na 1 celu, +37–62% w grupie (kubek +2 przedłuża DoT-y na wszystkich celach). Rytm bez Tempa na 3–8 wyraźnie słabszy (61% top4 na 1 celu); od 9 oba są naraz.
 4. **Nightbringer:** AT go przewyższa poza bossem (107–198%), bo NB w bazie nie używa swoich zasobów na zwykłe walki. Na bossa z Północnymi łowami (od 10) NB ma ok. 2× tyle co AT (AT = 45–72% NB).
-5. **Siła a złożoność** (`docs/ZLOZONOSC.md`): AT podejmuje 3,7 decyzji na turę na 1–8 (topki 0,6–1,7) i 4,2 na 9–20 (topki 1,3–3,1), przy 10 i ok. 20 licznikach stanu. Za tę złożoność na 1–8 dostaje mniej obrażeń niż topki na 1 celu; na 9–20 tyle samo na 1 celu i ok. +35% na grupie. Odczucie „za mocna” bierze się głównie z walk grupowych (DoT-y, Salwa, Seria) i z poz. 9+.
+5. **Siła a złożoność** (`docs/archiwum/analizy/ZLOZONOSC.md`): AT podejmuje 3,7 decyzji na turę na 1–8 (topki 0,6–1,7) i 4,2 na 9–20 (topki 1,3–3,1), przy 10 i ok. 20 licznikach stanu. Za tę złożoność na 1–8 dostaje mniej obrażeń niż topki na 1 celu; na 9–20 tyle samo na 1 celu i ok. +35% na grupie. Odczucie „za mocna” bierze się głównie z walk grupowych (DoT-y, Salwa, Seria) i z poz. 9+.
 
 ## Zastrzeżenia
 - Topki w grupie bez ataków obszarowych (Throwzerker, Gloom w praktyce też trafiają kilka celów), więc przewaga AT na grupie jest **zawyżona**; zabójstwa pominięte po obu stronach (AT ma za nie zwroty, więc to go **zaniża**).

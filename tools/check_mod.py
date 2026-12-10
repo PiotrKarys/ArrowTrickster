@@ -1383,6 +1383,40 @@ if _BAL and os.path.isfile(_loca_tab):
                 if _frag not in _t:
                     err(f'loca {_lang.upper()} {_l["uchwyt"]} ({_l.get("opis", "")}): brak "{_frag}" - tekst nie zgadza sie z tools/balans.json (popraw english.xml i polish.xml)')
 
+# dokumenty .md (2026-12-10): `KLUCZ` (wartosc) / `KLUCZ` = wartosc zgodne z balans.json; fragmenty z balans_loca.json "dokumenty"
+def _doc_value(v):
+    if isinstance(v, list):
+        return '/'.join(_doc_value(x) for x in v)
+    return re.sub(r'(\d)d(\d)', r'\1k\2', str(v))
+
+
+if _BAL and os.path.isfile(_loca_tab):
+    try:
+        _docs = json.load(open(_loca_tab, encoding='utf-8')).get('dokumenty', [])
+    except ValueError:
+        _docs = []
+    for _d in _docs:
+        _dp = os.path.join(ROOT, _d.get('plik', ''))
+        if not os.path.isfile(_dp):
+            err(f'balans_loca.json dokumenty: brak pliku {_d.get("plik")}')
+            continue
+        _dt = open(_dp, encoding='utf-8').read()
+        for _ln, _line in enumerate(_dt.splitlines(), 1):
+            for _m in re.finditer(r'`([A-Z][A-Z0-9_]+)`\s*(?:\(([^()`]+)\)|=\s*([^\s,;.)`]+))', _line):
+                _k, _shown = _m.group(1), (_m.group(2) or _m.group(3)).strip()
+                if _k not in _BAL:
+                    err(f'{_d["plik"]}:{_ln}: `{_k}` nie ma w tools/balans.json')
+                elif _shown != _doc_value(_BAL[_k]):
+                    err(f'{_d["plik"]}:{_ln}: `{_k}` ({_shown}) - w tools/balans.json jest {_doc_value(_BAL[_k])} (popraw dokument)')
+        for _tpl in _d.get('pl', []):
+            try:
+                _frag = _render_loca(_tpl, 'pl')
+            except (KeyError, IndexError, TypeError, AttributeError) as _e:
+                err(f'balans_loca.json dokumenty {_d["plik"]}: zly szablon "{_tpl}" ({_e})')
+                continue
+            if _frag not in _dt:
+                err(f'{_d["plik"]} ({_d.get("opis", "")}): brak "{_frag}" - tekst nie zgadza sie z tools/balans.json (popraw dokument)')
+
 # ---------------------------------------------------------------- raport
 print(f'Lua: {len(lua_files)} plikow')
 print(f'Stats: {len(ENTRIES)} wpisow, loca EN {len(EN)} / PL {len(PL)} / uzyte {len(used)}, '

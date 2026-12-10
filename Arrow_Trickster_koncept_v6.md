@@ -1,6 +1,6 @@
 # Arrow Trickster — koncept aktualny (progresja v6)
 
-Stan opisany na podstawie kodu i danych repozytorium: 2026-12-07. Ten dokument przedstawia bieżący zamysł klasy i jego implementację. Obowiązujące decyzje autora: [`decyzje_i_zmiany.md`](./decyzje_i_zmiany.md) (pełna historia: [archiwum](./docs/archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md)); obowiązujący układ poziomów opisuje [`docs/projekt_progresji.md`](./docs/projekt_progresji.md), a bieżące zadania i stan weryfikacji — [`docs/STAN_PROJEKTU.md`](./docs/STAN_PROJEKTU.md).
+Stan opisany na podstawie kodu i danych repozytorium: 2026-12-10. Liczby balansu podano w formie klucz (wartość), np. `TRICKS_PER_LEVEL` (3), z [`tools/balans.json`](./tools/balans.json); `check_mod` sprawdza, czy wartość w nawiasie zgadza się z plikiem. Ten dokument przedstawia bieżący zamysł klasy i jego implementację. Obowiązujące decyzje autora: [`decyzje_i_zmiany.md`](./decyzje_i_zmiany.md) (pełna historia: [archiwum](./docs/archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md)); obowiązujący układ poziomów opisuje [`docs/projekt_progresji.md`](./docs/projekt_progresji.md), a bieżące zadania i stan weryfikacji — [`docs/STAN_PROJEKTU.md`](./docs/STAN_PROJEKTU.md).
 
 ## 1. Tożsamość klasy
 
@@ -17,24 +17,24 @@ Arrow Trickster to nieczarująca klasa łucznika do *Baldur's Gate 3*, rozwijana
 
 ### Triki
 
-- Pula otrzymuje przyrost `TRICKS_PER_LEVEL = 3` na poziomach klasy 1, 4, 8, 12 i 16. Multiclass otrzymuje taki sam przyrost na poziomie 1.
-- Pasywka `AT_TricksPool` dodaje po 1 Tricku za każde 4 punkty sumy modyfikatorów Zręczności i Charyzmy: progi 4/8/12/16/20.
-- Krótki odpoczynek przywraca 50% maksymalnej puli; długi odpoczynek przywraca całość.
-- Trafiony zwykły atak bronią zwraca 1 Trick raz na rundę walki. Wykonanie zwykłego ataku w swojej turze blokuje najbliższy zwrot z Tempa. Atak okazyjny poza własną turą może zwrócić Trick, ale nie blokuje następnego zwrotu z Tempa.
+- Pula otrzymuje przyrost `TRICKS_PER_LEVEL` (3) na poziomach klasy 1, 4, 8, 12 i 16. Multiclass otrzymuje taki sam przyrost na poziomie 1.
+- Pasywka Pula trików (`AT_TricksPool`) dodaje `TRICKS_POOL_GAIN` (1) Trick za każdy próg sumy modyfikatorów Zręczności i Charyzmy: 4/8/12/16/20 (`TRICKS_POOL_THRESHOLD_1`…`_5`).
+- Krótki odpoczynek (Oddech) przywraca `TRICKS_SHORT_REST_PERCENT` (50)% maksymalnej puli; długi odpoczynek przywraca całość.
+- Trafiony zwykły atak bronią (Trik z ataku) zwraca `TRICKS_BASIC_ATTACK_GAIN` (1) Trick raz na rundę walki. Wykonanie zwykłego ataku w swojej turze blokuje najbliższy zwrot z Tempa. Atak okazyjny poza własną turą może zwrócić Trick, ale nie blokuje następnego zwrotu z Tempa.
 
 ### Tempo i Rytm
 
-Na poziomie 3 wybiera się Tempo albo Showmana; na poziomie 9 można wziąć drugą opcję.
+Na poziomie 3 wybiera się Styl występu: Tempo albo Rytm (`AT_Showman`); na poziomie 9 można wziąć drugą opcję.
 
-- **Tempo:** na początku pierwszej tury walki daje 1 Trick. W kolejnych turach zwraca 3 Tricki, jeśli poprzednia tura zakończyła się z 0, albo 2 Tricki, jeśli została co najmniej 1. Zwykły atak wykonany we własnej turze blokuje ten zwrot.
-- **Rytm (Showman):** kolejne różne zdolności użyte w turze budują ciąg. Od drugiej różnej zdolności kolejne ataki otrzymują premię do trafienia równą modyfikatorowi Charyzmy. Powtórzenie zdolności lub zwykły atak resetuje ciąg; Rytm nie przechodzi między turami.
-- Czwarta różna zdolność wzmacnia ataki pobliskich sojuszników do początku następnej tury postaci. Pasywka Wielki pokaz na poziomie 18 dodaje premię do obrażeń z Charyzmy od piątej różnej zdolności ciągu.
+- **Tempo:** na początku pierwszej tury walki daje `TRICKS_TEMPO_FIRST_TURN` (1) Trick. W kolejnych turach zwraca `TRICKS_TEMPO_EMPTY` (3) Tricki, jeśli poprzednia tura zakończyła się z 0, albo `TRICKS_TEMPO_NONEMPTY` (2), jeśli został co najmniej 1. Zwykły atak wykonany we własnej turze blokuje ten zwrot.
+- **Rytm (`AT_Showman`):** kolejne różne zdolności użyte w turze budują ciąg. Od drugiej różnej zdolności kolejne ataki otrzymują premię do trafienia równą modyfikatorowi Charyzmy. Powtórzenie zdolności lub zwykły atak resetuje ciąg; Rytm nie przechodzi między turami.
+- Czwarta różna zdolność (`SHOW_FINALE_AT` (4)) wzmacnia ataki pobliskich sojuszników do początku następnej tury postaci. Pasywka Wielki pokaz na poziomie 18 dodaje premię do obrażeń z Charyzmy od piątej różnej zdolności ciągu.
 
 ### Szybkie sztuczki
 
-Od poziomu 4 przełącznik pozwala używać zdolności kosztujących akcję bez wydawania akcji. Koszt w Trickach rośnie w danej turze: 1, 2, 4, 8 i dalej 8. Pasywka Cienisty łucznik obniża końcowy koszt o 1 w lekkim lub ciężkim zasłonięciu, do minimum 1. Zdolności nieobjęte listą Szybkich sztuczek, w tym Prestiż, nie są przyspieszane.
+Od poziomu 4 przełącznik pozwala używać zdolności kosztujących akcję bez wydawania akcji. Koszt w Trickach rośnie w danej turze: `QUICK_COSTS` (1/2/4/8), dalej ostatnia wartość. Pasywka Zgaszone światło (`AT_ShadowArcher`) obniża końcowy koszt o `SHADOW_DISCOUNT` (1) w lekkim lub ciężkim zasłonięciu, do minimum 1. Zdolności nieobjęte listą Szybkich sztuczek, w tym Prestiż, nie są przyspieszane.
 
-Wielki finał na poziomie 20 jest akcją dodatkową raz na walkę. Do końca tury pierwsze trzy użycia Szybkich sztuczek nie mają dopłaty; kolejne kosztują 1, 4, 8 i następnie 8 Tricków. W trakcie finału powtórzenie zdolności nie resetuje Rytmu.
+Wielki finał na poziomie 20 jest akcją dodatkową raz na walkę. Do końca tury pierwsze `FINALE_FREE_USES` (3) użycia Szybkich sztuczek nie mają dopłaty; kolejne kosztują `FINALE_COSTS` (1/4/8), dalej ostatnia wartość. W trakcie finału powtórzenie zdolności nie resetuje Rytmu.
 
 ## 3. Zdolności aktywne
 
@@ -42,45 +42,45 @@ Poziomy podano według bieżącej progresji i źródeł. Gwóźdź programu oraz
 
 | Zdolność | Poziom | Działanie i koszt |
 |---|---:|---|
-| **Rozdanie** | 1 | Akcja, 1 Trick. Wybiera jeden z czterech wariantów: Krwawienie, Zatrucie, Rozżarzenie albo Zgubę. Rzut na nałożenie efektu to dwa k20, zachowywany jest wyższy wynik; próg sukcesu 7. |
-| **Deszcz sztuczek** | 2 | Akcja, 2 Tricki. Wskazuje obszar i zestaw dwóch efektów. Każdy cel otrzymuje pierwszą strzałę oraz losowo jedną lub dwie dodatkowe; dodatkowe strzały mają osobne rzuty na trafienie. |
-| **Mignięcie** | 2 | Pierwsze użycie w turze kosztuje akcję dodatkową. Następne użycia w tej turze kosztują 2 Tricki, a w cieniu 1. Licznik zeruje się co turę. |
-| **Ukłon** | 3, przez Bis | Akcja dodatkowa, raz na walkę. Następna zdolność może nie zużyć akcji ani Tricków. Prestiż jest wyłączony z tego efektu. |
-| **Seria** | 4 | Akcja i 1 Trick za strzał początkowy. Trafienia mogą uruchamiać łańcuch do pięciu celów. Dopłaty za kolejne trafione cele wynoszą 1/2/2/0 Tricków; pudło kończy łańcuch. Przeniesienie efektu z pierwszego celu na odbicie wymaga udanego rzutu k20 od 10. |
-| **Gwóźdź programu** | 5, ulepszenia na 7 i 11 | Akcja, 2 Tricki i 3 m ruchu; raz na turę. Zadaje obrażenia główną bronią dystansową z premią zależną od rangi. Ranga I i II unieruchamiają strzelca po użyciu; ranga III zamiast tego ogranicza ruch. |
+| **Rozdanie** | 1 | Akcja, `COST_LACERATING` (1) Trick. Wybiera jeden z czterech wariantów: Krwawienie, Zatrucie, Rozżarzenie albo Zgubę. Rzut na nałożenie efektu to dwa k20, zachowywany jest wyższy wynik; próg sukcesu `K20_DEBUFF_DC` (7). |
+| **Deszcz sztuczek** | 2 | Akcja, `COST_VOLLEY` (2) Tricki. Wskazuje obszar (promień `VOLLEY_AREA_RADIUS` (3) m) i zestaw dwóch efektów. Każdy cel otrzymuje łącznie `VOLLEY_SHOTS_MIN` (2) albo `VOLLEY_SHOTS_MAX` (3) strzały; dodatkowe strzały mają osobne rzuty na trafienie. |
+| **Mignięcie** | 2 | Pierwsze użycie w turze kosztuje akcję dodatkową. Następne użycia w tej turze kosztują `STEP_EXTRA_COST` (2) Tricki, a w cieniu o `SHADOW_DISCOUNT` (1) mniej. Licznik zeruje się co turę. |
+| **Ukłon** | 3, przez Bis (Numer sceniczny) | Akcja dodatkowa, raz na walkę. Następna zdolność może nie zużyć akcji ani Tricków. Prestiż jest wyłączony z tego efektu. |
+| **Seria** | 4 | Akcja i `COST_SPLIT` (1) Trick za strzał początkowy. Trafienia mogą uruchamiać łańcuch do pięciu celów w promieniu `SPLIT_HOP_RADIUS` (9) m. Dopłaty za cele 1–5: `SPLIT_HOP_COSTS` (0/1/2/2/0); pudło kończy łańcuch. Przeniesienie efektu z pierwszego celu na odbicie wymaga rzutu k20 od `K20_SPLIT_CARRY_DC` (10). |
+| **Gwóźdź programu** | 5, ulepszenia na 7 i 11 | Akcja, `COST_AIMED` (2) Tricki i `COST_AIMED_MOVEMENT` (3) m ruchu; raz na turę. Zadaje obrażenia główną bronią dystansową z premią zależną od rangi. Ranga I i II unieruchamiają strzelca po użyciu; ranga III zamiast tego ogranicza ruch. |
 | **Przetasowanie** | 5, ulepszenia na 7 i 11 | Akcja dodatkowa, raz na turę; odnawia co najmniej 1 Trick, zależnie od modyfikatora Charyzmy. Ranga II wzmacnia testy ataku pobliskich sojuszników; ranga III sprawia, że następna zdolność w tej turze nie jest traktowana jako powtórzenie w Rytmie. |
-| **Przebicie** | 8 | Akcja, 2 Tricki. Atakuje wrogów w linii i zadaje obrażenia bronią dystansową. Rzut obronny na Siłę chroni przed efektami; przy niepowodzeniu cel zostaje powalony i może otrzymać losowy lekki efekt po osobnym rzucie k20 od 10. |
-| **Prestiż** | 10 | Raz na walkę, 3 Tricki, bez kosztu akcji. Wymaga co najmniej trzech różnych efektów z rodzin Krwawienia, Zatrucia, Rozżarzenia i Zguby oraz sztyletu w głównej ręce. Lua teleportuje postać do celu i uruchamia cios. Zadaje obrażenia za liczone efekty, Moc i pozostałe tiki własnych obrażeń okresowych, po czym usuwa własne efekty z celu. Zabicie ciosem zwraca 3 Tricki. |
+| **Przebicie** | 8 | Akcja, `COST_PIERCING` (2) Tricki. Atakuje wrogów w linii i zadaje obrażenia bronią dystansową. Rzut obronny na Siłę chroni przed efektami; przy niepowodzeniu cel zostaje powalony i może otrzymać losowy lekki efekt po osobnym rzucie k20 od `K20_PIERCING_DC` (10). |
+| **Prestiż** | 10 | Raz na walkę, `COST_DETONATOR` (3) Tricki, bez kosztu akcji. Wymaga co najmniej `DETONATOR_MIN_DEBUFFS` (3) różnych efektów z rodzin Krwawienia, Zatrucia, Rozżarzenia i Zguby oraz sztyletu w głównej ręce. Lua teleportuje postać do celu i uruchamia cios. Zadaje obrażenia za liczone efekty (`DETONATOR_DICE_PER_DEBUFF` (2) k`DETONATOR_DIE` (10) za rodzinę), Atut i pozostałe tiki własnych obrażeń okresowych, po czym usuwa własne efekty z celu. Zabicie ciosem zwraca `TRICKS_DETONATOR_REFUND` (3) Tricki. |
 
 ## 4. Cechy pasywne i wybory
 
-- **Atut sztukmistrza (poziom 1):**
-  - **Moc** dodaje obrażenia od mocy, gdy cel ma już własny efekt klasy. Wartość rośnie z poziomem klasy: 1k4 na poziomach 1–4, 2k4 na 5–8 i 3k4 od 9. Przy niektórych trafieniach łańcuchowych używana jest połowa Mocy.
-  - **As w rękawie** oznacza cel po chybieniu zdolnością. Następny atak w ten cel ma ułatwienie; trafienie celu z własnym efektem może zwrócić 1 Trick.
+- **Atut (poziom 1, `AT_Moc`):**
+  - **Atut** (w kodzie: Moc) dodaje obrażenia od mocy, gdy cel ma już własny efekt klasy. Wartość rośnie z poziomem klasy: 1k4 na poziomach 1–4, 2k4 na 5–8 i 3k4 od 9 (LevelMapa `AT_Moc` z `MOC_BY_LEVEL`). Przy niektórych trafieniach łańcuchowych używana jest połowa (`MOC_HALF_BY_LEVEL`).
+  - **As w rękawie** oznacza cel po chybieniu zdolnością. Następny atak w ten cel ma ułatwienie; trafienie celu z własnym efektem może zwrócić `TRICKS_ACE_REFUND` (1) Trick.
 - **Odskok (poziom 1):** działa jak cecha łotrzyka; udany rzut obronny na Zręczność przeciw efektowi, który normalnie zadaje połowę obrażeń, neguje je całkowicie.
-- **Tarcza ze sztuczek (poziom 3):** każdy wydany w walce Trick daje tymczasowe PW równe co najmniej 1 i zasadniczo modyfikatorom Zręczności plus Charyzmy; limit to 3 × poziom klasy.
-- **Wybór sceniczny B (poziomy 3, 9 i 13):** na każdym poziomie wybierana jest jedna jeszcze niewybrana cecha z listy:
-  - **Kurtyna:** na początku walki daje Tarczę jak za 2 wydane Tricki; limit Tarczy rośnie do 4 × poziom klasy.
-  - **Oklaski:** zabójstwo celu z własnym efektem zwraca 1 Trick raz na rundę.
-  - **Bis:** udane nałożenie własnego efektu zwiększa jego czas do 2 tur zamiast 1; odblokowuje Ukłon.
+- **Mistrz ceremonii (poziom 3, `AT_ShieldOfTricks`, w kodzie: Tarcza):** każdy wydany w walce Trick daje tymczasowe PW równe co najmniej `SHIELD_MIN_THP_PER_TRICK` (1) i zasadniczo modyfikatorom Zręczności plus Charyzmy; limit to `SHIELD_CAP_PER_LEVEL` (3) × poziom klasy.
+- **Numer sceniczny (poziomy 3, 9 i 13):** na każdym poziomie wybierana jest jedna jeszcze niewybrana cecha z listy:
+  - **Podniesienie kurtyny:** na początku walki daje Tarczę jak za `CURTAIN_START_TRICKS` (2) wydane Tricki; limit Tarczy rośnie do `CURTAIN_CAP_PER_LEVEL` (4) × poziom klasy.
+  - **Oklaski:** zabójstwo celu z własnym efektem zwraca `TRICKS_AUDIENCE_REFUND` (1) Trick raz na rundę.
+  - **Bis:** udane nałożenie własnego efektu zwiększa jego czas o `CUP_ADD_TURNS_BIS` (2) tury zamiast `CUP_ADD_TURNS` (1); odblokowuje Ukłon.
 - **Mistrzostwo trików I/II/III (poziomy 5/7/11):** widoczne pasywki, które kolejno zastępują poprzedni stopień i odblokowują/ulepszają Gwóźdź programu oraz Przetasowanie. To jedyne rangi zdolności.
-- **Cienisty łucznik (poziom 7):** widzenie w ciemności oraz zniżka kosztu zdolności w zasłonięciu.
+- **Zgaszone światło (poziom 7, `AT_ShadowArcher`):** widzenie w ciemności oraz zniżka kosztu zdolności w zasłonięciu.
 - **Owacja na stojąco (poziom 8):** zwroty akcji, akcji dodatkowej lub Tricka z kwalifikujących się zdarzeń, takich jak krytyk, zabójstwo i czwarta różna zdolność; każdy szczebel i źródło ma ograniczenia na turę.
-- **Strażnik mroku (poziom 10):** przełączana postawa ochrony sojuszników. Może przechwycić dwa ataki w walce: pierwsze przechwycenie kosztuje 2 Tricki, drugie 4; nie zadaje obrażeń i usuwa własne efekty z atakującego. Nie chroni samego łucznika.
+- **Odwrócenie uwagi (poziom 10, `AT_Sentinel`, w kodzie: Strażnik):** przełączana postawa ochrony sojuszników. Może przechwycić dwa ataki w walce: koszty kolejnych przechwyceń `SENTINEL_COSTS` (2/4); nie zadaje obrażeń i usuwa własne efekty z atakującego. Nie chroni samego łucznika.
 - **Sokole oko (poziom 12):** ataki klasy trafiają krytycznie przy wyniku 19 lub 20.
-- **Znikający łucznik (poziom 14):** raz na walkę reakcja kosztująca reakcję i 1 Trick po otrzymaniu obrażeń od wroga; nakłada niewidzialność i teleportuje postać od atakującego.
-- **Ostatni trik (poziom 17):** jeśli poprzednia własna tura skończyła się z 0 Tricków, pierwszy skill w następnej turze otrzymuje ułatwienie.
+- **Wyparowanie (poziom 14, `AT_VanishingArcher`):** raz na walkę reakcja kosztująca reakcję i `COST_VANISH` (1) Trick po otrzymaniu obrażeń od wroga; nakłada niewidzialność i teleportuje postać od atakującego.
+- **Podwinięte rękawy (poziom 17, `AT_LastTrick`, w kodzie: Ostatni trik):** jeśli poprzednia własna tura skończyła się z 0 Tricków, pierwszy skill w następnej turze otrzymuje ułatwienie.
 - **Wielki pokaz (poziom 18):** po czwartej różnej zdolności w Rytmie dodaje premię do obrażeń równą modyfikatorowi Charyzmy do następnych różnych zdolności w tym ciągu.
 
 Atuty są dostępne na poziomach 4, 8, 12 i 16. Poziom 19 nie dodaje obecnie nowej cechy.
 
 ## 5. Efekty i formuły obrażeń
 
-- Własne rodziny efektów: Krwawienie, Zatrucie i Rozżarzenie mają stopnie I–V; Zguba ma stopnie I–II. Ponowne nakładanie rozwija tzw. kubek efektu — czas i stopień zależą od wcześniejszych nałożeń. Bis zwiększa czas pojedynczego nałożenia.
-- Rozdanie wykonuje rzut 2×k20 z ułatwieniem, próg 7. Dodatkowe nałożenia z Deszczu sztuczek, Serii i Przebicia używają k20 bez ułatwienia, próg 10.
+- Własne rodziny efektów: Krwawienie, Zatrucie i Rozżarzenie mają stopnie I–V; Zguba ma stopnie I–II. Ponowne nakładanie rozwija tzw. kubek efektu: +`CUP_ADD_TURNS` (1) tura za nałożenie, przy `CUP_LEVEL_UP_TURNS` (5) turach stopień w górę i czas `CUP_RESET_TURNS` (2), na najwyższym stopniu maks. `CUP_MAX_TURNS` (4) tury. Bis zwiększa czas pojedynczego nałożenia.
+- Rozdanie wykonuje rzut 2×k20 z ułatwieniem, próg `K20_DEBUFF_DC` (7). Dodatkowe nałożenia używają k20 bez ułatwienia: Deszcz sztuczek `K20_VOLLEY_DC` (10), Seria `K20_SPLIT_CARRY_DC` (10), Przebicie `K20_PIERCING_DC` (10).
 - Rozdanie, Gwóźdź programu, pierwszy cel Serii, Przebicie i pierwsza strzała Deszczu sztuczek używają obrażeń oraz typu obrażeń głównej broni dystansowej. Gwóźdź nie dodaje Zręczności drugi raz.
-- Dodatkowe strzały Deszczu sztuczek i odbicia Serii mają osobne stałe formuły obrażeń. Prestiż rozlicza osobno cios sztyletem, Moc i pozostałe tiki efektów okresowych.
-- Formuły są skonfigurowane w `tools/balans.json`. Zachowanie formuł broni w statusowych strzałach i odbiciach wymaga końcowej weryfikacji w grze; model balansu v6 nie obejmuje jeszcze wszystkich zmian z 6 grudnia.
+- Dodatkowe strzały Deszczu sztuczek i odbicia Serii mają osobne stałe formuły obrażeń. Prestiż rozlicza osobno cios sztyletem, Atut i pozostałe tiki efektów okresowych.
+- Formuły i wszystkie liczby są w `tools/balans.json` (instrukcja: `tools/BALANS_README.md`). Zachowanie formuł broni w statusowych strzałach i odbiciach wymaga końcowej weryfikacji w grze; model balansu v6 nie obejmuje jeszcze wszystkich zmian z 6 grudnia.
 
 ## 6. Implementacja i źródła danych
 
@@ -94,3 +94,38 @@ Atuty są dostępne na poziomach 4, 8, 12 i 16. Poziom 19 nie dodaje obecnie now
 ## 7. Stan weryfikacji
 
 Stan buildu, testów i weryfikacji w grze: [`docs/STAN_PROJEKTU.md`](./docs/STAN_PROJEKTU.md).
+
+## Mapa nazw
+
+Nazwy PL i EN z `DisplayName` w loca moda (stan 2026-12-10). W tekstach dla gracza i w dokumentacji używaj nazwy PL z gry; nazwy wewnętrzne występują w kodzie, komentarzach i starszych dokumentach.
+
+| Nazwa wewnętrzna (kod, archiwum) | PL w grze | EN w grze | ID |
+|---|---|---|---|
+| Rozdanie, Lacerating | Rozdanie | Dealer's Choice | `AT_Lacerating` |
+| Salwa, Volley | Deszcz sztuczek | Trick Volley | `AT_Volley` |
+| UmbralStep, Step | Mignięcie | Flicker | `AT_UmbralStep` |
+| Splitting, Rozszczepiony | Seria | Splitting Shot | `AT_Split` |
+| Aimed | Gwóźdź programu | Showstopper | `AT_Aimed` |
+| Sleight | Przetasowanie | Shuffle | `AT_Sleight` |
+| Piercing | Przebicie | Piercing Shot | `AT_Piercing_I` |
+| Detonator | Prestiż | The Prestige | `AT_Detonator` |
+| Bow | Ukłon | Take a Bow | `AT_TakeABow` |
+| Finale | Wielki finał | Grand Finale | `AT_GrandFinale` |
+| Moc, Atut sztukmistrza | Atut | Trump Card | `AT_Moc` |
+| Ace | As w rękawie | Ace | `AT_Ace` |
+| Evasion | Odskok | Evasion | `AT_Evasion` |
+| Tarcza, Tarcza ze sztuczek | Mistrz ceremonii | Master of Ceremonies | `AT_ShieldOfTricks` |
+| Showman | Rytm | Rhythm | `AT_Showman` |
+| Tempo | Tempo | Tempo | `AT_Tempo` |
+| Kurtyna | Podniesienie kurtyny | Curtain Call | `AT_Curtain` |
+| Publiczność, Audience | Oklaski | Applause | `AT_Audience` |
+| LongShow | Bis | Encore | `AT_LongShow` |
+| Wybór A / Wybór sceniczny B | Styl występu / Numer sceniczny | — | `AT_PerformanceStyle` / `AT_StageAct` |
+| Cienisty łucznik, ShadowArcher | Zgaszone światło | Lights Out | `AT_ShadowArcher` |
+| Drabinka, Ladder | Owacja na stojąco | Standing Ovation | `AT_Ladder` |
+| Strażnik mroku, Sentinel | Odwrócenie uwagi | Misdirection | `AT_Sentinel`, `AT_Interrupt_Sentinel` |
+| Fabled Huntress | Sokole oko | Hawkeye | `AT_FabledHuntress` |
+| Znikający łucznik, Vanish | Wyparowanie | Vanishing Act | `AT_VanishingArcher`, `AT_Interrupt_Vanish` |
+| Ostatni trik, LastTrick | Podwinięte rękawy | Nothing Up My Sleeve | `AT_LastTrick` |
+| Wielki pokaz | Wielki pokaz | Grand Show | `AT_GrandShow` |
+| Pula, krótki odpoczynek | Pula trików, Oddech | Trick Pool, Catch Your Breath | `AT_TricksPool`, `AT_TricksShortRest` |

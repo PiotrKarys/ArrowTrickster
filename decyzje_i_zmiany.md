@@ -1,6 +1,6 @@
-# Decyzje obowiązujące (wyciąg, stan `89c5915`)
+# Decyzje obowiązujące (wyciąg, stan 2026-12-10)
 
-Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md`. Zasady architektury i pułapki silnika: `docs/opencode/00_ZASADY_I_PULAPKI.md`. Odrzucone i otwarte: `docs/opencode/01_ODRZUCONE_I_OTWARTE.md`. Nowe decyzje dopisuj na końcu tego pliku (`## RRRR-MM-DD: temat`).
+Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_zmiany_pelny_do_2026-12-06.md`. Zasady architektury i pułapki silnika: `docs/zasady/00_ZASADY_I_PULAPKI.md`. Odrzucone i otwarte: `docs/zasady/01_ODRZUCONE_I_OTWARTE.md`. Nowe decyzje dopisuj na końcu tego pliku (`## RRRR-MM-DD: temat`).
 
 ## Klasa i progresja
 - Klasa 1–20, bez podklas i czarowania, szkielet i tożsamość łotra; k8, rzuty obronne Zr/Cha, lekki pancerz, broń prosta, łuki, kusze, sztylety (bez średniego pancerza, A10). Multiclass obsługiwany danymi, bez celu balansowego.
@@ -31,6 +31,15 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - `tools/check_mod.py` = bramka `build.ps1`. Wydanie (`build.ps1 -Release`) bez logów, testów i mostu; wszystkie zdarzenia skilli w dzienniku walki.
 - Nazwy EN w motywie scenicznym (Showstopper, Dealer's Choice, The Prestige…; zatwierdzone 2026-12-05); PL tylko terminy z gry.
 - Luźny pomysł autora to nie decyzja: warianty i pytanie, potem kod.
+
+## 2026-12-04: progresja v6 — zmiany zasad po audycie kodu (przeniesione z `docs/projekt_progresji.md`)
+- **Przebicie (B2):** losowy lekki debuff po oblanym rzucie na Siłę wchodzi przy k20 od `K20_PIERCING_DC`; przewrócenie zawsze; przewrócenie z tego samego strzału nie daje mu Atutu (C1).
+- **Deszcz sztuczek (B3):** 2. i 3. strzała mają własny rzut na trafienie (k20 + Zr + biegłość przeciw KP celu, bez magii łuku); 20 = krytyk, 1 = pudło; pudło bez obrażeń i bez rzutu triku; efekty broni tylko na 1. strzale; śmierć celu kończy jego serię.
+- **Seria (B6):** przeniesienie debuffu na odbicie tylko przy k20 od `K20_SPLIT_CARRY_DC` (bez ułatwienia).
+- **Prestiż + Bis (B1):** Bis nie dokłada tiku przy detonacji; działa tylko przez kubek (+2 tury zamiast +1).
+- **Oklaski (C3):** zabójstwo ciosem Prestiżu też się liczy (zwrot Prestiżu i zwrot Oklasków, raz na rundę).
+- **Wyparowanie (A3):** w ukryciu i niewidzialności celowo nie pyta o przerwanie.
+- **Celowe, nie błąd:** przechwycenie Odwrócenia uwagi zdejmuje z atakującego wszystkie twoje debuffy (B5); Ukłon nie obniża dopłaty kolejnych Mignięć (B4).
 
 ## 2026-12-10: drabinka bez Showmana (decyzja autora)
 - Owacja na stojąco daje zwrot za 4. różną zdolność także bez pasywki Showman (np. ścieżka Tempo); kod `89c5915` bez zmian (`Mechanics/Ladder.lua:55-56`, bramka tylko `AT_Ladder` i własna tura).

@@ -1,6 +1,7 @@
 {
   "_opis": "Powiazania tekstow loca z kluczami tools/balans.json. check_mod.py renderuje fragmenty i sprawdza, ze wystepuja w tekscie uchwytu (EN i PL). Po zmianie wartosci w balans.json popraw tekst w english.xml i polish.xml.",
   "_skladnia": "{KLUCZ} = wartosc skalarna; {KLUCZ.N} = element N listy (od 1); {KLUCZ.abs} = wartosc bezwzgledna; {KLUCZ.dice} = ostatnia kosc NdM z formuly (w PL renderowana jako NkM); {KLUCZ.minus} = liczba po pierwszym '-' w formule. Tekst porownywany po usunieciu znacznikow &lt;...&gt;.",
+  "_dokumenty": "Pliki .md z liczbami balansu. check_mod (10d): (1) kazde wystapienie `KLUCZ` (wartosc) albo `KLUCZ` = wartosc musi sie zgadzac z balans.json (lista = wartosci rozdzielone \"/\", kosci NdM pisane NkM); (2) fragmenty \"pl\" (ta sama skladnia co loca, render PL) musza wystepowac w pliku. Po zmianie wartosci popraw tekst dokumentu.",
   "powiazania": [
     {
       "uchwyt": "h074c73e9g8d03g4ffcgb10egbeeba5158bde",
@@ -492,6 +493,40 @@
       "pl": [
         "+{TRICKS_DETONATOR_REFUND} triki"
       ]
+    }
+  ],
+  "dokumenty": [
+    {
+      "plik": "README.md",
+      "opis": "opis klasy dla gracza: pula, zwrot z ataku, Szybkie sztuczki, Wielki final, Prestiz",
+      "pl": [
+        "Przyrost puli bazowej wynosi {TRICKS_PER_LEVEL} Triki",
+        "Trafiony zwykły atak bronią odnawia {TRICKS_BASIC_ATTACK_GAIN} Trick raz na rundę",
+        "Szybkie sztuczki kosztują kolejno {QUICK_COSTS.1}, {QUICK_COSTS.2}, {QUICK_COSTS.3} i {QUICK_COSTS.4} Tricków w turze (następne użycia pozostają przy koszcie {QUICK_COSTS.4})",
+        "obniża końcowy koszt o {SHADOW_DISCOUNT} w lekkim",
+        "Wielki finał daje {FINALE_FREE_USES} użycia bez dopłaty, a następne kosztują {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3} i dalej {FINALE_COSTS.3} Tricków",
+        "co najmniej {DETONATOR_MIN_DEBUFFS} różnymi efektami klasy"
+      ]
+    },
+    {
+      "plik": "Arrow_Trickster_koncept_v6.md",
+      "opis": "koncept: liczby jako `KLUCZ` (wartosc)",
+      "pl": []
+    },
+    {
+      "plik": "docs/projekt_progresji.md",
+      "opis": "tabela poziomow",
+      "pl": []
+    },
+    {
+      "plik": "docs/STAN_PROJEKTU.md",
+      "opis": "stan projektu",
+      "pl": []
+    },
+    {
+      "plik": "docs/CHECKLISTA_TESTU_GRA.md",
+      "opis": "checklista testu w grze",
+      "pl": []
     }
   ]
 }

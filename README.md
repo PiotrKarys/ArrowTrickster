@@ -24,24 +24,24 @@
 - **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; najwyższa ranga ogranicza ruch zamiast unieruchamiać strzelca.
 - **Przetasowanie** — akcja dodatkowa odnawiająca Triki. Kolejne rangi wspierają testy ataku i zachowanie Rytmu.
 - **Przebicie** — strzała atakująca wrogów w linii; nieudany rzut obronny na Siłę może powalić cel.
-- **Prestiż** — raz na walkę teleportuje do celu z co najmniej trzema różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Moc i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
-- **Znikający łucznik** — reakcja raz na walkę po otrzymaniu obrażeń: niewidzialność i teleport od atakującego.
+- **Prestiż** — raz na walkę teleportuje do celu z co najmniej 3 różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
+- **Wyparowanie** — reakcja raz na walkę po otrzymaniu obrażeń: niewidzialność i teleport od atakującego.
 - **Wielki finał** — raz na walkę przygotowuje serię Szybkich sztuczek: pierwsze trzy użycia nie mają dopłaty w Trickach, kolejne są coraz droższe.
 
 ### Cechy i pasywki
 
 - **Triki** — pula rośnie wraz z poziomami klasy i progami sumy modyfikatorów Zręczności oraz Charyzmy. Krótki odpoczynek odnawia połowę puli, długi całość. Trafiony zwykły atak bronią może raz na rundę zwrócić Trick.
-- **Atut sztukmistrza:** **Moc** zwiększa obrażenia przeciw celowi z własnym efektem klasy; **As w rękawie** zapewnia ułatwienie kolejnego ataku po chybieniu zdolnością i może zwrócić Trick po trafieniu oznaczonego celu.
+- **Atut** zwiększa obrażenia przeciw celowi z własnym efektem klasy; **As w rękawie** zapewnia ułatwienie kolejnego ataku po chybieniu zdolnością i może zwrócić Trick po trafieniu oznaczonego celu.
 - **Odskok** — udany rzut obronny na Zręczność przeciw efektowi, który normalnie zadaje połowę obrażeń, neguje je całkowicie.
-- **Tarcza ze sztuczek** — wydawanie Tricków w walce daje tymczasowe punkty wytrzymałości, do limitu zależnego od poziomu klasy.
-- **Tempo / Rytm** — wybór na poziomie 3; na poziomie 9 można zdobyć drugą opcję. Tempo odnawia Triki zależnie od ich stanu na koniec poprzedniej tury. Rytm nagradza używanie różnych zdolności w tej samej turze.
-- **Kurtyna / Oklaski / Bis** — wybory sceniczne na poziomach 3, 9 i 13; w każdym wyborze dostępna jest jedna jeszcze niewybrana cecha. Dają odpowiednio osłonę z Tarczy, zwrot Tricka za kwalifikujące się zabójstwo albo wydłużenie własnych efektów; Bis odblokowuje Ukłon.
+- **Mistrz ceremonii** — wydawanie Tricków w walce daje tymczasowe punkty wytrzymałości, do limitu zależnego od poziomu klasy.
+- **Styl występu: Tempo / Rytm** — wybór na poziomie 3; na poziomie 9 można zdobyć drugą opcję. Tempo odnawia Triki zależnie od ich stanu na koniec poprzedniej tury. Rytm nagradza używanie różnych zdolności w tej samej turze.
+- **Numer sceniczny: Podniesienie kurtyny / Oklaski / Bis** — wybory na poziomach 3, 9 i 13; w każdym wyborze dostępna jest jedna jeszcze niewybrana cecha. Dają odpowiednio osłonę z Tarczy, zwrot Tricka za kwalifikujące się zabójstwo albo wydłużenie własnych efektów; Bis odblokowuje Ukłon.
 - **Mistrzostwo trików I/II/III** — poziomy 5, 7 i 11; ulepsza Gwóźdź programu i Przetasowanie. To jedyne rangi zdolności.
-- **Cienisty łucznik** — widzenie w ciemności i obniżenie kosztu zdolności w zasłonięciu, do minimum 1 Tricka.
+- **Zgaszone światło** — widzenie w ciemności i obniżenie kosztu zdolności w zasłonięciu, do minimum 1 Tricka.
 - **Owacja na stojąco** — kwalifikujące się krytyki, zabójstwa i ciąg Rytmu mogą zwracać akcje, akcję dodatkową lub Trick.
-- **Strażnik mroku** — postawa przechwytująca do dwóch ataków wymierzonych w sojuszników. Kolejne przechwycenia kosztują więcej Tricków.
+- **Odwrócenie uwagi** — postawa przechwytująca do dwóch ataków wymierzonych w sojuszników. Kolejne przechwycenia kosztują więcej Tricków.
 - **Sokole oko** — ataki klasy trafiają krytycznie przy wyniku 19 lub 20.
-- **Ostatni trik** — po zakończeniu poprzedniej własnej tury z 0 Tricków pierwsza zdolność następnej tury otrzymuje ułatwienie.
+- **Podwinięte rękawy** — po zakończeniu poprzedniej własnej tury z 0 Tricków pierwsza zdolność następnej tury otrzymuje ułatwienie.
 - **Wielki pokaz** — wzmacnia kolejne różne zdolności po zbudowaniu Rytmu.
 
 Atuty są dostępne na poziomach 4, 8, 12 i 16. Poziom 19 nie dodaje obecnie nowej cechy.
@@ -50,7 +50,7 @@ Atuty są dostępne na poziomach 4, 8, 12 i 16. Poziom 19 nie dodaje obecnie now
 
 Przyrost puli bazowej wynosi 3 Triki na poziomach klasy 1, 4, 8, 12 i 16. Dodatkowe Triki zapewniają progi sumy modyfikatorów Zręczności i Charyzmy. Trafiony zwykły atak bronią odnawia 1 Trick raz na rundę; Tempo, Oklaski, Przetasowanie i wybrane zdarzenia Owacji zapewniają dalsze zwroty.
 
-Szybkie sztuczki kosztują kolejno 1, 2, 4 i 8 Tricków w turze (następne użycia pozostają przy koszcie 8). Cienisty łucznik obniża końcowy koszt o 1 w lekkim lub ciężkim zasłonięciu, do minimum 1. Wielki finał daje trzy użycia bez dopłaty, a następne kosztują 1, 4, 8 i dalej 8 Tricków.
+Szybkie sztuczki kosztują kolejno 1, 2, 4 i 8 Tricków w turze (następne użycia pozostają przy koszcie 8). Zgaszone światło obniża końcowy koszt o 1 w lekkim lub ciężkim zasłonięciu, do minimum 1. Wielki finał daje 3 użycia bez dopłaty, a następne kosztują 1, 4, 8 i dalej 8 Tricków.
 
 ## Efekty i obrażenia
 
@@ -74,8 +74,9 @@ Wydanie buduj parametrem `-Release <wersja>`. Build wydaniowy pomija testy i mos
 ## Dokumentacja
 
 - [Stan projektu](./docs/STAN_PROJEKTU.md) — aktualny etap, otwarte testy i build.
-- [Koncept klasy](./Arrow_Trickster_koncept_v6.md) — mechaniki i techniczne szczegóły.
-- [Progresja v6](./docs/projekt_progresji.md) — układ poziomów.
+- [Koncept klasy](./Arrow_Trickster_koncept_v6.md) — mechaniki, techniczne szczegóły i mapa nazw.
+- [Progresja v6](./docs/projekt_progresji.md) — tabela poziomów 1–20.
+- [Zmiana balansu](./tools/BALANS_README.md) — wszystkie liczby w `tools/balans.json`.
 - [Decyzje](./decyzje_i_zmiany.md) — wyciąg obowiązujących decyzji (pełna historia w archiwum).
 - [Model balansu v6](./docs/BALANS_v6.md) — model historyczny; wymaga aktualizacji przed użyciem do końcowej oceny obrażeń.
 - [Archiwum dokumentacji](./docs/archiwum/README.md) — dawne plany, audyty, testy, wydania i szkice.

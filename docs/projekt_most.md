@@ -1,4 +1,4 @@
-# Most plikowy agent ↔ gra (zbudowany 2026-11-29; stan `89c5915`)
+# Most plikowy agent ↔ gra (zbudowany 2026-11-29; stan 2026-12-10)
 
 **Przepływ:** agent zapisuje `AT_Cmd.json` (`{id, cmd, args}`, zapis atomowy) → mod (most włączony) co 1 s czyta plik → nowe `id` z białej listy = wykonanie raz → `AT_CmdResult.json` (`id, cmd, args, status ok|blad|odrzucona, t_start, t_end, wyjscie` = linie `[AT]` z czasu komendy, `pliki` = logi tej komendy). Folder: `%LocalAppData%\Larian Studios\Baldur's Gate 3\Script Extender\` (też `AT_ScriptLog.txt`, `AT_TestReport.json`). Puls: `AT_BridgeAlive.json` co 5 s.
 

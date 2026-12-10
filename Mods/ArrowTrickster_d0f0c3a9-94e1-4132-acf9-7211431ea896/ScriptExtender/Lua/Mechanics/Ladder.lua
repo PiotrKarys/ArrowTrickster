@@ -1,7 +1,7 @@
 -- OWNS: Ladder
 -- Drabinka zwrotow (poz. 8 wg v4; stara klasa: pakiet 1, build 4; docs/projekt_licznik_tury.md v2 pkt 6).
 -- Tylko w Twojej turze i tylko z pasywka AT_Ladder (poz. 8). 4. skill w Show liczy licznik tury niezaleznie od pasywki Showman
--- (DO AUDYTU: gracz z Tempem bez Showmana na 8 tez ma to zrodlo). Zrodla, kazde raz na ture (stan: Mechanics/TurnCounter.lua):
+-- (decyzja autora 2026-12-10: gracz z Tempem bez Showmana tez ma to zrodlo). Zrodla, kazde raz na ture (stan: Mechanics/TurnCounter.lua):
 --   crit   znacznik AT_LADDER_EV_CRIT z haka AT_Ladder_Track (OnAttack, krytyk skilla AT bez skokow Splittinga),
 --   kill   KilledBy: wlasciciel ataku albo atakujacy = AT (decyzja autora 3: kazde zabojstwo przypisane AT),
 --   show4  4. inny skill ciagu Show: zwrot dopiero po CastedSpell tego skilla (po pobraniu kosztu; P1-A: CastedSpell po OnCast).
