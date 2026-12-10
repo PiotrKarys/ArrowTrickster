@@ -34,7 +34,8 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 | Poziom | Gdzie | Uruchomienie | Oczekiwany wynik (2026-12-10, poz. 20) |
 |---|---|---|---|
 | `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1324, FAIL 0, SKIP 2 |
-| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1242, FAIL 0, SKIP 3 |
+| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1249, FAIL 0, SKIP 3 |
+| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (6 scenariuszy: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty) | 6 PASS |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora) | brak aktualnego przebiegu |
 
 - Przypadki: `Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Tests/Cases/<Mechanika>.lua`; oczekiwane liczby z `R.balance`, nie na sztywno.

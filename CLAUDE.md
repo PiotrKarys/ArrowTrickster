@@ -26,7 +26,7 @@ Pełna lista: `docs/zasady/00_ZASADY_I_PULAPKI.md`. Najważniejsze:
 ## Workflow
 1. Źródła: `tools/stats_src/`, `tools/at_registry.json`, `tools/balans.json`, lsx, loca EN/PL (xml), Lua w `Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/`.
 2. `python -I tools/gen_registry.py` → `python -I tools/check_mod.py` = PASS → `powershell -File build.ps1` (tylko główna sesja; gra wyłączona przy instalacji).
-3. Testy offline: `python -P tools/offline/run_tests.py static|state [--level N] [--exec plik.lua]` (oczekiwane liczby: `docs/STAN_PROJEKTU.md`).
+3. Testy offline: `python -P tools/offline/run_tests.py static|state [--level N] [--exec plik.lua]` (oczekiwane liczby: `docs/STAN_PROJEKTU.md`). Scenariusze tur (tabela Trików, kosztów, zwrotów, Rytmu i obrażeń krok po kroku): `python -P tools/offline/run_scenarios.py [plik.lua] [--md]`; nowy scenariusz = plik w `tools/offline/scenariusze/` (silnik `tools/offline/scen.lua`). Co da się sprawdzić bez gry, sprawdzaj scenariuszem przed testem w grze.
 4. Most (`docs/projekt_most.md`): `python -I tools/bridge.py send <komenda> [arg...]`, `status`. Komendy z manekinami tylko z `--safe` i po potwierdzeniu autora w czacie, że stoi bezpiecznie na save'ie testowym. Przez most nigdy `at_bridge on/off` ani dowolny kod Lua.
 
 ## Ścieżki zewnętrzne (tylko odczyt)

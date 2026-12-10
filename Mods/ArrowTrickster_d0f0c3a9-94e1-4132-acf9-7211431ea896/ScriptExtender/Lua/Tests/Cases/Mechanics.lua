@@ -227,6 +227,16 @@ T.AddSync("state", {id = "ST.DETO.PLAN", name = "Detonator: 2k10 za debuff bez l
     return ok and "PASS" or "FAIL", "D10_4, ponad 7 = over, zwrot tylko cel w oknie", s(p4.dmg) .. " " .. s(p9.over) .. " " .. s(k1) .. s(k2) .. s(k3)
 end})
 
+T.AddSync("state", {id = "ST.DETO.REFUND_ROUND", name = "Prestiz: zwrot za zabojstwo raz na runde (decyzja autora 2026-12-10)", layer = "L3", check = function()
+    local first = Deto.RefundRoundOk(nil, "c#1")
+    local same = Deto.RefundRoundOk("c#1", "c#1")
+    local next = Deto.RefundRoundOk("c#1", "c#2")
+    local out = Deto.RefundRoundOk("c#1", nil)
+    local ok = first and not same and next and out
+    return ok and "PASS" or "FAIL", "1. runda tak, ta sama runda nie, kolejna tak, poza walka tak",
+        s(first) .. "," .. s(same) .. "," .. s(next) .. "," .. s(out)
+end})
+
 -- ---------------------------------------------------------------- state: poz. 3 (wybory, Uklon, Publicznosc)
 T.AddSync("state", {id = "ST.BOW.CONSUMES", name = "Uklon: zjada skill, nie neutralny", layer = "L3", check = function()
     local a = Bow.Consumes(TC.Classify("AT_Lacerating_Bleed"))

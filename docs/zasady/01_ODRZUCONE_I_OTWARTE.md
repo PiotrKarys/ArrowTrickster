@@ -38,6 +38,20 @@ Elementy odrzucone **nie wracają bez wyraźnej decyzji autora**. Szczegóły i 
 
 Testy z manekinami (`at_spawn`, `at_test` state/live/combo/all) tylko z `--safe` i po potwierdzeniu autora w czacie. Próby `AT_Probe_*` nigdy w progresji ani na listach.
 
+## Pomysły autora do kolejnego update'u (2026-12-10, nie decyzje)
+Źródło: przegląd `ArrowTrickster_new/.opencode/plan/13_plan_i_podzial.md` (plan na bazie `f23aeb5`, niewiążący) z uwagami autora. Każdy punkt przed kodem: warianty i decyzja autora.
+- **Szybkie sztuczki:** bez włączania przełącznikiem — pasywka aktywna zawsze; pierwsze użycie w turze bez dopłaty (płaci się akcję i bazowy koszt w Trikach), dopłata od powtórek.
+- **Gwóźdź programu:** autor otwarty na propozycje (plan: 3 użycia na turę zamiast `OncePerTurn`, malejąca siła).
+- **Nowe rodziny efektów (ważne):** Korozja, Porażenie, Okaleczenie; sposób nałożenia Porażenia w Przebiciu (i ewentualnie w Serii lub osobnej zdolności) otwarty.
+- **Prestiż:** wdrożone raz na turę, zwrot za zabójstwo raz na rundę (decyzje 2026-12-10).
+- **Szybkie sztuczki bez przełącznika** i **Gwóźdź programu z resetem po zabójstwie:** kierunki przyjęte 2026-12-10 (`decyzje_i_zmiany.md`), do wdrożenia.
+- **Tarcza / Podniesienie kurtyny:** do przemyślenia (plan: aktywna Kurtyna za Triki, zachowanie Tarczy, bez podwójnego tymczasowego PW).
+- **Teleportujący strzał:** może wrócić w dowolnej formie, ważne, żeby działał tak samo jak wcześniej; nowe UUID (stare `AT_Mark_*`/`AT_Door_*` nie wracają).
+- **Odporność:** gdy cel ma 100% odporności na nakładany stan, odzyskujesz Trik (mechanika zwrotu, nie zmiana statusów).
+- **HP:** tylko wartość `HP_PER_LEVEL` w `tools/balans.json` (dziś 5); wartość do decyzji autora.
+- **Owacja na stojąco pamięta szczebel (dopisane do planu 2026-12-10):** kończysz turę z 0 Trików → szczebel drabinki przechodzi na następną turę. Przed kodem warianty (który szczebel, jak długo, czy łączy się z Tempem po 0).
+- **Odrzucone 2026-12-10:** mądrzejszy wybór rodziny w Deszczu sztuczek/Przebiciu/Rozdaniu (autor: losowość celowo, przy wielu akcjach w turze łatwo dojść do Prestiżu w 1 turę); nowe zdolności z listy Claude'a (Va banque, Druga karta, Znaczona karta).
+
 ## Kierunki długofalowe (poza bieżącym kodem)
 Źródło: `docs/archiwum/plany/decyzje_update_8.12.md` (szkic koncepcyjny; nie jest stanem kodu ani specyfikacją do wdrożenia).
 - **Broń karciarza:** docelowo rzut kartami zamiast łuku, krótszy zasięg; wymaga Blendera (model, tekstury, animacje) (`:19-29`, `:378-390`). Nie wdrażać teraz, ale nie projektować mechanik tak, jakby klasa miała na zawsze zostać łucznikiem.

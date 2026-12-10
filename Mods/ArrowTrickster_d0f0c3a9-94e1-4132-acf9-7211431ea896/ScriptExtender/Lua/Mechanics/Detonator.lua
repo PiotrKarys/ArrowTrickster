@@ -1,6 +1,6 @@
 -- OWNS: Detonator
 -- Detonator (poz. 10, AddSpells; jedna ranga). Decyzje autora (v3/v4, R12; BV2 B6/B7; 2026-12-01 po BV2):
---   koszt 3 Tricki bez akcji, raz na walke, zasieg 12 m, sztylet w glownej rece (dane),
+--   koszt 3 Tricki bez akcji, raz na ture (decyzja autora 2026-12-10, wczesniej raz na walke), zasieg 12 m, sztylet w glownej rece (dane),
 --   CEL: 3 ROZNE moje rodziny z 4: Krwawienie, Zatrucie, Rozzarzenie, Zguba (Z4 2026-12-05; dowolny poziom) -> znacznik AT_DETONABLE (Lua),
 --   CIOS: 2k10 za kazdy moj debuff na celu bez limitu (rodzina = 1 niezaleznie od poziomu, Zguba = 1, przewrocenie = 1; AT_DETO_D10_1..7),
 --         + Moc (Mechanics/Power.lua, przed czyszczeniem) + od razu wszystkie pozostale tiki moich DoT-ow (AT_DETO_TICK_*;
@@ -109,6 +109,13 @@ function M.Ready(has) return M.Count(has, M.READY_GROUPS) >= M.MIN_DOTS end
 function M.KillRefund(rec, victim, nowMs)
     return rec ~= nil and rec.target == victim and (nowMs - (rec.t or 0)) <= M.KILL_MS
 end
+
+-- Zwrot za zabojstwo raz na runde walki (decyzja autora 2026-12-10): sam Prestiz raz na ture, zwrot nie czesciej niz raz na runde.
+-- key = runda walki (Audience.RoundKey: "<walka>#<runda>"); brak klucza (poza walka) = bez limitu.
+function M.RefundRoundOk(lastKey, key)
+    return key == nil or lastKey ~= key
+end
+local function refundKey(g) return "Deto_refund_round_" .. tostring(g) end
 
 -- Plan ciosu: n = moje debuffy na celu (grupy). Moc: Mechanics/Power.lua (M.Apply "full") przed czyszczeniem.
 -- Wynik: {count (detonowane = n, bez limitu), dmg (status obrazen albo nil), over (n > liczby statusow)}.
@@ -340,11 +347,8 @@ end)
 -- Po oprawie (CastedSpell AT_Detonator): teleport z Lua, potem cios sztyletem. Osi.UseSpell(caster, spell, target): Gustav Act1_DEN_HarpyMeal.txt:444
 -- (jak Tests/TestRunner.lua RawCast). Zapas: brak znacznika AT_DETO_HIT po STRIKE_FALLBACK_MS -> M.OnHit bez animacji.
 -- CastedSpell (caster, spell, ...): Act1_DEN_AttackOnDen_Combat.txt:595.
-Events.On("CastedSpell", function(caster, spell)
-    if tostring(spell) ~= M.SPELL or not TC.IsAT(caster) then return end
+local function execute(caster, rec)
     local g = U.Guid(caster)
-    local rec = aimed[g]
-    if rec == nil then return Log.Warn("detonator: teleport bez zapisanego celu - brak ciosu") end
     M.NoAooOn(caster)
     local tpOk, tpMsg = M.TeleportTo(caster, rec.target)
     if M.TraceNote then M.TraceNote("teleport z Lua: " .. tostring(tpMsg)) end
@@ -372,7 +376,36 @@ Events.On("CastedSpell", function(caster, spell)
         M.OnHit(rec.target, caster)
         if M.TraceEnd then M.TraceEnd("zapas") end
     end)
+end
+
+Events.On("CastedSpell", function(caster, spell)
+    if tostring(spell) ~= M.SPELL or not TC.IsAT(caster) then return end
+    local rec = aimed[U.Guid(caster)]
+    if rec == nil then return Log.Warn("detonator: teleport bez zapisanego celu - brak ciosu") end
+    execute(caster, rec)
 end)
+
+-- Bis Wielkiego finalu (decyzja autora 2026-12-10, Mechanics/GrandFinale.lua): ten sam przebieg (teleport, cios, detonacja,
+-- zwrot za zabojstwo) bez rzucania AT_Detonator - bez kosztu, bez zuzycia cooldownu, bez wymogu 3 rodzin (znacznik AT_DETONABLE).
+-- Wybor celu: M.PickEncore. Cel bez moich efektow = brak bisu.
+function M.PickEncore(cands)
+    local best
+    for _, c in ipairs(cands or {}) do
+        if (tonumber(c.n) or 0) >= 1 and (best == nil or c.n > best.n or (c.n == best.n and (c.d or 1e9) < (best.d or 1e9))) then best = c end
+    end
+    return best
+end
+
+function M.Encore(caster, target)
+    local g = U.Guid(caster)
+    local rec = {target = U.Guid(target), t = Ext.Utils.MonotonicTime()}
+    aimed[g] = rec
+    stats.encores = (stats.encores or 0) + 1
+    TC.Journal("deto_encore", g, {target = rec.target})
+    Log.Info("detonator: bis Wielkiego finalu (bez kosztu i cooldownu)", rec.target)
+    execute(caster, rec)
+    return true
+end
 
 -- StatusApplied / StatusRemoved (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357, Act1a_Camp.txt:1766.
 -- Wrogowie nie sa AT, wiec postacie AT pomijamy (ich wlasne statusy to nie cele).
@@ -416,10 +449,18 @@ do
 end
 
 -- Zabojstwo ciosem (licznik tury: KilledBy, wlasciciel albo atakujacy = AT): +3 Tricki. Osi.ApplyStatus jak wyzej.
-TC.Subscribe("Kill", function(char, victim)
+TC.Subscribe("Kill", function(char, victim, st)
     local g = U.Guid(char)
     if not M.KillRefund(hits[g], victim, Ext.Utils.MonotonicTime()) then return end
     hits[g] = nil
+    local cur = TC.Get(char) or st
+    local key = (cur and cur.combat ~= nil) and (tostring(cur.combat) .. "#" .. tostring(cur.round or "?")) or nil
+    if not M.RefundRoundOk(U.PVGet(refundKey(g), nil), key) then
+        TC.Journal("deto_kill_refund_skip", g, {victim = victim, key = key})
+        Log.Info("detonator: zabojstwo ciosem, zwrot juz w tej rundzie")
+        return
+    end
+    U.PVSet(refundKey(g), key)
     U.Osi("ApplyStatus", char, M.REFUND, 0, 1, char)
     stats.killRefunds = (stats.killRefunds or 0) + 1
     TC.Journal("deto_kill_refund", g, {victim = victim})
@@ -430,8 +471,9 @@ end)
 -- Od UsingSpell AT_Detonator do konca skilla (cios / zapas + M.TRACE_TAIL_MS): w konsoli [AT] "deto-trace +ms ..." kazde zdarzenie
 -- postaci, celu i kazdej innej postaci (rzuty wrogow = atak okazyjny / reakcja), statusy na postaci i celu, trafienia (AttackedBy),
 -- co M.TRACE_STEP_MS pozycja postaci, przesuniecie od poprzedniej probki i odleglosc do celu. Wylacznie log (zero wplywu na gre).
--- Wylaczenie do wydania: M.TRACE = false albo !at_deto trace off.
-M.TRACE = true
+-- Wydanie (BuildInfo.release, build.ps1 -Release): slad wylaczony od startu, bez probkowania pozycji (decyzja autora 2026-12-10).
+-- Build testowy: wlaczony; !at_deto trace on|off w trakcie gry. Regula check_mod: przelacznik diagnostyki nie moze byc "= true".
+M.TRACE = Log.Enabled()
 M.TRACE_STEP_MS = 100
 M.TRACE_MAX_MS = 8000
 M.TRACE_TAIL_MS = 1500
@@ -461,6 +503,7 @@ end
 
 local function traceStep()
     if trace == nil then return end
+    if not M.TRACE then trace = nil return end   -- wylaczony w trakcie: koniec probkowania
     local p = pos(trace.caster)
     local moved = d3(trace.last, p)
     -- obrot: Osi.GetRotation(obj) -> x, y, z (Gustav Act1b_CRE_StatuePuzzle.txt:223); kierunek do celu = atan2(dx, dz) w stopniach.

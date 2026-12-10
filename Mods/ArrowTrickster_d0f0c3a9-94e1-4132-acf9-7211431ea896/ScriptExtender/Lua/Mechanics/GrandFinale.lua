@@ -7,16 +7,32 @@
 --                              OnUse: powtorka skilla nie zeruje Show i go nie podnosi,
 --   Mechanics/QuickTricks.lua  prog 0 (status AT_QUICK_COST_0 / AT_QUICK_SHADOW_0 w danych).
 -- Koniec tury: licznik czysci pole (ResetTurnFields), tu zdjecie statusu. Detonator poza Szybkimi sztuczkami (bez zmian).
+-- Bis (decyzja autora 2026-12-10): po ostatnim darmowym uzyciu Szybkich sztuczek z finalu (FINALE_FREE_USES) darmowy Prestiz
+--   (Detonator.Encore: bez kosztu, bez cooldownu, dowolna liczba efektow) w cel z najwieksza liczba moich efektow w zasiegu
+--   Prestizu (remis: blizszy). Raz na finale. VERIFY (gra): licznik uzyc rosnie przed CastedSpell skilla (znacznik AT_QUICK_EV).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
+local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local Deto = Ext.Require("Mechanics/Detonator.lua")
+local Split = Ext.Require("Mechanics/Splitting.lua")
 
 local M = {}
 M.SPELL = "AT_GrandFinale"
 M.STATUS = "AT_GRAND_FINALE"
 
-local stats = {started = 0, ended = 0, outOfTurn = 0}
+M.ENCORE_RANGE = R.balance.DETONATOR_RANGE   -- balans.json (zasieg Prestizu)
+M.ENCORE_DELAY_MS = 1500   -- TECH: po CastedSpell ostatniego darmowego uzycia czekamy na trafienia i debuffy skilla
+
+local stats = {started = 0, ended = 0, outOfTurn = 0, encores = 0, encoreNoTarget = 0}
+local encored = {}   -- g -> true: bis w tym finale juz byl (czyszczone na koniec tury)
+
+-- Czy po tym skillu nalezy sie bis: finale aktywny, darmowe uzycia wyczerpane, bis jeszcze nie byl (czysta).
+function M.EncoreDue(st, done)
+    if done or st == nil or st.finale ~= true then return false end
+    return (tonumber(st.quick) or 0) - (tonumber(st.finaleAt) or 0) >= TC.FINALE_FREE
+end
 function M.Stats()
     local o = {}
     for k, v in pairs(stats) do o[k] = v end
@@ -41,14 +57,37 @@ Events.OnStatus("StatusApplied", M.STATUS, function(obj, status)
     Log.Info("wielki final: do konca tury 3 uzycia Szybkich sztuczek bez doplaty (potem 1/4/8), powtorka nie zeruje Show")
 end)
 
+local function encore(char)
+    local list = Split.NearbyEnemies(char, char, M.ENCORE_RANGE) or {}
+    local cands = {}
+    for _, e in ipairs(list) do
+        if e.enemy and not e.dead then cands[#cands + 1] = {g = e.g, n = Deto.CountOn(e.g), d = U.Distance(char, e.g)} end
+    end
+    local best = Deto.PickEncore(cands)
+    if best == nil then
+        stats.encoreNoTarget = stats.encoreNoTarget + 1
+        return Log.Info("wielki final: bis - brak wroga z moimi efektami w zasiegu")
+    end
+    stats.encores = stats.encores + 1
+    Log.Info("wielki final: bis - darmowy Prestiz w", best.g, "efekty", best.n)
+    Deto.Encore(char, best.g)
+end
+
+TC.Subscribe("SkillDone", function(char, spell, st)
+    local g = U.Guid(char)
+    if not M.EncoreDue(st, encored[g]) then return end
+    encored[g] = true
+    if not Events.After(M.ENCORE_DELAY_MS, function() encore(char) end) then encore(char) end
+end)
+
 local function drop(char)
     if U.HasStatus(char, M.STATUS) then
         U.Osi("RemoveStatus", char, M.STATUS)
         stats.ended = stats.ended + 1
     end
 end
-TC.Subscribe("TurnEnd", function(char) drop(char) end)
-Events.On("LeftCombat", function(char) if TC.IsAT(char) then drop(char) end end)
+TC.Subscribe("TurnEnd", function(char) encored[U.Guid(char)] = nil drop(char) end)
+Events.On("LeftCombat", function(char) if TC.IsAT(char) then encored[U.Guid(char)] = nil drop(char) end end)
 
 -- ---------------------------------------------------------------- konsola: !at_finale
 Events.Command("at_finale", function()

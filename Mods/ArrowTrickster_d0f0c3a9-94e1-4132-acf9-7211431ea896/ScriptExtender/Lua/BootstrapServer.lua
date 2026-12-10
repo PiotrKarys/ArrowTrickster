@@ -30,6 +30,7 @@ Ext.Require("Mechanics/Volley.lua")              -- Deszcz sztuczek: 2-3 strzaly
 Ext.Require("Mechanics/LongShow.lua")            -- Bis (OWNS: LongShow)
 Ext.Require("Mechanics/LastTrick.lua")           -- Ostatni trik (OWNS: LastTrick)
 Ext.Require("Mechanics/GrandFinale.lua")         -- Wielki final (OWNS: GrandFinale)
+Ext.Require("Mechanics/TurnSummary.lua")         -- podsumowanie tury w dzienniku walki (OWNS: TurnSummary; build testowy)
 Ext.Require("Mechanics/ShadowArcher.lua")        -- Cienisty lucznik: diagnostyka !at_shadow (cien liczy pasywka w danych)
 -- Audyt D5: narzedzia deweloperskie (most plikowy, testy, diagnostyka) tylko poza wydaniem; build.ps1 -Release usuwa
 -- je z paka (Tests/, Mechanics/Bridge.lua), a BuildInfo.release = true w paku pomija ich ladowanie.
@@ -60,6 +61,7 @@ if BuildInfo.release ~= true then
     Ext.Require("Tests/Diag.lua")           -- !at_diag (clog + watch + migawki, auto po wczytaniu), !at_snap
     Ext.Require("Tests/Cases/WatchCases.lua")   -- state: wyrocznia kosztu !at_watch wg warstw z danych
     Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
+    Ext.Require("Tests/Cases/TurnSummaryCases.lua") -- state/static: podsumowanie tury (2026-12-10)
     Ext.Require("Tests/Spawn.lua")
     Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)
 end

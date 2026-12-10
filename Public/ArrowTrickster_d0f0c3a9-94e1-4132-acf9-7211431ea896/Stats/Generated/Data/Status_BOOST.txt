@@ -1779,3 +1779,15 @@ data "Icon" "AT_Icon_GrandFinale"
 data "StackId" "AT_GRAND_FINALE"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;IgnoreResting"
+
+// Podsumowanie tury (Mechanics/TurnSummary.lua, decyzja autora 2026-12-10): tekst nazwy i opisu podmienia Lua (Ext.Loca).
+// Widoczny w dzienniku walki i nad glowa (bez DisableCombatlog i DisableOverhead); tylko build testowy.
+new entry "AT_TURN_SUMMARY"
+type "StatusData"
+data "StatusType" "BOOST"
+data "DisplayName" "hf299ad71g6679g4c8cg9887g8637aedf1bbe;1"
+data "Description" "h1b8f0bdcgd46cg43a0g8a1cg331c0a972e91;1"
+data "Icon" "AT_Icon_Tempo"
+data "StackId" "AT_TURN_SUMMARY"
+data "StackType" "Overwrite"
+data "StatusPropertyFlags" "IgnoreResting"

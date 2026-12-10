@@ -58,3 +58,18 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - `check_mod` 10d: nieużywane i nieznane klucze, liczby w stałych `Mechanics/*.lua` (wyjątki: `*_MS`, `*_SEC`, `-- TECH:`), literały kosztów/zasięgów/kości/zwrotów w `stats_src`.
 - Testy offline bez liczb balansu na sztywno (oczekiwania z `R.balance`). Pominięte (decyzja 9): krytyk 19/20, KP awaryjne 13, `TURNS_UNREAD`, okna ms.
 - Refaktor bez zmian w grze: `Public/**` bajt w bajt jak przed (porównanie z kopią), liczby testów jak przed.
+
+## 2026-12-10: Prestiż raz na turę (decyzja autora)
+- `AT_Detonator`: `Cooldown OncePerTurn` zamiast `OncePerCombat`; koszt, warunki i rozliczenie bez zmian. Opis EN/PL „Raz na turę”. VERIFY w grze: drugie użycie w tej samej walce.
+
+## 2026-12-10: Prestiż, Szybkie sztuczki, Gwóźdź programu (decyzje autora)
+- **Prestiż:** użycie raz na turę (także w kolejnych turach po sobie), zwrot `TRICKS_DETONATOR_REFUND` za zabójstwo ciosem najwyżej raz na rundę walki (`Detonator.RefundRoundOk`).
+- **Szybkie sztuczki (kierunek przyjęty, do wdrożenia):** bez przełącznika; pasywka działa zawsze i dopiero gdy akcja jest zużyta. Pierwsze użycie w turze za akcję i bazowy koszt, kolejne za dopłatę `QUICK_COSTS`.
+- **Gwóźdź programu (kierunek przyjęty, do wdrożenia):** `OncePerTurn` zostaje, zabójstwo Gwoździem programu zdejmuje cooldown (zamiast 3 użyć z planu `13_plan_i_podzial.md`).
+
+## 2026-12-10: podsumowanie tury, scenariusze offline, ślad Prestiżu, bis Wielkiego finału (decyzje autora)
+- **Podsumowanie tury** (`Mechanics/TurnSummary.lua`, OWNS: TurnSummary): na koniec tury status `AT_TURN_SUMMARY` z tekstem „wydane / odzyskane Triki, Rytm (najdłuższy), Tempo w następnej turze”. Tekst podmienia Lua przez `Ext.Loca.UpdateTranslatedString` (funkcja jest w SE v33; VERIFY: czy tekst z serwera widać w dzienniku walki i nad głową). Tylko build testowy (`Log.Enabled()`), `!at_summary on|off`. `check_mod`: uchwyt wpisany w Lua mechaniki liczy się jako użyty.
+- **Scenariusze tur offline:** `tools/offline/run_scenarios.py` + silnik `tools/offline/scen.lua` + `tools/offline/scenariusze/*.lua` (6 scenariuszy). Kierunek autora: więcej sprawdzeń bez gry.
+- **Ślad Prestiżu:** `M.TRACE = Log.Enabled()` (wydanie: wyłączony od startu, bez próbkowania co 100 ms); reguła `check_mod`: `M.TRACE*/DIAG*/LOG* = true` = FAIL.
+- **Wielki finał, bis:** po ostatnim darmowym użyciu Szybkich sztuczek darmowy Prestiż (`Detonator.Encore`: bez kosztu, bez cooldownu, bez wymogu 3 rodzin) we wroga w zasięgu Prestiżu z największą liczbą efektów (remis: bliższy; 0 efektów = brak bisu). Raz na finał, ok. 1,5 s po skillu. Zwrot za zabójstwo bisem liczy się do limitu raz na rundę. VERIFY: licznik użyć rośnie przed `CastedSpell` skilla.
+- **Odrzucone:** mądrzejszy wybór rodziny (losowość celowo). **Do planu:** Owacja na stojąco pamięta szczebel (`docs/zasady/01_ODRZUCONE_I_OTWARTE.md`).

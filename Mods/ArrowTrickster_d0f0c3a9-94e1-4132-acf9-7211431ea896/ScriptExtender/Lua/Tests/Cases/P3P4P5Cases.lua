@@ -328,7 +328,7 @@ end})
 T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy (DoT-y), bez rzutu, poz. 10, COST_DETONATOR Tricki, raz na walke, DETONATOR_RANGE m", layer = "P4", run = function(ctx, done)
     for _, n in ipairs({"AT_Detonator", DET.STRIKE, DET.HIT, DET.DMG[1], DET.DMG[#DET.DMG], DET.REFUND, DET.MARK}) do K.exists(ctx, "S.P4N.DETO.EXISTS." .. n, n) end
     eqField(ctx, "S.P4N.DETO.COST", "AT_Detonator", "UseCosts", "AT_Tricks:" .. R.balance.COST_DETONATOR)
-    eqField(ctx, "S.P4N.DETO.COOLDOWN", "AT_Detonator", "Cooldown", "OncePerCombat")
+    eqField(ctx, "S.P4N.DETO.COOLDOWN", "AT_Detonator", "Cooldown", "OncePerTurn")
     eqField(ctx, "S.P4N.DETO.RANGE", "AT_Detonator", "TargetRadius", tostring(R.balance.DETONATOR_RANGE))
     eqField(ctx, "S.P4N.DETO.TYPE", "AT_Detonator", "SpellType", "Target")
     local roll = field("AT_Detonator", "SpellRoll")

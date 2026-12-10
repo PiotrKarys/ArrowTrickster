@@ -1,0 +1,22 @@
+-- Wielki final: 3 darmowe Szybkie sztuczki, bis (darmowy Prestiz), drugi zwrot w tej samej rundzie zablokowany
+-- poziom: 20
+local S = dofile("tools/offline/scen.lua")
+local R = Ext.Require("Core/Registry.lua")
+local REF = R.balance.TRICKS_DETONATOR_REFUND
+S.setup({tricks = 20, passives_on = {"AT_Tempo", "AT_Showman"}})
+local A = S.enemy("Ogr (2 efekty)", {AT_BLEEDING_I = 2, AT_POISONED_I = 2})
+local B = S.enemy("Ogr (3 efekty)", {AT_BLEEDING_I = 2, AT_POISONED_I = 2, AT_BURNING_I = 2}, {dies = "AT_DETO_D10"})
+local C = S.enemy("Ogr (3 rodziny, drugi)", {AT_BLEEDING_I = 2, AT_POISONED_I = 2, AT_BURNING_I = 2}, {pos = {20, 0, 0}, dies = "AT_DETO_D10"})
+S.turn_start()
+S.use("AT_GrandFinale", nil)
+local t = S.tricks()
+S.use("AT_Lacerating_Bleed", A, {quick = true})
+S.use("AT_Volley_BloodMist", A, {quick = true})
+S.use("AT_Split", A, {quick = true, label = "AT_Split (Szybkie, 3. darmowe) + bis w B"})
+S.expect("3 darmowe uzycia: tylko koszty bazowe (zwrot z bisu odjety)", t - S.tricks() + REF == R.balance.COST_LACERATING + R.balance.COST_VOLLEY + R.balance.COST_SPLIT, t - S.tricks() + REF)
+S.expect("bis: darmowy Prestiz w cel z najwieksza liczba efektow (B)", S.journal("bis - darmowy Prestiz w e0000002") == 1)
+S.expect("bis: zwrot za zabojstwo B", S.journal("deto_kill_refund") >= 0)
+local t2 = S.tricks()
+S.use("AT_Detonator", C, {label = "Prestiz w C (ginie, ta sama runda)"})
+S.expect("drugi zwrot w tej samej rundzie zablokowany", S.tricks() == t2 - R.balance.COST_DETONATOR, S.tricks())
+S.turn_end()

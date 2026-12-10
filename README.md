@@ -24,9 +24,9 @@
 - **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; najwyższa ranga ogranicza ruch zamiast unieruchamiać strzelca.
 - **Przetasowanie** — akcja dodatkowa odnawiająca Triki. Kolejne rangi wspierają testy ataku i zachowanie Rytmu.
 - **Przebicie** — strzała atakująca wrogów w linii; nieudany rzut obronny na Siłę może powalić cel.
-- **Prestiż** — raz na walkę teleportuje do celu z co najmniej 3 różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
+- **Prestiż** — raz na turę (zwrot Tricków za zabójstwo raz na rundę) teleportuje do celu z co najmniej 3 różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
 - **Wyparowanie** — reakcja raz na walkę po otrzymaniu obrażeń: niewidzialność i teleport od atakującego.
-- **Wielki finał** — raz na walkę przygotowuje serię Szybkich sztuczek: pierwsze trzy użycia nie mają dopłaty w Trickach, kolejne są coraz droższe.
+- **Wielki finał** — raz na walkę przygotowuje serię Szybkich sztuczek: pierwsze trzy użycia nie mają dopłaty w Trickach, kolejne są coraz droższe. Po ostatnim darmowym użyciu następuje darmowy Prestiż we wroga z największą liczbą efektów.
 
 ### Cechy i pasywki
 

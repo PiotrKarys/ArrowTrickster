@@ -60,6 +60,9 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 
 ### Poziom 10
 - [ ] Prestiż (`AT_Detonator`, `COST_DETONATOR` (3) Tricki): znacznik „Gotowy do detonacji” dopiero przy Krwawieniu + Zatruciu + Rozżarzeniu; teleport i cios (sztylet w głównej ręce), wszystkie pozostałe obrażenia naraz; zabójstwo zwraca 3 Tricki; Bis nie dokłada tiku. `!at_deto`
+- [ ] Podsumowanie tury (2026-12-10, build testowy): na koniec tury w dzienniku walki i nad głową tekst „Tura: wydane Triki X, odzyskane Y; Rytm Z (najdłuższy W); Tempo w następnej turze +N”, liczby zgodne z turą; jeśli widać tylko „Podsumowanie tury”, podmiana tekstu z serwera nie działa (zgłoś). `!at_summary`
+- [ ] Ślad Prestiżu: w buildzie testowym linie „deto-trace” w logu; w wydaniu (`-Release`) brak.
+- [ ] Prestiż raz na turę (2026-12-10): w następnej turze tej samej walki znów dostępny; dwa użycia w jednej walce rozliczają się niezależnie (cios, czyszczenie efektów); zwrot za zabójstwo najwyżej raz na rundę (drugie zabójstwo w tej samej rundzie bez zwrotu, log „zwrot juz w tej rundzie”). `!at_deto`
 - [ ] Odwrócenie uwagi (`AT_Sentinel`, przełącznik): przechwycenie ataku na sojusznika za `SENTINEL_COSTS` (2/4) Tricki; zdejmuje z atakującego **wszystkie** moje efekty (decyzja autora). `!at_sentinel`
 
 ### Poziom 11
@@ -68,6 +71,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 ### Poziom 12–20 (UnlockLevelCurve)
 - [ ] 12 Sokole oko (krytyk 19–20); 13 ostatni Numer sceniczny (okno z jedną pozycją); 14 Wyparowanie (reakcja: niewidzialność i odskok po trafieniu, raz na walkę; w ukryciu celowo nie pyta) `!at_vanish`; 17 Podwinięte rękawy (tura bez Tricków: ułatwienie na pierwszą zdolność) `!at_lasttrick`, pula 8 + premia; 18 Wielki pokaz (Cha do obrażeń po 4 zdolnościach w Show).
 - [ ] 20 Wielki finał: `FINALE_FREE_USES` (3) Szybkie sztuczki bez dopłaty w turze, potem `FINALE_COSTS` (1/4/8). `!at_finale`
+- [ ] 20 Wielki finał, bis (2026-12-10): po 3. darmowym użyciu (ok. 1,5 s po skillu) darmowy Prestiż we wroga z największą liczbą efektów w zasięgu: teleport, cios, detonacja; Triki i cooldown Prestiżu bez zmian; bez wrogów z efektami brak bisu (log „bis - brak wroga”). Drugi bis w tym samym finale się nie zdarza.
 - [ ] `!at_test live --safe` + `!at_test combo --safe` jeszcze raz na 20.
 
 ## C. Logi

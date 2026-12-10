@@ -34,7 +34,7 @@ Na poziomie 3 wybiera się Styl występu: Tempo albo Rytm (`AT_Showman`); na poz
 
 Od poziomu 4 przełącznik pozwala używać zdolności kosztujących akcję bez wydawania akcji. Koszt w Trickach rośnie w danej turze: `QUICK_COSTS` (1/2/4/8), dalej ostatnia wartość. Pasywka Zgaszone światło (`AT_ShadowArcher`) obniża końcowy koszt o `SHADOW_DISCOUNT` (1) w lekkim lub ciężkim zasłonięciu, do minimum 1. Zdolności nieobjęte listą Szybkich sztuczek, w tym Prestiż, nie są przyspieszane.
 
-Wielki finał na poziomie 20 jest akcją dodatkową raz na walkę. Do końca tury pierwsze `FINALE_FREE_USES` (3) użycia Szybkich sztuczek nie mają dopłaty; kolejne kosztują `FINALE_COSTS` (1/4/8), dalej ostatnia wartość. W trakcie finału powtórzenie zdolności nie resetuje Rytmu.
+Wielki finał na poziomie 20 jest akcją dodatkową raz na walkę. Do końca tury pierwsze `FINALE_FREE_USES` (3) użycia Szybkich sztuczek nie mają dopłaty; kolejne kosztują `FINALE_COSTS` (1/4/8), dalej ostatnia wartość. Po ostatnim darmowym użyciu następuje darmowy Prestiż (bis): bez kosztu i odnowienia, w wroga w zasięgu Prestiżu z największą liczbą efektów klasy (co najmniej jeden), bez wymogu 3 rodzin. W trakcie finału powtórzenie zdolności nie resetuje Rytmu.
 
 ## 3. Zdolności aktywne
 
@@ -50,7 +50,7 @@ Poziomy podano według bieżącej progresji i źródeł. Gwóźdź programu oraz
 | **Gwóźdź programu** | 5, ulepszenia na 7 i 11 | Akcja, `COST_AIMED` (2) Tricki i `COST_AIMED_MOVEMENT` (3) m ruchu; raz na turę. Zadaje obrażenia główną bronią dystansową z premią zależną od rangi. Ranga I i II unieruchamiają strzelca po użyciu; ranga III zamiast tego ogranicza ruch. |
 | **Przetasowanie** | 5, ulepszenia na 7 i 11 | Akcja dodatkowa, raz na turę; odnawia co najmniej 1 Trick, zależnie od modyfikatora Charyzmy. Ranga II wzmacnia testy ataku pobliskich sojuszników; ranga III sprawia, że następna zdolność w tej turze nie jest traktowana jako powtórzenie w Rytmie. |
 | **Przebicie** | 8 | Akcja, `COST_PIERCING` (2) Tricki. Atakuje wrogów w linii i zadaje obrażenia bronią dystansową. Rzut obronny na Siłę chroni przed efektami; przy niepowodzeniu cel zostaje powalony i może otrzymać losowy lekki efekt po osobnym rzucie k20 od `K20_PIERCING_DC` (10). |
-| **Prestiż** | 10 | Raz na walkę, `COST_DETONATOR` (3) Tricki, bez kosztu akcji. Wymaga co najmniej `DETONATOR_MIN_DEBUFFS` (3) różnych efektów z rodzin Krwawienia, Zatrucia, Rozżarzenia i Zguby oraz sztyletu w głównej ręce. Lua teleportuje postać do celu i uruchamia cios. Zadaje obrażenia za liczone efekty (`DETONATOR_DICE_PER_DEBUFF` (2) k`DETONATOR_DIE` (10) za rodzinę), Atut i pozostałe tiki własnych obrażeń okresowych, po czym usuwa własne efekty z celu. Zabicie ciosem zwraca `TRICKS_DETONATOR_REFUND` (3) Tricki. |
+| **Prestiż** | 10 | Raz na turę, `COST_DETONATOR` (3) Tricki, bez kosztu akcji. Wymaga co najmniej `DETONATOR_MIN_DEBUFFS` (3) różnych efektów z rodzin Krwawienia, Zatrucia, Rozżarzenia i Zguby oraz sztyletu w głównej ręce. Lua teleportuje postać do celu i uruchamia cios. Zadaje obrażenia za liczone efekty (`DETONATOR_DICE_PER_DEBUFF` (2) k`DETONATOR_DIE` (10) za rodzinę), Atut i pozostałe tiki własnych obrażeń okresowych, po czym usuwa własne efekty z celu. Zabicie ciosem zwraca `TRICKS_DETONATOR_REFUND` (3) Tricki, najwyżej raz na rundę. |
 
 ## 4. Cechy pasywne i wybory
 

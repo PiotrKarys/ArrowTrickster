@@ -173,7 +173,11 @@ end
 do
     local cmb = uuid("c")
     local A = mkAT({"AT_Bow"}, 10, 30, cmb)
+    -- 2026-12-10: zwrot raz na runde walki -> kazdy przypadek w nowej rundzie (CombatRoundStarted)
+    local rnd = 100
+    local function nextRound() rnd = rnd + 1 DISPATCH("CombatRoundStarted", cmb, rnd) end
     local function hitAndKill(delay, victimIsTarget)
+        nextRound()
         local T = mkTarget(cmb)
         T.statuses.AT_BLEEDING_I = {turns = 2, src = A.g}
         T.statuses.AT_POISONED_I = {turns = 2, src = A.g}
@@ -190,6 +194,7 @@ do
     check("Detonator: zabojstwo w 3001 ms = brak zwrotu", hitAndKill(3001, true) == 0)
     check("Detonator: zabojstwo innego celu = brak zwrotu", hitAndKill(100, false) == 0)
     -- ten sam cel dwa razy: zwrot tylko raz
+    nextRound()
     local T = mkTarget(cmb)
     T.statuses.AT_BLEEDING_I = {turns = 2, src = A.g}
     Deto.OnHit(T.g, A.g)
@@ -197,6 +202,14 @@ do
     DISPATCH("KilledBy", T.g, A.g, A.g, 0)
     DISPATCH("KilledBy", T.g, A.g, A.g, 0)
     check("Detonator: dwa KilledBy tego samego celu = jeden zwrot", calls("ApplyStatus", A.g, "AT_DETO_REFUND") - b == 1)
+    -- 2026-12-10: drugi cios i zabojstwo w tej samej rundzie = bez zwrotu; nastepna runda = zwrot
+    local T2 = mkTarget(cmb)
+    T2.statuses.AT_BLEEDING_I = {turns = 2, src = A.g}
+    Deto.OnHit(T2.g, A.g)
+    local b2 = calls("ApplyStatus", A.g, "AT_DETO_REFUND")
+    DISPATCH("KilledBy", T2.g, A.g, A.g, 0)
+    check("Detonator: drugie zabojstwo w tej samej rundzie = brak zwrotu", calls("ApplyStatus", A.g, "AT_DETO_REFUND") - b2 == 0)
+    check("Detonator: zabojstwo w nastepnej rundzie = zwrot", hitAndKill(0, true) == 1)
     -- plan obrazen dla wielu debuffow (bez limitu 7 statusow, przyciecie do ostatniego)
     check("Detonator: PlanHit(9) przycina do AT_DETO_D10_7 i oznacza over", Deto.PlanHit(9).dmg == "AT_DETO_D10_7" and Deto.PlanHit(9).over == true)
     -- tiki: DoT z 0 tur pominiety, limit kosci

@@ -206,6 +206,18 @@ for h in sorted(set(used) - set(EN)):
     err(f'loca: uchwyt uzyty w Public, brak w EN: {h}')
 for h in sorted(set(used) - set(PL)):
     err(f'loca: uchwyt uzyty w Public, brak w PL: {h}')
+# 2026-12-10 (TurnSummary): szablon tekstu czytany z Lua (Ext.Loca) - uchwyt wpisany jawnie w pliku mechaniki liczy sie jako uzyty.
+_lua_handles = set()
+for _dp, _dn, _fn in os.walk(os.path.join(ROOT, 'Mods')):
+    for _f in _fn:
+        if _f.endswith('.lua') and 'Mechanics' in _dp:
+            _lua_handles |= set(re.findall(r'"(h[0-9a-f]{8}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{12})"', open(os.path.join(_dp, _f), encoding='utf-8').read()))
+for h in sorted(_lua_handles - set(EN)):
+    err(f'loca: uchwyt z Lua (Mechanics) bez wpisu w EN: {h}')
+for h in sorted(_lua_handles - set(PL)):
+    err(f'loca: uchwyt z Lua (Mechanics) bez wpisu w PL: {h}')
+for _h in _lua_handles:
+    used.setdefault(_h, set()).add((EN.get(_h) or ('1', ''))[0] or '1')   # Lua nie podaje wersji: zgodna z EN
 for h in sorted(set(EN) - set(used)):
     err(f'loca: uchwyt w EN nieuzyty w Public: {h}')
 for h in sorted(set(PL) - set(used)):
@@ -631,6 +643,7 @@ OWNS_DATA = {
     'PiercingDebuff': lambda: any(re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r')\b', resolved(n, k) or '')
                                   for n in ENTRIES if n.startswith('AT_Piercing') for k in ('SpellSuccess', 'SpellFail')),
     'LastTrick': _owns_simple('AT_LAST_TRICK'),
+    'TurnSummary': _owns_simple('AT_TURN_SUMMARY'),   # 2026-12-10: status nakladany tylko z Lua
     # Bis (2026-12-04): +2 tury kubka w Lua; dane nakladajace lekki debuff na 2+ tury = czas poza kubkiem (podpowiedzi maja 1).
     'LongShow': lambda: _any_data(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r'),\d+,(?:[2-9]|\d\d)\)'),
     'Bow': lambda: _any_data(r'RemoveStatus\((?:SELF,)?AT_BOW_FREE\)'),
@@ -1006,6 +1019,9 @@ else:
             err(f'Lua: {rel}: plik mechaniki bez "-- OWNS: <mechanika>" w 1. linii (wyjatki: LUA_NO_OWNS)')
         if 'RegisterListener' in code and not relu.endswith('Core/Events.lua'):
             err(f'Lua: {rel}: Ext.Osiris.RegisterListener poza Core/Events.lua (listenery tylko przez Events)')
+        # 2026-12-10 (decyzja autora): przelacznik diagnostyki (slad, log, diag) nie jest wlaczony na stale - wydanie go nie wylacza.
+        for _m in re.finditer(r'^M\.((?:TRACE|DIAG|LOG)\w*)\s*=\s*true\b', code, re.M):
+            err(f'Lua: {rel}: M.{_m.group(1)} = true - przelacznik diagnostyki na stale; uzyj Log.Enabled() (wylaczone w wydaniu)')
         if '/Mechanics/' in relu and re.search(r'^[^-\n]*\bEvents\.On\(\s*"Status(?:Applied|Removed)"', src, re.M):
             err(f'Lua: {rel}: Events.On("StatusApplied/Removed") w mechanice - uzyj Events.OnStatus(kind, filtr, fn) (audyt D3)')
         declared = set(re.findall(r'\blocal\s+(?:function\s+)?([A-Za-z_]\w*)', code))

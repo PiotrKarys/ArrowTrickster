@@ -160,21 +160,21 @@ data "TargetEffect" "2459f848-ce37-419c-aeaf-065e12305109"
 // 2k10 za kazdy moj debuff bez limitu + Moc + pozostale tiki DoT-ow, czysci debuffy, zabojstwo zwraca 3 Tricki (Lua).
 // Krok 1: szybki teleport obok celu (vanilla SharedDev Spell_Target.txt:4623 Target_ShadowStrike_Instant: TeleportSource(true,true)),
 // krok 2: Lua rzuca AT_Detonator_Strike (ruch Target_PiercingThrust) -> znacznik AT_DETO_HIT -> obrazenia z Lua.
-// Sztylet: IsWeaponOfProficiencyGroup (VERIFY R1). Cooldown OncePerCombat: wzorzec SharedDev Interrupt.txt:1230.
+// Sztylet: IsWeaponOfProficiencyGroup (VERIFY R1). Cooldown OncePerTurn (decyzja autora 2026-12-10; wczesniej OncePerCombat).
 // ============================================================
 
 // Bez teleportu w danych (decyzja autora 2026-12-05, wariant (a)): teleport na wolny punkt obok celu robi Detonator.lua.
 new entry "AT_Detonator"
 type "SpellData"
 data "SpellType" "Target"
-data "Cooldown" "OncePerCombat"
+data "Cooldown" "OncePerTurn"
 data "TargetRadius" "12"
 data "TargetConditions" "Character() and not Self() and not Dead() and HasStatus('AT_DETONABLE')"
 data "RequirementConditions" "not HasStatus('AT_AIMED_ROOTED',context.Source) and IsWeaponOfProficiencyGroup('Daggers', GetItemInEquipmentSlot(EquipmentSlot.MeleeMainHand))"
 data "RequirementEvents" "OnEquip;OnUnequip"
 data "Icon" "AT_Icon_Detonator"
 data "DisplayName" "h47bf9aebg2cd1g4f42ga089g839c6f95f379;3"
-data "Description" "he9930d28g1fcfg51deg8629ga8e6f1007cec;5"
+data "Description" "he9930d28g1fcfg51deg8629ga8e6f1007cec;7"
 data "DescriptionParams" "DealDamage(2d10,Force);DealDamage(MainMeleeWeapon,MainMeleeWeaponDamageType)"
 data "TooltipDamageList" "DealDamage(2d10,Force);DealDamage(MainMeleeWeapon,MainMeleeWeaponDamageType)"
 data "PrepareSound" "Action_Prepare_Sorcerer_HoundOfIllOmen"

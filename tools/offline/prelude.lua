@@ -9,6 +9,7 @@ LOGS = {}
 MODVARS = {}
 WORLD = {host = nil, chars = {}}
 OSI_UNKNOWN = {}   -- audyt D8: Osi.X bez modelu i spoza listy OSI_NOOP (runner: FAIL atrapy)
+LOCA = {}
 SUBS = {}          -- audyt D8: Ext.Entity.Subscribe (FIRE_SUB wywoluje callbacki)
 local REQ_CACHE = {}
 
@@ -150,7 +151,7 @@ for _, n in ipairs({"UseSpell", "UseSpellAtPosition", "TogglePassive", "ApplyDam
     "RequestDelete", "RequestDeleteTemporary", "SetRelationTemporaryHostile", "TeleportToPosition", "EnterCombat", "EndTurn",
     "SetHitpointsPercentage", "AddSpell", "RemoveSpell", "AddPassive", "Equip", "CreateAt", "GetEquippedItem",
     "GetItemByTemplateInInventory", "ResolveTranslatedString", "GetDisplayName", "IsInDialog", "SpeakerIsInDialog",
-    "FindValidPosition"}) do OSI_NOOP[n] = true end
+    "FindValidPosition", "GetRotation", "SteerTo"}) do OSI_NOOP[n] = true end
 
 Osi = setmetatable({}, {__index = function(_, name)
     if OSI[name] then return OSI[name] end
@@ -220,6 +221,11 @@ Ext = {
     },
     IO = {SaveFile = function(n, c) PY_SAVE(n, c) return true end, LoadFile = function(n) return PY_LOAD(n) end},
     Math = {Random = function(a, b) return math.random(a, b) end},
+    -- 2026-12-10 (TurnSummary): podmiana tekstu uchwytu; LOCA[uchwyt] = tekst po UpdateTranslatedString
+    Loca = {
+        GetTranslatedString = function(h, fallback) return LOCA[h] or fallback or h end,
+        UpdateTranslatedString = function(h, v) LOCA[h] = v return true end,
+    },
     Entity = {
         Get = function(g) return entity(g) end,
         Subscribe = function(component, fn, ent)

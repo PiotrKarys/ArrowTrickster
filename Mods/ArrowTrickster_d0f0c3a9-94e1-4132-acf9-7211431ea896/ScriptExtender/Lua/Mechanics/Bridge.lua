@@ -64,6 +64,7 @@ M.WHITELIST = {
     at_longshow = {files = {LOGF}},
     at_lasttrick = {files = {LOGF}},
     at_finale = {files = {"AT_TurnLog.json", LOGF}},
+    at_summary = {files = {LOGF}},
     at_shadow = {files = {LOGF}},
     at_clog   = {files = {LOGF}},
     at_res    = {files = {LOGF}},                      -- Tests/Diag.lua (zasob postaci do testow recznych)
