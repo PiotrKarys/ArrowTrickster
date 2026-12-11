@@ -91,7 +91,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] Mistrzostwo trików III: rangi III Gwoździa programu i Przetasowania, ranga II znika.
 
 ### Poziom 12–20 (UnlockLevelCurve)
-- [ ] 12 Sokole oko (krytyk 19–20); 13 brak wyboru (Numer sceniczny tylko na 3 i 9); 14 Wyparowanie (reakcja: niewidzialność i odskok po trafieniu, raz na walkę; w ukryciu celowo nie pyta) `!at_vanish`; 17 Podwinięte rękawy (tura bez Tricków: ułatwienie na pierwszą zdolność) `!at_lasttrick`, pula 8 + premia; 18 Wielki pokaz (Cha do obrażeń po 4 zdolnościach w Show).
+- [ ] 12 Sokole oko (krytyk 19–20); 13 brak wyboru (Numer sceniczny tylko na 3 i 9); 14 Wyparowanie (reakcja: niewidzialność i odskok po trafieniu, raz na walkę; szczegóły: sekcja V) `!at_vanish`; 17 Podwinięte rękawy (tura bez Tricków: ułatwienie na pierwszą zdolność) `!at_lasttrick`, pula 8 + premia; 18 Wielki pokaz (Cha do obrażeń po 4 zdolnościach w Show).
 - [ ] 20 Wielki finał: `FINALE_FREE_USES` (3) Szybkie sztuczki bez dopłaty w turze, potem `FINALE_COSTS` (1/4/8). `!at_finale`
 - [ ] Prestiż, teleport za plecy (poprawka 2026-12-10): postać ląduje za plecami celu względem kierunku, w który cel patrzy, ok. 2 m, twarzą do celu, i nie robi kroku przed ciosem (ślad „deto-trace”: obrót celu, strona `facing`/zapas `behind`, odległość do celu stała). Porównanie: `!at_deto tp behind` (druga strona celu niż postać), `!at_deto tp facing` (domyślnie).
 - [ ] 20 Wielki finał, bis (2026-12-10): po 3. darmowym użyciu (ok. 1,5 s po skillu) darmowy Prestiż tylko we wroga gotowego do detonacji (znacznik „Gotowy do detonacji”, 3 z 5 rodzin; decyzja 2026-12-11) w zasięgu, z największą liczbą efektów: teleport, cios, detonacja; Triki i cooldown Prestiżu bez zmian; bez gotowego wroga bis nie odpala (log „bis - brak wroga gotowego do detonacji”). Drugi bis w tym samym finale się nie zdarza.
@@ -122,7 +122,7 @@ Przekazanie: w czacie poziom, co robiłeś i objaw, potem „czytaj logi” (age
 | Styl występu / Numer sceniczny nie pokazuje się lub tylko jeden | `SelectPassives` / `SelectorId` w progresji poz. 3, 9 |
 | Gwóźdź programu / Przetasowanie znika na 7 lub 11 | Mistrzostwo II/III: `UnlockSpell` rangi i `PassivesRemoved` poprzedniej |
 | Prestiż bez znacznika / bez zwrotu Trików | mniej niż 3 z 5 rodzin DoT od AT (Zguba i Okaleczenie się nie liczą); okno 3 s po zabójstwie |
-| Odwrócenie uwagi / Wyparowanie nie przechwytuje | niewidzialna postać bez `InterruptWhileInvisible` (Wyparowanie celowo); zasięg reakcji (R10) |
+| Odwrócenie uwagi nie przechwytuje | niewidzialna postać bez `InterruptWhileInvisible` (Wyparowanie ma już flagę, od 2026-12-11); zasięg reakcji (R10) |
 | Poziomy 13–20 niedostępne | UnlockLevelCurve wyłączony lub niżej w kolejności |
 | `at_test` odmawia | brak `--safe`/zgody w czacie; „test już trwa”; brak postaci hosta |
 | Cokolwiek podejrzane po teście | `!at_spawn clear`, `!at_watch off`, wczytaj save sprzed testu |
@@ -201,3 +201,13 @@ Komenda `!at_force` (nie zmienia rozgrywki, tylko build testowy; most: `bridge.p
 - [ ] **VERIFY pudło:** trafienie przy włączonym pudle = tylko 2 × k20 = 20 (0,25%); jeśli pudła nie ma w ogóle, status nie działa (sprawdź `!at_snap`, czy `AT_TEST_MISS` jest na postaci).
 - [ ] **Odwrócenie uwagi / As przy ataku okazyjnym** (postać AT z **bronią wręcz** w dłoni: warunek `Interrupt_AttackOfOpportunity` ma `not WieldingWeapon('Ammunition', ..., context.Source)` (Shared `Interrupt.txt:451`), więc z łukiem w ręku reakcji prawdopodobnie nie będzie; VERIFY; przełącznik reakcji „Atak okazyjny” włączony, reakcja dostępna): `!at_spawn 1`, potem `!at_force oa [dystans]` (domyślnie 9 m). Manekin jest przenoszony 1,2 m od postaci i po 1 s wysyłany ruchem poza zasięg. Zaliczone: log `force oa: postać ... użyła ...` (atak okazyjny) i dziennik walki (`!at_clog on`). Do testu Asa: najpierw `!at_force miss once`, żeby atak okazyjny chybił; do testu Odwrócenia uwagi: sojusznik w zasięgu, reakcja zjedzona.
 - [ ] **VERIFY oa:** czy ruch skryptowy `CharacterMoveToPosition` (poza turą manekina) wyzwala `OnLeaveAttackRange`. Jeśli brak reakcji: **ręcznie** zmuś manekina do ruchu własną turą, np. czar Rozkaz „Uciekaj” (Command: Flee) albo zaklęcie przesuwające wroga; sprawdź też `IsInDangerOfAttackOfOpportunity` (Osiris, `story_header.div:306`). Po teście `!at_spawn clear`, `!at_force off`.
+
+## V. Wyparowanie, niewidzialność twarda (W2, decyzja autora 2026-12-11)
+Status `AT_VANISHED` bez `SG_Invisible`, +`VANISH_STEALTH_BONUS` (20) do Skradania się, czas `VANISH_TURNS` (2) tury, zdejmuje go atak (`OnAttack`) lub szkodliwy czar; teleport bez zmian. Wszystko w danych, Lua tylko teleportuje. Próba: manekin z `!at_spawn 1`, reakcja po trafieniu (albo `!at_vanish sim`, tylko na save'ie testowym).
+- [ ] **VERIFY Dispel Magic:** rozproszenie magii na postaci nie zdejmuje `AT_VANISHED` (status bez `SG_Invisible`; jeśli zdejmuje, dispel działa po innej grupie lub typie).
+- [ ] **VERIFY See Invisibility / Faerie Fire / WET:** Widzenie niewidzialnego, Ognie czarodziejskie i mokry (WET) wroga nie ujawniają ani nie zdejmują niewidzialności.
+- [ ] **VERIFY AI:** wróg nie celuje w niewidzialnego łucznika (ani zasięgiem, ani atakiem okazyjnym); szansa wykrycia po zbliżeniu się wroga przy +20 do Skradania się (czy `DetectDisturbancesBlock` wystarcza).
+- [ ] **VERIFY pierwszy strzał:** czy pierwszy strzał z niewidzialności ma ułatwienie (`Advantage(AttackRoll)`) przed zdjęciem statusu, czy status znika zanim rzut dostaje ułatwienie.
+- [ ] **VERIFY czas:** bez ataku status znika po 2 turach (limit `VANISH_TURNS`); atak lub szkodliwy czar zdejmuje go wcześniej; skill pomocniczy (nieszkodliwy) go nie zdejmuje.
+- [ ] **VERIFY reakcje:** Strażnik mroku i inne przerwania działają przy niewidzialności (`InterruptWhileInvisible`); reakcja Wyparowania pyta o decyzję także w ukryciu.
+- [ ] **VERIFY koniec walki:** `OnCombatEnded` zdejmuje status; brak śladów G9 w logu (`vanish: koniec niewidzialnosci` nie powinno się pojawiać).

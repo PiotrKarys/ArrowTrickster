@@ -2,19 +2,19 @@
 // Arrow Trickster (budowa od zera, klasa 1-20 wg docs/projekt_progresji.md v6, 2026-12-02). Zrodlo: tools/stats_src (gen_registry -> Public).
 // Listy SpellId tylko makrami SPELLID_OR / NAMES (tools/gen_registry.py). "Moj debuff" i Moc w Lua (D8): w danych tylko zdarzenie AT_MOC_EV.
 
-// Znikajacy lucznik (poz. 14): niewidzialnosc do konca tury atakujacego (Lua, G9) albo do strzalu / skilla. Kopia vanilli (INVISIBLE).
+// Znikajacy lucznik (poz. 14): niewidzialnosc "twarda" (decyzja autora 2026-12-11, W2): do nastepnego ataku postaci (OnAttack / szkodliwy czar), maks. VANISH_TURNS tur (czas nadaje AT_Vanish_Step). Bez SG_Invisible: czary wykrywajace niewidzialnosc (See Invisibility, Faerie Fire, WET) dzialaja po tej grupie, wiec jej nie zdejmuja. Wzorzec: HIDE_IN_PLAIN_SIGHT (Skill(Stealth,10)), Status_SNEAKING (OnAttack).
 
 new entry "AT_VANISHED"
 type "StatusData"
 data "StatusType" "INVISIBLE"
 data "DisplayName" "hc785f24cgc8f5g43eegaa30g98400cafa931;1"
-data "Description" "h8bd64a2cgc09eg49bdgb667gde6b61209aca;5"
+data "Description" "h8bd64a2cgc09eg49bdgb667gde6b61209aca;6"
 data "Icon" "AT_Icon_Vanish"
 data "StackId" "AT_VANISHED"
 data "StackPriority" "4"
-data "Boosts" "IgnoreLeaveAttackRange; Invisibility(); Advantage(AttackRoll); DetectDisturbancesBlock(true);"
+data "Boosts" "IgnoreLeaveAttackRange; Invisibility(); Advantage(AttackRoll); DetectDisturbancesBlock(true); Skill(Stealth, 20)"
 data "StatusPropertyFlags" "UnavailableInActiveRoll;ExcludeFromPortraitRendering"
-data "RemoveEvents" "OnSpellCast;OnCombatEnded"
-data "RemoveConditions" "(IsStatusEvent(StatusEvent.OnSpellCast) and not HasSpellFlag(SpellFlags.Invisible)) or not IsStatusEvent(StatusEvent.OnSpellCast)"
-data "StatusGroups" "SG_Invisible;SG_RemoveOnRespec"
+data "RemoveEvents" "OnAttack;OnSpellCast;OnCombatEnded"
+data "RemoveConditions" "IsStatusEvent(StatusEvent.OnAttack) or (IsStatusEvent(StatusEvent.OnSpellCast) and HasSpellFlag(SpellFlags.Harmful)) or IsStatusEvent(StatusEvent.OnCombatEnded)"
+data "StatusGroups" "SG_RemoveOnRespec"
 data "StatusEffect" "84be28b3-6fdf-4b62-86e2-1f3b333aab81"

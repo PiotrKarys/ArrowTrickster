@@ -231,22 +231,38 @@
     },
     {
       "uchwyt": "h60fe1689gfa34g443bg89c3g0711fd8a9545",
-      "opis": "status Znikniecie: dystans teleportu",
+      "opis": "przerwanie Wyparowanie: dystans teleportu, czas i premia do Skradania",
       "en": [
-        "teleport {VANISH_TELEPORT_DIST}m away"
+        "teleport {VANISH_TELEPORT_DIST}m away",
+        "(max. {VANISH_TURNS} turns), grants +{VANISH_STEALTH_BONUS} to Stealth"
       ],
       "pl": [
-        "teleportuj się {VANISH_TELEPORT_DIST} m od atakującego"
+        "teleportuj się {VANISH_TELEPORT_DIST} m od atakującego",
+        "(maks. {VANISH_TURNS} tury), daje +{VANISH_STEALTH_BONUS} do Skradania się"
+      ]
+    },
+    {
+      "uchwyt": "h8bd64a2cgc09eg49bdgb667gde6b61209aca",
+      "opis": "status Wyparowanie: premia do Skradania, maks. czas",
+      "en": [
+        "+{VANISH_STEALTH_BONUS} to Stealth",
+        "after {VANISH_TURNS} turns"
+      ],
+      "pl": [
+        "+{VANISH_STEALTH_BONUS} do Skradania się",
+        "po {VANISH_TURNS} turach"
       ]
     },
     {
       "uchwyt": "hdb528253ge160g42edga53dg7b5e8666be07",
       "opis": "Znikniecie: koszt w trikach",
       "en": [
-        "reaction and {COST_VANISH} Trick to"
+        "reaction and {COST_VANISH} Trick to",
+        "+{VANISH_STEALTH_BONUS} to Stealth"
       ],
       "pl": [
-        "reakcji i {COST_VANISH} triku, by"
+        "reakcji i {COST_VANISH} triku, by",
+        "+{VANISH_STEALTH_BONUS} do Skradania się"
       ]
     },
     {

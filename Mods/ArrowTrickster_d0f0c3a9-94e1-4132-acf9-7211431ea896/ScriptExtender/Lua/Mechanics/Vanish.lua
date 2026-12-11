@@ -6,9 +6,8 @@
 -- API (wzorce vanilla Osiris): FindValidPosition(x, y, z, promien, obiekt, 0) -> x, y, z (Gustav Act1b_CRE_Brewery.txt:197),
 -- TeleportToPosition(obj, x, y, z, "", 0, 0, 0, 0, 1) (Act1b_CRE_Brewery.txt:199), GetPosition (Core/Util.lua U.Position).
 -- VERIFY (S6): czy SE zwraca parametry wyjsciowe FindValidPosition jako wyniki; zachowanie na krawedziach, scianach, wysokosciach.
--- G9 (decyzja autora 2026-11-30): niewidzialnosc trwa 1 ture: schodzi na koniec tury atakujacego, ktory wywolal reakcje
--- (TurnEnded, Act1_CHA_LaezelRecruit.txt:1000); zapas: na poczatku nastepnej tury lucznika (TurnStarted, :1016), np. po wczytaniu
--- save'a w trakcie tury wroga (stan tylko w pamieci). Nadal znika wczesniej przy strzale lub skillu (dane: RemoveEvents OnSpellCast).
+-- Wyparowanie W2 (decyzja autora 2026-12-11): niewidzialnosc "twarda" w danych (Status_INVISIBLE.txt: bez SG_Invisible, zdejmuje ja atak
+-- lub szkodliwy czar, maks. VANISH_TURNS tur z AT_Vanish_Step). Tu NIE MA ponownego nakladania ani zdejmowania AT_VANISHED (dawny mechanizm G9 usuniety).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
@@ -41,28 +40,9 @@ end
 M.ANGLES = {0, math.pi / 2, -math.pi / 2, math.pi / 4, -math.pi / 4}
 
 -- ---------------------------------------------------------------- gra
-local stats = {marks = 0, teleports = 0, noAttacker = 0, noSpot = 0, expired = 0}
+local stats = {marks = 0, teleports = 0, noAttacker = 0, noSpot = 0}
 local pending = {}
-local untilEndOf = {}   -- G9: postac lucznika -> GUID atakujacego, na ktorego koniec tury schodzi niewidzialnosc
 local last = {}
-
--- P6 (2026-12-08, 05 §2 poz. 8): pamiec G9 nie przechodzi do nastepnej walki. Niewidzialnosc zdejmuja dane
--- (RemoveEvents OnCombatEnded, Status_INVISIBLE.txt:16), wiec wpisy untilEndOf sa po walce nieaktualne.
--- char = nil -> wszyscy (CombatEnded); char -> tylko ta postac (LeftCombat). Zwraca liczbe usunietych wpisow.
-function M.ClearMemory(why, char)
-    local n = 0
-    if char ~= nil then
-        local g = U.Guid(char)
-        if g ~= nil and untilEndOf[g] ~= nil then untilEndOf[g] = nil n = 1 end
-    else
-        for g in pairs(untilEndOf) do untilEndOf[g] = nil n = n + 1 end
-    end
-    if n > 0 then Log.Info(("vanish: czyszczenie po walce (%s), wpisow %d"):format(tostring(why), n)) end
-    return n
-end
--- Testy state (jak Power.NoteApplied): zapis i odczyt wpisu G9 bez gry.
-function M.NoteUntilEndOf(g, attacker) untilEndOf[g] = attacker end
-function M.UntilEndOf(g) return untilEndOf[g] end
 
 function M.Stats()
     local o = {}
@@ -112,37 +92,9 @@ Events.OnStatus("StatusApplied", {M.FROM, M.VANISHED}, function(obj, status, cau
             stats.noAttacker = stats.noAttacker + 1
             return Log.Warn("vanish: niewidzialnosc bez znanego atakujacego - bez teleportu", g)
         end
-        if p.attacker ~= "sim" then M.NoteUntilEndOf(g, p.attacker) end
         M.TeleportAway(obj, p.x, p.y, p.z, "reakcja")
     end
 end)
-
--- G9: zdjecie niewidzialnosci po 1 turze.
-function M.Expire(char, why)
-    local g = U.Guid(char)
-    untilEndOf[g] = nil
-    if not U.HasStatus(char, M.VANISHED) then return false end
-    U.Osi("RemoveStatus", char, M.VANISHED)
-    stats.expired = stats.expired + 1
-    TC.Journal("vanish_expire", g, {why = why})
-    Log.Info("vanish: koniec niewidzialnosci (" .. tostring(why) .. ")", g)
-    return true
-end
-
-Events.On("TurnEnded", function(char)
-    local a = U.Guid(char)
-    for g, attacker in pairs(untilEndOf) do
-        if attacker == a then M.Expire(g, "koniec tury atakujacego") end
-    end
-end)
-
-Events.On("TurnStarted", function(char)
-    if TC.IsAT(char) and U.HasStatus(char, M.VANISHED) then M.Expire(char, "poczatek tury lucznika") end
-end)
-
--- P6 (2026-12-08, 05 §2 poz. 8): koniec walki czysci pamiec G9 (LeftCombat = per postac, CombatEnded = wszyscy).
-Events.On("LeftCombat", function(char) M.ClearMemory("LeftCombat", char) end)
-Events.On("CombatEnded", function() M.ClearMemory("CombatEnded") end)
 
 -- ---------------------------------------------------------------- konsola: !at_vanish [sim]
 -- sim = niewidzialnosc + teleport 3 m tak, jakby atakujacy stal 1 m na -X od postaci (proba bez walki).
@@ -154,7 +106,7 @@ Events.Command("at_vanish", function(arg)
         local x, y, z = U.Position(char)
         if x ~= nil then
             pending[g] = {attacker = "sim", x = x - 1, y = y, z = z, t = now()}
-            U.Osi("ApplyStatus", char, M.VANISHED, -1.0, 1, char)
+            U.Osi("ApplyStatus", char, M.VANISHED, R.balance.VANISH_TURNS * 6.0, 1, char)
         end
     end
     local amount, max = U.GetResource(char)

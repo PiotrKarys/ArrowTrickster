@@ -149,3 +149,6 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 
 ## 2026-12-11: Gwóźdź programu bez rang kary
 - **Stałe -1 do trafienia (`SKILL_ATTACK_PENALTY`, pasywka `AT_Moc`) na wszystkich rangach Gwoździa; rangi różnią się tylko obrażeniami (2k8/3k8/4k8).** Klucz `AIMED_I_ATTACK_PENALTY` usunięty (dodatkowa kara rangi I wycięta z `AT_Mastery_I`). Kara jest widoczna w opisie Atutu.
+
+## 2026-12-11: Wyparowanie, niewidzialność twarda (W2)
+- **Niewidzialność do następnego ataku postaci (atak lub szkodliwy czar; limit `VANISH_TURNS` = 2 tury), +`VANISH_STEALTH_BONUS` (20) do Skradania się, odporność na zdjęcie (Dispel Magic, See Invisibility, Faerie Fire, WET) wyłącznie w danych: `AT_VANISHED` bez `SG_Invisible`.** Teleport i koszt bez zmian. Usunięty mechanizm G9 w `Vanish.lua` (zdejmowanie na koniec tury atakującego); przerwanie ma `InterruptWhileInvisible`. VERIFY w grze: sekcja V checklisty.

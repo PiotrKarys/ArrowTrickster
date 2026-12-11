@@ -644,7 +644,7 @@ T.Add("live", {id = "L4.VANISH", name = "Znikajacy lucznik: niewidzialnosc, tele
                 pos = savePos(ctx)
                 dA0 = U.Distance(ctx.char, d)
                 ctx:Apply(d, "AT_VANISH_FROM", 0)                                     -- to, co naklada przerwanie (zrodlo = obronca)
-                U.Osi("ApplyStatus", ctx.char, "AT_VANISHED", -1.0, 1, ctx.char)     -- to, co naklada AT_Vanish_Step
+                U.Osi("ApplyStatus", ctx.char, "AT_VANISHED", R.balance.VANISH_TURNS * 6.0, 1, ctx.char)     -- to, co naklada AT_Vanish_Step
                 ctx:Wait(1500, function()
                     local inv = U.HasStatus(ctx.char, "AT_VANISHED")
                     ctx:Check("L4.VANISH.INVISIBLE", "niewidzialnosc", inv, "jest", yn(inv))

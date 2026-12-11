@@ -237,11 +237,16 @@ T.Add("static", {id = "S.P3N.VANISH", name = "Znikajacy lucznik (poz. 14): przer
     checkField(ctx, "S.P3N.VANISH.FIRST_INVIS", "AT_Vanish_Step", "SpellProperties", {"ApplyStatus(AT_VANISHED"})
     checkField(ctx, "S.P3N.VANISH.FLAG", "AT_Vanish_Step", "SpellFlags", {"Invisible"})
     local re = s(field(VAN.VANISHED, "RemoveEvents"))
-    ctx:Check("S.P3N.VANISH.NO_ONDAMAGE", "AT_VANISHED nie znika od obrazen (D5)", not contains(re, "OnDamage") and contains(re, "OnSpellCast"), "OnSpellCast, bez OnDamage", re)
+    ctx:Check("S.P3N.VANISH.NO_ONDAMAGE", "AT_VANISHED nie znika od obrazen (D5, W2)", not contains(re, "OnDamage") and contains(re, "OnAttack") and contains(re, "OnSpellCast"), "OnAttack;OnSpellCast, bez OnDamage", re)
+    local sg = s(field(VAN.VANISHED, "StatusGroups"))
+    ctx:Check("S.P3N.VANISH.NO_SG_INVISIBLE", "AT_VANISHED bez SG_Invisible (odpornosc na See Invisibility, Faerie Fire, WET: W2)", not contains(sg, "SG_Invisible"), "bez SG_Invisible", sg)
+    checkField(ctx, "S.P3N.VANISH.STEALTH", VAN.VANISHED, "Boosts", {"Invisibility()", "Skill(Stealth, " .. R.balance.VANISH_STEALTH_BONUS .. ")"})
+    checkField(ctx, "S.P3N.VANISH.DURATION", "AT_Vanish_Step", "SpellProperties", {"ApplyStatus(AT_VANISHED,100," .. R.balance.VANISH_TURNS .. ")"})
+    checkField(ctx, "S.P3N.VANISH.INTERRUPT_FLAG", "AT_Interrupt_Vanish", "InterruptFlags", {"InterruptWhileInvisible"})
     ctx:Check("S.P3N.VANISH.INTERNAL", "AT_Vanish_Step = wewnetrzny", TC.Classify("AT_Vanish_Step").kind == "internal", "internal", s(TC.Classify("AT_Vanish_Step").kind))
     ctx:Check("S.P3N.VANISH.PROG", "poz. 14: AT_VanishingArcher (nie 9)", K.passiveAt(14, "AT_VanishingArcher") and not K.passiveAt(9, "AT_VanishingArcher"), "tak",
         table.concat((PD.levels[14] or {}).passivesAdded or {}, ","))
-    ctx:Check("S.P3N.VANISH.EXPIRE", "Vanish.Expire (1 tura, G9)", type(VAN.Expire) == "function", "funkcja", type(VAN.Expire))
+    ctx:Check("S.P3N.VANISH.NO_G9", "G9 usuniete: brak Vanish.Expire / ClearMemory (W2, bez Lua)", VAN.Expire == nil and VAN.ClearMemory == nil, "brak", type(VAN.Expire) .. "/" .. type(VAN.ClearMemory))
     done()
 end})
 
@@ -681,23 +686,7 @@ T.Add("static", {id = "S.P5N.AUDIT", name = "audyt: bieglosci, pula z modow, kro
 end})
 
 -- ================================================================ P6 (2026-12-08): pamiec i log po walce
--- 05 §2 poz. 8: Vanish.untilEndOf (G9) i poz. 9: Sentinel nadwyzka kosztu (brak Trickow = pobrane mniej + WARN).
-T.Add("state", {id = "ST.P6.VANISH", name = "Znikanie: pamiec G9 czyszczona po walce (P6, 05 §2 poz. 8)", layer = "L2", run = function(ctx, done)
-    VAN.ClearMemory("test")
-    VAN.NoteUntilEndOf("archer1", "attacker1")
-    VAN.NoteUntilEndOf("archer2", "attacker2")
-    ctx:Check("ST.P6.VANISH.SET", "wpisy G9 zapisane (2 postacie)", VAN.UntilEndOf("archer1") == "attacker1" and VAN.UntilEndOf("archer2") == "attacker2",
-        "attacker1/attacker2", s(VAN.UntilEndOf("archer1")) .. "/" .. s(VAN.UntilEndOf("archer2")))
-    local one = VAN.ClearMemory("LeftCombat", "archer1")
-    ctx:Check("ST.P6.VANISH.LEFT", "LeftCombat czysci tylko te postac", one == 1 and VAN.UntilEndOf("archer1") == nil and VAN.UntilEndOf("archer2") == "attacker2",
-        "1, archer1 nil, archer2 zostaje", ("%d, %s, %s"):format(one, s(VAN.UntilEndOf("archer1")), s(VAN.UntilEndOf("archer2"))))
-    local all = VAN.ClearMemory("CombatEnded")
-    ctx:Check("ST.P6.VANISH.END", "CombatEnded czysci wszystkich", all == 1 and VAN.UntilEndOf("archer2") == nil, "1, archer2 nil",
-        ("%d, %s"):format(all, s(VAN.UntilEndOf("archer2"))))
-    local zero = VAN.ClearMemory("test")
-    ctx:Check("ST.P6.VANISH.IDLE", "drugie czyszczenie nic nie robi (idempotentne)", zero == 0, 0, zero)
-    done()
-end})
+-- 05 §2 poz. 9 (poz. 8 Vanish.untilEndOf usunieto: W2 2026-12-11): Sentinel nadwyzka kosztu (brak Trickow = pobrane mniej + WARN).
 
 T.Add("state", {id = "ST.P6.SENTINEL", name = "Straznik: nadwyzka kosztu bez Trickow (P6, 05 §2 poz. 9)", layer = "L2", run = function(ctx, done)
     -- {nazwa, amount (Tricki), extra (nadwyzka), paid (pobrane), short (zabraklo)}
