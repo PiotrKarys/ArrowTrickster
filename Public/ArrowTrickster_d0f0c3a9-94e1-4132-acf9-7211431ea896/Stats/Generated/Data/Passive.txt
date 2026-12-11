@@ -148,13 +148,6 @@ data "Properties" "Highlighted"
 
 // Oklaski (wybor B) odblokowuja tez aktywne Podniesienie kurtyny (decyzja autora 2026-12-11; pasywka AT_Curtain usunieta). Wzorzec: widoczna
 // pasywka z UnlockSpell w Boosts = AT_LongShow -> UnlockSpell(AT_TakeABow). PW i koszt: Spell_Shout.txt AT_Curtain_Active, logika Mechanics/Shield.lua (OnCurtain).
-// Zgodnosc ze starymi save'ami (2026-12-11): dawna pasywka Kurtyny (wybor B). Pusty, ukryty wpis bez efektow, bo save z nia na
-// postaci wysypywal gre przy wczytaniu; Mechanics/Shield.lua zdejmuje ja po wczytaniu. Nie ma jej w zadnej liscie ani progresji.
-new entry "AT_Curtain"
-type "PassiveData"
-data "DisplayName" "h7b67e0bcgaf8cg4cf2ga38agca598583f3da;1"
-data "Properties" "IsHidden"
-
 new entry "AT_Audience"
 type "PassiveData"
 data "DisplayName" "h3da80630ga9ebg5a35gae3ag79780f339695;3"

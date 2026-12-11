@@ -356,11 +356,9 @@ T.Add("live", {id = "L2.AIMED", name = "Wymierzony: koszt 2, bez statusow ruchu 
             local a, sn = ctx:Tricks(), snap()
             ctx:Cast(sp, d, CAST_MS, function(_, _, fired)
                 fired = T.Fired(fired, sp)
-                local legacy = U.HasStatus(ctx.char, "AT_AIMED_ROOTED") or U.HasStatus(ctx.char, "AT_AIMED_SLOWED")
                 ctx:Check("L2.AIMED.CASTABLE", "rzucalny (" .. sp .. ")", #fired > 0 or ctx:Tricks() == a - 2, "rzut", ("zdarzenia %d, Tricki %s"):format(#fired, s(ctx:Tricks())))
                 ctx:CheckCost("L2.AIMED.COST", "koszt 2", ctx:Tricks() == a - 2, a - 2, ctx:Tricks())
                 balance(ctx, "L2.AIMED.NO_REFUND", "bilans -2 (czysty cel)", a - 2, sn)
-                ctx:Check("L2.AIMED.NO_SELF_STATUS", "bez statusow ruchu na sobie (" .. sp .. "; decyzja 2026-12-11)", not legacy, "brak", yn(legacy))
                 ctx:Skip("L2.AIMED.ONCE_PER_TURN", "drugi raz w turze zablokowany",
                     "Osi.UseSpell omija Cooldown; dane: S.COOLDOWN.*; prawdziwa sciezka: !at_watch (cooldown OK / ZLA BLOKADA)")
                 ctx:Unforce()

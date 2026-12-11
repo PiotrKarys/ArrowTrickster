@@ -1,8 +1,7 @@
 -- live/combo (flaky), 2026-12-11: zachowanie silnika, ktorego atrapa offline nie pokaze. Kazdy przypadek oprocz PASS/FAIL zapisuje
 -- surowe pomiary (ctx:Measure -> AT_TestReport.json "measurements" + linia "measure <id> {json}" w AT_ScriptLog.txt).
 -- Przypadki (L6.*):
---   L6.MOVE         ruch maks./biezacy po Gwozdziu I/II/III (decyzja autora 2026-12-11: tylko koszt 3 m biezacego ruchu, maks. bez zmian,
---                   brak AT_AIMED_ROOTED/SLOWED) i pelny ruch na starcie nastepnej tury; rasa, Obciazenie, boosty (docs/plan/nocne_ruch_diagnoza.md).
+--   L6.MOVE         ruch maks./biezacy po Gwozdziu I/II/III (decyzja autora 2026-12-11: tylko koszt 3 m biezacego ruchu, maks. bez zmian) i pelny ruch na starcie nastepnej tury; rasa, Obciazenie, boosty (docs/plan/nocne_ruch_diagnoza.md).
 --   L6.BOW_ZERO     Uklon przy 0 Trikow (blad z gry 2026-12-11): warstwy kosztu, rzut skilla; wariant akcja dostepna / akcja zuzyta.
 --   L6.ENCORE       bis Wielkiego finalu: cel niegotowy (2 DoT + Zguba) = brak bisu; cel gotowy (3 rodziny DoT) = Prestiz w ten cel.
 --   L6.AIMED_KILL   Gwozdz zabija -> cooldown zdjety (tryb remove) + stan ruchu po resecie i po drugim rzucie.
@@ -172,11 +171,7 @@ T.Add("live", {id = "L6.MOVE", name = "Ruch: Gwozdz I/II/III kosztuje 3 m biezac
                     ctx:Unforce()
                     if not ok then ctx:Skip(id, rank, why) return nxt() end
                     local after = O.Movement(ctx.char, true)
-                    ctx:Measure("L6.MOVE", {label = rank .. ": przed i po rzucie (UseSpell nie pobiera ruchu? VERIFY)", before = before, after = after,
-                        legacyStatuses = selected(ctx.char, {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"})})
-                    local legacy = selected(ctx.char, {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"})
-                    ctx:Check(id .. ".NO_STATUS", rank .. ": brak statusow ruchu na strzelcu (decyzja 2026-12-11)", #legacy == 0, "brak",
-                        #legacy == 0 and "brak" or table.concat(legacy, ","))
+                    ctx:Measure("L6.MOVE", {label = rank .. ": przed i po rzucie (UseSpell nie pobiera ruchu? VERIFY)", before = before, after = after})
                     ctx:Check(id .. ".MAX", rank .. ": ruch maks. bez zmian po rzucie", num(after.max) ~= nil and num(after.max) == num(before.max),
                         s(before.max), s(after.max))
                     local cost = R.balance.COST_AIMED_MOVEMENT

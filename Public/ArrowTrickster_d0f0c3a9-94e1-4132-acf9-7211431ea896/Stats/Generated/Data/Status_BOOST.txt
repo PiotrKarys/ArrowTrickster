@@ -375,15 +375,6 @@ data "StackType" "Overwrite"
 data "StatusPropertyFlags" "InitiateCombat"
 data "StatusGroups" "SG_Condition"
 
-// Zgodnosc ze starymi save'ami (2026-12-11): dawny przelacznik Szybkich sztuczek. Pusty wpis, bo save z tym statusem na postaci
-// wysypywal gre przy wczytaniu; Mechanics/QuickTricks.lua zdejmuje go po wczytaniu. Nic go nie naklada.
-new entry "AT_QUICK_ON"
-type "StatusData"
-data "StatusType" "BOOST"
-data "DisplayName" "hba199946gf356g40d8ga663g30b1f99287aa;1"
-data "StackId" "AT_QUICK_ON"
-data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-
 new entry "AT_SHOCK_DISADV"
 type "StatusData"
 data "StatusType" "BOOST"
@@ -523,24 +514,6 @@ data "Icon" "AT_Icon_Aimed"
 data "StackId" "AT_AIMED_RESET"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisablePortraitIndicator;IgnoreResting"
-
-// Zgodnosc ze starymi save'ami (decyzja autora 2026-12-11: Gwozdz kosztuje tylko 3 m biezacego ruchu, bez unieruchomienia i
-// spowolnienia). Dawne statusy AT_AIMED_ROOTED / AT_AIMED_SLOWED to puste wpisy, bo save z nimi na postaci wysypywal gre przy
-// wczytaniu; Mechanics/AimedReset.lua zdejmuje je po wczytaniu. Nic ich nie naklada.
-
-new entry "AT_AIMED_ROOTED"
-type "StatusData"
-data "StatusType" "BOOST"
-data "DisplayName" "hb3a9aedcgbea3g4fbbga313g615aa7d13888;1"
-data "StackId" "AT_AIMED_ROOTED"
-data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-
-new entry "AT_AIMED_SLOWED"
-type "StatusData"
-data "StatusType" "BOOST"
-data "DisplayName" "he2d8fc81g8202g4e91g9746g429b9e44f825;1"
-data "StackId" "AT_AIMED_SLOWED"
-data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
 
 new entry "AT_SLEIGHT_CHEER"
 type "StatusData"

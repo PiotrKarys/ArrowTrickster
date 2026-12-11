@@ -245,7 +245,7 @@ do
     DISPATCH("UsingSpell", H.g, "AT_Detonator", "", "", 0); DISPATCH("CastedSpell", H.g, "AT_Detonator", "", "", 0)
     check("Uklon: Detonator (nawet z Szybkimi) nie zjada AT_BOW_FREE", H.statuses.AT_BOW_FREE ~= nil)
     check("Uklon: Bow.Consumes(Detonator) = false", Bow.Consumes(TC.Classify("AT_Detonator")) == false)
-    -- Uklon ze statusem AT_QUICK_ON w turze: skill zjada Uklon raz, drugi skill nie ma Uklonu
+    -- Uklon w turze: skill zjada Uklon raz, drugi skill nie ma Uklonu
     DISPATCH("UsingSpell", H.g, sp, "", "", 0); DISPATCH("CastedSpell", H.g, sp, "", "", 0)
     check("Uklon: pierwszy skill zjada AT_BOW_FREE", H.statuses.AT_BOW_FREE == nil)
     local st = TC.Get(H.g)

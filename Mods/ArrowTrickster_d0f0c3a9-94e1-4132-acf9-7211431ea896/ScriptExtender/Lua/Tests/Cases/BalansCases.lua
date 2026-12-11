@@ -228,20 +228,6 @@ T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez o
     ctx:Check("S.BAL.BIS.CHOICE_B", "wybor B: 2 pasywki (Oklaski, Bis)", b == "AT_Audience,AT_LongShow", "AT_Audience,AT_LongShow", b)
     local pl = table.concat((R.choices.B or {}).poziomy or {}, ",")
     ctx:Check("S.BAL.BIS.CHOICE_B_LEVELS", "wybor B: poziomy 3 i 9 (bez 13)", pl == "3,9", "3,9", pl)
-    local oldCurtain = "AT_" .. "Curtain"   -- usunieta pasywka (decyzja 2026-12-11; nazwa skladana jak wyzej)
-    -- Od 2026-12-11 wieczorem: pusty, ukryty wpis zgodnosci ze starymi save'ami (save z ta pasywka wysypywal gre); bez Boosts.
-    local oc = Ext.Stats.Get(oldCurtain)
-    -- w grze Properties to tablica flag (np. {"IsHidden"}), offline tekst: splaszczamy oba
-    local function flat(v)
-        if type(v) ~= "table" and type(v) ~= "userdata" then return tostring(v or "") end
-        -- tablica flag ({"IsHidden"}) albo zbior ({IsHidden = true}): bierzemy wartosci z kluczy liczbowych i nazwy z pozostalych
-        local t, ok = {}, pcall(function()
-            for k, x in pairs(v) do t[#t + 1] = type(k) == "number" and tostring(x) or tostring(k) end
-        end)
-        return ok and table.concat(t, ";") or tostring(v)
-    end
-    local stub = oc == nil or ((oc.Boosts == nil or flat(oc.Boosts) == "") and flat(oc.Properties):find("IsHidden") ~= nil)
-    ctx:Check("S.BAL.BIS.NO_CURTAIN_PASSIVE", "stara pasywka " .. oldCurtain .. " tylko jako pusty ukryty wpis", stub, "pusty/ukryty", oc and ("Boosts=" .. flat(oc.Boosts) .. " Properties=" .. flat(oc.Properties)) or "brak")
     done()
 end})
 

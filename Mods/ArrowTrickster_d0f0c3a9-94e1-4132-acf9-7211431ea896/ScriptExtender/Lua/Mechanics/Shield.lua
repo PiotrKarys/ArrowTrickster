@@ -413,16 +413,9 @@ function M.Resubscribe()
     subscribed, subFailed, base = {}, {}, {}
 end
 
--- Zgodnosc ze starymi save'ami (2026-12-11): pasywka AT_Curtain (dawny wybor B) zostala w statach jako pusty, ukryty wpis
--- (tools/stats_src/Passive.txt), bo save z nia na postaci wysypywal gre przy wczytaniu; tu ja zdejmujemy.
-M.LEGACY_PASSIVE = "AT_Curtain"
 Events.On("LevelGameplayStarted", function()
     M.Resubscribe()
     eachAT(function(p)
-        if U.HasPassive(U.Guid(p), M.LEGACY_PASSIVE) then
-            U.Osi("RemovePassive", p, M.LEGACY_PASSIVE)
-            Log.Info("shield: zdjeta stara pasywka", M.LEGACY_PASSIVE, "(save sprzed 2026-12-11; wybierz Oklaski/Bis przez respec)")
-        end
         M.Track(p)
         if not M.env.inCombat(p) and hasState(M.Load(U.Guid(p))) then M.EndCombat(p, "wczytanie poza walka") end
     end)

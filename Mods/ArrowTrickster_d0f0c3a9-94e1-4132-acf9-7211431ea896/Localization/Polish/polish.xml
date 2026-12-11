@@ -119,7 +119,6 @@
     <content contentuid="hac82c0a6g7c4bg45f2g83b0g91162b100223" version="3">Przetasowanie</content>
     <content contentuid="haff8f7b1g9109g40b1gac16g3bee516db64f" version="3">Rozdanie: Zatrucie</content>
     <content contentuid="hb1a97b76ga5e3g45c2gb032gc860895b0d52" version="2">Oddech</content>
-    <content contentuid="hb3a9aedcgbea3g4fbbga313g615aa7d13888" version="1">Pewny cel</content>
     <content contentuid="hba199946gf356g40d8ga663g30b1f99287aa" version="1">Szybkie sztuczki</content>
     <content contentuid="hbb4211e9gd9a8g4d01gb292gd926b8805909" version="3">Gwóźdź programu</content>
     <content contentuid="hbec24fd9g58b4g4d01g9099gefae60b4b4f5" version="3">Owacja na stojąco przywróciła zasób.</content>
@@ -140,7 +139,6 @@
     <content contentuid="hdb528253ge160g42edga53dg7b5e8666be07" version="8">Gdy wróg zada ci obrażenia, możesz użyć &lt;LSTag Type="ActionResource" Tooltip="ReactionActionPoint"&gt;reakcji&lt;/LSTag&gt; i 1 triku, by stać się &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;niewidzialny&lt;/LSTag&gt; i teleportować się [1] dalej. Raz na walkę.</content>
     <content contentuid="hde36a281gdf8ag4bebg984egeb829594c574" version="5">Otrzymuje [1] na początku każdej tury. Ponowne nałożenie dodaje turę; przy 5 turach efekt nasila się na 2 tury.</content>
     <content contentuid="he047e6acge554g456agb922gd01a2f5cc3c1" version="2">&lt;LSTag Tooltip=&quot;ShortRest&quot;&gt;Krótki odpoczynek&lt;/LSTag&gt; przywraca 50% twoich trików.</content>
-    <content contentuid="he2d8fc81g8202g4e91g9746g429b9e44f825" version="1">Odmierzony krok</content>
     <content contentuid="he540210dgf8b0g4d17g917cg72b94f426290" version="2">Rytm 3</content>
     <content contentuid="he55666b6g56a2g49fagb6f2gd28ab6c8c7a0" version="3">Gwóźdź programu</content>
     <content contentuid="he594cee8g7c31g4038g888dg9bc8a9e83976" version="3">Twoja następna inna zdolność dodaje modyfikator &lt;LSTag Tooltip="Charisma"&gt;Charyzmy&lt;/LSTag&gt; do &lt;LSTag Tooltip="AttackRoll"&gt;testu ataku&lt;/LSTag&gt;.</content>

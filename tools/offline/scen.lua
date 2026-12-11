@@ -289,7 +289,7 @@ function S.use(spell, target, o)
     -- statusy na siebie z danych skilla (SpellProperties/SpellSuccess: ApplyStatus(SELF,X,...), np. AT_GRAND_FINALE, AT_BOW_FREE)
     for _, key in ipairs({"SpellProperties", "SpellSuccess"}) do
         for sx in stat(spell, key):gmatch("ApplyStatus%(SELF,(AT_[%w_]+)") do
-            if sx ~= "AT_QUICK_EV" and sx ~= "AT_QUICK_ON" then Osi.ApplyStatus(host, sx, 6, 1, host) end
+            if sx ~= "AT_QUICK_EV" then Osi.ApplyStatus(host, sx, 6, 1, host) end
         end
     end
     DISPATCH("CastedSpell", host, spell, "Projectile", "None", 1)

@@ -35,7 +35,6 @@ O.ENCUMBRANCE = {"ENCUMBERED_LIGHT", "ENCUMBERED_HEAVY", "ENCUMBERED_MAX"}   -- 
 O.MOVE_STATUSES = {"AT_MAIMED", "ENCUMBERED_LIGHT", "ENCUMBERED_HEAVY", "ENCUMBERED_MAX"}
 O.MIN_MOVE = 7.5   -- TECH: najmniejszy ruch rasy w vanilli (krasnoludy, gnomy, niziolki; docs/plan/nocne_ruch_diagnoza.md)
 O.FAST_HANDS = "FastHands"   -- vanilla (Shared Passive.txt:762), progresja AT poz. 6 (Core/ProgressionData.lua)
-O.LEGACY = {passive = "AT_Curtain", status = "AT_QUICK_ON", statuses = {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"}}   -- puste wpisy zgodnosci (decyzje 2026-12-11 02:40)
 O.MAX_BOOST_DUMP = 40   -- TECH: limit szczegolowych boostow w zrzucie
 
 -- ---------------------------------------------------------------- pomocniki (wszystko w pcall: SE v33, nazwy pol VERIFY)
@@ -357,11 +356,6 @@ end
 local function warnings(char, d, info)
     local w = {}
     local function add(s) w[#w + 1] = s end
-    if U.HasPassive(char, O.LEGACY.passive) then add("stara pasywka " .. O.LEGACY.passive .. " na postaci (powinna zniknac po wczytaniu)") end
-    if U.HasStatus(char, O.LEGACY.status) then add("stary status " .. O.LEGACY.status .. " na postaci (powinien zniknac po wczytaniu)") end
-    for _, st in ipairs(O.LEGACY.statuses) do
-        if U.HasStatus(char, st) then add("stary status " .. st .. " na postaci (powinien zniknac po wczytaniu)") end
-    end
     if d then
         if #d.missingPassives > 0 then add("brak pasywek z progresji: " .. table.concat(d.missingPassives, ",")) end
         if #d.missingSpells > 0 then add("brak spelli z progresji: " .. table.concat(d.missingSpells, ",")) end

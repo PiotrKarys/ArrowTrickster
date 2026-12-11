@@ -139,8 +139,8 @@ data "SpellFlags" "HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;IsHa
 // ============================================================
 // Wymierzony strzal / Gwozdz programu (poz. 5; rangi I/II/III przez Mistrzostwo trikow I/II/III na 5/7/11). Koszt akcja + 2 Tricki + 3 m ruchu,
 // raz na ture (Cooldown: vanilla Projectile_SneakAttack Shared Spell_Projectile.txt:128). Obrazenia: bron + poziom + 2k8/3k8/4k8.
-// DexterityModifier nie jest dodawany ponownie, bo zawiera go MainRangedWeapon. Bez statusow ruchu na strzelcu (decyzja autora 2026-12-11: tylko koszt 3 m biezacego ruchu, maksimum bez zmian;
-// AT_AIMED_ROOTED/SLOWED zostaly jako puste wpisy zgodnosci, Status_BOOST.txt). Animacja i efekty: vanilla Projectile_SneakAttack (:135-153). Kara -1 (ranga I): AT_Mastery_I (Passive.txt).
+// DexterityModifier nie jest dodawany ponownie, bo zawiera go MainRangedWeapon. Bez statusow ruchu na strzelcu (decyzja autora 2026-12-11: tylko koszt 3 m biezacego ruchu, maksimum bez zmian).
+// Animacja i efekty: vanilla Projectile_SneakAttack (:135-153). Kara -1 (ranga I): AT_Mastery_I (Passive.txt).
 // ============================================================
 
 new entry "AT_Aimed"

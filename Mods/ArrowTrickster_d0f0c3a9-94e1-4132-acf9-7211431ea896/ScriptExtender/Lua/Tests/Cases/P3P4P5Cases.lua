@@ -72,8 +72,8 @@ T.Add("static", {id = "S.P3N.STEP", name = "Migniecie (jeden spell, koszt 1. i k
     local tr = field(n, "TargetRadius")
     ctx:Check("S.P3N.STEP.RANGE." .. n, n .. " zasieg UMBRAL_STEP_RANGE", s(tr) == tostring(R.balance.UMBRAL_STEP_RANGE), tostring(R.balance.UMBRAL_STEP_RANGE), s(tr))
     local req = field(n, "RequirementConditions")
-    ctx:Check("S.P3N.STEP.REQ." .. n, n .. ": bez blokady (Gwozdz nie unieruchamia od 2026-12-11)",
-        req == nil or s(req) == "" or (not contains(s(req), "AT_AIMED_ROOTED") and not contains(s(req), "STEP_USED") and not contains(s(req), "STEP_SHADOW")),
+    ctx:Check("S.P3N.STEP.REQ." .. n, n .. ": bez blokady",
+        req == nil or s(req) == "" or (not contains(s(req), "STEP_USED") and not contains(s(req), "STEP_SHADOW")),
         "brak warunku", s(req))
     local uc = s(field(n, "UseCosts"))
     ctx:Check("S.P3N.STEP.COST." .. n, n .. ": akcja dodatkowa, bez ruchu (D3)",
@@ -346,7 +346,7 @@ T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy 
     eqField(ctx, "S.P4N.DETO.TYPE", "AT_Detonator", "SpellType", "Target")
     local roll = field("AT_Detonator", "SpellRoll")
     ctx:Check("S.P4N.DETO.NOROLL", "bez rzutu na trafienie", roll == nil or s(roll) == "" or s(roll) == "[]", "brak", s(roll))
-    checkField(ctx, "S.P4N.DETO.DAGGER", "AT_Detonator", "RequirementConditions", {"IsWeaponOfProficiencyGroup('Daggers'"}, {"AT_AIMED_ROOTED"})
+    checkField(ctx, "S.P4N.DETO.DAGGER", "AT_Detonator", "RequirementConditions", {"IsWeaponOfProficiencyGroup('Daggers'"})
     checkField(ctx, "S.P4N.DETO.TARGET", "AT_Detonator", "TargetConditions", {"Character()", "HasStatus('AT_DETONABLE')"})
     checkField(ctx, "S.P4N.DETO.INVIS", "AT_Detonator", "SpellFlags", {"Invisible"})
     ctx:Check("S.P4N.DETO.NO_QUICK", "Detonator poza Szybkimi sztuczkami (koszt bez akcji)", not K.has(R.lists.QUICK, "AT_Detonator"), "poza", "na liscie")

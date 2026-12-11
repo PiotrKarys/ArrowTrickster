@@ -6,7 +6,7 @@
 --                          (Szybka reka: Shout bez flagi Harmful) -> status zostaje; atak (skill) -> status znika. Koniec walki: SKIP (patrz nizej).
 --   L7.PENALTY      state  kara -1 skilli: dane AT_Moc (RollBonus RangedWeaponAttack z balansu) + boosty RollBonus z encji (VERIFY: BoostInfo).
 --                          Rzut ataku w dzienniku walki nie jest czytany z serwera: reczny pomiar w checkliscie.
---   L7.AIMED_MOVE   static Gwozdz = koszt ruchu: dane (Movement:COST_AIMED_MOVEMENT w UseCosts, puste statusy zgodnosci bez boostow). Zachowanie
+--   L7.AIMED_MOVE   static Gwozdz = koszt ruchu: dane (Movement:COST_AIMED_MOVEMENT w UseCosts). Zachowanie
 --                          w grze (ruch przed/po, maks. bez zmian, brak statusow) mierzy L6.MOVE (aktualny, bez dublowania).
 --   L7.DOT_GROUPS   static kazda rodzina DoT (Krwawienie, Zatrucie, Rozzarzenie, Zguba, Korozja, Porazenie, Okaleczenie) w SG_Condition;
 --                          AT_VANISHED w SG_Invisible z Skill(Stealth, VANISH_STEALTH_BONUS) i RemoveEvents tylko OnCombatEnded (atak zdejmuje Lua).
@@ -84,23 +84,13 @@ T.Add("static", {id = "L7.DOT_GROUPS", name = "SG_Condition dla kazdej rodziny D
 end})
 
 -- ================================================================ L7.AIMED_MOVE (static)
--- Zachowanie w grze: L6.MOVE (ruch maks./biezacy po Gwozdziu I/II/III, brak AT_AIMED_ROOTED/SLOWED) - zgodny z decyzja 2026-12-11, nie dublowany.
-T.Add("static", {id = "L7.AIMED_MOVE", name = "Gwozdz = tylko koszt ruchu: Movement:COST_AIMED_MOVEMENT w UseCosts, puste statusy zgodnosci", layer = "L7",
+-- Zachowanie w grze: L6.MOVE (ruch maks./biezacy po Gwozdziu I/II/III) - zgodny z decyzja 2026-12-11, nie dublowany.
+T.Add("static", {id = "L7.AIMED_MOVE", name = "Gwozdz = tylko koszt ruchu: Movement:COST_AIMED_MOVEMENT w UseCosts", layer = "L7",
     run = function(ctx, done)
     local I = "L7.AIMED_MOVE."
     local cost = R.balance.COST_AIMED_MOVEMENT
     for _, rank in ipairs({"AT_Aimed", "AT_Aimed_II", "AT_Aimed_III"}) do
         K.checkField(ctx, I .. rank, rank, "UseCosts", {"Movement:" .. s(cost)})
-    end
-    for _, st in ipairs({"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"}) do
-        local v, ex = K.field(st, "Boosts")
-        if not ex then
-            ctx:Check(I .. st, st .. " (pusty wpis zgodnosci) istnieje", false, "istnieje", "brak")
-        elseif v == nil then
-            ctx:Skip(I .. st, st .. ".Boosts", "pole nieczytelne (VERIFY)")
-        else
-            ctx:Check(I .. st, st .. ": bez boostow (nie unieruchamia ani nie spowalnia)", K.empty(v), "puste", s(v))
-        end
     end
     done()
 end})
