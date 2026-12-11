@@ -64,10 +64,12 @@ T.AddSync("state", {id = "ST.FINALE.ENCORE_DUE", name = "Wielki final: bis po os
     return ok and "PASS" or "FAIL", "false,true,false,false,false", s(before) .. "," .. s(at) .. "," .. s(shifted) .. "," .. s(done) .. "," .. s(nofin)
 end})
 
-T.AddSync("state", {id = "ST.FINALE.ENCORE_PICK", name = "Wielki final: cel bisu = najwiecej moich efektow, remis blizszy, 0 efektow = brak", layer = "L3", check = function()
-    local p1 = Deto.PickEncore({{g = "a", n = 2, d = 5}, {g = "b", n = 4, d = 9}, {g = "c", n = 4, d = 3}})
-    local p2 = Deto.PickEncore({{g = "a", n = 0, d = 1}})
+T.AddSync("state", {id = "ST.FINALE.ENCORE_PICK", name = "Wielki final: cel bisu tylko gotowy do detonacji; najwiecej efektow, remis blizszy; brak gotowego = brak", layer = "L3", check = function()
+    local p1 = Deto.PickEncore({{g = "a", n = 2, d = 5, ready = true}, {g = "b", n = 4, d = 9, ready = true}, {g = "c", n = 4, d = 3, ready = true}})
+    local p2 = Deto.PickEncore({{g = "a", n = 1, d = 1, ready = false}})
     local p3 = Deto.PickEncore({})
-    local ok = p1 and p1.g == "c" and p2 == nil and p3 == nil
-    return ok and "PASS" or "FAIL", "c, nil, nil", s(p1 and p1.g) .. ", " .. s(p2) .. ", " .. s(p3)
+    local p4 = Deto.PickEncore({{g = "x", n = 2, d = 1, ready = false}, {g = "y", n = 3, d = 8, ready = true}})   -- blizszy ma 2 rodziny: pominiety
+    local p5 = Deto.PickEncore({{g = "z", n = 5, d = 1}})   -- brak pola ready = nie gotowy
+    local ok = p1 and p1.g == "c" and p2 == nil and p3 == nil and p4 and p4.g == "y" and p5 == nil
+    return ok and "PASS" or "FAIL", "c, nil, nil, y, nil", s(p1 and p1.g) .. ", " .. s(p2) .. ", " .. s(p3) .. ", " .. s(p4 and p4.g) .. ", " .. s(p5)
 end})

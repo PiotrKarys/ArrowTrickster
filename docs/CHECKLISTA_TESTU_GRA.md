@@ -48,6 +48,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - Otwarte uwagi: V5 (`L2.VOLLEY.MOC`), V6 (`C.QUICK_X.*.COUNTED`).
 
 ### Poziom 7
+- [ ] Gwóźdź programu, zabójstwo (domyślnie tryb `remove`, decyzja 2026-12-11): po zabójstwie skill znów dostępny w tej samej turze; log „cooldown zdjety (..., tryb remove)”. Uwaga: ranga III nakłada AT_AIMED_SLOWED (-50% ruchu) i skill kosztuje 3 m ruchu, więc ponowny rzut może być niemożliwy z braku ruchu (patrz raport, punkt 3).
 - [ ] Mistrzostwo trików II: Gwóźdź programu i Przetasowanie w randze II, ranga I znika z paska, nazwa bez cyfr.
 - [ ] Zgaszone światło: widzenie w ciemności, znacznik cienia; w osłonie zdolności o `SHADOW_DISCOUNT` (1) Trik tańsze, kolejne Mignięcie za 1 (`AT_IN_SHADOW`). `!at_shadow`
 
@@ -72,7 +73,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] 12 Sokole oko (krytyk 19–20); 13 brak wyboru (Numer sceniczny tylko na 3 i 9); 14 Wyparowanie (reakcja: niewidzialność i odskok po trafieniu, raz na walkę; w ukryciu celowo nie pyta) `!at_vanish`; 17 Podwinięte rękawy (tura bez Tricków: ułatwienie na pierwszą zdolność) `!at_lasttrick`, pula 8 + premia; 18 Wielki pokaz (Cha do obrażeń po 4 zdolnościach w Show).
 - [ ] 20 Wielki finał: `FINALE_FREE_USES` (3) Szybkie sztuczki bez dopłaty w turze, potem `FINALE_COSTS` (1/4/8). `!at_finale`
 - [ ] Prestiż, teleport za plecy (poprawka 2026-12-10): postać ląduje za plecami celu względem kierunku, w który cel patrzy, ok. 2 m, twarzą do celu, i nie robi kroku przed ciosem (ślad „deto-trace”: obrót celu, strona `facing`/zapas `behind`, odległość do celu stała). Porównanie: `!at_deto tp behind` (druga strona celu niż postać), `!at_deto tp facing` (domyślnie).
-- [ ] 20 Wielki finał, bis (2026-12-10): po 3. darmowym użyciu (ok. 1,5 s po skillu) darmowy Prestiż we wroga z największą liczbą efektów w zasięgu: teleport, cios, detonacja; Triki i cooldown Prestiżu bez zmian; bez wrogów z efektami brak bisu (log „bis - brak wroga”). Drugi bis w tym samym finale się nie zdarza.
+- [ ] 20 Wielki finał, bis (2026-12-10): po 3. darmowym użyciu (ok. 1,5 s po skillu) darmowy Prestiż tylko we wroga gotowego do detonacji (znacznik „Gotowy do detonacji”, 3 z 5 rodzin; decyzja 2026-12-11) w zasięgu, z największą liczbą efektów: teleport, cios, detonacja; Triki i cooldown Prestiżu bez zmian; bez gotowego wroga bis nie odpala (log „bis - brak wroga gotowego do detonacji”). Drugi bis w tym samym finale się nie zdarza.
 - [ ] `!at_test live --safe` + `!at_test combo --safe` jeszcze raz na 20.
 
 ## C. Logi

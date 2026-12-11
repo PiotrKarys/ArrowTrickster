@@ -45,7 +45,7 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 | Poziom | Gdzie | Uruchomienie | Oczekiwany wynik (2026-12-11, poz. 20) |
 |---|---|---|---|
 | `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1520, FAIL 0, SKIP 2 (poz. 5, 6, 13, 20: te same liczby) |
-| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1316, FAIL 0, SKIP 3 (poz. 5, 6, 13, 20: te same liczby; w tym 14 sprawdzeń `ST.SHOCKFB` wersji zapasowej rzutu Porażenia) |
+| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1317, FAIL 0, SKIP 3 (poz. 5, 6, 13, 20: te same liczby; w tym 14 sprawdzeń `ST.SHOCKFB` wersji zapasowej rzutu Porażenia) |
 | scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (10 scenariuszy, w tym koszty wariantów Porażenia: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty, regresja zwrotu raz na rundę + 2 starsze symulacje `sim_*.lua`; `--baseline` porównuje z `scenariusze/wzorce.json`) | 12 PASS (w tym `sim_*`), 0 różnic; fuzz `--n 400 --seed 1`: 0 FAIL |
 | losowe tury | offline | `python -P tools/offline/run_fuzz.py --n 2000 --seed 1`; `--mutants` | 0 FAIL; mutanty 4/4 zabite |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora) | brak aktualnego przebiegu |

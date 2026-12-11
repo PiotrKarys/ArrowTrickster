@@ -443,12 +443,13 @@ Events.On("CastedSpell", function(caster, spell)
 end)
 
 -- Bis Wielkiego finalu (decyzja autora 2026-12-10, Mechanics/GrandFinale.lua): ten sam przebieg (teleport, cios, detonacja,
--- zwrot za zabojstwo) bez rzucania AT_Detonator - bez kosztu, bez zuzycia cooldownu, bez wymogu 3 rodzin (znacznik AT_DETONABLE).
--- Wybor celu: M.PickEncore. Cel bez moich efektow = brak bisu.
+-- zwrot za zabojstwo) bez rzucania AT_Detonator - bez kosztu i zuzycia cooldownu. Cel tylko gotowy do detonacji (ten sam warunek co
+-- Detonator: M.ReadyOn = 3 z 5 rodzin = znacznik AT_DETONABLE; decyzja autora 2026-12-11, wariant A).
+-- Wybor celu: M.PickEncore (kandydat z polem ready = M.ReadyOn). Brak gotowego celu = brak bisu.
 function M.PickEncore(cands)
     local best
     for _, c in ipairs(cands or {}) do
-        if (tonumber(c.n) or 0) >= 1 and (best == nil or c.n > best.n or (c.n == best.n and (c.d or 1e9) < (best.d or 1e9))) then best = c end
+        if c.ready == true and (best == nil or c.n > best.n or (c.n == best.n and (c.d or 1e9) < (best.d or 1e9))) then best = c end
     end
     return best
 end

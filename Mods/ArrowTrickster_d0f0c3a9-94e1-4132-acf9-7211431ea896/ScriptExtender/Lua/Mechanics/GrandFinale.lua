@@ -8,8 +8,8 @@
 --   Mechanics/QuickTricks.lua  prog 0 (status AT_QUICK_COST_0 / AT_QUICK_SHADOW_0 w danych).
 -- Koniec tury: licznik czysci pole (ResetTurnFields), tu zdjecie statusu. Detonator poza Szybkimi sztuczkami (bez zmian).
 -- Bis (decyzja autora 2026-12-10): po ostatnim darmowym uzyciu Szybkich sztuczek z finalu (FINALE_FREE_USES) darmowy Prestiz
---   (Detonator.Encore: bez kosztu, bez cooldownu, dowolna liczba efektow) w cel z najwieksza liczba moich efektow w zasiegu
---   Prestizu (remis: blizszy). Raz na finale. VERIFY (gra): licznik uzyc rosnie przed CastedSpell skilla (znacznik AT_QUICK_EV).
+--   (Detonator.Encore: bez kosztu, bez cooldownu) tylko w cel GOTOWY do detonacji (Detonator.ReadyOn: 3 z 5 rodzin, jak AT_DETONABLE;
+--   decyzja autora 2026-12-11, wariant A) w zasiegu Prestizu; wiecej efektow wygrywa, remis: blizszy. Brak takiego celu = brak bisu (log). Raz na finale. VERIFY (gra): licznik uzyc rosnie przed CastedSpell skilla (znacznik AT_QUICK_EV).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
@@ -61,12 +61,12 @@ local function encore(char)
     local list = Split.NearbyEnemies(char, char, M.ENCORE_RANGE) or {}
     local cands = {}
     for _, e in ipairs(list) do
-        if e.enemy and not e.dead then cands[#cands + 1] = {g = e.g, n = Deto.CountOn(e.g), d = U.Distance(char, e.g)} end
+        if e.enemy and not e.dead then cands[#cands + 1] = {g = e.g, n = Deto.CountOn(e.g), ready = Deto.ReadyOn(e.g), d = U.Distance(char, e.g)} end
     end
     local best = Deto.PickEncore(cands)
     if best == nil then
         stats.encoreNoTarget = stats.encoreNoTarget + 1
-        return Log.Info("wielki final: bis - brak wroga z moimi efektami w zasiegu")
+        return Log.Info("wielki final: bis - brak wroga gotowego do detonacji (3 z 5 rodzin) w zasiegu, Prestiz nie odpala")
     end
     stats.encores = stats.encores + 1
     Log.Info("wielki final: bis - darmowy Prestiz w", best.g, "efekty", best.n)

@@ -164,8 +164,8 @@ function M.OnIntercept(char, attacker, why)
             -- P6 (05 §2 poz. 9): brak Trickow na nadwyzke = pobrane mniej, ale glosno (ile zabraklo)
             if short > 0 then
                 stats.extraShort = stats.extraShort + short
-                Log.Warn(("sentinel: brak %d Trickow na nadwyzke kosztu (mial %d, potrzebne %d, przechwycenie %d)"):format(
-                    short, amount, p.extra, p.uses))
+                Log.Warn(("sentinel: brak %s Trickow na nadwyzke kosztu (mial %s, potrzebne %s, przechwycenie %s)"):format(
+                    U.Num(short), U.Num(amount), U.Num(p.extra), U.Num(p.uses)))
             end
         end
     end
@@ -180,8 +180,8 @@ function M.OnIntercept(char, attacker, why)
     last[g] = {why = why, plan = p, attacker = attacker and U.Guid(attacker), removed = removed}
     TC.Journal("sentinel_intercept", g, {why = why, uses = p.uses, cost = p.cost, extra = p.extra,
         next = p.next, spent = p.spent, removed = table.concat(removed, ","), attacker = attacker and U.Guid(attacker)})
-    Log.Info(("sentinel[%s]: przechwycenie %d, koszt %d (+%d z Lua), nastepne %s, zdjete: %s"):format(
-        tostring(why), p.uses, p.cost, p.extra, p.next and tostring(p.next) or "brak (wyczerpany)",
+    Log.Info(("sentinel[%s]: przechwycenie %s, koszt %s (+%s z Lua), nastepne %s, zdjete: %s"):format(
+        tostring(why), U.Num(p.uses), U.Num(p.cost), U.Num(p.extra), p.next and tostring(p.next) or "brak (wyczerpany)",
         #removed > 0 and table.concat(removed, ",") or "-"))
     return p
 end

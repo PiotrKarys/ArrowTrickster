@@ -832,8 +832,8 @@
     "4",
     "3/1",
     "2",
-    "61.0",
-    "AT_MOC_DMG,AT_DETO_D10_2,AT_MOC_DMG,AT_DETO_TICK_BLEED_3,AT_DETO_TICK_POISON_3"
+    "16.5",
+    "AT_MOC_DMG"
    ]
   ]
  },
@@ -1332,6 +1332,83 @@
     "",
     "",
     "34",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
+ "11_uklon_przy_zerze.lua": {
+  "asercje": [
+   "PASS start tury z 0 Trikow (bez Tempa) [0]",
+   "PASS Uklon nalozony [brak]",
+   "PASS Uklon nie kosztuje Trikow [0]",
+   "PASS pula nadal 0 (skill za darmo) [0]",
+   "PASS Uklon zuzyty po skillu [nadal jest]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "12",
+  "wiersze": [
+   [
+    "1",
+    "tura z 0 Trikow",
+    "0",
+    "",
+    "",
+    "0",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "Uklon (akcja dodatkowa)",
+    "0",
+    "0",
+    "",
+    "0",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "3",
+    "Rozdanie za darmo po Uklonie",
+    "0",
+    "0",
+    "",
+    "0",
+    "1",
+    "0/1",
+    "0",
+    "9.5",
+    ""
+   ],
+   [
+    "4",
+    "koniec tury",
+    "0",
+    "",
+    "",
+    "0",
     "0",
     "0/1",
     "0",

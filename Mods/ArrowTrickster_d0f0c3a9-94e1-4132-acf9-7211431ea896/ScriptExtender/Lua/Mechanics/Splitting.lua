@@ -491,7 +491,7 @@ finalize = function(ch)
             charged = amount - new
             if charged < ch.due then
                 stats.debt = stats.debt + (ch.due - charged)
-                Log.Warn(("split: doplata %d, a zasob %d (roznica %d) - wyscig z innym kosztem?"):format(ch.due, amount, ch.due - charged))
+                Log.Warn(("split: doplata %s, a zasob %s (roznica %s) - wyscig z innym kosztem?"):format(U.Num(ch.due), U.Num(amount), U.Num(ch.due - charged)))
             end
             U.SetResource(ch.caster, new)
             stats.charged = stats.charged + charged
@@ -522,8 +522,8 @@ finalize = function(ch)
     summary.carryLanded, summary.carryHops = landed, hops
     local carried = (ch.carry and landed > 0) and ("%s (%d/%d skokow)"):format(tostring(ch.carry), landed, hops)
         or (hops > 0 and ("- (0/%d skokow)"):format(hops) or "-")
-    Log.Info(("split: #%d %s, cele %d (%s), doplata %d/%d, Tricki %s -> %s, przeniesione %s"):format(
-        ch.id, ch.reason, #ch.order, table.concat(outcomes, ","), charged, ch.due, tostring(tricks),
+    Log.Info(("split: #%d %s, cele %d (%s), doplata %s/%s, Tricki %s -> %s, przeniesione %s"):format(
+        ch.id, ch.reason, #ch.order, table.concat(outcomes, ","), U.Num(charged), U.Num(ch.due), tostring(tricks),
         tostring(U.GetResource(ch.caster)), carried))
     if ch.reason == "no_event" then
         -- W5 (#9, test 2026-12-04): rzut bez zdarzenia trafienia/pudla; co zamknelo lancuch i jaki byl 1. cel

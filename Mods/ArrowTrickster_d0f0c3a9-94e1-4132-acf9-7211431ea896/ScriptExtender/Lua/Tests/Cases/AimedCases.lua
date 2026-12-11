@@ -34,7 +34,7 @@ T.Add("static", {id = "S.AIMED_RESET", name = "Gwozdz programu: hak zabojstwa, s
     K.checkField(ctx, I .. "LOG_ENTRY", AR.STATUS, "StatusPropertyFlags", {"IgnoreResting"}, {"DisableCombatlog"})
     local lvl = (R.passives[AR.PASSIVE] or {}).poziom
     ctx:Check(I .. "LEVEL", "hak od poziomu Gwozdzia (rejestr)", lvl == (R.spells.AT_Aimed or {}).poziom, s((R.spells.AT_Aimed or {}).poziom), s(lvl))
-    ctx:Check(I .. "MODE", "tryb domyslny zero", AR.MODE == "zero" and AR.MODES.remove == true, "zero", s(AR.MODE))
+    ctx:Check(I .. "MODE", "tryb domyslny remove (w grze zero nie odblokowywal skilla)", AR.MODE == "remove" and AR.MODES.zero == true, "remove", s(AR.MODE))
     done()
 end})
 

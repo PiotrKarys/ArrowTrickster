@@ -264,7 +264,7 @@ function M.OnSpent(char, spent, why)
     if not env.hasPassive(char) then stats.noPassive = stats.noPassive + 1 return "noPassive" end
     if not env.inCombat(char) then
         stats.outOfCombat = stats.outOfCombat + 1
-        Log.Info(("shield[%s]: %d Trick(ow) poza walka - bez Tarczy"):format(tostring(why), spent))
+        Log.Info(("shield[%s]: %s Trick(ow) poza walka - bez Tarczy"):format(tostring(why), U.Num(spent)))
         return "outOfCombat"
     end
     local g = U.Guid(char)
@@ -292,8 +292,8 @@ function M.OnSpent(char, spent, why)
     if res.reason ~= "applied" then
         stats.capped = stats.capped + 1
         M.Save(g, res.st)
-        Log.Info(("shield[%s]: %d Trick(ow), limit %d osiagniety (nadane %d, Tarcza %d, temp HP %d)"):format(
-            tostring(why), spent, now.cap, res.st.granted, res.st.mine, temp))
+        Log.Info(("shield[%s]: %s Trick(ow), limit %s osiagniety (nadane %s, Tarcza %s, temp HP %s)"):format(
+            tostring(why), U.Num(spent), U.Num(now.cap), U.Num(res.st.granted), U.Num(res.st.mine), U.Num(temp)))
         last[g] = {why = why, spent = spent, add = 0, reason = res.reason, before = temp, after = temp, cap = now.cap,
                    granted = res.st.granted, per = now.per}
         return res.reason, res
@@ -310,8 +310,8 @@ function M.OnSpent(char, spent, why)
     stats.applied = stats.applied + 1
     last[g] = {why = why, spent = spent, add = res.add, reason = "applied", before = temp, after = res.newTemp,
                cap = now.cap, granted = res.st.granted, per = now.per, backend = now.backend}
-    Log.Info(("shield[%s]: %d Trick(ow) x %d = +%d (nadane %d/%d), temp HP %d -> %d [%s]"):format(
-        tostring(why), spent, now.per, res.add, res.st.granted, now.cap, temp, res.newTemp, now.backend))
+    Log.Info(("shield[%s]: %s Trick(ow) x %s = +%s (nadane %s/%s), temp HP %s -> %s [%s]"):format(
+        tostring(why), U.Num(spent), U.Num(now.per), U.Num(res.add), U.Num(res.st.granted), U.Num(now.cap), U.Num(temp), U.Num(res.newTemp), now.backend))
     return "applied", res
 end
 
@@ -334,8 +334,8 @@ function M.EndCombat(char, why)
     if env.mark then pcall(env.mark, char, false) end
     stats.ends = stats.ends + 1
     stats.hpRemoved = stats.hpRemoved + (plan.removed or 0)
-    Log.Info(("shield: koniec walki (%s), zdjete %d temp HP (%s), temp HP %s -> %d, nadane w walce %s, zapis %s"):format(
-        tostring(why), plan.removed, M.END_POLICY, tostring(temp), plan.newTemp, tostring(st.granted), tostring(wrote)))
+    Log.Info(("shield: koniec walki (%s), zdjete %s temp HP (%s), temp HP %s -> %s, nadane w walce %s, zapis %s"):format(
+        tostring(why), U.Num(plan.removed), M.END_POLICY, tostring(temp), U.Num(plan.newTemp), tostring(st.granted), tostring(wrote)))
     return "removed", plan
 end
 
@@ -483,8 +483,8 @@ function M.OnCurtain(char, why)
     local lastG = last[g] or {}
     lastG.curtain = {why = why, add = res.add, before = temp, after = res.newTemp, granted = res.st.granted}
     last[g] = lastG
-    Log.Info(("curtain[%s]: +%d tymczasowego HP poza limitem Tarczy (nadane Tarcza %d, Kurtyna %d), temp HP %d -> %d"):format(
-        tostring(why), res.add, res.st.granted, res.st.curtainThp, temp, res.newTemp))
+    Log.Info(("curtain[%s]: +%s tymczasowego HP poza limitem Tarczy (nadane Tarcza %s, Kurtyna %s), temp HP %s -> %s"):format(
+        tostring(why), U.Num(res.add), U.Num(res.st.granted), U.Num(res.st.curtainThp), U.Num(temp), U.Num(res.newTemp)))
     return "applied", res
 end
 

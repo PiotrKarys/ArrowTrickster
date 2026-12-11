@@ -17,6 +17,17 @@ function U.Osi(name, ...)
 end
 
 -- Osiris podaje GUID jako "<Nazwa>_<uuid>" albo sam uuid; zwraca sam uuid (porownania). Jak T.Guid w Tests/TestRunner.lua.
+-- Liczba do logu bez ryzyka: string.format("%d") rzuca blad dla liczby bez reprezentacji calkowitej (pula Trikow i temp HP to floaty,
+-- blad z gry 2026-12-11: Tempo.lua "number has no integer representation"). Calkowita -> bez czesci ulamkowej, inna -> max 2 miejsca.
+function U.Num(n)
+    n = tonumber(n)
+    if n == nil then return "?" end
+    if n ~= n or n == math.huge or n == -math.huge then return tostring(n) end
+    if n == math.floor(n) then return ("%d"):format(n) end
+    local s = ("%.2f"):format(n):gsub("0+$", ""):gsub("%.$", "")
+    return s
+end
+
 function U.Guid(s)
     if s == nil then return nil end
     s = tostring(s)

@@ -259,8 +259,8 @@ local function onTurnStarted(char)
     J("turn", {g = g, roundKey = now.roundKey, gain = res.gain, reason = res.reason, before = amount, after = res.newAmount,
                max = max, tricksEnd = res.tricksEnd, tricksSrc = res.tricksSrc, first = st.first == true,
                atkStatus = atkStatus, atkOsi = st.atkOsi == true})
-    Log.Info(("tempo: %s %s +%d (%s), Tricki %d -> %d / %s, koniec poprzedniej tury %s (%s), atak status=%s osiris=%s"):format(
-        g, now.roundKey, res.gain, res.reason, amount, res.newAmount, tostring(max), tostring(res.tricksEnd), res.tricksSrc,
+    Log.Info(("tempo: %s %s +%s (%s), Tricki %s -> %s / %s, koniec poprzedniej tury %s (%s), atak status=%s osiris=%s"):format(
+        g, now.roundKey, U.Num(res.gain), res.reason, U.Num(amount), U.Num(res.newAmount), tostring(max), tostring(res.tricksEnd), res.tricksSrc,
         tostring(atkStatus), tostring(st.atkOsi == true)))
     -- Z2 (decyzja autora 2026-12-05): status informacyjny "Tempo +N" na te ture (N = faktycznie zwrocone Tricki, 0-3)
     local txt = M.TextFor(res.newAmount - amount)
@@ -363,7 +363,7 @@ local function onBasicAttack(caster, status)
     if new ~= amount then U.SetResource(caster, new) end
     stats.basic = (stats.basic or 0) + 1
     J("basic_attack", {g = g, spell = tostring(spell), before = amount, after = new, roundKey = key})
-    Log.Info(("tempo: zwykly atak %s (%s) -> +%d Trick, %d -> %d / %s"):format(g, tostring(spell), M.BASIC_GAIN, amount, new, tostring(max)))
+    Log.Info(("tempo: zwykly atak %s (%s) -> +%s Trick, %s -> %s / %s"):format(g, tostring(spell), U.Num(M.BASIC_GAIN), U.Num(amount), U.Num(new), tostring(max)))
 end
 Events.OnStatus("StatusApplied", M.BASIC_HIT, function(obj, status) onBasicAttack(obj, status) end)
 

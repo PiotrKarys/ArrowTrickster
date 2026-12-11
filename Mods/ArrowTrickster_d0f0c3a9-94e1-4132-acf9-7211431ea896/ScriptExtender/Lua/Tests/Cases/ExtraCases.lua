@@ -2111,4 +2111,14 @@ T.Add("state", {id = "ST.SHOCKFB", name = "Porazenie, wersja zapasowa: domyslnie
     done()
 end})
 
+-- Regresja z gry 2026-12-11: string.format("%d") z liczba niecalkowita (pula Trikow bywa floatem) wywalal listener TurnStarted (Tempo.lua).
+-- U.Num to bezpieczny format do logow: calkowita bez ulamka, inna z max 2 miejscami, nil = "?".
+T.AddSync("state", {id = "ST.EXTRA.LOG_NUM", name = "U.Num: log liczby bez bledu dla floatow (Tempo.lua %d)", layer = "L3", check = function()
+    local ok, line = pcall(function() return ("tempo: +%s, Tricki %s -> %s"):format(U.Num(2.5), U.Num(17.0), U.Num(14.75)) end)
+    local got = table.concat({U.Num(17.0), U.Num(2.5), U.Num(0), U.Num(-3.0), U.Num(1.005 * 0 + 0.3333), U.Num(nil), U.Num("x")}, "|")
+    local want = "17|2.5|0|-3|0.33|?|?"
+    local fine = ok and line == "tempo: +2.5, Tricki 17 -> 14.75" and got == want
+    return fine and "PASS" or "FAIL", want, got .. " / " .. tostring(line)
+end})
+
 return true

@@ -13,6 +13,8 @@ local U = Ext.Require("Core/Util.lua")
 local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local QT = Ext.Require("Mechanics/QuickTricks.lua")
+local C = Ext.Require("Core/Constants.lua")
 
 local M = {}
 
@@ -41,9 +43,25 @@ end)
 TC.Subscribe("TurnEnd", function(char) drop(char, "koniec tury") end)
 Events.On("LeftCombat", function(char) if TC.IsAT(char) then drop(char, "koniec walki") end end)
 
+-- Diagnostyka bledu z testu 2026-12-11 (Uklon przy 0 Trikow blokuje skill): stan pul i statusow warstw kosztu w chwili wolania.
+-- Procedura w grze: 0 Trikow, Uklon, potem !at_bow; w tym samym momencie sprawdzic, czy skill jest aktywny na pasku
+-- (z akcja i po zuzyciu akcji). Rozstrzyga, czy aktywna jest warstwa darmowa (AT_BOW_FREE albo AT_QUICK_BOW_N), czy platna (AT_QUICK_COST_N).
 Events.Command("at_bow", function()
     local h = U.Host()
     Log.Info("uklon: status", h and U.HasStatus(h, M.STATUS), "pasywka", h and U.HasPassive(h, M.PASSIVE), "liczniki", M.Stats())
+    if h == nil then return end
+    local have = {}
+    for _, n in ipairs(QT.ALL) do
+        for _, pre in ipairs({"", "AT_QUICK_SHADOW_", "AT_QUICK_BOW_"}) do
+            local name = pre == "" and n or (pre .. n:match("(%d+)$"))
+            if U.HasStatus(h, name) then have[#have + 1] = name end
+        end
+    end
+    if U.HasStatus(h, "AT_IN_SHADOW") then have[#have + 1] = "AT_IN_SHADOW" end
+    table.sort(have)
+    Log.Info(("uklon[diag]: Triki %s, akcja %s, warstwy kosztu [%s], prog w danych %s, armed %s"):format(
+        tostring(U.GetResource(h)), tostring(U.GetResource(h, C.VANILLA_RESOURCES.ActionPoint)),
+        table.concat(have, ","), tostring(QT.CurrentCost(h)), tostring(QT.Armed(h))))
 end)
 
 return M

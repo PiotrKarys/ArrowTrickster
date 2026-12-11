@@ -7,8 +7,8 @@
 -- Tu: zdjecie wpisu cooldownu Gwozdzia w komponencie SpellBookCooldowns i status AT_AIMED_RESET (wpis w dzienniku walki).
 --   Vanilla nie ma funktora resetu jednego spella: ResetCooldowns(<typ>) zeruje caly typ (SharedDev Spell_Shout.txt:615), a OncePerTurn
 --   ma tez Prestiz. Odczyt pola potwierdzony w starej klasie ("OncePerTurn 6.0", ArrowTrickster_old decyzje_i_zmiany.md:1200).
---   VERIFY: zapis SpellBookCooldowns.Cooldowns[i].Cooldown = 0 + Replicate("SpellBookCooldowns") odblokowuje skill na pasku (tryb "zero");
---   zapas "remove" (!at_aimed remove): zapis tablicy bez wpisu Gwozdzia (Ext.Types.Serialize, VERIFY).
+--   Tryb domyslny "remove" (test w grze 2026-12-11: zadzialal): zapis tablicy bez wpisu Gwozdzia (Ext.Types.Serialize) + Replicate.
+--   Tryb "zero" (!at_aimed zero) zeruje tylko pole Cooldown wpisu - w grze NIE odblokowal skilla (OncePerTurn nadal blokowal), zostaje do porownan.
 -- Kolejnosc: AT_AIMED_KILL_EV (OnDamage) moze przyjsc przed zapisem cooldownu, wiec drugi reset po CastedSpell Gwozdzia (TC SkillDone).
 -- Szybkie sztuczki: drugi Gwozdz w turze to zwykle uzycie z listy QUICK (przy zuzytej akcji: doplata i licznik +1, QuickTricks.lua).
 -- Showman: drugi Gwozdz w tej samej turze liczy sie jak powtorka skilla (bez wyjatku).
@@ -27,7 +27,7 @@ M.STATUS = "AT_AIMED_RESET"
 M.STATUS_SEC = 0.0
 M.SPELLS = U.SetOf((R.lists or {}).KILL_RESET or {})
 M.MODES = {zero = true, remove = true}
-M.MODE = "zero"
+M.MODE = "remove"   -- decyzja autora 2026-12-11: w grze dziala remove, zero nie
 M.PENDING_MS = 6000   -- po AT_AIMED_KILL_EV: czekanie na CastedSpell Gwozdzia (drugi reset), potem ostrzezenie
 
 local function now()
@@ -49,7 +49,7 @@ function M.Matches(c)
     return (p ~= nil and M.SPELLS[p] == true) or (o ~= nil and M.SPELLS[o] == true)
 end
 
--- Lista wpisow (tablica albo tablica SE) -> indeksy wpisow Gwozdzia z cooldownem > 0 (tryb zero) albo wszystkich (tryb remove).
+-- Lista wpisow (tablica albo tablica SE) -> indeksy wpisow Gwozdzia: wszystkich (tryb remove, domyslny) albo tylko z cooldownem > 0 (tryb zero).
 function M.Pick(list, mode)
     local out = {}
     for i, c in pairs(list or {}) do
@@ -162,14 +162,14 @@ end)
 
 Events.On("LevelGameplayStarted", function() pending = {} end)
 
--- ---------------------------------------------------------------- konsola: !at_aimed [zero|remove]
+-- ---------------------------------------------------------------- konsola: !at_aimed [remove|zero] (domyslnie remove)
 Events.Command("at_aimed", function(arg)
     arg = arg and tostring(arg):lower() or ""
     if M.MODES[arg] then
         M.MODE = arg
         Log.Info("aimed: tryb zdjecia cooldownu =", arg, "(do konca sesji Lua)")
     elseif arg ~= "" then
-        return Log.Warn("aimed: !at_aimed [zero|remove]")
+        return Log.Warn("aimed: !at_aimed [remove|zero] (domyslnie remove)")
     end
     for _, p in ipairs(U.PartyMembers()) do
         if TC.IsAT(p) then

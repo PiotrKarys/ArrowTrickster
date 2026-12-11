@@ -13,3 +13,8 @@ Luźne pomysły autora odłożone na przyszłość. To **nie są decyzje**: prze
   - **A:** pasywka lub cios Detonatora dolicza bonusy znanych pasywek przedmiotów (warunek `HasPassive(...)`). Same dane, lista przedmiotów wpisywana ręcznie.
   - **B:** Lua odpala vanillowy `Target_SneakAttack` jako cios. Działa ze wszystkim, co wzmacnia Sneak Attack, ale wymaga poziomów Łotrzyka, ładunku i ułatwienia.
   - **C:** cios dolicza kości Sneak Attacka przy poziomach Łotrzyka. Duża zmiana balansu, a przedmioty i tak nie zadziałają.
+
+## 2026-12-11: pomysły autora z testów w grze
+- **Wyparowanie mało użyteczne** (reakcja na odskoku + niewidzialność). Pomysły autora: niewidzialności nie da się zdjąć w trakcie albo reakcja nie zadaje obrażeń. Rekomendacja nocna: `docs/plan/nocne_decyzje_do_przegladu.md`.
+- **Narastająca kara celności za powtarzanie tego samego skilla.** Autor przy utrudnieniu ma stale 90–95% trafienia. Pomysł: każde kolejne użycie tego samego skilla w turze obniża szansę trafienia. Rekomendacja nocna: `docs/plan/nocne_decyzje_do_przegladu.md`.
+- **Narzędzia testowe:** wymuszone pudło (test Asa w rękawie) i wywołanie ataku okazyjnego postaci gracza. Nie zmieniają rozgrywki, więc mogą wejść bez decyzji.
