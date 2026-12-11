@@ -18,3 +18,10 @@ Luźne pomysły autora odłożone na przyszłość. To **nie są decyzje**: prze
 - **Wyparowanie mało użyteczne** (reakcja na odskoku + niewidzialność). Pomysły autora: niewidzialności nie da się zdjąć w trakcie albo reakcja nie zadaje obrażeń. Rekomendacja nocna: `docs/plan/nocne_decyzje_do_przegladu.md`.
 - **Narastająca kara celności za powtarzanie tego samego skilla.** Autor przy utrudnieniu ma stale 90–95% trafienia. Pomysł: każde kolejne użycie tego samego skilla w turze obniża szansę trafienia. Rekomendacja nocna: `docs/plan/nocne_decyzje_do_przegladu.md`.
 - **Narzędzia testowe:** wymuszone pudło (test Asa w rękawie) i wywołanie ataku okazyjnego postaci gracza. Nie zmieniają rozgrywki, więc mogą wejść bez decyzji.
+
+## 2026-12-11: Wielki finał jako widowiskowy skill (pomysł na później)
+- **Pomysł:** Wielki finał zamiast obecnego efektu staje się skillem obrażeń: 5k20 ze wszystkimi bonusami jednej postaci.
+- **Oprawa:** postać tworzy swoje kopie wokół celu, w narożnikach gwiazdy (cel w środku); każda kopia wykonuje w cel atak Gwoździa programu. Na koniec widowiskowy atak sztyletem: cięcie z jednego narożnika do drugiego. Autor ma podobną animację w jednym z modów.
+- **Stan:** odłożone do czasu przygotowania animacji. Obecnie obowiązuje wariant B (decyzja 2026-12-11: Wielki finał sam włącza 3 darmowe użycia Szybkich sztuczek, niezależnie od akcji).
+- **Do ustalenia przy wdrożeniu:** czy 5k20 to jeden rzut czy 5 osobnych ataków (każda kopia rzuca na trafienie?), które bonusy postaci się liczą (Atut, Rytm, Charyzma), koszt i limit użycia, źródło animacji z innego moda (licencja i zależność).
+
