@@ -156,8 +156,8 @@ T.Add("state", {id = "ST.P3N.STEP", name = "Migniecie: prog kosztu i koszt kolej
 end})
 
 T.Add("state", {id = "ST.P3N.BOW", name = "Uklon: skill zjada, neutralne nie (czyste)", layer = "P3", run = function(ctx, done)
-    -- {spell, zjada Uklon}; Detonator nie zjada Uklonu (A4)
-    for _, c in ipairs({{"AT_Lacerating_Bleed", true}, {"AT_Aimed_II", true}, {"AT_Piercing_I", true}, {"AT_Detonator", false}, {"AT_Split", true},
+    -- {spell, zjada Uklon}; Detonator (A4) i Gwozdz programu (2026-12-11) nie zjadaja Uklonu
+    for _, c in ipairs({{"AT_Lacerating_Bleed", true}, {"AT_Aimed_II", false}, {"AT_Piercing_I", true}, {"AT_Detonator", false}, {"AT_Split", true},
                         {"AT_UmbralStep", false}, {"AT_Sleight", false}, {"AT_TakeABow", false}, {"AT_Split_Hop", false}, {"AT_GrandFinale", false}}) do
         local cls = TC.Classify(c[1])
         local bow = c[2]

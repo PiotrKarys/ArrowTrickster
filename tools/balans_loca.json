@@ -450,14 +450,22 @@
     },
     {
       "uchwyt": "ha7c45840gc702g5e47ga090g412607294ca6",
-      "opis": "Seria: obrazenia pomniejszone, doplaty za odbicia",
+      "opis": "Seria: doplaty za odbicia (opis bez liczb obrazen, decyzja autora 2026-12-11)",
       "en": [
-        "reduced by {DMG_SPLIT.minus}",
         "{SPLIT_HOP_COSTS.2}, {SPLIT_HOP_COSTS.3}, {SPLIT_HOP_COSTS.4}, then none"
       ],
       "pl": [
-        "pomniejszone o {DMG_SPLIT.minus}",
         "{SPLIT_HOP_COSTS.2}, {SPLIT_HOP_COSTS.3}, {SPLIT_HOP_COSTS.4}, potem nic"
+      ]
+    },
+    {
+      "uchwyt": "h7aed36d0g9c9ag47a4ga2f7gf2467943e3f2",
+      "opis": "Podniesienie kurtyny: zrodlo liczby (tymczasowe PW = CURTAIN_ACTIVE_PER_LEVEL x poziom klasy)",
+      "en": [
+        "equal to {CURTAIN_ACTIVE_PER_LEVEL} × your class level"
+      ],
+      "pl": [
+        "równe {CURTAIN_ACTIVE_PER_LEVEL} × poziomowi klasy"
       ]
     },
     {

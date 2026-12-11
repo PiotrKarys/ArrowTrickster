@@ -20,7 +20,7 @@
 - **Mignięcie** — teleportuje na wolne miejsce w zasięgu wzroku. Pierwsze użycie w turze kosztuje akcję dodatkową, następne Triki.
 - **Seria** — strzela do celu, a trafienie może odbijać strzałę do kolejnych wrogów, maksymalnie do pięciu celów.
 - **Szybkie sztuczki** — przełącznik pozwalający używać wybranych zdolności bez wydawania akcji; zamiast tego płaci się rosnącą liczbę Tricków w danej turze.
-- **Ukłon** — raz na walkę przygotowuje następną zdolność, aby nie zużyła akcji ani Tricków. Nie obejmuje Prestiżu.
+- **Ukłon** — raz na walkę przygotowuje następną zdolność, aby nie zużyła akcji ani Tricków. Nie obejmuje Prestiżu ani Gwoździa programu.
 - **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; kosztuje 3 m bieżącego ruchu, ale nie unieruchamia ani nie spowalnia strzelca.
 - **Przetasowanie** — akcja dodatkowa odnawiająca Triki. Kolejne rangi wspierają testy ataku i zachowanie Rytmu.
 - **Przebicie** — strzała atakująca wrogów w linii; nieudany rzut obronny na Siłę może powalić cel.

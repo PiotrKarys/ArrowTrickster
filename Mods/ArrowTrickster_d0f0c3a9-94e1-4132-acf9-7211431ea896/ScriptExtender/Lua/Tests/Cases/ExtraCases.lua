@@ -185,7 +185,9 @@ T.Add("state", {id = "ST.EXTRA.BOW", name = "Ukon (A4): zjada skill z lista TRIC
     eq(ctx, I .. "NEUTRAL", "neutralny", Bow.Consumes({kind = "neutral", group = "X", root = "AT_Lacerating"}), false)
     eq(ctx, I .. "NOROOT", "skill z grupa bez rootu na liscie", Bow.Consumes({kind = "skill", group = "X", root = "AT_" .. "Nope"}), false)
     eq(ctx, I .. "DETO", "A4: Detonator nie zuzywa Ukonu", Bow.Consumes(TC.Classify("AT_Detonator")), false)
-    eq(ctx, I .. "AIMED", "Wymierzony zuzywa", Bow.Consumes(TC.Classify("AT_Aimed_II")), true)
+    for _, n in ipairs({"AT_Aimed", "AT_Aimed_II", "AT_Aimed_III"}) do   -- decyzja autora 2026-12-11: Gwozdz programu poza Uklonem
+        eq(ctx, I .. "AIMED." .. n, "Gwozdz programu (" .. n .. ") nie zuzywa Uklonu", Bow.Consumes(TC.Classify(n)), false)
+    end
     eq(ctx, I .. "VARIANT", "wariant Rozdzierajacej zuzywa", Bow.Consumes(TC.Classify("AT_Lacerating_Burn")), true)
     eq(ctx, I .. "SPLITHOP", "skok Rozszczepionego (wewnetrzny) nie zuzywa", Bow.Consumes(TC.Classify("AT_Split_Hop3")), false)
     -- kazdy spell rejestru: zuzywa <=> skill z kosztem 1-3 Trickow, bez bez_uklonu
@@ -1546,7 +1548,7 @@ T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgo
         fail("raz_na_walke", "Podniesienie kurtyny, Wielki final, Ukon, Teleportujacy strzal (pakiet C, 2026-12-10); jest: " .. once)
     end
     local nobow = setOf(function(sp) return sp.bez_uklonu end)
-    if nobow ~= "AT_Detonator" then fail("bez_uklonu", "tylko Detonator (A4), jest: " .. nobow) end
+    if nobow ~= "AT_Aimed,AT_Aimed_II,AT_Aimed_III,AT_Detonator" then fail("bez_uklonu", "Prestiz (A4) i Gwozdz programu I-III (2026-12-11), jest: " .. nobow) end
     local half = setOf(function(sp) return sp.moc == "polowa" end)
     if half ~= "" then fail("moc polowa", "zaden spell rejestru (Salwa pelna od 2026-12-04), jest: " .. half) end
     local noPower = setOf(function(sp) return sp.moc == nil and sp.grupa_showmana ~= nil end)
@@ -1651,6 +1653,7 @@ T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUIC
         QUICK_T1 = expectCost(1),
         QUICK_T2 = expectCost(2),
         QUICK_T3 = expectCost(3),
+        QUICK_BOW = expect(function(sp) return sp.kosztuje_akcje and not sp.bez_uklonu end),
         TRICKS = expect(function(sp) local c = sp.koszt_trikow or 0 return sp.grupa_showmana ~= nil and c >= 1 and c <= 3 and not sp.bez_uklonu end),
         DMG = expect(function(sp) return sp.zadaje_obrazenia end),
         ONCE_PER_TURN = expect(function(sp) return sp.raz_na_ture end),
@@ -1697,6 +1700,28 @@ T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUIC
     for _, n in ipairs(L.QUICK_T2) do if both[n] then bad[#bad + 1] = "T1 i T2 maja wspolny " .. n end both[n] = true end
     for _, n in ipairs(L.QUICK_T3) do if both[n] then bad[#bad + 1] = "T3 ma wspolny z T1/T2 " .. n end end
     return #bad == 0 and "PASS" or "FAIL", "listy = flagi", #bad == 0 and "ok" or table.concat(bad, " | ")
+end})
+
+-- ================================================================ Ukon: Prestiz i Gwozdz programu (I-III) poza Ukonem (decyzja autora 2026-12-11)
+T.AddSync("static", {id = "S.EXTRA.BOW.EXCLUDED", name = "Ukon: Prestiz i Gwozdz programu I-III poza Ukonem (flaga bez_uklonu, listy TRICKS i QUICK_BOW, statusy Ukonu)", layer = "DATA", check = function()
+    local bad = {}
+    local L = R.lists or {}
+    local statuses = {"AT_BOW_FREE", "AT_QUICK_BOW_0", "AT_QUICK_BOW_1", "AT_QUICK_BOW_2", "AT_QUICK_BOW_4", "AT_QUICK_BOW_8"}
+    for _, n in ipairs({"AT_Detonator", "AT_Aimed", "AT_Aimed_II", "AT_Aimed_III"}) do
+        local sp = R.spells[n]
+        if not (sp and sp.bez_uklonu) then bad[#bad + 1] = n .. ": brak flagi bez_uklonu" end
+        if K.has(L.TRICKS, n) then bad[#bad + 1] = n .. " na liscie TRICKS" end
+        if K.has(L.QUICK_BOW, n) then bad[#bad + 1] = n .. " na liscie QUICK_BOW" end
+        for _, st in ipairs(statuses) do
+            local v, ex = K.field(st, "Boosts")
+            if ex and v ~= nil and K.contains(v, "SpellId('" .. n .. "')") then bad[#bad + 1] = n .. " w Boosts " .. st end
+        end
+    end
+    -- Gwozdz kosztuje akcje (jest w QUICK, Szybkie sztuczki dzialaja normalnie), ale Ukon go nie obejmuje
+    for _, n in ipairs({"AT_Aimed", "AT_Aimed_II", "AT_Aimed_III"}) do
+        if not K.has(L.QUICK, n) then bad[#bad + 1] = n .. " poza lista QUICK" end
+    end
+    return #bad == 0 and "PASS" or "FAIL", "Prestiz i Gwozdz poza Ukonem", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
 -- ================================================================ STATIC: dane w Ext.Stats vs rejestr

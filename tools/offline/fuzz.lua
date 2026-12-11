@@ -277,6 +277,8 @@ end
 -- Silnik scen.lua nadal pobiera koszt z rejestru (nie modeluje zniżki danych): pula jest wtedy zanizona, niezmienniki puli bez zmian.
 local TRICKS = {}
 for _, n in ipairs((R.lists or {}).TRICKS or {}) do TRICKS[n] = true end
+local QUICK_BOW = {}
+for _, n in ipairs((R.lists or {}).QUICK_BOW or {}) do QUICK_BOW[n] = true end
 local function bowFree(spell)
     local cls = TC.Classify(spell)
     return H.statuses.AT_BOW_FREE ~= nil and cls.kind == "skill" and cls.group ~= nil and TRICKS[cls.root] == true
@@ -304,6 +306,8 @@ local function avail(spell, id, o)
     local cls = TC.Classify(spell)
     local quick = o.quick == true
     if quick and not (H.passives.AT_QuickTricks and cls.kind == "skill" and reg.kosztuje_akcje) then return false end
+    -- Uklon + Szybkie sztuczki: warstwa AT_QUICK_BOW_N tylko dla listy QUICK_BOW; skill z bez_uklonu (Gwozdz programu, 2026-12-11) przy Uklonie bez wariantu Szybkich
+    if quick and H.statuses.AT_BOW_FREE ~= nil and not QUICK_BOW[spell] then return false end
     local needsTarget = (reg.zadaje_obrazenia or reg.ma_rzut_na_trafienie) and true or false
     if needsTarget then
         local g = alive(id)

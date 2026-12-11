@@ -691,8 +691,8 @@ data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
 data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and not HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot'),ModifyUseCosts(Replace,AT_Tricks,1,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription());IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and not HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Split'),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription());IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_IN_SHADOW',context.Source) and not HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,2,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
-// Uklon (wybor B): nastepny skill bez kosztu Trickow, poza Detonatorem (A4, decyzja autora 2026-12-02: zawsze 3 Tricki; lista
-// TRICKS bez flagi bez_uklonu). Bez Szybkich sztuczek: AT_BOW_FREE (koszt 0). Z wlaczonymi: doplata Szybkich sztuczek jest platna
+// Uklon (wybor B): nastepny skill bez kosztu Trickow, poza Detonatorem (A4, decyzja autora 2026-12-02: zawsze 3 Tricki) i Gwozdziem
+// programu I-III (decyzja autora 2026-12-11; lista TRICKS i QUICK_BOW bez flagi bez_uklonu; warstwa QUICK_BOW = QUICK bez tej flagi). Bez Szybkich sztuczek: AT_BOW_FREE (koszt 0). Z wlaczonymi: doplata Szybkich sztuczek jest platna
 // (decyzja autora 2026-12-02 po modelu balansu, docs/BALANS_v1.0.md): status progu AT_QUICK_COST_N naklada AT_QUICK_BOW_N
 // (koszt = N, akcja 0; osobny status na prog, bo w jednym polu Boosts ten sam spell tylko raz, G7). Zdejmuje Mechanics/Bow.lua.
 // VERIFY: ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks) daje koszt 0 (wzorzec Replace na 0: ExtraAttack dla ActionPoint).
@@ -701,13 +701,13 @@ new entry "AT_BOW_FREE"
 type "StatusData"
 data "StatusType" "BOOST"
 data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
-data "Description" "hd310af42g190ag5abeg881dg15d00e30dd19;7"
+data "Description" "hd310af42g190ag5abeg881dg15d00e30dd19;8"
 data "Icon" "AT_Icon_TakeABow"
 data "StackId" "AT_BOW_FREE"
 data "StackType" "Overwrite"
 data "TickType" "EndTurn"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;IgnoreResting"
-data "Boosts" "IF(HasActionResource('ActionPoint',1,0,false,false,context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
+data "Boosts" "IF(HasActionResource('ActionPoint',1,0,false,false,context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
 new entry "AT_QUICK_BOW_0"
 type "StatusData"
@@ -716,7 +716,7 @@ data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
 data "StackId" "AT_QUICK_BOW"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
+data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
 new entry "AT_QUICK_BOW_1"
 type "StatusData"
@@ -725,7 +725,7 @@ data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
 data "StackId" "AT_QUICK_BOW"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
+data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
 new entry "AT_QUICK_BOW_2"
 type "StatusData"
@@ -734,7 +734,7 @@ data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
 data "StackId" "AT_QUICK_BOW"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
+data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
 new entry "AT_QUICK_BOW_4"
 type "StatusData"
@@ -743,7 +743,7 @@ data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
 data "StackId" "AT_QUICK_BOW"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
+data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
 new entry "AT_QUICK_BOW_8"
 type "StatusData"
@@ -752,7 +752,7 @@ data "DisplayName" "h6af283c0g3ea1g5718ga2ceg62a721f624c6;1"
 data "StackId" "AT_QUICK_BOW"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
-data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
+data "Boosts" "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and HasStatus('AT_BOW_FREE',context.Source)):UnlockSpellVariant(SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'),ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks),ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint),ModifyIconGlow(),ModifyTooltipDescription())"
 
 // Cienisty lucznik (poz. 7): znacznik "w cieniu" (naklada pasywka AT_ShadowArcher). Bez Szybkich sztuczek i bez Uklonu: skille
 // za 2 Tricki kosztuja 1 (Replace, G6). Detonator bez znizki (decyzja autora 2026-12-01). Krok w mroku: AT_STEP_SHADOW_1.

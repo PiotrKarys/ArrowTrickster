@@ -859,6 +859,7 @@ def _rules_errors(reg_lists, reg=None):
         out.append('AT_STEP_USED_1: OnApply naklada AT_STEP_SHADOW_1, OnRemove go zdejmuje')
     # --- Szybkie sztuczki: warstwy kosztu (Uklon > Szybkie sztuczki > cien), kazdy skill QUICK dokladnie raz w statusie (G7)
     quick = set(reg_lists.get('QUICK', []))
+    quick_bow = set(reg_lists.get('QUICK_BOW', []))
     t1, t2, t3 = set(reg_lists.get('QUICK_T1', [])), set(reg_lists.get('QUICK_T2', [])), set(reg_lists.get('QUICK_T3', []))
     q = 'AT_QuickTricks'
     if set(_ids(resolved(q, 'Conditions'))) != quick:
@@ -891,9 +892,9 @@ def _rules_errors(reg_lists, reg=None):
         # Uklon + Szybkie sztuczki (decyzja autora 2026-12-05, Z1: Uklon wygrywa): Tricki 0 (bez doplaty), akcja 0
         bb = resolved(bw, 'Boosts') or ''
         if bw not in ENTRIES or bb.count('UnlockSpellVariant(') != 1 or not bb.startswith(f'IF({Q_ON} and {Q_BOW}):') \
-                or set(_ids(bb)) != quick or 'ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks)' not in bb \
+                or set(_ids(bb)) != quick_bow or 'ModifyUseCosts(Replace,AT_Tricks,0,0,AT_Tricks)' not in bb \
                 or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in bb:
-            out.append(f'{bw}: jeden wariant QUICK przy Uklonie i Szybkich sztuczkach: Tricki 0 (Uklon wygrywa, Z1), akcja 0')
+            out.append(f'{bw}: jeden wariant QUICK_BOW (QUICK bez bez_uklonu) przy Uklonie i Szybkich sztuczkach: Tricki 0 (Uklon wygrywa, Z1), akcja 0')
         bow_ids |= set(_ids(bb))
         sb = resolved(sh, 'Boosts') or ''
         seen = _ids(sb)

@@ -211,7 +211,7 @@ data "StatsFunctors" "IF(not (IsMiss() or IsCriticalMiss()) and not IsCritical()
 new entry "AT_Mastery_I"
 type "PassiveData"
 data "DisplayName" "h3b1e7c52g9a4dg4f10gb6e2g7c1d0a9e4f31;1"
-data "Description" "h5c8a2f17gd3e6g4b9agb041g2e7f96c1a8d5;4"
+data "Description" "h5c8a2f17gd3e6g4b9agb041g2e7f96c1a8d5;5"
 data "DescriptionParams" "{{VAL:SLEIGHT_RESTORE}}"
 data "Icon" "AT_Icon_Mastery"
 data "Properties" "Highlighted"

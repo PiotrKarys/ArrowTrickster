@@ -43,7 +43,7 @@ W.SENTINEL = "AT_Interrupt_Sentinel"
 W.STEP = {AT_UmbralStep = true}     -- jeden spell bez rang od 2026-12-04; kolejne uzycia w turze: AT_STEP_USED_1
 
 local SET = {}
-for _, k in ipairs({"QUICK", "QUICK_T1", "QUICK_T2", "TRICKS"}) do SET[k] = U.SetOf((R.lists or {})[k]) end
+for _, k in ipairs({"QUICK", "QUICK_BOW", "QUICK_T1", "QUICK_T2", "TRICKS"}) do SET[k] = U.SetOf((R.lists or {})[k]) end
 
 local function now() return Ext.Utils.MonotonicTime() end
 
@@ -101,7 +101,8 @@ function W.Expected(spell, base, f)
         return e
     end
     if f.quick then
-        if SET.QUICK[spell] then
+        -- Uklon + Szybkie sztuczki: skill spoza QUICK_BOW (Gwozdz programu, bez_uklonu) nie ma warstwy (QUICK_COST_N wylaczone przy Uklonie)
+        if SET.QUICK[spell] and not (f.bow and not SET.QUICK_BOW[spell]) then
             e.ap = 0
             local n = tonumber(f.quickCost) or 1
             if f.bow then e.tricks, e.layer = 0, "uklon+szybkie (Uklon wygrywa)"                   -- AT_QUICK_BOW_N: 0 (autor 2026-12-05)

@@ -84,7 +84,8 @@ T.Add("static", {id = "S.BAL.A6", name = "Salwa: pierwszy strzal z broni, kolejn
     for _, n in ipairs({"AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"}) do
         -- pelny Atut (przebudowa bez rang 2026-12-04): AT_MOC_EV, bez AT_MOC_HALF_EV
         checkField(ctx, "S.BAL.A6.DMG." .. n, n, "SpellSuccess", {first, "ApplyStatus(AT_MOC_EV,100,0)"}, {"AT_" .. "MOC_HALF_EV", "AT_SkillBonus"})
-        checkField(ctx, "S.BAL.A6.DESC." .. n, n, "DescriptionParams", {first, followup})
+        -- opis bez liczb obrazen (decyzja autora 2026-12-11): obrazenia pokazuje tylko naglowek (TooltipDamageList)
+        ctx:Check("S.BAL.A6.DESC." .. n, n .. ": opis bez DescriptionParams z obrazeniami", K.empty((K.field(n, "DescriptionParams"))), "brak", s(K.field(n, "DescriptionParams")))
     end
     for _, n in ipairs({"AT_Volley_Base", "AT_Volley"}) do
         checkField(ctx, "S.BAL.A6.TIP." .. n, n, "TooltipDamageList", {first, followup}, {"AT_SkillBonus"})
@@ -100,7 +101,7 @@ T.Add("static", {id = "S.BAL.AIMED", name = "Gwozdz programu: bron bez drugiego 
         local n = ({"AT_Aimed", "AT_Aimed_II", "AT_Aimed_III"})[rank]
         local dmg = "DealDamage(" .. R.balance[key] .. ")"
         checkField(ctx, "S.BAL.AIMED.DMG." .. n, n, "SpellSuccess", {dmg}, {"DexterityModifier"})
-        checkField(ctx, "S.BAL.AIMED.DESC." .. n, n, "DescriptionParams", {dmg}, {"DexterityModifier"})
+        ctx:Check("S.BAL.AIMED.DESC." .. n, n .. ": opis bez DescriptionParams z obrazeniami (2026-12-11)", K.empty((K.field(n, "DescriptionParams"))), "brak", s(K.field(n, "DescriptionParams")))
         checkField(ctx, "S.BAL.AIMED.TIP." .. n, n, "TooltipDamageList", {dmg}, {"DexterityModifier"})
     end
     done()
@@ -109,10 +110,8 @@ end})
 T.Add("static", {id = "S.BAL.DETONATOR_DAGGER", name = "Detonator: dodatkowe obrazenia zalozonym sztyletem", layer = "BV2", run = function(ctx, done)
     local dagger = "DealDamage(" .. R.balance.DMG_DETONATOR_DAGGER .. ")"
     checkField(ctx, "S.BAL.DETONATOR_DAGGER.HIT", "AT_Detonator_Strike", "SpellProperties", {dagger, "ApplyStatus(AT_DETO_HIT,100,0)"})
-    for _, field in ipairs({"DescriptionParams", "TooltipDamageList"}) do
-        checkField(ctx, "S.BAL.DETONATOR_DAGGER." .. field, "AT_Detonator", field,
-            {"DealDamage(2d10,Force)", dagger})
-    end
+    checkField(ctx, "S.BAL.DETONATOR_DAGGER.TooltipDamageList", "AT_Detonator", "TooltipDamageList", {"DealDamage(2d10,Force)", dagger})
+    ctx:Check("S.BAL.DETONATOR_DAGGER.DescriptionParams", "AT_Detonator: opis bez DescriptionParams z obrazeniami (2026-12-11)", K.empty((K.field("AT_Detonator", "DescriptionParams"))), "brak", s(K.field("AT_Detonator", "DescriptionParams")))
     done()
 end})
 
@@ -235,7 +234,10 @@ T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez o
     -- w grze Properties to tablica flag (np. {"IsHidden"}), offline tekst: splaszczamy oba
     local function flat(v)
         if type(v) ~= "table" and type(v) ~= "userdata" then return tostring(v or "") end
-        local t, ok = {}, pcall(function() for _, x in ipairs(v) do t[#t + 1] = tostring(x) end end)
+        -- tablica flag ({"IsHidden"}) albo zbior ({IsHidden = true}): bierzemy wartosci z kluczy liczbowych i nazwy z pozostalych
+        local t, ok = {}, pcall(function()
+            for k, x in pairs(v) do t[#t + 1] = type(k) == "number" and tostring(x) or tostring(k) end
+        end)
         return ok and table.concat(t, ";") or tostring(v)
     end
     local stub = oc == nil or ((oc.Boosts == nil or flat(oc.Boosts) == "") and flat(oc.Properties):find("IsHidden") ~= nil)

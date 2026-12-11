@@ -64,7 +64,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] Dwa wybory naraz: Styl występu (Tempo / Rytm) i Numer sceniczny (Oklaski / Bis; Oklaski dają zdolność Podniesienie kurtyny); ekran awansu, Ukłon na pasku.
 - [ ] Mistrz ceremonii: tymczasowe PW za wydane Triki, limit 3 × poziom. `!at_shield`
 - [ ] Tempo: +3/+2 Tricki na starcie tury (po wyjściu ze statku). `!at_tempo`
-- [ ] Bis: kubek +2 tury na nałożenie `!at_longshow`; Ukłon: akcja dodatkowa, raz na walkę, następna zdolność bez Tricków (nie Prestiż), nie obniża dopłaty Mignięcia. `!at_bow`
+- [ ] Bis: kubek +2 tury na nałożenie `!at_longshow`; Ukłon: akcja dodatkowa, raz na walkę, następna zdolność bez Tricków (nie Prestiż ani Gwóźdź programu I–III; Gwóźdź płaci normalnie i nie zużywa Ukłonu), nie obniża dopłaty Mignięcia. `!at_bow`
 - [ ] Inne opcje (przy drugim przejściu lub na 9): Rytm `!at_show`; Oklaski (zabójstwo celu z moim efektem: +1 Trik, raz na rundę) `!at_audience` i ich zdolność Podniesienie kurtyny (2 Triki, raz na walkę, PW poza limitem Tarczy) `!at_shield curtain`.
 - Otwarte uwagi: V2 (test `L2.VOLLEY3.DOTS` przy Bisie), V3 (strzały Deszczu niewidoczne), V4 (opóźnienie Mignięcia).
 

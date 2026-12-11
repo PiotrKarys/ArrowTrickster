@@ -496,6 +496,23 @@ return {
             "AT_Volley_Rot",
             "AT_Volley_Shock",
         },
+        QUICK_BOW = {
+            "AT_Lacerating",
+            "AT_Lacerating_Bane",
+            "AT_Lacerating_Bleed",
+            "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
+            "AT_Lacerating_Poison",
+            "AT_Lacerating_Shock",
+            "AT_Piercing_I",
+            "AT_Split",
+            "AT_Teleporting",
+            "AT_Volley",
+            "AT_Volley_BloodMist",
+            "AT_Volley_Embers",
+            "AT_Volley_Rot",
+            "AT_Volley_Shock",
+        },
         QUICK_T1 = {
             "AT_Lacerating",
             "AT_Lacerating_Bane",
@@ -521,9 +538,6 @@ return {
             "AT_Volley_Shock",
         },
         TRICKS = {
-            "AT_Aimed",
-            "AT_Aimed_II",
-            "AT_Aimed_III",
             "AT_Lacerating",
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
@@ -697,6 +711,7 @@ return {
     schema = 2,
     spells = {
         AT_Aimed = {
+            bez_uklonu = true,
             grupa_showmana = "AIMED",
             koszt = "ActionPoint:1;AT_Tricks:2;Movement:3",
             koszt_trikow = 2,
@@ -710,6 +725,7 @@ return {
             zadaje_obrazenia = true,
         },
         AT_Aimed_II = {
+            bez_uklonu = true,
             grupa_showmana = "AIMED",
             koszt = "ActionPoint:1;AT_Tricks:2;Movement:3",
             koszt_trikow = 2,
@@ -725,6 +741,7 @@ return {
             zastepuje = "AT_Aimed",
         },
         AT_Aimed_III = {
+            bez_uklonu = true,
             grupa_showmana = "AIMED",
             koszt = "ActionPoint:1;AT_Tricks:2;Movement:3",
             koszt_trikow = 2,
