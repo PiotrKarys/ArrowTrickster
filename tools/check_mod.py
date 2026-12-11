@@ -879,8 +879,12 @@ def _rules_errors(reg_lists, reg=None):
             out.append(f'brak {st} albo {sh}')
             continue
         b = resolved(st, 'Boosts') or ''
-        if not b.startswith(f'IF({Q_ON} and not {Q_SH} and not {Q_BOW}):UnlockSpellVariant(') or b.count('UnlockSpellVariant(') != 1:
-            out.append(f'{st}.Boosts: jeden wariant z warunkiem Szybkie sztuczki, bez cienia, bez Uklonu')
+        # Wielki final, wariant B (autor 2026-12-11): prog 0 bez warunku akcji zuzytej (darmowe uzycia takze przy wolnej akcji)
+        q_on = '' if n == 0 else f'{Q_ON} and '
+        if not b.startswith(f'IF({q_on}not {Q_SH} and not {Q_BOW}):UnlockSpellVariant(') or b.count('UnlockSpellVariant(') != 1:
+            out.append(f'{st}.Boosts: jeden wariant z warunkiem Szybkie sztuczki' + (' (prog 0: bez warunku akcji)' if n == 0 else '') + ', bez cienia, bez Uklonu')
+        if n == 0 and 'HasActionResource' in b:
+            out.append(f'{st}.Boosts: prog 0 (Wielki final) nie moze zalezec od akcji (wariant B, 2026-12-11)')
         if set(_ids(b)) != quick or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in b:
             out.append(f'{st}.Boosts: lista != QUICK albo brak akcji 0')
         if n > 0 and f'ModifyUseCosts(Add,AT_Tricks,{n},0)' not in b:
@@ -900,13 +904,19 @@ def _rules_errors(reg_lists, reg=None):
         seen = _ids(sb)
         if len(seen) != len(set(seen)) or set(seen) != quick:
             out.append(f'{sh}.Boosts: kazdy skill QUICK dokladnie raz (G7)')
-        if any(f'IF({Q_ON} and {Q_SH} and not {Q_BOW}):' not in ('IF(' + x if not x.startswith('IF(') else x) for x in sb.split(';IF(') if x):
-            out.append(f'{sh}.Boosts: kazdy wariant ma wymagac Szybkich sztuczek, cienia i braku Uklonu')
+        if any(f'IF({q_on}{Q_SH} and not {Q_BOW}):' not in ('IF(' + x if not x.startswith('IF(') else x) for x in sb.split(';IF(') if x):
+            out.append(f'{sh}.Boosts: kazdy wariant ma wymagac ' + ('' if n == 0 else 'Szybkich sztuczek, ') + 'cienia i braku Uklonu')
+        if n == 0 and 'HasActionResource' in sb:
+            out.append(f'{sh}.Boosts: prog 0 (Wielki final) nie moze zalezec od akcji (wariant B, 2026-12-11)')
         sd = n - balance.get('SHADOW_DISCOUNT', 0)
         if sd > 0 and f'ModifyUseCosts(Add,AT_Tricks,{sd},0)' not in sb:
             out.append(f'{sh}.Boosts: brak doplaty +{sd} (cien: N - SHADOW_DISCOUNT)')
     if 'ModifyUseCosts(Add,' in (resolved('AT_QUICK_SHADOW_0', 'Boosts') or '') or 'ModifyUseCosts(Add,' in (resolved('AT_IN_SHADOW', 'Boosts') or ''):
         out.append('cien: zniżka tylko przez Replace (ujemny Add nie dziala, G6)'.replace('ż', 'z'))
+    # wariant B (2026-12-11): AT_IN_SHADOW (przy wolnej akcji) ustepuje progowi 0 Wielkiego finalu (inaczej dwa warianty tego samego skilla, G7)
+    _isb = resolved('AT_IN_SHADOW', 'Boosts') or ''
+    if _isb.count("not HasStatus('AT_QUICK_COST_0',context.Source)") != _isb.count('UnlockSpellVariant('):
+        out.append("AT_IN_SHADOW.Boosts: kazdy wariant ma wymagac not HasStatus('AT_QUICK_COST_0') (wariant B Wielkiego finalu)")
     if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2 | t3:
         out.append('AT_IN_SHADOW: wariant tylko dla skilli za 2 i 3 Tricki (QUICK_T2 + QUICK_T3; Detonator bez zniżki)'.replace('ż', 'z'))
     # znizka w cieniu dla kosztu 3 (D1): Replace = 3 - SHADOW_DISCOUNT (min. 1), jak dla kosztu 2 (2 - SHADOW_DISCOUNT)

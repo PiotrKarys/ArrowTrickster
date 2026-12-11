@@ -34,7 +34,7 @@ Na poziomie 3 wybiera się Styl występu: Tempo albo Rytm (`AT_Showman`); na poz
 
 Od poziomu 4 pasywka (zawsze włączona, bez przełącznika; decyzja 2026-12-11) pozwala używać zdolności kosztujących akcję, gdy akcja jest już zużyta. Koszt w Trickach rośnie w danej turze: `QUICK_COSTS` (1/2/4/8), dalej ostatnia wartość. Pasywka Zgaszone światło (`AT_ShadowArcher`) obniża końcowy koszt o `SHADOW_DISCOUNT` (1) w lekkim lub ciężkim zasłonięciu, do minimum 1. Zdolności nieobjęte listą Szybkich sztuczek, w tym Prestiż, nie są przyspieszane.
 
-Wielki finał na poziomie 20 jest akcją dodatkową raz na walkę. Do końca tury pierwsze `FINALE_FREE_USES` (3) użycia Szybkich sztuczek nie mają dopłaty; kolejne kosztują `FINALE_COSTS` (1/4/8), dalej ostatnia wartość. Po ostatnim darmowym użyciu następuje darmowy Prestiż (bis): bez kosztu i odnowienia, tylko w wroga gotowego do detonacji (3 z 5 rodzin, jak zwykły Prestiż) w zasięgu Prestiżu, z największą liczbą efektów klasy; bez takiego wroga bis nie odpala. W trakcie finału powtórzenie zdolności nie resetuje Rytmu.
+Wielki finał na poziomie 20 jest akcją dodatkową raz na walkę. Do końca tury pierwsze `FINALE_FREE_USES` (3) użycia Szybkich sztuczek nie zużywają akcji ani dopłaty, także gdy postać ma jeszcze akcję (wariant B, autor 2026-12-11; płaci tylko bazowy koszt zdolności w Trickach); kolejne kosztują `FINALE_COSTS` (1/4/8), dalej ostatnia wartość. Po ostatnim darmowym użyciu następuje darmowy Prestiż (bis): bez kosztu i odnowienia, tylko w wroga gotowego do detonacji (3 z 5 rodzin, jak zwykły Prestiż) w zasięgu Prestiżu, z największą liczbą efektów klasy; bez takiego wroga bis nie odpala. W trakcie finału powtórzenie zdolności nie resetuje Rytmu.
 
 ## 3. Zdolności aktywne
 

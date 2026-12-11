@@ -12,6 +12,7 @@
 local C = Ext.Require("Core/Constants.lua")
 local R = Ext.Require("Core/Registry.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
+local QT = Ext.Require("Mechanics/QuickTricks.lua")
 
 local S = {}
 S.WEAPON = {dice = "1d6", mod = 3}   -- krotki luk + mod. Zr 16 (atrapa: Zr 16)
@@ -31,6 +32,25 @@ local combat = "c0000000-0000-0000-0000-00000000c0de"
 local round, nEnemy, step = 0, 0, 0
 local fails = 0
 local seen = #OSI_CALLS
+
+-- ---------------------------------------------------------------- model akcji (opt-in: S.action)
+-- Domyslnie wylaczony: scenariusze bez S.action zachowuja sie jak dotad (doplata Szybkich sztuczek wg tabeli, akcja nie istnieje).
+-- S.action(1|0) wlacza model: 1 = akcja wolna, 0 = zuzyta (zasob ActionPoint w atrapie; S.action(nil) wylacza). Tura (S.turn_start) przywraca
+-- akcje. Skill z listy QUICK (o.quick): gdy wariant z doplata jest wylaczony (QuickTricks.Armed == false: prog nalozony przy wolnej
+-- akcji), skill kosztuje zwykla akcje (doplata 0, akcja zuzyta); gdy wlaczony - doplata z TC.QuickCost, akcji nie zuzywa
+-- (zuzyta albo Wielki final, wariant B: prog 0 bez warunku akcji).
+local AP_UUID = C.VANILLA_RESOURCES.ActionPoint
+function S.action(n)
+    if n == nil then H.res[AP_UUID] = nil else H.res[AP_UUID] = {{Amount = n, MaxAmount = 1}} end
+    if n ~= nil and QT.Refresh then QT.Refresh(host, "scenariusz: akcja") end
+end
+function S.ap() local r = H.res[AP_UUID] return r and r[1].Amount or nil end
+-- doplata Szybkich sztuczek za to uzycie; variant = czy wariant z doplata jest wlaczony (bez modelu akcji: zawsze)
+local function quickSur(o, st)
+    if not o.quick then return 0, false end
+    if H.res[AP_UUID] ~= nil and QT.Armed(host) == false then return 0, false end
+    return TC.QuickCost(st.quick, TC.WithFinale(st, {})), true
+end
 
 -- ---------------------------------------------------------------- pula Trikow
 local function res() return H.res[C.RESOURCE_UUID][1] end
@@ -205,6 +225,7 @@ function S.turn_start(label)
     S.round()
     local before = S.tricks()
     CLOCK = CLOCK + 100
+    if H.res[AP_UUID] ~= nil then H.res[AP_UUID][1].Amount = 1 end   -- model akcji: nowa tura = wolna akcja
     DISPATCH("TurnStarted", host)
     settle(label or ("start tury (runda " .. round .. ")"), before)
 end
@@ -225,8 +246,7 @@ function S.use(spell, target, o)
     -- pakiet 2: wariant z wlasnym kosztem (rejestr koszt_wariantow) liczy sie wg niego, nie wg kontenera
     local base = reg and tonumber(tostring((reg.koszt_wariantow or {})[spell] or reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
     local st = state()
-    local sur = 0
-    if o.quick then sur = TC.QuickCost(st.quick, TC.WithFinale(st, {})) end
+    local sur, variant = quickSur(o, st)
     local cost = base + sur
     if o.free then cost = 0 end   -- v7: skill za darmo (Uklon: koszt zerowy w danych AT_BOW_FREE)
     local before = S.tricks()
@@ -236,6 +256,7 @@ function S.use(spell, target, o)
     end
     add(-cost)
     CLOCK = CLOCK + 100
+    if o.quick and not variant and H.res[AP_UUID] ~= nil then H.res[AP_UUID][1].Amount = 0 end   -- zwykle uzycie: koszt akcji pobrany przed OnCast (T1.3)
     if o.quick then Osi.ApplyStatus(host, "AT_QUICK_EV", 0, 1, host) end
     DISPATCH("UsingSpell", host, spell, "Projectile", "None", 1)
     if target then DISPATCH("UsingSpellOnTarget", host, target, spell, "Projectile", "None", 1) end
@@ -350,10 +371,7 @@ function S.cost(spell, o)
     o = o or {}
     local _, reg = rootOf(spell)
     local base = reg and tonumber(tostring((reg.koszt_wariantow or {})[spell] or reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
-    local st = state()
-    local sur = 0
-    if o.quick then sur = TC.QuickCost(st.quick, TC.WithFinale(st, {})) end
-    return base + sur
+    return base + (quickSur(o, state()))
 end
 
 -- Jak w grze: koszt wiekszy niz pula = zdolnosc niedostepna (nic sie nie dzieje, false); inaczej S.use i true.

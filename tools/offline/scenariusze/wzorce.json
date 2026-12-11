@@ -1480,6 +1480,142 @@
    ]
   ]
  },
+ "13_final_przy_wolnej_akcji.lua": {
+  "asercje": [
+   "PASS po aktywacji przy wolnej akcji: prog 0 uzbrojony (bez warunku akcji) [true]",
+   "PASS status progu 0 na postaci",
+   "PASS 1. darmowe: akcja wolna, tylko koszt bazowy [1/1]",
+   "PASS 2. darmowe: akcja wolna, tylko koszt bazowy [1/2]",
+   "PASS 3. darmowe: akcja wolna, tylko koszt bazowy [1/1]",
+   "PASS licznik Szybkich = 3 [3]",
+   "PASS po 3. uzyciu prog 1 przy wolnej akcji: wariant wylaczony [false]",
+   "PASS 4. przy wolnej akcji: zwykly koszt akcji, bez doplaty Trikow [0/1]",
+   "PASS 4. przy wolnej akcji nie podnosi licznika [3]",
+   "PASS akcja zuzyta: prog 1 uzbrojony [true]",
+   "PASS 5. po zuzyciu akcji: doplata FINALE_COSTS[1] [3]",
+   "PASS 5. liczy sie [4]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "20",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "16",
+    "",
+    "",
+    "16",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "AT_GrandFinale",
+    "16",
+    "0",
+    "",
+    "16",
+    "0",
+    "0/0",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "3",
+    "AT_Lacerating_Bleed (Szybkie)",
+    "16",
+    "1",
+    "",
+    "15",
+    "1",
+    "1/0",
+    "0",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "4",
+    "AT_Volley_BloodMist (Szybkie)",
+    "15",
+    "2",
+    "",
+    "13",
+    "2",
+    "2/0",
+    "0",
+    "16.5",
+    "AT_MOC_DMG"
+   ],
+   [
+    "5",
+    "AT_Split (3. darmowe przy wolnej akcji)",
+    "13",
+    "1",
+    "",
+    "12",
+    "3",
+    "3/1",
+    "0",
+    "15.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "6",
+    "4. uzycie przy wolnej akcji (zwykla akcja)",
+    "12",
+    "1",
+    "",
+    "11",
+    "3",
+    "3/1",
+    "0",
+    "17.0",
+    "AT_MOC_DMG"
+   ],
+   [
+    "7",
+    "5. uzycie, akcja zuzyta (doplata 1)",
+    "11",
+    "3",
+    "",
+    "8",
+    "3",
+    "4/4",
+    "0",
+    "16.5",
+    "AT_MOC_DMG"
+   ],
+   [
+    "8",
+    "koniec tury",
+    "8",
+    "",
+    "",
+    "8",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
  "sim_klasa_v1.lua": {
   "asercje": [
    "PASS: 28"

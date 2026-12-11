@@ -29,3 +29,4 @@ Tabela poziomów zgodna z danymi: `Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9
 - Multiclass: wiersz poziomu 1 z tymi samymi pasywkami, Rozdaniem i przyrostem Trików, 1 umiejętność, bez premii cech i części biegłości.
 - Rangi mają tylko Gwóźdź programu i Przetasowanie (przez Mistrzostwo trików 5/7/11: `UnlockSpell` rangi, `PassivesRemoved` poprzedniej). Pozostałe zdolności bez rang.
 - Poziomy 13–20 wymagają moda UnlockLevelCurve.
+- Wielki finał (20, wariant B, autor 2026-12-11): do końca tury `FINALE_FREE_USES` (3) kolejne zdolności z Szybkich sztuczek nie zużywają akcji ani dopłaty w Trickach, także przy wolnej akcji; potem `FINALE_COSTS` (1/4/8) w zwykłym trybie Szybkich sztuczek (akcja zużyta).

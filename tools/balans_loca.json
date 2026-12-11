@@ -422,20 +422,20 @@
       "uchwyt": "h0f36dc58g8255g5943gb994g6f2ffadf7c3a",
       "opis": "Wielki final: darmowe uzycia i doplaty",
       "en": [
-        "next {FINALE_FREE_USES} uses of Quick Tricks cost no extra Tricks, then {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+        "next {FINALE_FREE_USES} abilities from Quick Tricks use no action and no extra Tricks, even if you still have an action; then {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
       ],
       "pl": [
-        "kolejne {FINALE_FREE_USES} użycia Szybkich sztuczek nie kosztują dodatkowych trików, potem {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+        "{FINALE_FREE_USES} kolejne zdolności z Szybkich sztuczek nie zużywają akcji ani dodatkowych trików, nawet gdy masz akcję; potem {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
       ]
     },
     {
       "uchwyt": "he0b38a51g1666g5c8ag8253g419bf36475c1",
       "opis": "Wielki final: darmowe uzycia i doplaty",
       "en": [
-        "next {FINALE_FREE_USES} uses of Quick Tricks cost no extra Tricks, then {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+        "next {FINALE_FREE_USES} abilities from Quick Tricks use no action and no extra Tricks, even if you still have an action; then {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
       ],
       "pl": [
-        "kolejne {FINALE_FREE_USES} użycia Szybkich sztuczek nie kosztują dodatkowych trików, potem {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
+        "{FINALE_FREE_USES} kolejne zdolności z Szybkich sztuczek nie zużywają akcji ani dodatkowych trików, nawet gdy masz akcję; potem {FINALE_COSTS.1}, {FINALE_COSTS.2}, {FINALE_COSTS.3}"
       ]
     },
     {

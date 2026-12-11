@@ -44,8 +44,8 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 
 | Poziom | Gdzie | Uruchomienie | Oczekiwany wynik (2026-12-11, poz. 20) |
 |---|---|---|---|
-| `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1653, FAIL 0, SKIP 2 (poz. 20; w tym 49 S.TELE.*) |
-| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1329, FAIL 0, SKIP 3 (poz. 20; w tym 4 ST.TELE.*; 5 ST.OBS.*/ST.L6.REGISTERED; w tym 14 sprawdzeń `ST.SHOCKFB` wersji zapasowej rzutu Porażenia) |
+| `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1656, FAIL 0, SKIP 2 (poz. 20; w tym 49 S.TELE.*) |
+| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1344, FAIL 0, SKIP 4 (poz. 20; w tym 4 ST.TELE.*; 5 ST.OBS.*/ST.L6.REGISTERED; w tym 14 sprawdzeń `ST.SHOCKFB` wersji zapasowej rzutu Porażenia) |
 | scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (14 scenariuszy, w tym koszty wariantów Porażenia: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty, regresja zwrotu raz na rundę + 2 starsze symulacje `sim_*.lua`; `--baseline` porównuje z `scenariusze/wzorce.json`) | 14 PASS (w tym `sim_*`), 0 różnic; fuzz `--n 400 --seed 1`: 0 FAIL |
 | losowe tury | offline | `python -P tools/offline/run_fuzz.py --n 2000 --seed 1`; `--mutants` | 0 FAIL; mutanty 8/8 zabite (bis na celu niegotowym, koszt wariantu = koszt rodzica, Owacja przy Tempie, Prestiz liczy Okaleczenie) |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora); całość: `python -I tools/live_suite.py --safe` (raport `tmp/live/raport_*.md`) | brak aktualnego przebiegu; nowe przypadki `L6.*` z surowymi pomiarami silnika (`Tests/Cases/LiveEngine.lua`: ruch i H1, Ukłon przy 0 Trików, bis, Gwóźdź-zabójstwo, Porażenie, Korozja, Okaleczenie, Owacja, Kurtyna, FastHands, Teleport, As z `AT_TEST_MISS`) |

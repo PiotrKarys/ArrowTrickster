@@ -13,6 +13,10 @@
 --   (CastedSpell: akcja juz pobrana, T1.3), na starcie tury (akcja wraca, M.TURN_REFRESH_MS), po walce (M.LEFT_REFRESH_MS),
 --   po wczytaniu, awansie i respecu. VERIFY: czy HasActionResource w IF statusu tez liczy sie tylko przy nalozeniu (jesli liczy sie
 --   na biezaco, odswiezenie jest zbedne, ale nieszkodliwe); czy Overwrite odpala ponownie OnApplyFunctors (warstwy cienia i Uklonu).
+--   Wielki final, wariant B (autor 2026-12-11): prog 0 (AT_QUICK_COST_0, AT_QUICK_SHADOW_0) nie ma w Boosts warunku akcji - darmowe
+--   uzycia nie zuzywaja akcji takze przy wolnej akcji. Skutki tutaj: (1) prog 0 jest zawsze "uzbrojony" (armed = true), wiec
+--   AT_QUICK_EV liczy uzycie bez wzgledu na akcje; (2) AT_IN_SHADOW (wariant przy wolnej akcji) ma w Boosts wyjatek na AT_QUICK_COST_0,
+--   wiec przy kazdym nalozeniu/zdjeciu progu 0 odswiezamy AT_IN_SHADOW (T1.1). Po 3. darmowym uzyciu prog 1/4/8 wraca do warunku akcji.
 --   Luka: akcja oddana postaci przez kogos innego (np. Przyspieszenie od sojusznika) bez rzutu postaci = prog nieodswiezony do jej rzutu.
 -- Tryby do testu (do konca sesji Lua, !at_quick gate|swap):
 --   GATE "refresh" (domyslnie): prog nakladany ponownie (Overwrite) w chwilach wyzej; "readd": zdjecie + nalozenie;
@@ -145,6 +149,21 @@ function M.UseKind(isArmed, bow)
     return "count"
 end
 
+-- Stan "uzbrojenia" po nalozeniu progu `status`: prog 0 (Wielki final) bez warunku akcji = zawsze true; pozostale = akcja zuzyta
+-- (spent: true/false/nil). Czysta (testy state).
+function M.ArmedFor(status, spent)
+    if status == M.COST_STATUS_FINALE then return true end
+    return spent
+end
+
+-- Czy plan operacji naklada albo zdejmuje prog 0 (wtedy AT_IN_SHADOW wymaga odswiezenia). Czysta (testy state).
+function M.TouchesFinale(ops)
+    for _, op in ipairs(ops or {}) do
+        if op[2] == M.COST_STATUS_FINALE then return true end
+    end
+    return false
+end
+
 function M.Armed(char)
     local g = U.Guid(char)
     return g and armed[g]
@@ -179,14 +198,17 @@ function M.Sync(char, st, why, gate)
         if op[1] == "remove" then U.Osi("RemoveStatus", char, op[2])
         else U.Osi("ApplyStatus", char, op[2], -1.0, 1, char) end
     end
-    -- prog nalozony (na nowo): IF w Boosts policzony teraz, przy tej akcji (T1.1) -> stan do rozliczenia AT_QUICK_EV
+    -- prog nalozony (na nowo): IF w Boosts policzony teraz, przy tej akcji (T1.1) -> stan do rozliczenia AT_QUICK_EV.
+    -- Prog 0 (Wielki final) nie ma warunku akcji: zawsze uzbrojony (M.ArmedFor).
     if want == nil then
         armed[g] = nil
     else
         for _, op in ipairs(ops) do
-            if op[1] == "apply" then armed[g] = actionSpent(char) break end
+            if op[1] == "apply" then armed[g] = M.ArmedFor(op[2], actionSpent(char)) break end
         end
     end
+    -- AT_IN_SHADOW ma wyjatek na AT_QUICK_COST_0 (Boosts liczone przy nalozeniu, T1.1): po kazdej zmianie progu 0 nalozony na nowo.
+    if M.TouchesFinale(ops) and U.HasStatus(char, "AT_IN_SHADOW") then U.Osi("ApplyStatus", char, "AT_IN_SHADOW", -1.0, 1, char) end
     stats.syncs = stats.syncs + 1
     stats.ops = stats.ops + #ops
     if gate and gate ~= "data" then stats.refresh = stats.refresh + 1 end

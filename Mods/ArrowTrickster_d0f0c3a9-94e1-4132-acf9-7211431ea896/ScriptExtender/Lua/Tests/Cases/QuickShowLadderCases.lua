@@ -58,6 +58,20 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: stala pasywka i prog
     else
         ctx:Check("S.QUICK2.COST0", "prog 0 (Wielki final): akcja 0, bez doplaty Trickow", has(v0, "ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)")
             and not has(v0, "ModifyUseCosts(Add,AT_Tricks"), "akcja 0, bez Add", s(v0):sub(1, 200))
+        -- wariant B (autor 2026-12-11): prog 0 bez warunku akcji (darmowe uzycia takze przy wolnej akcji)
+        ctx:Check("S.QUICK2.COST0.NO_ACTION_COND", "prog 0: bez warunku akcji (Wielki final przy wolnej akcji)", not has(v0, "HasActionResource"), "bez HasActionResource", s(v0):sub(1, 160))
+    end
+    local v0s = K.field("AT_QUICK_SHADOW_0", "Boosts")
+    if v0s == nil then
+        ctx:Skip("S.QUICK2.COST0.SHADOW_NO_ACTION", "AT_QUICK_SHADOW_0.Boosts", "pole nieczytelne w Ext.Stats (VERIFY)")
+    else
+        ctx:Check("S.QUICK2.COST0.SHADOW_NO_ACTION", "cien w progu 0: bez warunku akcji, akcja 0", not has(v0s, "HasActionResource") and has(v0s, "ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)"), "bez HasActionResource", s(v0s):sub(1, 160))
+    end
+    local vis = K.field("AT_IN_SHADOW", "Boosts")
+    if vis == nil then
+        ctx:Skip("S.QUICK2.COST0.SHADOW_EXCLUDED", "AT_IN_SHADOW.Boosts", "pole nieczytelne w Ext.Stats (VERIFY)")
+    else
+        ctx:Check("S.QUICK2.COST0.SHADOW_EXCLUDED", "AT_IN_SHADOW ustepuje progowi 0 (bez dwoch wariantow tego samego skilla)", has(vis, "not HasStatus('AT_QUICK_COST_0',context.Source)"), "jest", s(vis):sub(1, 160))
     end
     -- cien (G7b): w cieniu z Szybkimi sztuczkami doplata N-1 w osobnym statusie AT_QUICK_SHADOW_<N>
     for cost, st in pairs(QT.COST_STATUS) do
@@ -150,6 +164,29 @@ T.Add("state", {id = "ST.QUICK2", name = "Szybkie sztuczki: wybor progu, plan i 
         local got = QT.UseKind(c[2], c[3])
         ctx:Check("ST.QUICK2.USE_KIND." .. c[1], ("akcja zuzyta %s, Uklon %s"):format(s(c[2]), s(c[3])), got == c[4], c[4], got)
     end
+    -- Wielki final przy wolnej akcji (wariant B, autor 2026-12-11): prog 0 uzbrojony niezaleznie od akcji, progi 1/2/4/8 tylko przy akcji zuzytej
+    local c0 = QT.COST_STATUS_FINALE
+    for _, c in ipairs({{"0_FREE", c0, false, true}, {"0_SPENT", c0, true, true}, {"0_UNREADABLE", c0, nil, true},
+                        {"1_FREE", qs(1), false, false}, {"1_SPENT", qs(1), true, true}, {"1_UNREADABLE", qs(1), nil, nil}}) do
+        local got = QT.ArmedFor(c[2], c[3])
+        ctx:Check("ST.QUICK2.ARMED_FOR." .. c[1], ("prog %s, akcja zuzyta %s"):format(c[2], s(c[3])), got == c[4], s(c[4]), s(got))
+    end
+    ctx:Check("ST.QUICK2.FINALE_FREE.KIND_FREE", "3 darmowe uzycia przy wolnej akcji: liczone (count)", QT.UseKind(QT.ArmedFor(c0, false), false) == "count", "count", QT.UseKind(QT.ArmedFor(c0, false), false))
+    ctx:Check("ST.QUICK2.FINALE_FREE.KIND_4TH", "4. uzycie przy wolnej akcji (prog 1): zwykla akcja, bez liczenia", QT.UseKind(QT.ArmedFor(qs(1), false), false) == "action", "action", QT.UseKind(QT.ArmedFor(qs(1), false), false))
+    ctx:Check("ST.QUICK2.FINALE_FREE.KIND_BOW", "Uklon wygrywa z darmowym uzyciem finalu (bow, bez liczenia)", QT.UseKind(QT.ArmedFor(c0, false), true) == "bow", "bow", QT.UseKind(QT.ArmedFor(c0, false), true))
+    -- odswiezenie AT_IN_SHADOW przy zmianie progu 0 (T1.1)
+    for _, c in ipairs({{"APPLY0", {{"remove", qs(1)}, {"apply", c0}}, true}, {"REMOVE0", {{"remove", c0}, {"apply", qs(1)}}, true},
+                        {"REFRESH0", {{"apply", c0}}, true}, {"OTHER", {{"remove", qs(1)}, {"apply", qs(2)}}, false}, {"EMPTY", {}, false}}) do
+        local got = QT.TouchesFinale(c[2])
+        ctx:Check("ST.QUICK2.FINALE_FREE.TOUCH_" .. c[1], "zmiana progu 0 wymaga odswiezenia AT_IN_SHADOW: " .. c[1], got == c[3], s(c[3]), s(got))
+    end
+    -- prog po kolejnych uzyciach finalu (akcja wolna): 0, 0, 0, potem FINALE_COSTS[1]
+    local seq = {}
+    for u = 0, TC.FINALE_FREE do seq[#seq + 1] = QT.ShownCost({combat = "C", inTurn = true, quick = u, finale = true, finaleAt = 0}, nil, "defer") end
+    local want = {}
+    for u = 0, TC.FINALE_FREE - 1 do want[#want + 1] = 0 end
+    want[#want + 1] = TC.FINALE_COSTS[1]
+    ctx:Check("ST.QUICK2.FINALE_FREE.SEQ", "prog po uzyciach 0..FINALE_FREE_USES: 0 x N, potem FINALE_COSTS[1]", table.concat(seq, ",") == table.concat(want, ","), table.concat(want, ","), table.concat(seq, ","))
     done()
 end})
 

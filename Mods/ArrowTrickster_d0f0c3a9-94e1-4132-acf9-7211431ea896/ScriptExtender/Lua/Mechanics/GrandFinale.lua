@@ -6,6 +6,9 @@
 --                              potem 1, 4, 8, dalej 8 (decyzja autora A2, 2026-12-02);
 --                              OnUse: powtorka skilla nie zeruje Show i go nie podnosi,
 --   Mechanics/QuickTricks.lua  prog 0 (status AT_QUICK_COST_0 / AT_QUICK_SHADOW_0 w danych).
+--                              Wariant B (autor 2026-12-11): prog 0 bez warunku akcji w danych = darmowe uzycia takze przy wolnej akcji
+--                              (nie zuzywaja akcji ani dodatkowych Trikow); 4. uzycie przy wolnej akcji = zwykla akcja (prog 1, bez liczenia).
+--                              VERIFY (gra): IF(HasActionResource) w progach 1/2/4/8 odswiezany przy nalozeniu (T1.1), AT_IN_SHADOW ustepuje progowi 0.
 -- Koniec tury: licznik czysci pole (ResetTurnFields), tu zdjecie statusu. Detonator poza Szybkimi sztuczkami (bez zmian).
 -- Bis (decyzja autora 2026-12-10): po ostatnim darmowym uzyciu Szybkich sztuczek z finalu (FINALE_FREE_USES) darmowy Prestiz
 --   (Detonator.Encore: bez kosztu, bez cooldownu) tylko w cel GOTOWY do detonacji (Detonator.ReadyOn: 3 z 5 rodzin, jak AT_DETONABLE;
