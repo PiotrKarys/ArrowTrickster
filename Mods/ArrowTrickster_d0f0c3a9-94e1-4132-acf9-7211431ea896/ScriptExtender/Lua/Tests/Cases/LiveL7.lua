@@ -9,7 +9,7 @@
 --   L7.AIMED_MOVE   static Gwozdz = koszt ruchu: dane (Movement:COST_AIMED_MOVEMENT w UseCosts, puste statusy zgodnosci bez boostow). Zachowanie
 --                          w grze (ruch przed/po, maks. bez zmian, brak statusow) mierzy L6.MOVE (aktualny, bez dublowania).
 --   L7.DOT_GROUPS   static kazda rodzina DoT (Krwawienie, Zatrucie, Rozzarzenie, Zguba, Korozja, Porazenie, Okaleczenie) w SG_Condition;
---                          AT_VANISHED w SG_Invisible z Skill(Stealth, VANISH_STEALTH_BONUS) i RemoveEvents OnAttack/OnSpellCast/OnCombatEnded.
+--                          AT_VANISHED w SG_Invisible z Skill(Stealth, VANISH_STEALTH_BONUS) i RemoveEvents tylko OnCombatEnded (atak zdejmuje Lua).
 --   L7.TELE_PROG    state  postac poz. >= 9 ma AT_Teleporting w spellbooku (progresja AddSpells); poz. < 9 = SKIP.
 --   L7.BRAVADO      live   Przetasowanie II/III (UseSpell) naklada AT_SLEIGHT_CHEER na postac i sojusznikow w SLEIGHT_CHEER_RADIUS, na SLEIGHT_CHEER_TURNS;
 --                          nie na wroga. Ranga I = SKIP (Brawura od poz. 7).
@@ -79,8 +79,7 @@ T.Add("static", {id = "L7.DOT_GROUPS", name = "SG_Condition dla kazdej rodziny D
         ctx:Check("L7.VANISHED.SG", V .. " w SG_Invisible", K.contains(sg, "SG_Invisible"), "SG_Invisible", s(sg))
     end
     K.checkField(ctx, "L7.VANISHED.STEALTH", V, "Boosts", {"Invisibility()", "Skill(Stealth, " .. s(R.balance.VANISH_STEALTH_BONUS) .. ")"})
-    K.checkField(ctx, "L7.VANISHED.REMOVE", V, "RemoveEvents", {"OnAttack", "OnSpellCast", "OnCombatEnded"}, {"OnDamage"})
-    K.checkField(ctx, "L7.VANISHED.COND", V, "RemoveConditions", {"StatusEvent.OnAttack", "SpellFlags.Harmful", "StatusEvent.OnCombatEnded"})
+    K.checkField(ctx, "L7.VANISHED.REMOVE", V, "RemoveEvents", {"OnCombatEnded"}, {"OnDamage", "OnSpellCast", "OnAttack"})
     done()
 end})
 
@@ -248,7 +247,7 @@ T.Add("live", {id = "L7.VANISH", name = "Wyparowanie W2: status, tury, SG_Invisi
                     ctx:Measure(id, {step = "nieszkodliwa akcja " .. sp, cast = ok, why = why, after = v})
                     if not ok then ctx:Skip(id .. ".HARMLESS", sp, why) return nxt() end
                     ctx:Check(id .. ".HARMLESS", "po nieszkodliwym czarze (" .. sp .. ") status zostaje", v.has, "jest", yn(v.has),
-                        "OnSpellCast zdejmuje tylko czar z flaga Harmful")
+                        "zdejmuje tylko atak / szkodliwy czar (Vanish.Breaks)")
                     if not v.has then   -- zeby krok ataku mial co zdejmowac
                         U.Osi("ApplyStatus", ctx.char, Vanish.VANISHED, R.balance.VANISH_TURNS * 6.0, 1, ctx.char)
                     end
@@ -265,7 +264,7 @@ T.Add("live", {id = "L7.VANISH", name = "Wyparowanie W2: status, tury, SG_Invisi
                     local v = O.Vanish(ctx.char)
                     ctx:Measure(id, {step = "atak " .. sp, cast = ok, why = why, after = v})
                     if not ok then ctx:Skip(id .. ".ATTACK", "atak", why) return nxt() end
-                    ctx:Check(id .. ".ATTACK", "po ataku skillem status zdjety (OnAttack/OnSpellCast Harmful)", not v.has, "brak", yn(v.has))
+                    ctx:Check(id .. ".ATTACK", "po ataku skillem status zdjety (Vanish.Breaks przy CastedSpell)", not v.has, "brak", yn(v.has))
                     nxt()
                 end)
             end,

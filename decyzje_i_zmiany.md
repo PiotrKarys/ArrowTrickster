@@ -159,3 +159,7 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - Premia do Skradania się: `VANISH_STEALTH_BONUS` = 50, więc wykrywa tylko naturalna 20.
 - Bez ponownego nakładania z Lua.
 - Temat zamknięty.
+
+## 2026-12-11 — Wyparowanie: zdejmowanie w Lua (poprawka po teście w grze)
+- Test 3.10: `AT_VANISHED` znikał po 66 ms od nałożenia (zdejmował go sam rzut reakcji `AT_Vanish_Step`, mimo warunku `Harmful`); test `L7.VANISH.HARMLESS`: znikał też po nieszkodliwym Przetasowaniu.
+- Poprawka (bez zmiany decyzji W2): w danych `RemoveEvents` tylko `OnCombatEnded`, bez `RemoveConditions`; atak lub szkodliwy czar postaci (flagi `IsAttack`/`IsHarmful`) zdejmuje status w `Mechanics/Vanish.lua` przy `CastedSpell` (po rzucie, więc ułatwienie działa na ten atak). Do sprawdzenia w grze po buildzie: 3.10.

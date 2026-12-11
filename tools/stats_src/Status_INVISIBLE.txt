@@ -3,6 +3,8 @@
 
 // Znikajacy lucznik (poz. 14): niewidzialnosc "twarda" (decyzja autora 2026-12-11, W2): do nastepnego ataku postaci (OnAttack / szkodliwy czar), maks. VANISH_TURNS tur (czas nadaje AT_Vanish_Step). W grupie SG_Invisible (decyzja autora: zwykla niewidzialnosc, czary ja zdejmuja); wykrycie tylko na nat. 20 dzieki VANISH_STEALTH_BONUS. Wzorzec: HIDE_IN_PLAIN_SIGHT (Skill(Stealth,10)), Status_SNEAKING (OnAttack).
 
+// Test w grze 2026-12-11: z OnSpellCast/OnAttack status znikal po 66 ms (zdejmowal go rzut samej reakcji AT_Vanish_Step,
+// mimo warunku Harmful; tak samo po nieszkodliwym Przetasowaniu). Dlatego atak / szkodliwy czar zdejmuje go Lua (Mechanics/Vanish.lua, M.Breaks).
 new entry "AT_VANISHED"
 type "StatusData"
 data "StatusType" "INVISIBLE"
@@ -13,7 +15,6 @@ data "StackId" "AT_VANISHED"
 data "StackPriority" "4"
 data "Boosts" "IgnoreLeaveAttackRange; Invisibility(); Advantage(AttackRoll); DetectDisturbancesBlock(true); Skill(Stealth, {{VAL:VANISH_STEALTH_BONUS}})"
 data "StatusPropertyFlags" "UnavailableInActiveRoll;ExcludeFromPortraitRendering"
-data "RemoveEvents" "OnAttack;OnSpellCast;OnCombatEnded"
-data "RemoveConditions" "IsStatusEvent(StatusEvent.OnAttack) or (IsStatusEvent(StatusEvent.OnSpellCast) and HasSpellFlag(SpellFlags.Harmful)) or IsStatusEvent(StatusEvent.OnCombatEnded)"
+data "RemoveEvents" "OnCombatEnded"
 data "StatusGroups" "SG_Invisible;SG_RemoveOnRespec"
 data "StatusEffect" "84be28b3-6fdf-4b62-86e2-1f3b333aab81"

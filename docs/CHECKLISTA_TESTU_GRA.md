@@ -34,7 +34,7 @@ Przypadki `L6.*` (`Tests/Cases/LiveEngine.lua`) i co zostaje ręczne:
 - `L6.ACE_MISS` As w rękawie ze statusem pudła `AT_TEST_MISS`: pudło → znacznik, trafienie → zwrot.
 
 Przypadki `L7.*` (`Tests/Cases/LiveL7.lua`, zmiany z 2026-12-11; sam `L7`: `--filter L7`, tiery static, state, live) i co zostaje ręczne:
-- `L7.DOT_GROUPS` (static): każda rodzina DoT z rejestru (Krwawienie, Zatrucie, Rozżarzenie, Zguba, Korozja, Porażenie, Okaleczenie) ma `SG_Condition`; `AT_VANISHED` w `SG_Invisible`, z `Skill(Stealth, VANISH_STEALTH_BONUS)` i `RemoveEvents` OnAttack/OnSpellCast/OnCombatEnded.
+- `L7.DOT_GROUPS` (static): każda rodzina DoT z rejestru (Krwawienie, Zatrucie, Rozżarzenie, Zguba, Korozja, Porażenie, Okaleczenie) ma `SG_Condition`; `AT_VANISHED` w `SG_Invisible`, z `Skill(Stealth, VANISH_STEALTH_BONUS)` i `RemoveEvents` tylko OnCombatEnded (atak i szkodliwy czar zdejmuje Lua, `Vanish.Breaks`; poprawka po teście 11.12: z OnSpellCast status znikał po 66 ms).
 - `L7.AIMED_MOVE` (static): Gwóźdź = `Movement:COST_AIMED_MOVEMENT` w `UseCosts`, puste statusy zgodności. Zachowanie w grze (ruch przed/po, maks. bez zmian, brak statusów) mierzy `L6.MOVE` (bez dublowania).
 - `L7.TELE_PROG` (state): postać poz. ≥ 9 ma `AT_Teleporting` w spellbooku (Osi i `entity.SpellBook`); poniżej 9 SKIP. FAIL = zapis sprzed zmiany progresji: `!at_sync`, awans albo respec. `!at_obs` ostrzega o tym samym.
 - `L7.PENALTY` (state): dane `AT_Moc` (RollBonus −1 z balansu) i boost od `AT_Moc` w encji (`BoostsContainer`, VERIFY nazwa typu boostu warunkowego). SKIP „brak boostu w liście” jest dopuszczalny. **Ręcznie:** modyfikator testu ataku w dzienniku walki: Rozdanie/Gwóźdź ma o 1 mniej niż zwykły atak (rzutu nie czyta serwer).

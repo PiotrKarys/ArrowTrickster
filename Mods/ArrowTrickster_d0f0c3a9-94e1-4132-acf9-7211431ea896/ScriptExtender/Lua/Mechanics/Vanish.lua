@@ -7,7 +7,10 @@
 -- TeleportToPosition(obj, x, y, z, "", 0, 0, 0, 0, 1) (Act1b_CRE_Brewery.txt:199), GetPosition (Core/Util.lua U.Position).
 -- VERIFY (S6): czy SE zwraca parametry wyjsciowe FindValidPosition jako wyniki; zachowanie na krawedziach, scianach, wysokosciach.
 -- Wyparowanie W2 (decyzja autora 2026-12-11): niewidzialnosc "twarda" w danych (Status_INVISIBLE.txt: w SG_Invisible (decyzja autora: zwykla niewidzialnosc, wykrycie tylko nat. 20), zdejmuje ja atak
--- lub szkodliwy czar, maks. VANISH_TURNS tur z AT_Vanish_Step). Tu NIE MA ponownego nakladania ani zdejmowania AT_VANISHED (dawny mechanizm G9 usuniety).
+-- lub szkodliwy czar, maks. VANISH_TURNS tur z AT_Vanish_Step). Tu NIE MA ponownego nakladania AT_VANISHED (dawny mechanizm G9 usuniety).
+-- Zdejmowanie (poprawka po tescie w grze 2026-12-11): w danych tylko OnCombatEnded; zdarzenia OnAttack/OnSpellCast w danych
+-- zdejmowaly status od razu (rzut samej reakcji, nieszkodliwe Przetasowanie). Atak lub szkodliwy czar postaci zdejmuje go tu,
+-- przy CastedSpell (po rzucie, wiec ulatwienie z niewidzialnosci dziala jeszcze na ten atak).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
@@ -36,11 +39,37 @@ function M.Dest(cx, cy, cz, ax, ay, az, dist, angle)
     return cx + dx * dist, cy, cz + dz * dist
 end
 
+-- Czy rzucony spell zdejmuje Wyparowanie: atak albo czar szkodliwy (flagi IsAttack / IsHarmful), poza samym AT_Vanish_Step.
+M.STEP = "AT_Vanish_Step"
+M.BREAK_FLAGS = {IsAttack = true, IsHarmful = true}
+function M.Breaks(spell, flags)
+    if spell == nil or tostring(spell) == M.STEP then return false end
+    for _, f in ipairs(flags or {}) do if M.BREAK_FLAGS[tostring(f)] then return true end end
+    return false
+end
+
+local function flagList(v)
+    local out = {}
+    if type(v) == "string" then
+        for f in v:gmatch("[^;]+") do out[#out + 1] = f end
+    elseif type(v) == "table" or type(v) == "userdata" then
+        pcall(function() for _, f in ipairs(v) do out[#out + 1] = tostring(f) end end)
+    end
+    return out
+end
+
+function M.SpellFlags(spell)
+    local ok, st = pcall(Ext.Stats.Get, tostring(spell))
+    if not ok or st == nil then return {} end
+    local okF, v = pcall(function() return st.SpellFlags end)
+    return okF and flagList(v) or {}
+end
+
 -- Kolejnosc prob: wprost od atakujacego, potem w bok (+-90 st.), potem skos (+-45 st.).
 M.ANGLES = {0, math.pi / 2, -math.pi / 2, math.pi / 4, -math.pi / 4}
 
 -- ---------------------------------------------------------------- gra
-local stats = {marks = 0, teleports = 0, noAttacker = 0, noSpot = 0}
+local stats = {marks = 0, teleports = 0, noAttacker = 0, noSpot = 0, broken = 0}
 local pending = {}
 local last = {}
 
@@ -94,6 +123,15 @@ Events.OnStatus("StatusApplied", {M.FROM, M.VANISHED}, function(obj, status, cau
         end
         M.TeleportAway(obj, p.x, p.y, p.z, "reakcja")
     end
+end)
+
+-- CastedSpell (caster, spell, spellType, spellElement, storyActionID): atak / szkodliwy czar zdejmuje Wyparowanie.
+Events.On("CastedSpell", function(caster, spell)
+    if not U.HasStatus(caster, M.VANISHED) then return end
+    if not M.Breaks(spell, M.SpellFlags(spell)) then return end
+    U.Osi("RemoveStatus", caster, M.VANISHED, "")
+    stats.broken = stats.broken + 1
+    Log.Info("vanish: niewidzialnosc zdjeta po", tostring(spell))
 end)
 
 -- ---------------------------------------------------------------- konsola: !at_vanish [sim]

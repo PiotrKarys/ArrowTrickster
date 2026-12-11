@@ -237,7 +237,12 @@ T.Add("static", {id = "S.P3N.VANISH", name = "Znikajacy lucznik (poz. 14): przer
     checkField(ctx, "S.P3N.VANISH.FIRST_INVIS", "AT_Vanish_Step", "SpellProperties", {"ApplyStatus(AT_VANISHED"})
     checkField(ctx, "S.P3N.VANISH.FLAG", "AT_Vanish_Step", "SpellFlags", {"Invisible"})
     local re = s(field(VAN.VANISHED, "RemoveEvents"))
-    ctx:Check("S.P3N.VANISH.NO_ONDAMAGE", "AT_VANISHED nie znika od obrazen (D5, W2)", not contains(re, "OnDamage") and contains(re, "OnAttack") and contains(re, "OnSpellCast"), "OnAttack;OnSpellCast, bez OnDamage", re)
+    ctx:Check("S.P3N.VANISH.NO_ONDAMAGE", "AT_VANISHED: w danych tylko koniec walki (atak zdejmuje Lua; test w grze 11.12)", not contains(re, "OnDamage") and not contains(re, "OnAttack") and not contains(re, "OnSpellCast") and contains(re, "OnCombatEnded"), "OnCombatEnded", re)
+    ctx:Check("S.P3N.VANISH.NO_CONDITIONS", "AT_VANISHED bez RemoveConditions", s(field(VAN.VANISHED, "RemoveConditions") or "") == "", "puste", s(field(VAN.VANISHED, "RemoveConditions")))
+    local B = VAN.Breaks
+    ctx:Check("S.P3N.VANISH.BREAKS", "Breaks: atak i szkodliwy czar tak; Vanish_Step, Przetasowanie (bez flag) nie",
+        B("AT_Lacerating_Bleed", {"IsAttack", "IsHarmful"}) and B("X", {"IsHarmful"}) and not B("AT_Vanish_Step", {"IsAttack"}) and not B("AT_Sleight_III", {}) and not B(nil, {"IsAttack"}),
+        "tak/tak/nie/nie/nie", "")
     local sg = s(field(VAN.VANISHED, "StatusGroups"))
     ctx:Check("S.P3N.VANISH.SG_INVISIBLE", "AT_VANISHED w SG_Invisible (zwykla niewidzialnosc, decyzja autora 2026-12-11)", contains(sg, "SG_Invisible"), "SG_Invisible", sg)
     checkField(ctx, "S.P3N.VANISH.STEALTH", VAN.VANISHED, "Boosts", {"Invisibility()", "Skill(Stealth, " .. R.balance.VANISH_STEALTH_BONUS .. ")"})
