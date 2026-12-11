@@ -1553,6 +1553,11 @@ def _render_loca(tpl, lang):
             return d.replace('d', 'k') if lang == 'pl' else d
         if mod == 'minus':
             return re.search(r'-(\d+)', v).group(1)
+        if mod == 'szansa_adv':
+            # szansa slownie dla progu k20 z ulatwieniem (decyzja autora 2026-12-11: >70% wysoka, 40-70% srednia, ponizej mala)
+            p = 1 - ((int(v) - 1) / 20) ** 2
+            i = 0 if p > 0.70 else (1 if p >= 0.40 else 2)
+            return (['wysoką', 'średnią', 'małą'] if lang == 'pl' else ['high', 'moderate', 'low'])[i]
         raise KeyError(f'{k}.{mod}')
     return re.sub(r'\{([A-Z0-9_]+)(?:\.(\w+))?\}', r, tpl)
 

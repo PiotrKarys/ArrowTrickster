@@ -181,11 +181,11 @@
       "uchwyt": "h799f78cbgcda1g589eg9b65g98ca4f8ce294",
       "opis": "Rozdanie: prog k20 i skok kubka",
       "en": [
-        "roll of {K20_DEBUFF_DC} or higher",
+        "has a {K20_DEBUFF_DC.szansa_adv} chance",
         "at {CUP_LEVEL_UP_TURNS} turns, the condition intensifies"
       ],
       "pl": [
-        "wyniku {K20_DEBUFF_DC} lub więcej",
+        "z {K20_DEBUFF_DC.szansa_adv} szansą",
         "przy {CUP_LEVEL_UP_TURNS} turach efekt się nasila"
       ]
     },
@@ -640,16 +640,6 @@
       ],
       "pl": [
         "testach ataku na {SHOCK_DISADV_TURNS} turę"
-      ]
-    },
-    {
-      "uchwyt": "h390803e1g9528g4219gb0ecg94c1779d6a37",
-      "opis": "opis Teleportujacego strzalu: ST wroga na Charyzme (podstawa)",
-      "en": [
-        "DC = {TELE_SAVE_DC_BASE} + proficiency bonus"
-      ],
-      "pl": [
-        "ST = {TELE_SAVE_DC_BASE} + premia z biegłości"
       ]
     }
   ],
