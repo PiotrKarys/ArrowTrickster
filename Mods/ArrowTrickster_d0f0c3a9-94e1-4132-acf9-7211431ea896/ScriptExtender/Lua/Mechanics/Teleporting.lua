@@ -41,6 +41,11 @@ M.CHASM_MS = 3000      -- okno siatki przepasci po naszym przeniesieniu
 M.UNDO_MS = 2000       -- sposob C: okno sparowania RESIST + Teleported (kolejnosc dowolna)
 M.POINT_MS = 10000     -- sposob B: wazny punkt z UsingSpellAtPosition
 M.LIVE_CLEAN_MS = 2000 -- zapas: zdjecie AT_TELE_LIVE, gdy nic innego go nie zdjelo
+-- Wynik dla kazdego celu w dzienniku walki (decyzja autora 2026-12-11): status-napis z nazwa (dane: AT_TELE_TXT_*, bez DisableCombatlog), naklada Lua.
+M.TXT = {moved = "AT_TELE_TXT_MOVED", safe = "AT_TELE_TXT_SAFE", nospot = "AT_TELE_TXT_NOSPOT",
+         resist = "AT_TELE_TXT_RESIST", undone = "AT_TELE_TXT_UNDONE", chasm = "AT_TELE_TXT_CHASM"}
+M.TXT_SEC = 6.0            -- czas napisu (statusy-napisy z czasem 0 znikaja od razu)
+M.FALLBACK_MS = 800        -- zapas: po AT_TELE_LIVE bez Teleported i bez RESIST wynik bierzemy ze statusow (zdarzenie Teleported z gry nie dotarlo)
 M.MODES = {a = true, b = true, c = true, off = true}
 M.MODE_KEY = "tele_mode"   -- ModVars AT_State: przelacznik przezywa zapis (stat w pamieci trzeba nadac po wczytaniu: LevelGameplayStarted)
 
@@ -193,10 +198,18 @@ M.IO = {
     fx = function(x, y, z)   -- sposob B: oprawa w punkcie przeniesienia (zasob AT_VFX_Tele_Ribbon)
         if C.TELE_FX ~= nil then U.Osi("PlayEffectAtPosition", C.TELE_FX, x, y, z, 1.0) end   -- VERIFY: P2/P6 - zasob efektu w PlayEffectAtPosition
     end,
-    chasm = function(obj) U.Osi("EnterChasmProcessed", obj, 1) end,   -- HDR :905 (wzor: Gustav Act1_FOR_BottomlessWell.txt:683)
+    chasm = function(obj) U.Osi("EnterChasmProcessed", obj, 1) end,
+    pos = function(obj) return U.Position(obj) end,
+    say = function(obj, status, delay)   -- wpis w dzienniku walki: status-napis na celu (odstep C.STAGGER_MS: gra laczy statusy z jednej klatki)
+        local function show() U.Osi("ApplyStatus", obj, status, M.TXT_SEC, 1, obj) end
+        if (delay or 0) > 0 and Events.After(delay, show) then return end
+        show()
+    end,   -- HDR :905 (wzor: Gustav Act1_FOR_BottomlessWell.txt:683)
 }
 
-local stats = {landed = 0, moved = 0, noSpot = 0, resisted = 0, undone = 0, chasm = 0, go = 0, foreign = 0}
+local stats = {landed = 0, moved = 0, noSpot = 0, resisted = 0, undone = 0, chasm = 0, go = 0, foreign = 0, viaStatus = 0, said = 0}
+local pendingLive = {}     -- guid zywego celu -> token AT_TELE_LIVE (zdjety przez Teleported albo RESIST; inaczej zapas po FALLBACK_MS)
+local liveToken = 0
 local last = {}       -- guid celu -> ostatni wynik (diagnostyka)
 local recent = {}     -- guid celu -> czas naszego przeniesienia (siatka przepasci)
 local pendingResist = {}   -- tryb c: guid -> czas AT_TELE_RESIST
@@ -212,6 +225,16 @@ function M.Stats()
 end
 function M.Mode() return mode end
 function M.Last(g) return last[g] end
+
+-- Wpis wyniku w dzienniku walki: key z M.TXT. io.say bywa nieobecne w atrapach testow (wtedy nic).
+function M.Say(target, key, io, delay)
+    io = io or M.IO
+    local status = M.TXT[key]
+    if status == nil or io.say == nil then return false end
+    io.say(target, status, delay)
+    stats.said = stats.said + 1
+    return true
+end
 
 -- Bezpieczne ladowanie celu przeniesionego w (nx, ny, nz). Zwraca "ok" (nic nie trzeba), "moved", x, y, z (przesuniety) albo
 -- "nospot" (miejsce niebezpieczne, brak bezpiecznego w DY_MAX: zostaje na miejscu z logiem).
@@ -245,8 +268,13 @@ end
 -- Zdarzenie Teleported naszego spella (arnosc 9). Zwraca wynik Land albo "undo"/"foreign".
 function M.OnTeleported(target, cause, ox, oy, oz, nx, ny, nz, spell, io)
     io = io or M.IO
-    if not M.IsOurs(spell) then stats.foreign = stats.foreign + 1 return "foreign" end
     local g = U.Guid(target)
+    -- Nasz teleport: spell z zdarzenia albo cel ma znacznik z naszego rzutu (zdarzenie z gry moze nie niesc nazwy spella; VERIFY P1)
+    if not (M.IsOurs(spell) or (g ~= nil and (pendingLive[g] ~= nil or U.HasStatus(g, M.LIVE)))) then
+        stats.foreign = stats.foreign + 1
+        return "foreign"
+    end
+    if g ~= nil then pendingLive[g] = nil end
     local t = now()
     if mode == "b" then
         Log.Warn("tele: Teleported w sposobie B (IgnoreTeleport nie zadzialal?), VERIFY P2", g)
@@ -260,6 +288,7 @@ function M.OnTeleported(target, cause, ox, oy, oz, nx, ny, nz, spell, io)
             stats.undone = stats.undone + 1
             last[g] = {kind = "undo", to = {ox, oy, oz}}
             TC.Journal("tele_undo", g, {x = ox, y = oy, z = oz})
+            M.Say(target, "undone", io, C.STAGGER_MS)
             Log.Info(("tele[c]: cofniecie wroga na stare miejsce %.2f %.2f %.2f"):format(ox, oy, oz), g)
             return "undo"
         end
@@ -267,6 +296,11 @@ function M.OnTeleported(target, cause, ox, oy, oz, nx, ny, nz, spell, io)
         -- zeby sojusznik i wrog, ktory oblal, tez dostali FindValidPosition i siatke na przepasc (przeglad kodu 2026-12-11).
     end
     recent[g] = t
+    return M.Finish(target, g, nx, ny, nz, io, {ox, oy, oz})
+end
+
+-- Wynik ladowania po przeniesieniu (wspolny dla Teleported i zapasu ze statusow): licznik, dziennik, wpis w dzienniku walki.
+function M.Finish(target, g, nx, ny, nz, io, from)
     local res, vx, vy, vz = M.Land(target, nx, ny, nz, io)
     stats.landed = stats.landed + 1
     if res == "moved" then
@@ -274,15 +308,18 @@ function M.OnTeleported(target, cause, ox, oy, oz, nx, ny, nz, spell, io)
         recent[g] = now()
         last[g] = {kind = "moved", from = {nx, ny, nz}, to = {vx, vy, vz}}
         TC.Journal("tele_moved", g, {x = vx, y = vy, z = vz, fromx = nx, fromy = ny, fromz = nz})
+        M.Say(target, "safe", io)
         Log.Info(("tele: cel na niebezpiecznym gruncie, przesuniety do %.2f %.2f %.2f"):format(vx, vy, vz), g)
     elseif res == "nospot" then
         stats.noSpot = stats.noSpot + 1
         last[g] = {kind = "nospot", at = {nx, ny, nz}}
         TC.Journal("tele_nospot", g, {x = nx, y = ny, z = nz})
+        M.Say(target, "nospot", io)
         Log.Warn("tele: brak bezpiecznego miejsca w " .. U.Num(M.SEARCH) .. " m (dy <= " .. U.Num(M.DY_MAX) .. ") - cel zostaje", g)
     else
         last[g] = {kind = "ok", at = {nx, ny, nz}}
-        TC.Journal("tele_ok", g, {x = nx, y = ny, z = nz, from = {ox, oy, oz}})
+        TC.Journal("tele_ok", g, {x = nx, y = ny, z = nz, from = from})
+        M.Say(target, "moved", io)
     end
     liveOff(g, io)
     return res
@@ -293,6 +330,7 @@ function M.OnResist(obj, io)
     io = io or M.IO
     local g = U.Guid(obj)
     stats.resisted = stats.resisted + 1
+    pendingLive[g] = nil
     last[g] = {kind = "resist"}
     TC.Journal("tele_resist", g, {mode = mode})
     liveOff(g, io)
@@ -311,6 +349,7 @@ function M.OnResist(obj, io)
             res = "undo"
         end
     end
+    if res == "undo" then M.Say(obj, "undone", io, C.STAGGER_MS) else M.Say(obj, "resist", io) end
     Log.Info("tele: cel odparl przeniesienie (zdany rzut obronny)", g)
     io.remove(obj, M.RESIST)
     return res
@@ -333,6 +372,7 @@ function M.Go(target, caster, io)
     if vx == nil or not M.Accept(vy, y) then
         stats.noSpot = stats.noSpot + 1
         TC.Journal("tele_nospot", g, {x = x, y = y, z = z, mode = "b"})
+        M.Say(target, "nospot", io)
         Log.Warn("tele[b]: brak bezpiecznego miejsca przy punkcie docelowym - cel zostaje", g)
         return false, "brak miejsca"
     end
@@ -341,15 +381,49 @@ function M.Go(target, caster, io)
     stats.go = stats.go + 1
     last[g] = {kind = "go", to = {vx, vy, vz}, distCaster = d}
     TC.Journal("tele_go", g, {x = vx, y = vy, z = vz})
+    M.Say(target, "moved", io)
     Log.Info(("tele[b]: przeniesiony przez Lua do %.2f %.2f %.2f"):format(vx, vy, vz), g)
     io.fx(vx, vy, vz)
     return true, "ok"
 end
 
+-- Zapas (P1): AT_TELE_LIVE przychodzi dla kazdego zywego celu naszego rzutu. Gdy w FALLBACK_MS nie przyszedl ani Teleported, ani RESIST,
+-- wynik (ladowanie, licznik, wpis w dzienniku walki) bierzemy ze statusow i obecnej pozycji celu. Sposob B robi to w Go().
+function M.NoteLive(g)
+    if g == nil or mode == "b" then return nil end
+    liveToken = liveToken + 1
+    pendingLive[g] = liveToken
+    return liveToken
+end
+
+function M.OnLive(obj, io)
+    local token = M.NoteLive(U.Guid(obj))
+    if token == nil then return false end
+    return Events.After(M.FALLBACK_MS, function() M.Fallback(obj, token, io) end) and true or false
+end
+
+function M.Fallback(obj, token, io)
+    io = io or M.IO
+    local g = U.Guid(obj)
+    if g == nil or pendingLive[g] ~= token then return "skip" end
+    pendingLive[g] = nil
+    stats.viaStatus = stats.viaStatus + 1
+    local x, y, z = io.pos(obj)
+    recent[g] = now()
+    if x == nil then
+        stats.landed = stats.landed + 1
+        last[g] = {kind = "ok"}
+        M.Say(obj, "moved", io)
+        return "ok"
+    end
+    return M.Finish(obj, g, x, y, z, io, nil)
+end
+
 -- ---------------------------------------------------------------- zdarzenia
 Events.On("Teleported", function(target, cause, ox, oy, oz, nx, ny, nz, spell)
-    if not M.IsOurs(spell) then return end   -- VERIFY: P1 - czy _Spell niesie nazwe spella (inaczej lad. dla kazdego teleportu AT: zapas = okno po UsingSpell)
-    if Log.Enabled() then Log.Info("probe tele: Teleported", U.Guid(target), "z", ox, oy, oz, "na", nx, ny, nz, "t", now()) end
+    -- VERIFY: P1 - czy _Spell niesie nazwe spella; test 2026-12-11: przy rzutach z gry liczniki nie rosly (zdarzenie nie dotarlo albo spell inny).
+    -- Teraz: nasz = nazwa spella ALBO znacznik AT_TELE_LIVE na celu (OnTeleported), a bez zdarzenia dziala zapas ze statusow (OnLive).
+    if Log.Enabled() then Log.Info("probe tele: Teleported", U.Guid(target), "spell", tostring(spell), "z", ox, oy, oz, "na", nx, ny, nz, "t", now()) end
     M.OnTeleported(target, cause, ox, oy, oz, nx, ny, nz, spell)
 end)
 
@@ -358,6 +432,7 @@ Events.OnStatus("StatusApplied", {M.LIVE, M.RESIST, M.GO}, function(obj, status,
     local g = U.Guid(obj)
     if Log.Enabled() then Log.Info("probe tele: StatusApplied", status, g, "t", now()) end
     if status == M.LIVE then
+        M.OnLive(obj)
         Events.After(M.LIVE_CLEAN_MS, function() liveOff(g) end)
     elseif status == M.RESIST then
         M.OnResist(obj)
@@ -377,6 +452,7 @@ function M.OnChasm(obj, fx, fy, fz, io)
     io.teleport(obj, fx, fy, fz)
     last[g] = {kind = "chasm", back = {fx, fy, fz}}
     TC.Journal("tele_chasm", g, {x = fx, y = fy, z = fz})
+    M.Say(obj, "chasm", io)
     Log.Warn(("tele: cel przeniesiony wpadl do przepasci, wraca na %.2f %.2f %.2f"):format(fx, fy, fz), g)
     return true
 end

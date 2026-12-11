@@ -288,4 +288,10 @@
     <content contentuid="h0b22c8e3g27cag4072g825fgceaa670f0657" version="1">Teleportujący strzał: żywy cel</content>
     <content contentuid="h8a49290bgfa36g4c74ga352gc71e3a0d5bf6" version="1">Teleportujący strzał: odparty</content>
     <content contentuid="h18e731cdg56a4g4a2dg87e6ga3945fea6592" version="1">Teleportujący strzał: przeniesiony</content>
+    <content contentuid="h6c644c4agc3c6g4511g9708g53965f3fcd8c" version="1">Teleportujący strzał: przeniesiony</content>
+    <content contentuid="hc20cd55eg8028g4b12g9c04g05d293260198" version="1">Teleportujący strzał: przeniesiony na bezpieczne miejsce</content>
+    <content contentuid="hb1055c50g6bccg4b68g810age1d3f19e9621" version="1">Teleportujący strzał: przeniesiony, brak bezpiecznego miejsca</content>
+    <content contentuid="h331878cbg865eg4a8fga6b2gc79410b0001f" version="1">Teleportujący strzał: odparł rzut obronny, zostaje w miejscu</content>
+    <content contentuid="hcc11f008gff49g480cg982cg30f2a9293bce" version="1">Teleportujący strzał: odparł rzut obronny, cofnięty na miejsce</content>
+    <content contentuid="h0844acd0g1156g40eeg9655ge61d6ea8db40" version="1">Teleportujący strzał: przepaść, cofnięty na bezpieczne miejsce</content>
 </contentList>

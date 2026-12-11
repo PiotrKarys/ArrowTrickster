@@ -74,6 +74,18 @@ T.Add("static", {id = "S.TELE.DATA", name = "Teleportujacy strzal: dane (typ, ko
         end
         K.checkField(ctx, I .. "STATUS_FLAGS." .. st, st, "StatusPropertyFlags", {"DisableCombatlog", "DisableOverhead", "DisablePortraitIndicator", "IgnoreResting"})
     end
+    -- napisy wyniku w dzienniku walki (M.Say): statusy z nazwa, widoczne w dzienniku (bez DisableCombatlog), bez logiki
+    for key, st in pairs(TL.TXT) do
+        K.exists(ctx, I .. "TXT." .. key, st)
+        local dn = K.field(st, "DisplayName")
+        if dn ~= nil then ctx:Check(I .. "TXT_NAME." .. key, st .. ".DisplayName z uchwytem loca", tostring(dn):match("^h[%x]+g[%x]+g[%x]+g[%x]+g[%x]+;?%d*$") ~= nil, "uchwyt", s(dn)) end
+        local fl = K.field(st, "StatusPropertyFlags")
+        if fl ~= nil then ctx:Check(I .. "TXT_LOG." .. key, st .. " widoczny w dzienniku walki (bez DisableCombatlog)", not tostring(fl):find("DisableCombatlog"), "bez DisableCombatlog", s(fl)) end
+        for _, k in ipairs({"Boosts", "OnApplyFunctors", "OnRemoveFunctors", "TickFunctors"}) do
+            local v = K.field(st, k)
+            if v ~= nil then ctx:Check(I .. "TXT_NO_LOGIC." .. st .. "." .. k, st .. "." .. k .. " puste", K.empty(v), "puste", s(v)) end
+        end
+    end
     done()
 end})
 
@@ -310,4 +322,109 @@ T.AddSync("state", {id = "ST.TELE.FLOW", name = "Teleportujacy strzal: zdarzenia
     if ok ~= false or called(calls, "teleport") ~= 0 then bad[#bad + 1] = "B: dy ponad limit - zostaje" end
     TL.SetModeRaw(old)
     return #bad == 0 and "PASS" or "FAIL", "A / B / C", #bad == 0 and "ok" or table.concat(bad, " | ")
+end})
+
+-- Wynik dla kazdego celu trafia do dziennika walki (M.Say -> io.say): przeniesiony / bezpieczne miejsce / brak miejsca / odparl / cofniety / przepasc.
+T.AddSync("state", {id = "ST.TELE.LOG", name = "Teleportujacy strzal: kazda galaz wyniku zapisuje wpis w dzienniku walki (statusy AT_TELE_TXT_*), takze zapas ze statusow", layer = "L2", check = function()
+    local bad = {}
+    local old = TL.SetModeRaw("a")
+    local function fresh(danger, vx, vy)
+        local io, calls, rec = spy()
+        rec("dangerous", danger)
+        rec("find", function() if vx == nil then return nil end return vx, vy, 7 end)
+        rec("teleport")
+        rec("remove")
+        rec("chasm")
+        rec("dist", 4.0)
+        rec("fx")
+        rec("pos", function() return 3, 5, 3 end)
+        rec("say")
+        return io, calls
+    end
+    local function said(calls)
+        local out = {}
+        for _, c in ipairs(calls) do if c[1] == "say" then out[#out + 1] = c[3] end end
+        return out
+    end
+    local function expect(label, calls, want)
+        local got = said(calls)
+        if #got ~= 1 or got[1] ~= want then bad[#bad + 1] = label .. ": wpis " .. table.concat(got, ",") .. " (oczekiwano " .. want .. ")" end
+    end
+    local io, calls = fresh(false)
+    TL.OnTeleported("tele-l1", "tele-l1", 0, 1, 0, 3, 5, 3, SP, io)
+    expect("przeniesiony", calls, TL.TXT.moved)
+    io, calls = fresh(true, 1.5, 5.0)
+    TL.OnTeleported("tele-l2", "tele-l2", 0, 1, 0, 3, 5, 3, SP, io)
+    expect("bezpieczne miejsce", calls, TL.TXT.safe)
+    io, calls = fresh(true, nil)
+    TL.OnTeleported("tele-l3", "tele-l3", 0, 1, 0, 3, 5, 3, SP, io)
+    expect("brak miejsca", calls, TL.TXT.nospot)
+    io, calls = fresh(false)
+    TL.OnResist("tele-l4", io)
+    expect("odparl", calls, TL.TXT.resist)
+    io, calls = fresh(false)
+    TL.OnTeleported("tele-l5", "tele-l5", 0, 1, 0, 3, 5, 3, SP, io)
+    io, calls = fresh(false)
+    if not TL.OnChasm("tele-l5", 9, 9, 9, io) then bad[#bad + 1] = "przepasc: brak reakcji" end
+    expect("przepasc", calls, TL.TXT.chasm)
+    io, calls = fresh(false)
+    TL.OnTeleported("tele-l6", "tele-l6", 0, 1, 0, 3, 5, 3, "Teleportation_Resurrection", io)
+    if #said(calls) ~= 0 then bad[#bad + 1] = "obcy spell: bez wpisu" end
+    -- sposob C: oba kolejnosci konczy wpis "cofniety" (przy RESIST po Teleported tylko on)
+    TL.SetModeRaw("c")
+    io, calls = fresh(false)
+    TL.OnTeleported("tele-l8", "tele-l8", 1, 2, 3, 4, 5, 6, SP, io)
+    local c8
+    io, c8 = fresh(false)
+    TL.OnResist("tele-l8", io)
+    expect("C: RESIST po Teleported", c8, TL.TXT.undone)
+    io, calls = fresh(false)
+    TL.OnResist("tele-l9", io)
+    local io2, c9 = fresh(false)
+    TL.OnTeleported("tele-l9", "tele-l9", 1, 2, 3, 4, 5, 6, SP, io2)
+    expect("C: Teleported po RESIST", c9, TL.TXT.undone)
+    -- sposob B: Go
+    TL.SetModeRaw("b")
+    TL.NotePoint("tele-lcaster", 8, 5, 8)
+    io, calls = fresh(false, 8, 5)
+    TL.Go("tele-l10", "tele-lcaster", io)
+    expect("B: przeniesiony", calls, TL.TXT.moved)
+    TL.NotePoint("tele-lcaster", 8, 5, 8)
+    io, calls = fresh(false, nil)
+    TL.Go("tele-l11", "tele-lcaster", io)
+    expect("B: brak miejsca", calls, TL.TXT.nospot)
+    -- zapas (zdarzenie Teleported z gry nie dotarlo): wynik ze statusow i obecnej pozycji
+    TL.SetModeRaw("a")
+    io, calls = fresh(false)
+    local before = TL.Stats()
+    TL.Fallback("tele-l12", -1, io)   -- zly token / brak znacznika: nic
+    if #said(calls) ~= 0 then bad[#bad + 1] = "zapas: zly token nie wpisuje" end
+    local tok = TL.NoteLive("tele-l12")
+    TL.Fallback("tele-l12", tok, io)
+    expect("zapas ze statusow", calls, TL.TXT.moved)
+    local after = TL.Stats()
+    if after.landed ~= before.landed + 1 or after.viaStatus ~= before.viaStatus + 1 then bad[#bad + 1] = "zapas: liczniki landed / viaStatus" end
+    io, calls = fresh(false)
+    TL.Fallback("tele-l12", tok, io)   -- drugi raz: juz zuzyty
+    if #said(calls) ~= 0 then bad[#bad + 1] = "zapas: drugi raz bez wpisu" end
+    -- Teleported po AT_TELE_LIVE zuzywa znacznik (zapas nie dubluje), nawet gdy spell w zdarzeniu jest inny (VERIFY P1)
+    local tok2 = TL.NoteLive("tele-l13")
+    io, calls = fresh(false)
+    local r13 = TL.OnTeleported("tele-l13", "tele-l13", 0, 1, 0, 3, 5, 3, "", io)
+    if r13 ~= "ok" then bad[#bad + 1] = "Teleported bez nazwy spella po AT_TELE_LIVE traktowany jak nasz, jest " .. tostring(r13) end
+    local io3, c13 = fresh(false)
+    TL.Fallback("tele-l13", tok2, io3)
+    if #said(c13) ~= 0 then bad[#bad + 1] = "zapas po Teleported: bez dubla" end
+    -- RESIST po AT_TELE_LIVE tez zuzywa znacznik
+    local tok3 = TL.NoteLive("tele-l14")
+    io, calls = fresh(false)
+    TL.OnResist("tele-l14", io)
+    io, calls = fresh(false)
+    TL.Fallback("tele-l14", tok3, io)
+    if #said(calls) ~= 0 then bad[#bad + 1] = "zapas po RESIST: bez wpisu o przeniesieniu" end
+    -- sposob B nie uzywa zapasu
+    TL.SetModeRaw("b")
+    if TL.NoteLive("tele-l15") ~= nil then bad[#bad + 1] = "sposob B: bez zapasu" end
+    TL.SetModeRaw(old)
+    return #bad == 0 and "PASS" or "FAIL", "wpis w dzienniku walki w kazdej galezi wyniku", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})

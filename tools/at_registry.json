@@ -100,6 +100,7 @@
     {"name": "AT_BOW_FREE"}, {"name": "AT_DETONABLE"},
     {"name": "AT_AIMED_KILL_EV"}, {"name": "AT_AIMED_RESET"},
     {"name": "AT_TELE_LIVE"}, {"name": "AT_TELE_RESIST"}, {"name": "AT_TELE_GO"},
+    {"name": "AT_TELE_TXT_MOVED"}, {"name": "AT_TELE_TXT_SAFE"}, {"name": "AT_TELE_TXT_NOSPOT"}, {"name": "AT_TELE_TXT_RESIST"}, {"name": "AT_TELE_TXT_UNDONE"}, {"name": "AT_TELE_TXT_CHASM"},
     {"name": "AT_TEST_MISS"}
   ],
   "rodziny_debuffow": [

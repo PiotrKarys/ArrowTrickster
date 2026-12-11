@@ -2361,6 +2361,46 @@ data "DisplayName" "h18e731cdg56a4g4a2dg87e6ga3945fea6592;1"
 data "StackId" "AT_TELE_GO"
 data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
 
+// Wynik Teleportujacego strzalu dla kazdego celu w dzienniku walki (Mechanics/Teleporting.lua, M.Say; decyzja autora 2026-12-11): status-napis
+// z nazwa bez DisableCombatlog (wzorzec AT_OVATION_TRICK), bez ikony na portrecie; naklada tylko Lua, 6 s (jak napisy Salwy). Wspolny StackId.
+new entry "AT_TELE_TXT_MOVED"
+type "StatusData"
+data "StatusType" "BOOST"
+data "DisplayName" "h6c644c4agc3c6g4511g9708g53965f3fcd8c;1"
+data "StackId" "AT_TELE_TXT"
+data "StackType" "Overwrite"
+data "StatusPropertyFlags" "DisablePortraitIndicator;IgnoreResting"
+
+new entry "AT_TELE_TXT_SAFE"
+type "StatusData"
+data "StatusType" "BOOST"
+using "AT_TELE_TXT_MOVED"
+data "DisplayName" "hc20cd55eg8028g4b12g9c04g05d293260198;1"
+
+new entry "AT_TELE_TXT_NOSPOT"
+type "StatusData"
+data "StatusType" "BOOST"
+using "AT_TELE_TXT_MOVED"
+data "DisplayName" "hb1055c50g6bccg4b68g810age1d3f19e9621;1"
+
+new entry "AT_TELE_TXT_RESIST"
+type "StatusData"
+data "StatusType" "BOOST"
+using "AT_TELE_TXT_MOVED"
+data "DisplayName" "h331878cbg865eg4a8fga6b2gc79410b0001f;1"
+
+new entry "AT_TELE_TXT_UNDONE"
+type "StatusData"
+data "StatusType" "BOOST"
+using "AT_TELE_TXT_MOVED"
+data "DisplayName" "hcc11f008gff49g480cg982cg30f2a9293bce;1"
+
+new entry "AT_TELE_TXT_CHASM"
+type "StatusData"
+data "StatusType" "BOOST"
+using "AT_TELE_TXT_MOVED"
+data "DisplayName" "h0844acd0g1156g40eeg9655ge61d6ea8db40;1"
+
 // Narzedzie testowe (!at_force miss, Tests/Force.lua; nie zmienia rozgrywki, naklada i zdejmuje je tylko komenda): wymuszone pudlo
 // postaci AT, zeby sprawdzic As w rekawie (AT_Ace_Miss -> AT_ACE_MARK). Wzorzec Boosts: RollBonus(Attack,-N) Shared Status_BOOST.txt:4124
 // (RAGE_FRENZY_BURNOUT, -1), Disadvantage(AttackRoll) Gustav Status_BOOST.txt:637. -100 + utrudnienie: trafia tylko 2 x k20 = 20 (0,25%).
