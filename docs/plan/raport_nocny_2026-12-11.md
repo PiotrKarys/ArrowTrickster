@@ -81,3 +81,27 @@ Wszystko jest zacommitowane **lokalnie**, bez wypychania. Nic z tej nocy nie by�
 - `ArrowTrickster_rek` to katalog roboczy gita (`git worktree`). Po scaleniu albo odrzuceniu: `git worktree remove ..\ArrowTrickster_rek`.
 - 202 pliki `CrashDump*.dmp` (ok. 130 MB) w `G:\SteamLibrary\steamapps\common\Baldurs Gate 3\bin`: do usunięcia, jeśli chcesz (nie ruszałem).
 - `CLAUDE.md` wskazuje katalog `ArrowTrickster_main` i zakazuje `ArrowTrickster_new`. Agenci zgłaszali tę sprzeczność z bieżącą pracą. Do wyjaśnienia, który katalog jest teraz główny.
+
+## Dopisek (rano, 2026-12-11): przegląd kodu i testy w grze
+- `7199bd9`: 4 poprawki z przeglądu Lua:
+  - koszt Szybkich sztuczek przelicza się po zwrocie akcji z Drabinki i od razu po wczytaniu save'a;
+  - Teleport w trybie C ląduje bezpiecznie;
+  - Teleport odtwarza swoje ustawienia po wczytaniu save'a bez restartu gry;
+  - status resetu Gwoździa trwa 6 s (wcześniej znikał od razu).
+- `004281a`: model balansu ma opcje `--start-tricks N` i `--out`. Przeliczenie odłożone, zostaje kod na przyszłość.
+- `536e5ec`: automatyczne testy w grze:
+  - 12 przypadków L6 z surowymi pomiarami silnika: ruch (H1), Ukłon przy 0 Trików, bis, Porażenie, Korozja, Okaleczenie, Kurtyna, Szybkie dłonie, As, Owacja, Teleport;
+  - zrzut stanu `!at_obs` (tylko odczyt);
+  - runner `tools/live_suite.py`, który bez `--safe` puszcza tylko obs i static.
+- **Ukłon przy 0 Trikach** (przegląd danych), najbardziej prawdopodobna przyczyna:
+  - warstwy płatne `AT_QUICK_COST_N` i `AT_IN_SHADOW` mają warunek `not HasStatus('AT_BOW_FREE')`, liczony tylko przy nałożeniu (T1.1), więc zostają aktywne obok darmowego wariantu z Ukłonu;
+  - ewentualna poprawka w danych: `AT_BOW_FREE` bez `IF`, a jego `OnApplyFunctors` i `OnRemoveFunctors` nakładają warstwy płatne ponownie.
+
+  Wstrzymane do pomiaru `L6.BOW_ZERO`, który to potwierdzi albo obali.
+- Inne uwagi z przeglądu danych (do decyzji):
+  - Teleport bez `IsHarmful`;
+  - myląca nazwa `*_SLOW_PERCENT`: to „ruch do N%”, a nie „spowolnienie o N%”;
+  - `SG_Condition` tylko w nowych DoT-ach;
+  - koncept i progresja nadal piszą o „przełączniku” Szybkich sztuczek;
+  - brak reguły `check_mod` łapiącej koszt 4 Trików, który cicho wypadnie z Ukłonu.
+- Testy mutacyjne bramek: 4/4 zabite. Nowych mutantów dla nowych mechanik nie dopisałem.
