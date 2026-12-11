@@ -798,6 +798,35 @@ def _lst_ids(reg_lists, name):
     return ' or '.join(f"SpellId('{n}')" for n in reg_lists.get(name, []))
 
 
+def _uklon_errors(reg, reg_lists):
+    """Uklon (regula 10a): kazdy spell z grupa_showmana, kosztem w Trikach i bez flagi bez_uklonu (takze kazdy wariant,
+    z koszt_wariantow) musi byc na liscie TRICKS; koszt wiekszy niz max koszt_trikow listy TRICKS wypada z Uklonu."""
+    out = []
+    d = (reg.get('listy') or {}).get('TRICKS') or {}
+    costs = d.get('koszt_trikow')
+    costs = [costs] if isinstance(costs, int) else list(costs or [])
+    mx = max(costs) if costs else 0
+    excl = d.get('bez_flagi') or ['bez_uklonu']
+    tricks = set(reg_lists.get('TRICKS', []))
+    for sp in reg.get('spells', []):
+        if not sp.get('grupa_showmana') or sp.get('wewnetrzny') or any(sp.get(f) for f in excl):
+            continue
+        for n, c in [(sp['name'], _gr_cost(sp))] + [(v, _gr_cost(sp, v)) for v in sp.get('warianty', [])]:
+            if c <= 0:
+                continue
+            if c > mx:
+                out.append(f'Uklon: {n} kosztuje {c} Trikow - koszt {c} wypadnie z Uklonu; dodaj {c} do koszt_trikow listy TRICKS (rejestr, listy.TRICKS)')
+            elif n not in tricks:
+                out.append(f'Uklon: {n} (grupa_showmana, koszt {c} Trikow, bez bez_uklonu) nie jest na liscie TRICKS')
+    return out
+
+
+def _gr_cost(sp, variant=None):
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import gen_registry as _g
+    return _g.tricks_cost(sp, variant)
+
+
 def _rules_errors(reg_lists, reg=None):
     """Reguly strukturalne mechanik (przeniesione ze starej klasy: _quick_errors, _show_errors, _ladder_errors; dostosowane do v4)
     + panel awansu (jedna ramka "Akcje" na poziom, R7; unikalne ikony widocznych wpisow)."""
@@ -918,6 +947,7 @@ def _rules_errors(reg_lists, reg=None):
             nobow.update(sp.get('warianty', []))
     if nobow & (set(_ids(bf)) | set(qids)):
         out.append(f'Uklon (A4): {sorted(nobow & (set(_ids(bf)) | set(qids)))} z flaga bez_uklonu ma wariant kosztu 0')
+    out += _uklon_errors(reg or {}, reg_lists)
     # Szybkie sztuczki i Wielki final: progi tylko z balans.json (Lua czyta R.balance; statusy AT_QUICK_COST_N w danych
     # sprawdza petla wyzej). Wielki final (A2): progi po darmowych musza miec statusy AT_QUICK_COST_N.
     if not set(balance.get('FINALE_COSTS', [])) <= set(balance.get('QUICK_COSTS', [])):

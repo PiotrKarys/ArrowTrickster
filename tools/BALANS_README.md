@@ -67,6 +67,8 @@ Grupy w `balans.json` (komentarz `_grupa` nad kazda opisuje znaczenie):
 | Zasiegi | `SPLIT_HOP_RADIUS`, `VOLLEY_AREA_RADIUS`, `UMBRAL_STEP_RANGE`, `SENTINEL_RANGE`, `DETONATOR_RANGE`, `PIERCING_RANGE`, `SLEIGHT_CHEER_RADIUS`, `GRAND_SHOW_AURA_RADIUS`, `VANISH_TELEPORT_DIST`, `TELE_AREA` | staty, Lua (Seria, Znikanie, Teleportujacy strzal: wspolny promien przeniesienia 12 m) |
 | Kosci i czasy | `DOT_DIE`, `BANE_I_DIE`, `BANE_II_DIE`, `DETONATOR_DIE`, `DETONATOR_DICE_PER_DEBUFF`, `SLEIGHT_*`, `ACE_MARK_TURNS`, `SKILL_ATTACK_PENALTY` (twarda kara do trafienia wszystkich skilli z rzutem, lista ACE_ALL, pasywka AT_Moc; rangi Gwozdzia roznia sie tylko obrazeniami; kara widoczna w opisie Atutu), `GRAND_SHOW_ALLY_ATTACK`, `PIERCING_SAVE_DC_BASE`, `TELE_SAVE_DC_BASE` (ST wroga Teleportujacego strzalu na Charyzme: 8 + biegloscia + mod. Charyzmy), `VOLLEY_SHOTS_MIN/MAX`, `SHOW_FINALE_AT` | staty, Lua |
 
+`MAIMED_SLOW_PERCENT` (Okaleczenie) to ruch DO N% normalnego (`ActionResourceMultiplier(Movement,N,0)`): 50 = polowa ruchu, nie "spowolnienie o 50%"; mniejsza liczba = mocniejsze spowolnienie.
+
 Makra w `tools/stats_src/*.txt` (tylko w liniach `data`): `{{VAL:KLUCZ}}`, `{{IDX:LISTA:N}}` (element od 1),
 `{{SUM:LISTA:N}}` (suma pierwszych N), `{{COST:SPELL}}` (cale pole `koszt` z `at_registry.json`).
 
@@ -96,6 +98,7 @@ Dziennik decyzji (`decyzje_i_zmiany.md`) i archiwum nie sa sprawdzane: zapisuja 
 - kazdy klucz `balans.json` jest gdzies uzyty; `R.balance.X` w Lua istnieje w JSON;
 - w `Mechanics/*.lua` stale `M.X = liczba` tylko z `R.balance` (wyjatki: `*_MS`, `*_SEC`, linia z `-- TECH: powod`);
 - w `stats_src` zadnych recznych kosztow `AT_Tricks:N`, promieni, `Distance(N)`, kosci `NdM`, zwrotow i progow Trikow;
+- Uklon (10a): koszt w Trikach kazdego skilla z `grupa_showmana` (bez `bez_uklonu`, tez wariantow) musi miescic sie w `koszt_trikow` listy TRICKS, inaczej FAIL "dodaj N do koszt_trikow" (zmiana `COST_*` na 4+ wymaga wpisu w rejestrze);
 - statusy z wartoscia w nazwie zgodne z balansem; liczby w loca i w dokumentach z tabela powiazan.
 
 ## Jak dodac modyfikator

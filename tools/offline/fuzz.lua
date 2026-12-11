@@ -13,6 +13,9 @@ local C = Ext.Require("Core/Constants.lua")
 local R = Ext.Require("Core/Registry.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local TS = Ext.Require("Mechanics/TurnSummary.lua")
+local Deto = Ext.Require("Mechanics/Detonator.lua")
+local Tempo = Ext.Require("Mechanics/Tempo.lua")
+local U = Ext.Require("Core/Util.lua")
 
 local realPrint = print
 local H, host = S.H, S.host
@@ -109,6 +112,56 @@ local function fail(msg)
     if expectMode then S.expect("niezmiennik, krok " .. tostring(stepNo) .. ": " .. msg, false) end
 end
 
+-- Gotowosc do detonacji liczona niezaleznie od Mechanics/Detonator.lua (z rejestru): >= DETONATOR_MIN_DEBUFFS roznych rodzin DoT
+-- (dot i nie poza_prestizem: Okaleczenie i Zguba sie nie licza), dowolny poziom, wg statusow celu w atrapie swiata.
+local function readyIndep(g)
+    local e = W_CHAR(g)
+    if e == nil then return false end
+    local n = 0
+    for _, f in ipairs(R.debuffFamilies or {}) do
+        if f.dot and not f.poza_prestizem then
+            for _, st in ipairs(f.poziomy or {}) do
+                if e.statuses[st] then n = n + 1 break end
+            end
+        end
+    end
+    return n >= R.balance.DETONATOR_MIN_DEBUFFS
+end
+
+-- Niezmiennik: bis Wielkiego finalu (Deto.Encore) odpala tylko na celu gotowym do detonacji (3 z 5 rodzin DoT; decyzja autora 2026-12-11).
+do
+    local origEncore = Deto.Encore
+    Deto.Encore = function(caster, target)
+        if not readyIndep(target) then fail("bis Wielkiego finalu na celu niegotowym do detonacji (" .. tostring(target):sub(-8) .. ")") end
+        return origEncore(caster, target)
+    end
+end
+
+-- Niezmiennik: znacznik AT_DETONABLE na zywym wrogu => gotowosc liczona z rejestru (Okaleczenie nie liczy sie do Prestizu).
+-- Tylko w jedna strone: wrog stworzony z gotowymi statusami nie dostaje znacznika bez zdarzenia (atrapa).
+local function checkMarks()
+    for id, g in pairs(ids) do
+        local e = W_CHAR(g)
+        if e and not e.dead and e.enemy and e.statuses.AT_DETONABLE ~= nil and not readyIndep(g) then
+            fail(("znacznik AT_DETONABLE na %s, a cel niegotowy wg rejestru (3 z 5 rodzin DoT)"):format(id))
+            return
+        end
+    end
+end
+
+-- Niezmiennik (raz na sekwencje): koszt wariantu w Trikach wg Util.TricksCost = koszt z rejestru (koszt_wariantow, inaczej kontenera).
+local function checkVariantCosts()
+    for name, reg in pairs(R.spells) do
+        local function want(v)
+            return tonumber(tostring((reg.koszt_wariantow or {})[v] or reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
+        end
+        if U.TricksCost(name) ~= want(name) then fail(("U.TricksCost(%s) = %s, rejestr %d"):format(name, tostring(U.TricksCost(name)), want(name))) end
+        for _, v in ipairs(reg.warianty or {}) do
+            if U.TricksCost(v) ~= want(v) then fail(("U.TricksCost(%s) = %s, rejestr %d (wariant z wlasnym kosztem?)"):format(v, tostring(U.TricksCost(v)), want(v))) end
+        end
+    end
+end
+
 local function newTurnState()
     return {open = false, groups = {}, ngroups = 0, free = 0, skills = 0, actions = 1, bonus = 1, once = {},
             prevNQ = nil, prevFinale = false, ladder = {}, quickUses = 0, refunds = 0, bis = 0, startPool = nil, spentSeen = nil}
@@ -201,6 +254,9 @@ local function check(kind)
         if T.ladder[name] > 1 then fail(("drabinka: szczebel %s %d razy w jednej turze"):format(name, T.ladder[name])) end
     end
     if (tonumber(st.ladderStep) or 0) > #TC.LADDER_RUNGS then fail("drabinka: szczebel " .. tostring(st.ladderStep) .. " > " .. #TC.LADDER_RUNGS) end
+    -- Owacja na stojaco tylko gdy Tempo nie wyplacilo premii za 0 Trikow w tej turze (Ladder.Ovation, wariant C)
+    if (ladder["AT_OVATION_TRICK"] or 0) > 0 and Tempo.PaidZero(host) then fail("Owacja na stojaco zwrocona mimo premii Tempa za 0 Trikow") end
+    checkMarks()
     -- Prestiz: zwrot za zabojstwo najwyzej raz na runde (1 tura = 1 runda w scenariuszach)
     T.refunds = T.refunds + refunds
     cov.refund = cov.refund + refunds
@@ -276,6 +332,7 @@ function F.setup(o)
     for _, p in ipairs(CHOICE_B) do H.passives[p] = nil end
     for _, p in ipairs(o.choice or {}) do H.passives[p] = true end
     guarded(S.setup, {tricks = o.tricks, max = o.max})
+    checkVariantCosts()
     inCombat = true
     S.clear_calls()
     stepNo = 0
@@ -449,6 +506,8 @@ local function genSequence(level, len, emit)
                 st[s] = t
             end
         end
+        -- Okaleczenie (poza_prestizem) na co drugim wrogu: nie moze liczyc sie do gotowosci Prestizu (bez losowania: strumien zrodel bez zmian)
+        if nE % 2 == 0 then st.AT_MAIMED = 2 end
         local o = {pos = {math.random(-6, 6), 0, math.random(-6, 6)}}
         if math.random() < 0.5 then o.dies = "AT_DETO_D10" end
         E(("F.enemy(%s, %s, %s, %s)"):format(ser(id), ser("Wrog " .. nE), ser(st), ser(o)))

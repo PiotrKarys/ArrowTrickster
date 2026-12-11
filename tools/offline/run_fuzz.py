@@ -80,6 +80,14 @@ MUTANTS = [
      'do local T = Ext.Require("Mechanics/TurnCounter.lua"); local o = T.QuickCost; T.QuickCost = function(u, op) local v = o(u, op); if u == 2 then return 0 end return v end end\n'),
     ("koniec tury nie zeruje licznika Szybkich (TurnCounter.EndTurn)",
      'do local T = Ext.Require("Mechanics/TurnCounter.lua"); local o = T.EndTurn; T.EndTurn = function(st) local r = o(st); r.quick = st.quick return r end end\n'),
+    ("bis Wielkiego finalu na celu niegotowym (Detonator.PickEncore ignoruje ready)",
+     'do local D = Ext.Require("Mechanics/Detonator.lua"); local o = D.PickEncore; D.PickEncore = function(c) local t = {} for i, x in ipairs(c or {}) do t[i] = {g = x.g, n = x.n, d = x.d, ready = true} end return o(t) end end\n'),
+    ("koszt wariantu = koszt rodzica (Util.TricksCost ignoruje koszt_wariantow)",
+     'do local U = Ext.Require("Core/Util.lua"); local R = Ext.Require("Core/Registry.lua"); local o = U.TricksCost; U.TricksCost = function(n) for _, p in pairs(R.spells) do for _, v in ipairs(p.warianty or {}) do if v == n then return p.koszt_trikow or 0 end end end return o(n) end end\n'),
+    ("Owacja na stojaco mimo premii Tempa za 0 (Ladder.Ovation ignoruje tempoPaid)",
+     'do local L = Ext.Require("Mechanics/Ladder.lua"); local o = L.Ovation; L.Ovation = function(st, h, tp) return o(st, h, false) end end\n'),
+    ("Prestiz liczy Okaleczenie (Detonator.READY_GROUPS + AT_MAIMED, poza_prestizem ignorowane)",
+     'do local D = Ext.Require("Mechanics/Detonator.lua"); D.READY_GROUPS[#D.READY_GROUPS + 1] = {"AT_MAIMED"}; D.MINE.AT_MAIMED = true end\n'),
 ]
 
 

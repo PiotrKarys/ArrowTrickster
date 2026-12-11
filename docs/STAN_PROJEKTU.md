@@ -47,13 +47,13 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 | `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1651, FAIL 0, SKIP 2 (poz. 20; w tym 49 S.TELE.*) |
 | `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1327, FAIL 0, SKIP 3 (poz. 20; w tym 4 ST.TELE.*; 5 ST.OBS.*/ST.L6.REGISTERED; w tym 14 sprawdzeń `ST.SHOCKFB` wersji zapasowej rzutu Porażenia) |
 | scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (14 scenariuszy, w tym koszty wariantów Porażenia: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty, regresja zwrotu raz na rundę + 2 starsze symulacje `sim_*.lua`; `--baseline` porównuje z `scenariusze/wzorce.json`) | 14 PASS (w tym `sim_*`), 0 różnic; fuzz `--n 400 --seed 1`: 0 FAIL |
-| losowe tury | offline | `python -P tools/offline/run_fuzz.py --n 2000 --seed 1`; `--mutants` | 0 FAIL; mutanty 4/4 zabite |
+| losowe tury | offline | `python -P tools/offline/run_fuzz.py --n 2000 --seed 1`; `--mutants` | 0 FAIL; mutanty 8/8 zabite (bis na celu niegotowym, koszt wariantu = koszt rodzica, Owacja przy Tempie, Prestiz liczy Okaleczenie) |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora); całość: `python -I tools/live_suite.py --safe` (raport `tmp/live/raport_*.md`) | brak aktualnego przebiegu; nowe przypadki `L6.*` z surowymi pomiarami silnika (`Tests/Cases/LiveEngine.lua`: ruch i H1, Ukłon przy 0 Trików, bis, Gwóźdź-zabójstwo, Porażenie, Korozja, Okaleczenie, Owacja, Kurtyna, FastHands, Teleport, As z `AT_TEST_MISS`) |
 | zrzut stanu | tylko w grze, tylko odczyt | `!at_obs` / `python -I tools/live_suite.py` (bez `--safe`: obs + static) | `AT_Obs.json`, ostrzeżenia spójności |
 
 - Przypadki: `Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Tests/Cases/<Mechanika>.lua`; oczekiwane liczby z `R.balance`, nie na sztywno.
 - `--save plik.json` zapisuje wynik, `--baseline plik.json` zgłasza nowe FAIL względem niego. Liczby PASS rosną przy nowych przypadkach; wymagane jest FAIL 0.
-- Bramka danych: `python -I tools/check_mod.py` = PASS (woła też `gen_registry --check` i `gen_progression_lua --check`).
+- Bramka danych: `python -I tools/check_mod.py` = PASS (woła też `gen_registry --check` i `gen_progression_lua --check`). Reguła Ukłonu (10a, 2026-12-11): skill z `grupa_showmana`, kosztem w Trikach i bez `bez_uklonu` musi być na liście TRICKS, a koszt > max `koszt_trikow` listy TRICKS = FAIL.
 - Starsze symulacje `tools/offline/sim_klasa_v1.lua` (28 PASS) i `sim_klasa_v1_brzegowe.lua` (81 PASS) idą razem ze scenariuszami w `run_scenarios.py`. 5 dawnych FAIL-i to były przestarzałe oczekiwania (Zguba jako 4. rodzina Z4, Ukłon wygrywa z Szybkimi sztuczkami Z1, 1. strzała Salwy z broni); poprawione 2026-12-10.
 - Dalsze sprawdzenia bez gry: [`docs/PLAN_USPRAWNIEN_OFFLINE.md`](./PLAN_USPRAWNIEN_OFFLINE.md).
 

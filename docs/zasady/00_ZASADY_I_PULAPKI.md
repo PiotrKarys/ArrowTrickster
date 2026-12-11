@@ -46,7 +46,7 @@ Instrukcja zmiany wartości: `tools/BALANS_README.md`.
 | 5 | „mój debuff” tylko w Lua (D8) |
 | 6–8 | prefiksy `AT_`, duplikaty, referencje `AT_*` |
 | 10 | BG3SE (Lua): `-- OWNS:`, zakazane API, most, `gen_progression_lua --check` (P8) |
-| 10a | mechaniki klasy 1–20 (spójność danych z Lua) |
+| 10a | mechaniki klasy 1–20 (spójność danych z Lua); w tym Ukłon: spell z `grupa_showmana`, kosztem w Trikach i bez `bez_uklonu` (też warianty, `koszt_wariantow`) musi być na liście TRICKS, a koszt większy niż max `koszt_trikow` listy TRICKS = FAIL „koszt N wypadnie z Ukłonu; dodaj N do koszt_trikow listy TRICKS” |
 | 10b | dane = źródło + rejestr (`gen_registry --check`) |
 | 10c | obrażenia skilli tylko makrem `{{VAL:}}` |
 | 10d | balans w jednym pliku: nieużywane/nieznane klucze, liczby w Lua i `stats_src`, statusy z wartością w nazwie, loca i dokumenty z `balans_loca.json` |

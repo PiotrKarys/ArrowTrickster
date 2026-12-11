@@ -114,7 +114,7 @@
 
     "_kosci_i_czasy": "Kosci (liczba scian), czasy w turach i premie. DOT_DIE = kosc tiku krwawienia/trucizny/podpalenia (poziom N = Nk), DETONATOR_* = k10 na kazdy moj debuff.",
     "DOT_DIE": 4,
-    "_korozja_porazenie_okaleczenie": "Pakiet 2 (decyzje autora 5A, 6, 2026-12-10/11). Korozja: kosc DoT-u kwasu k4, liczba kosci i kara KP wg poziomu I-V (listy po 5). Porazenie: kosc DoT-u elektrycznosci k6 (liczba kosci = poziom), rzut obronny na Kondycje: ST = SHOCK_SAVE_DC_BASE + biegloscia + mod. Charyzmy strzelca (wzor PIERCING_SAVE_DC_BASE), porazka z bronia = upuszczenie, bez broni = utrudnienie w testach ataku na SHOCK_DISADV_TURNS tur. Okaleczenie: spowolnienie ruchu o MAIMED_SLOW_PERCENT procent (osobny klucz od AIMED_SLOW_PERCENT); czas z kubka (CUP_ADD_TURNS / _BIS).",
+    "_korozja_porazenie_okaleczenie": "Pakiet 2 (decyzje autora 5A, 6, 2026-12-10/11). Korozja: kosc DoT-u kwasu k4, liczba kosci i kara KP wg poziomu I-V (listy po 5). Porazenie: kosc DoT-u elektrycznosci k6 (liczba kosci = poziom), rzut obronny na Kondycje: ST = SHOCK_SAVE_DC_BASE + biegloscia + mod. Charyzmy strzelca (wzor PIERCING_SAVE_DC_BASE), porazka z bronia = upuszczenie, bez broni = utrudnienie w testach ataku na SHOCK_DISADV_TURNS tur. Okaleczenie: ruch spada DO MAIMED_SLOW_PERCENT procent normalnego (ActionResourceMultiplier(Movement,N,0); 50 = polowa ruchu; osobny klucz od AIMED_SLOW_PERCENT); czas z kubka (CUP_ADD_TURNS / _BIS).",
     "DOT_DIE_CORROSION": 4,
     "DOT_DICE_CORROSION": [1, 1, 2, 2, 3],
     "CORROSION_AC_PENALTY": [1, 1, 2, 2, 3],
