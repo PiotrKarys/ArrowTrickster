@@ -39,6 +39,7 @@ M.WHITELIST = {
     at_test   = {wait = 300000, done = "%[AT%] TEST [^:]+: PASS %d+",
                  stop = {"%[AT%] test juz trwa", "%[AT%] odmowa:", "%[AT%] brak postaci"}, files = {C.REPORT_FILE, LOGF}},
     at_spawn  = {wait = 4000, files = {LOGF}},
+    at_force  = {files = {LOGF}},                      -- Tests/Force.lua (wymuszone pudlo, proba ataku okazyjnego; oa tylko z --safe)
     at_probe  = {files = {LOGF}},                      -- P0: proby techniczne (Tests/Probe.lua)
     at_bridge = {only = {status = true}, files = {LOGF}},
     -- komendy diagnostyczne mechanik (klasa 1-20, 2026-12-02); at_sync tylko suchy przebieg (D7)

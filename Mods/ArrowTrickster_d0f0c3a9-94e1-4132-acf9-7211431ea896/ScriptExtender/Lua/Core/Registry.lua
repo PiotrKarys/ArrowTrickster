@@ -1040,6 +1040,7 @@ return {
         AT_TELE_LIVE = {},
         AT_TELE_RESIST = {},
         AT_TEMPO_ATTACKED = {},
+        AT_TEST_MISS = {},
         AT_TRICK_SPENT = {},
     },
     variantTricks = {

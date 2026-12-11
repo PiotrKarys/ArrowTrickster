@@ -48,6 +48,13 @@ function S.CreateHostiles(char, positions, hp, onReady)
     return made
 end
 
+-- Manekiny z ostatniego !at_spawn (kopia listy; Tests/Force.lua: !at_force oa rusza tylko nimi).
+function S.Spawned()
+    local out = {}
+    for i, g in ipairs(spawned) do out[i] = g end
+    return out
+end
+
 local function clear()
     local n = S.Delete(spawned)
     spawned = {}

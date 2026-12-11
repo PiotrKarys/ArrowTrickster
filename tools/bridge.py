@@ -39,6 +39,8 @@ def read_json(path):
 def needs_safe(cmd, args):
     if cmd == 'at_spawn':
         return not (args and args[0] == 'clear')
+    if cmd == 'at_force':
+        return args[:1] == ['oa']   # rusza manekinem w swiecie; miss tylko nakladamy status na postac
     if cmd == 'at_test':
         tiers = [a for a in args if a in TIERS]
         return not tiers or any(t in TIER_WITH_DUMMIES for t in tiers)

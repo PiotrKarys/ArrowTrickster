@@ -766,7 +766,7 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 # Z3 cofniete (autor 2026-12-05): doplata tylko w podpowiedzi skilla, AT_QUICK_COST_N znow pomocnicze.
 HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
-                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|MAIM_REQ|SHOCK_SAVE|SHOCK_FAILED|VANISH_FROM|TELE_(?:LIVE|RESIST|GO)|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
+                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|MAIM_REQ|SHOCK_SAVE|SHOCK_FAILED|VANISH_FROM|TELE_(?:LIVE|RESIST|GO)|TEST_MISS|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
 _BAL_CACHE = {}
 
 

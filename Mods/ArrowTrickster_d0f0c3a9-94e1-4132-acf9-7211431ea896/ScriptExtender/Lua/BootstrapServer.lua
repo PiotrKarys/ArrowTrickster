@@ -70,5 +70,6 @@ if BuildInfo.release ~= true then
     Ext.Require("Tests/Cases/TurnSummaryCases.lua") -- state/static: podsumowanie tury (2026-12-10)
     Ext.Require("Tests/Cases/TeleportingCases.lua") -- state/static: Teleportujacy strzal (pakiet C, 2026-12-11)
     Ext.Require("Tests/Spawn.lua")
+    Ext.Require("Tests/Force.lua")          -- !at_force: wymuszone pudlo (As w rekawie) i proba ataku okazyjnego (2026-12-11)
     Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)
 end

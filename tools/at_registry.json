@@ -99,7 +99,8 @@
     {"name": "AT_TEMPO_ATTACKED"}, {"name": "AT_BASIC_HIT"}, {"name": "AT_TRICK_SPENT"}, {"name": "AT_CURTAIN_EV"},
     {"name": "AT_BOW_FREE"}, {"name": "AT_DETONABLE"},
     {"name": "AT_AIMED_KILL_EV"}, {"name": "AT_AIMED_RESET"},
-    {"name": "AT_TELE_LIVE"}, {"name": "AT_TELE_RESIST"}, {"name": "AT_TELE_GO"}
+    {"name": "AT_TELE_LIVE"}, {"name": "AT_TELE_RESIST"}, {"name": "AT_TELE_GO"},
+    {"name": "AT_TEST_MISS"}
   ],
   "rodziny_debuffow": [
     {"_opis": "kubek (Mechanics/DebuffRoll.lua): poziomy od najnizszego; kosc tiku DoT = numer poziomu (1k4..5k4); wyzszy poziom zdejmuje nizsze (OnApplyFunctors)", "id": "BLEEDING", "poziomy": ["AT_BLEEDING_I", "AT_BLEEDING_II", "AT_BLEEDING_III", "AT_BLEEDING_IV", "AT_BLEEDING_V"], "split_priorytet": 1, "dot": {"typ": "Slashing"}},
