@@ -169,3 +169,8 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **Teleportujący strzał:** opis bez wzoru na ST.
 - **Prestiż:** opis „teleportuj się za plecy celu” (zgodnie z mechaniką od 2026-12-10).
 - **Ukłon przy 0 Trikach:** brak podświetlenia skilli zostaje (działa poprawnie).
+- **Teleportujący strzał a Wyparowanie (1A):** Teleport bez flagi wrogości (działa też na sojuszników); rzucony na wroga zdejmuje Wyparowanie (Lua: `AT_TELE_LIVE` na wrogu, `Mechanics/Vanish.lua`).
+- **Okaleczenie i utrudnienie z Porażenia:** bez zmian do testów balansu.
+- **Numeracja Rytmu:** liczona od pierwszej zdolności w turze; opis Rytmu mówi to wprost („Pierwsza zdolność w turze zaczyna Rytm”).
+- **Kara za powtarzanie skilla:** nie wprowadzamy (Rytm i Drabinka już nagradzają różne zdolności, jest stałe −1).
+- **Start walki z Trikami:** autor: „kompromis — 4” (do doprecyzowania, co oznacza).

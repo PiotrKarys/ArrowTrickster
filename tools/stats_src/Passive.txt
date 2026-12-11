@@ -141,7 +141,7 @@ data "Properties" "Highlighted"
 new entry "AT_Showman"
 type "PassiveData"
 data "DisplayName" "h054aba8agac23g4983gae5aga35ca511ddb8;2"
-data "Description" "h5180901agb2c5g40a2g8834g4359d8e3252d;6"
+data "Description" "h5180901agb2c5g40a2g8834g4359d8e3252d;8"
 data "Icon" "AT_Icon_Showman"
 data "Properties" "Highlighted"
 

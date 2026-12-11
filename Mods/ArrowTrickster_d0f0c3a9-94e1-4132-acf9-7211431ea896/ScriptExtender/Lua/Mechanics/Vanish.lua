@@ -134,6 +134,17 @@ Events.On("CastedSpell", function(caster, spell)
     Log.Info("vanish: niewidzialnosc zdjeta po", tostring(spell))
 end)
 
+-- Teleportujacy strzal na wroga (decyzja autora 2026-12-11, 1A): spell bez flag IsAttack/IsHarmful (dziala tez na sojusznikow),
+-- wiec CastedSpell go nie liczy; znacznik zywego celu AT_TELE_LIVE (zrodlo = strzelec) na wrogu zdejmuje Wyparowanie.
+M.TELE_LIVE = "AT_TELE_LIVE"
+Events.OnStatus("StatusApplied", M.TELE_LIVE, function(obj, status, causee)
+    if causee == nil or not U.HasStatus(causee, M.VANISHED) then return end
+    if U.IsEnemy(causee, obj) ~= true then return end
+    U.Osi("RemoveStatus", causee, M.VANISHED, "")
+    stats.broken = stats.broken + 1
+    Log.Info("vanish: niewidzialnosc zdjeta po Teleportujacym strzale na wroga")
+end)
+
 -- ---------------------------------------------------------------- konsola: !at_vanish [sim]
 -- sim = niewidzialnosc + teleport 3 m tak, jakby atakujacy stal 1 m na -X od postaci (proba bez walki).
 Events.Command("at_vanish", function(arg)
