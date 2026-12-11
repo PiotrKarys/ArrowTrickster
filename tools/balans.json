@@ -106,7 +106,7 @@
     "GRAND_SHOW_AURA_RADIUS": 6,
     "VANISH_TELEPORT_DIST": 3,
     "_wyparowanie": "Wyparowanie, niewidzialnosc twarda (decyzja autora 2026-12-11, W2): VANISH_STEALTH_BONUS = premia do Ukrywania sie (Skill(Stealth)) w AT_VANISHED; VANISH_TURNS = maks. czas niewidzialnosci w turach (limit bezpieczenstwa, status zdejmuje tez atak lub szkodliwy czar).",
-    "VANISH_STEALTH_BONUS": 20,
+    "VANISH_STEALTH_BONUS": 50,
     "VANISH_TURNS": 2,
     "_teleportujacy": "Teleportujacy strzal (AT_Teleporting, decyzja autora 2026-12-10, pakiet C): TELE_AREA = wspolny promien przeniesienia celu (wrog, zywy sojusznik, wskrzeszony) w metrach; TELE_SAVE_DC_BASE = podstawa ST wroga na Charyzme (8 + biegloscia + mod. Charyzmy strzelca). Koszt: COST_TELEPORTING Trikow + akcja.",
     "TELE_AREA": 12,

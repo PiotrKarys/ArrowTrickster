@@ -6,7 +6,7 @@
 -- API (wzorce vanilla Osiris): FindValidPosition(x, y, z, promien, obiekt, 0) -> x, y, z (Gustav Act1b_CRE_Brewery.txt:197),
 -- TeleportToPosition(obj, x, y, z, "", 0, 0, 0, 0, 1) (Act1b_CRE_Brewery.txt:199), GetPosition (Core/Util.lua U.Position).
 -- VERIFY (S6): czy SE zwraca parametry wyjsciowe FindValidPosition jako wyniki; zachowanie na krawedziach, scianach, wysokosciach.
--- Wyparowanie W2 (decyzja autora 2026-12-11): niewidzialnosc "twarda" w danych (Status_INVISIBLE.txt: bez SG_Invisible, zdejmuje ja atak
+-- Wyparowanie W2 (decyzja autora 2026-12-11): niewidzialnosc "twarda" w danych (Status_INVISIBLE.txt: w SG_Invisible (decyzja autora: zwykla niewidzialnosc, wykrycie tylko nat. 20), zdejmuje ja atak
 -- lub szkodliwy czar, maks. VANISH_TURNS tur z AT_Vanish_Step). Tu NIE MA ponownego nakladania ani zdejmowania AT_VANISHED (dawny mechanizm G9 usuniety).
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")

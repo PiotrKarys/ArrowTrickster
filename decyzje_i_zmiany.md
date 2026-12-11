@@ -152,3 +152,10 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 
 ## 2026-12-11: Wyparowanie, niewidzialność twarda (W2)
 - **Niewidzialność do następnego ataku postaci (atak lub szkodliwy czar; limit `VANISH_TURNS` = 2 tury), +`VANISH_STEALTH_BONUS` (20) do Skradania się, odporność na zdjęcie (Dispel Magic, See Invisibility, Faerie Fire, WET) wyłącznie w danych: `AT_VANISHED` bez `SG_Invisible`.** Teleport i koszt bez zmian. Usunięty mechanizm G9 w `Vanish.lua` (zdejmowanie na koniec tury atakującego); przerwanie ma `InterruptWhileInvisible`. VERIFY w grze: sekcja V checklisty.
+
+## 2026-12-11: Wyparowanie, zamknięte
+- **Decyzja autora:** niewidzialność z Wyparowania jest w zwykłej grupie niewidzialności (`SG_Invisible`).
+- Czary ujawniające mogą ją zdejmować.
+- Premia do Skradania się: `VANISH_STEALTH_BONUS` = 50, więc wykrywa tylko naturalna 20.
+- Bez ponownego nakładania z Lua.
+- Temat zamknięty.

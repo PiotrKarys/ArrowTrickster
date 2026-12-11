@@ -239,7 +239,7 @@ T.Add("static", {id = "S.P3N.VANISH", name = "Znikajacy lucznik (poz. 14): przer
     local re = s(field(VAN.VANISHED, "RemoveEvents"))
     ctx:Check("S.P3N.VANISH.NO_ONDAMAGE", "AT_VANISHED nie znika od obrazen (D5, W2)", not contains(re, "OnDamage") and contains(re, "OnAttack") and contains(re, "OnSpellCast"), "OnAttack;OnSpellCast, bez OnDamage", re)
     local sg = s(field(VAN.VANISHED, "StatusGroups"))
-    ctx:Check("S.P3N.VANISH.NO_SG_INVISIBLE", "AT_VANISHED bez SG_Invisible (odpornosc na See Invisibility, Faerie Fire, WET: W2)", not contains(sg, "SG_Invisible"), "bez SG_Invisible", sg)
+    ctx:Check("S.P3N.VANISH.SG_INVISIBLE", "AT_VANISHED w SG_Invisible (zwykla niewidzialnosc, decyzja autora 2026-12-11)", contains(sg, "SG_Invisible"), "SG_Invisible", sg)
     checkField(ctx, "S.P3N.VANISH.STEALTH", VAN.VANISHED, "Boosts", {"Invisibility()", "Skill(Stealth, " .. R.balance.VANISH_STEALTH_BONUS .. ")"})
     checkField(ctx, "S.P3N.VANISH.DURATION", "AT_Vanish_Step", "SpellProperties", {"ApplyStatus(AT_VANISHED,100," .. R.balance.VANISH_TURNS .. ")"})
     checkField(ctx, "S.P3N.VANISH.INTERRUPT_FLAG", "AT_Interrupt_Vanish", "InterruptFlags", {"InterruptWhileInvisible"})
