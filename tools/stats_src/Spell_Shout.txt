@@ -80,6 +80,37 @@ data "PrepareEffect" "46e75e74-a09a-48e6-8706-d9b5ff846ae4"
 data "Sheathing" "DontChange"
 data "CastEffect" ""
 
+// Podniesienie kurtyny (wybor B, poz. 3/9/13; decyzja autora 2026-12-10): Shout na siebie, koszt tylko w Trikach (bez akcji i akcji
+// dodatkowej), raz na walke; naklada AT_CURTAIN_EV, a Lua (Mechanics/Shield.lua OnCurtain) dopisuje tymczasowe PW poza limitem Tarczy.
+// Wzorzec: Shout_ActionSurge (Shared Spell_Shout.txt:1-23): Shout na siebie z ApplyStatus, Cooldown, bez pola UseCosts, Requirements
+// Combat; koszt samym zasobem klasy bez akcji jak AT_Detonator (UseCosts z samym AT_Tricks) i vanilla UseCosts z samym zasobem
+// (Shared Spell_Shout.txt:1929, SpellSlotsGroup). Oprawa 1:1 z AT_Sleight / Shout_ActionSurge. Spell nie jest na liscie QUICK.
+
+new entry "AT_Curtain_Active"
+type "SpellData"
+data "SpellType" "Shout"
+data "Cooldown" "OncePerCombat"
+data "AIFlags" "GrantsResources;UseAsSupportingActionOnly"
+data "SpellProperties" "ApplyStatus(SELF,AT_CURTAIN_EV,100,0)"
+data "TargetConditions" "Self()"
+data "Icon" "AT_Icon_Curtain"
+data "DisplayName" "h7b67e0bcgaf8cg4cf2ga38agca598583f3da;1"
+data "Description" "h7aed36d0g9c9ag47a4ga2f7gf2467943e3f2;1"
+data "DescriptionParams" "GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*{{VAL:CURTAIN_ACTIVE_PER_LEVEL}})"
+data "CastSound" "Action_Cast_Surge"
+data "TargetSound" "Action_Impact_Surge"
+data "PreviewCursor" "Cast"
+data "CastTextEvent" "Cast"
+data "UseCosts" "{{COST:AT_Curtain_Active}}"
+data "SpellAnimation" "5e57443f-284e-47b2-915e-5b6417db269c,,;925779e7-8bf6-4d56-8c4d-42c3bc01c60c,,;50398f4e-dd82-4d6a-ad43-aedd578543d9,,;1c343e00-7e6c-4f53-b588-074a3cdb9c7d,,;5bcdefbb-2194-46c2-ac77-0b2d8472a5f7,,;,,;5fdb66be-7506-411a-a7ea-c4783288aac8,,;,,;,,"
+data "VerbalIntent" "Buff"
+data "SpellStyleGroup" "Class"
+data "SpellAnimationIntentType" "Aggressive"
+data "Requirements" "Combat"
+data "PrepareEffect" "49dd385f-fd25-4372-8628-30b775af7c79"
+data "CastEffect" "2550e2bb-c9f9-4440-9cd4-146a03f2e9bc"
+data "Sheathing" "DontChange"
+
 // Znikajacy lucznik (poz. 14): oprawa reakcji (ruch Misty Step) + niewidzialnosc AT_VANISHED; teleport 3 m: Mechanics/Vanish.lua.
 
 // Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).

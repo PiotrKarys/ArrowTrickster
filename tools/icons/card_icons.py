@@ -22,6 +22,7 @@ COL = {
     "turkus": ["#2fb5a5"], "czerwien": ["#b3262c"], "zielen": ["#7fbf2a"], "ciemna_zielen": ["#3f6b1f"],
     "pomarancz": ["#e8731a"], "fiolet": ["#7a3fc2"], "biel": ["#e8eef2"], "bursztyn": ["#e0a82e"],
     "pokaz": ["#9b45c9", "#2fb5a5"], "granat": ["#3b3f8f"],
+    "kwas": ["#c8cf26"], "blyskawica": ["#4aa6ff"],   # Korozja, Porazenie (wybor autora 2026-12-10)
 }
 
 
@@ -688,6 +689,34 @@ def c_teleporting(m):  # Strzal teleportujacy: Shadow Step (vanilla) przemalowan
     return {"van": (np.where(hole, 0, lum), np.where(hole, 0, al))}
 
 
+def i_teleport_door(m):  # Strzal teleportujacy (wybor autora 2026-12-10, wariant B2): karta-drzwi z postacia, karta-duch i smugi
+    card(m, 74, 286, 64, 92, 14, "diamond", LW * .65, dashed=True)              # karta-duch: skad cel zniknal
+    for x0, y0, x1, y1 in ((110, 238, 168, 214), (114, 278, 170, 262), (108, 318, 168, 310)):
+        taper(m, x0, y0, x1, y1, LW * .75)
+    rays(m, 248, 196, 139, 175, 14, LW * .45, phase=10)                        # blysk przejscia
+    card(m, 248, 196, 150, 224, -6, None, LW * 1.1)                             # karta-drzwi
+    card(m, 248, 196, 120, 188, -6, None, LW * .4, solid=False)                 # otwor drzwi
+    circle(m, 246, 150, 30, LW * .9)                                            # postac w progu
+    arc(m, 246, 262, 62, 200, 340, LW * .9, ry=66)
+
+
+MAIMED_LEG = [(150, 24), (124, 104), (128, 160), (150, 214), (164, 262), (156, 300), (160, 344), (322, 344), (326, 320),
+              (294, 296), (240, 270), (232, 230), (226, 140), (234, 24)]   # podudzie z lydka + but z obcasem (profil, palce w prawo)
+
+
+def i_maimed(m):  # Okaleczenie (wybor autora 2026-12-10, wariant A, wzor: vanilla Hamstring Shot): karta wbita od tylu w sciegno,
+    #               ciecia na lydce, smugi ruchu urwane w polowie (-50% ruchu)
+    card(m, 96, 168, 84, 120, 62, "spade", LW * .85)                            # karta pod noga: polowa schowana w lydce
+    hollow(m, polys=[[(x + 26, y) for x, y in MAIMED_LEG]], lw=LW * .9)
+    line(m, [(184, 236), (260, 232)], LW * .6)                                  # cholewa buta
+    line(m, [(184, 316), (222, 316)], LW * .5)                                  # obcas
+    for i in range(3):
+        taper(m, 140 + i * 10, 120 + i * 26, 196 + i * 10, 92 + i * 26, LW * .85, both=True)
+    for y, ln in ((262, 64), (300, 52), (338, 40)):
+        taper(m, 22, y, 22 + ln, y, LW * .7)
+        circle(m, 22 + ln + 16, y, 5)
+
+
 def c_umbral_raw(m):  # Migniecie II/III: Shadow Step bez zmian + kwadracik
     return {"raw": Image.open(os.path.join(VAN, "Action_Monk_ShadowStep.png")).convert("RGBA").resize((S, S), Image.LANCZOS)}
 
@@ -1277,13 +1306,20 @@ add("FabledHuntress", c_huntress)
 add("Mastery", i_mastery_crown); add("Mastery_R2", i_mastery_crown, rank=2); add("Mastery_R3", i_mastery_crown, rank=3)
 add("ShortRest", c_short_rest)
 add("Tricks", i_tricks)
+add("Lacerating_Corrosion", i_lacerating, "kwas", mirror=True)   # Korozja (wariant A: rodzina Rozdania)
+add("Lacerating_Shock", i_lacerating, "blyskawica", mirror=True)  # Porazenie (wariant A: rodzina Rozdania)
+add("Teleporting", i_teleport_door)
+add("Maimed", i_maimed, "biel")                                  # Okaleczenie: biel = kolor spowolnienia
+add("Volley_Shock", i_volley, "blyskawica", True)                # Deszcz sztuczek w kolorze Porazenia (autor 2026-12-10)
 
 
 # kolorystyka (uwaga autora 2026-12-03): pasywki w barwach pokazu (fiolet -> turkus), skille (i ich statusy) w turkusie;
 # warianty efektow (Lacerating_*, Volley_*) zostaja w kolorach efektow
-PASSIVE = {"Ace", "Audience", "Curtain", "FabledHuntress", "GrandShow", "Ladder", "LastTrick", "LongShow", "Mastery", "Mastery_R2", "Mastery_R3",
+# Kurtyna (autor 2026-12-10): kolorystyka akcji (turkus), nie pasywki
+PASSIVE = {"Ace", "Audience", "FabledHuntress", "GrandShow", "Ladder", "LastTrick", "LongShow", "Mastery", "Mastery_R2", "Mastery_R3",
            "Moc", "QuickTricks", "ShadowArcher", "ShieldOfTricks", "ShortRest", "Showman", "Tempo"}
 EFFECT = {"Lacerating_Bleed", "Lacerating_Poison", "Lacerating_Burn", "Lacerating_Bane", "Lacerating_Slow", "Lacerating_Expose",
+          "Lacerating_Corrosion", "Lacerating_Shock", "Maimed", "Volley_Shock",
           "Volley_BloodMist", "Volley_Rot", "Volley_EmbersBane"}
 for _k, (_fn, _c, _mi, _r) in list(T.items()):
     if _k not in EFFECT:

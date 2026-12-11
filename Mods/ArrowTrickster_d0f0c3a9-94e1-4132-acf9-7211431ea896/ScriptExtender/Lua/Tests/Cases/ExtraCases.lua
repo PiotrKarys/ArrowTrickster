@@ -295,8 +295,10 @@ T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodzin
     local I = "ST.EXTRA.PIERCING."
     local fams = Piercing.FAMS
     local n = #fams
-    eq(ctx, I .. "N", "rodzin do losowania = rejestr (4)", n, #R.debuffFamilies)
-    eq(ctx, I .. "N4", "4 rodziny (bez Spowolnienia i Odsloniecia)", n, 4)
+    local nDot = 0
+    for _, f in ipairs(R.debuffFamilies) do if f.dot then nDot = nDot + 1 end end
+    eq(ctx, I .. "N", "rodzin do losowania = rodziny DoT z rejestru (9A: bez Zguby i Okaleczenia)", n, nDot)
+    eq(ctx, I .. "N4", "5 rodzin (Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie)", n, 5)
     local function pick(r) return Piercing.Pick(r) end
     eq(ctx, I .. "R0", "r = 0: pierwsza rodzina", pick(0), fams[1].id)
     eq(ctx, I .. "R_LAST", "r = 0.999999: ostatnia rodzina", pick(0.999999), fams[n].id)
@@ -311,8 +313,9 @@ T.Add("state", {id = "ST.EXTRA.PIERCING", name = "Przebijajacy: losowanie rodzin
         cnt[id] = (cnt[id] or 0) + 1
     end
     local uneven = {}
-    for _, f in ipairs(fams) do if cnt[f.id] ~= 100 then uneven[#uneven + 1] = f.id .. "=" .. s(cnt[f.id]) end end
-    ctx:Check(I .. "UNIFORM", "400 probek: po 100 na rodzine", #uneven == 0, "100 kazda", table.concat(uneven, ","))
+    local share = 400 / n   -- 5 rodzin = po 80
+    for _, f in ipairs(fams) do if cnt[f.id] ~= share then uneven[#uneven + 1] = f.id .. "=" .. s(cnt[f.id]) end end
+    ctx:Check(I .. "UNIFORM", "400 probek: po 400/n na rodzine", #uneven == 0, "80 kazda", table.concat(uneven, ","))
     -- audyt B2: k20 od Piercing.DC (K20_PIERCING_DC) bez ulatwienia; sukces: czysty -> I/A, I na progu -> II/RESET, zawsze status rodziny z listy moich
     local bad = {}
     local PDC = B.K20_PIERCING_DC
@@ -678,7 +681,7 @@ T.Add("state", {id = "ST.EXTRA.AUDIT_E", name = "Audyt E: Straznik w ModVars pla
     eq(ctx, I .. "PAIRS", "Volley.PAIRS = zadania AT_Volley z rejestru", keys(Volley.PAIRS), keys(wantPairs))
     local nPairs = 0
     for _ in pairs(Volley.PAIRS) do nPairs = nPairs + 1 end
-    eq(ctx, I .. "PAIRS.N", "3 pary Salwy", nPairs, 3)
+    eq(ctx, I .. "PAIRS.N", "4 zadania Salwy (3 pary + samo Porazenie)", nPairs, 4)
     eq(ctx, I .. "NO_TEST_CONSTS", "bez stalych tylko dla testow w mechanikach", s(Volley.VARIANTS) .. "/" .. s(Split.HOP_SPELLS) .. "/" .. s(DR.LACERATING), "nil/nil/nil")
     eq(ctx, I .. "HOPS", "skoki z rejestru (K.SplitHops)", table.concat(K.SplitHops(), ","), "AT_Split_Hop,AT_Split_Hop3,AT_Split_Hop4,AT_Split_Hop5")
     eq(ctx, I .. "CMD.PIERCING", "komenda !at_piercing zarejestrowana", Events.HasCommand("at_piercing"), true)
@@ -771,9 +774,13 @@ T.Add("state", {id = "ST.EXTRA.DETO", name = "Detonator: liczenie grup, gotowosc
     local I = "ST.EXTRA.DETO."
     local function hasSet(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return function(x) return t[x] == true end end
     local nGroups = #Deto.GROUPS
-    eq(ctx, I .. "GROUPS", "grup = 4 rodziny + przewrocenie", nGroups, #R.debuffFamilies + 1)
-    eq(ctx, I .. "DOTGROUPS", "rodzin DoT = 3 (Krwawa rana, Toksyna, Rozzarzenie)", #Deto.DOT_GROUPS, 3)
-    eq(ctx, I .. "MINE.N", "zbior MINE = moje debuffy z rejestru", #sortedKeys(Deto.MINE), #R.myDebuffs)
+    local nOut = 0
+    for _, f in ipairs(R.debuffFamilies) do if f.poza_prestizem then nOut = nOut + 1 end end
+    eq(ctx, I .. "GROUPS", "grup = rodziny bez Okaleczenia (poza_prestizem) + przewrocenie = 7", nGroups, #R.debuffFamilies - nOut + 1)
+    eq(ctx, I .. "GROUPS7", "5 DoT + Zguba + przewrocenie", nGroups, 7)
+    eq(ctx, I .. "DOTGROUPS", "rodzin DoT = 5 (Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie)", #Deto.DOT_GROUPS, 5)
+    eq(ctx, I .. "MINE.N", "zbior MINE = moje debuffy z rejestru bez Okaleczenia (poza_prestizem)", #sortedKeys(Deto.MINE), #R.myDebuffs - 1)
+    eq(ctx, I .. "MINE.NO_MAIMED", "Okaleczenie poza MINE (Prestiz go nie zdejmuje, D4)", Deto.MINE.AT_MAIMED, nil)
     eq(ctx, I .. "MIN_DOTS", "wymagane 3 rozne DoT-y (R12)", Deto.MIN_DOTS, 3)
     eq(ctx, I .. "COUNT.NONE", "Count: pusty cel", Deto.Count(hasSet()), 0)
     eq(ctx, I .. "COUNT.ALL", "Count: wszystko naraz = liczba grup (poziomy jednej rodziny = 1)", Deto.Count(function() return true end), nGroups)
@@ -786,9 +793,11 @@ T.Add("state", {id = "ST.EXTRA.DETO", name = "Detonator: liczenie grup, gotowosc
     eq(ctx, I .. "COUNT.EMPTYGROUPS", "Count(pusta lista grup)", Deto.Count(function() return true end, {}), 0)
     -- gotowosc: 3 rozne DoT-y; I/II dowolnie; reszta debuffow nie pomaga
     eq(ctx, I .. "READY.2DOT", "2 DoT-y + przewrocenie: nie gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_PRONE")), false)
-    eq(ctx, I .. "READY.BANE", "Z4: 2 DoT-y + Zguba: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_BANE_I")), true)
-    eq(ctx, I .. "READY.BANE_DUP", "Z4: Zguba I+II + 1 DoT: nie gotowy (Zguba = 1 rodzina)", Deto.Ready(hasSet("AT_BANE_I", "AT_BANE_II", "AT_BURNING_I")), false)
-    eq(ctx, I .. "READYGROUPS", "Z4: grupy gotowosci = 3 DoT + Zguba", #Deto.READY_GROUPS, 4)
+    eq(ctx, I .. "READY.BANE", "pakiet 2: 2 DoT-y + Zguba: NIE gotowy (Zguba poza progiem)", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_BANE_I")), false)
+    eq(ctx, I .. "READY.MAIMED", "2 DoT-y + Okaleczenie: nie gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_V", "AT_MAIMED")), false)
+    eq(ctx, I .. "READY.NEWFAM", "Krwawienie + Korozja + Porazenie: gotowy", Deto.Ready(hasSet("AT_BLEEDING_I", "AT_CORROSION_III", "AT_SHOCK_V")), true)
+    eq(ctx, I .. "READY.BANE_DUP", "Zguba I+II + 1 DoT: nie gotowy", Deto.Ready(hasSet("AT_BANE_I", "AT_BANE_II", "AT_BURNING_I")), false)
+    eq(ctx, I .. "READYGROUPS", "pakiet 2: grupy gotowosci = 5 DoT (bez Zguby)", #Deto.READY_GROUPS, 5)
     eq(ctx, I .. "READY.3DOT_I", "3 DoT-y poziomu I: gotowy", Deto.Ready(hasSet("AT_BLEEDING_I", "AT_POISONED_I", "AT_BURNING_I")), true)
     eq(ctx, I .. "READY.3DOT_II", "3 DoT-y poziomu II: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_II", "AT_BURNING_II")), true)
     eq(ctx, I .. "READY.MIX", "mieszane I/II: gotowy", Deto.Ready(hasSet("AT_BLEEDING_II", "AT_POISONED_I", "AT_BURNING_II")), true)
@@ -871,13 +880,14 @@ T.Add("state", {id = "ST.EXTRA.DETO", name = "Detonator: liczenie grup, gotowosc
         for i, st in ipairs(f.poziomy or {}) do
             local a = Deto.DOTS[st]
             if f.dot then
-                if a == nil or a.dice ~= i or a.type ~= f.dot.typ or (fam0 and a.fam ~= fam0) then bad[#bad + 1] = st end
+                local wantDice = (f.id == "CORROSION") and R.balance.DOT_DICE_CORROSION[i] or i   -- Korozja: lista DOT_DICE_CORROSION (5A)
+                if a == nil or a.dice ~= wantDice or a.type ~= f.dot.typ or (fam0 and a.fam ~= fam0) then bad[#bad + 1] = st end
                 fam0 = a and a.fam
             elseif a ~= nil then bad[#bad + 1] = st .. "(nie-DoT)" end
         end
     end
     ctx:Check(I .. "DOTS.REGISTRY", "tabela DOTS = rodziny DoT z rejestru (kosc = poziom, typ)", #bad == 0, "brak", table.concat(bad, ","))
-    eq(ctx, I .. "DOTS.N", "15 statusow DoT (3 rodziny x I-V)", #sortedKeys(Deto.DOTS), 15)
+    eq(ctx, I .. "DOTS.N", "25 statusow DoT (5 rodzin x I-V; pakiet 2)", #sortedKeys(Deto.DOTS), 25)
     eq(ctx, I .. "TICK_MAX", "TICK_MAX = V x 4 tury", Deto.TICK_MAX, 20)
     eq(ctx, I .. "TICKSTATUS", "TickStatus(BURN, 3)", Deto.TickStatus("BURN", 3), "AT_DETO_TICK_BURN_3")
     done()
@@ -994,16 +1004,13 @@ T.Add("state", {id = "ST.EXTRA.SHIELD", name = "Tarcza: PerTrick/Cap/DetectSpent
         local expected = math.max(Shield.PER_TRICK_MIN, (tonumber(c[1]) or 0) + (tonumber(c[2]) or 0))
         eq(ctx, I .. ("PER.%s.%s"):format(s(c[1]), s(c[2])), ("PerTrick(%s, %s)"):format(s(c[1]), s(c[2])), Shield.PerTrick(c[1], c[2]), expected)
     end
-    local cp = {{nil, false}, {-1, false}, {0, false}, {1, false}, {20, false}, {"10", false}, {1, true}, {20, true}, {nil, true}, {0, true}}
-    for _, c in ipairs(cp) do
+    for _, c in ipairs({{nil}, {-1}, {0}, {1}, {20}, {"10"}}) do
         local level = math.max(0, tonumber(c[1]) or 0)
-        local perLevel = c[2] and B.CURTAIN_CAP_PER_LEVEL or B.SHIELD_CAP_PER_LEVEL
-        local expected = level * perLevel
-        eq(ctx, I .. ("CAP.%s.%s"):format(s(c[1]), s(c[2])), ("Cap(%s, %s)"):format(s(c[1]), s(c[2])), Shield.Cap(c[1], c[2]), expected)
+        eq(ctx, I .. ("CAP.%s"):format(s(c[1])), ("Cap(%s)"):format(s(c[1])), Shield.Cap(c[1]), level * B.SHIELD_CAP_PER_LEVEL)
+        eq(ctx, I .. ("CURTAIN_AMOUNT.%s"):format(s(c[1])), ("CurtainAmount(%s)"):format(s(c[1])), Shield.CurtainAmount(c[1]), level * B.CURTAIN_ACTIVE_PER_LEVEL)
     end
-    eq(ctx, I .. "CAP.RATIO", "limit Tarczy z balans.json", Shield.CAP_PER_LEVEL .. "/" .. Shield.CURTAIN_CAP_PER_LEVEL,
-        R.balance.SHIELD_CAP_PER_LEVEL .. "/" .. R.balance.CURTAIN_CAP_PER_LEVEL)
-    eq(ctx, I .. "CURTAIN.TRICKS", "Kurtyna: liczba Trickow z balans.json", Shield.CURTAIN_TRICKS, R.balance.CURTAIN_START_TRICKS)
+    eq(ctx, I .. "CAP.RATIO", "limit Tarczy i PW Kurtyny z balans.json", Shield.CAP_PER_LEVEL .. "/" .. Shield.CURTAIN_PER_LEVEL,
+        R.balance.SHIELD_CAP_PER_LEVEL .. "/" .. R.balance.CURTAIN_ACTIVE_PER_LEVEL)
     -- DetectSpent
     local ds = {
         {"NIL_PREV", nil, 8, 5, 8, 0}, {"NIL_NOW", 5, 8, nil, 8, 0}, {"SAME", 5, 8, 5, 8, 0}, {"GAIN", 5, 8, 6, 8, 0}, {"SPEND", 5, 8, 3, 8, 2},
@@ -1181,11 +1188,11 @@ T.Add("state", {id = "ST.EXTRA.DROLL", name = "Rzut k20: granice DC, zuzycie RNG
         if #ids ~= 1 then bad[#bad + 1] = key .. "(1 rodzina)" end
     end
     ctx:Check(I .. "PACKS", "kazde zadanie: 1 znana rodzina, Rozdanie (Salwa: Volley.lua, zad. 3)", #bad == 0, "brak", table.concat(bad, ","))
-    eq(ctx, I .. "PACKS.N", "4 zadania (Rozdanie)", nPack, 4)
+    eq(ctx, I .. "PACKS.N", "6 zadan (Rozdanie: 5 DoT + Zguba; Okaleczenie bez zadania Rozdania)", nPack, 6)
     local covered = {}
     for _, ids in pairs(DR.PACKS) do for _, id in ipairs(ids) do covered[id] = true end end
     local unc = {}
-    for id in pairs(F) do if not covered[id] then unc[#unc + 1] = id end end
+    for id, f in pairs(F) do if not covered[id] and not f.poza_prestizem then unc[#unc + 1] = id end end   -- Okaleczenie: AT_MAIM_REQ (Maimed.lua), nie Rozdanie
     ctx:Check(I .. "PACKS.COVER", "kazda rodzina jest w jakims pakiecie", #unc == 0, "brak", table.concat(unc, ","))
     -- AnyMine
     local a, st = DR.AnyMine(nil, function() return true end)
@@ -1504,7 +1511,8 @@ T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgo
         if (sp.kosztuje_akcje == true) ~= hasAP(sp.koszt) then fail(name, "kosztuje_akcje != ActionPoint w koszcie") end
         if sp.neutralny_show then
             if sp.grupa_showmana then fail(name, "neutralny z grupa Showmana") end
-            if (tonumber(sp.koszt_trikow) or 0) ~= 0 then fail(name, "neutralny kosztuje Tricki (D11)") end
+            -- wyjatek: Podniesienie kurtyny (decyzja autora 2026-12-10): neutralne dla Showmana, ale platne w Trikach (bez akcji)
+            if (tonumber(sp.koszt_trikow) or 0) ~= 0 and name ~= "AT_Curtain_Active" then fail(name, "neutralny kosztuje Tricki (D11)") end
         end
         if sp.grupa_showmana then
             if (tonumber(sp.koszt_trikow) or 0) < 1 then fail(name, "skill z grupa bez kosztu w Trikach") end
@@ -1534,8 +1542,8 @@ T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgo
         fail("raz_na_ture", "Wymierzony, Szybka reka (3 rangi) i Prestiz (2026-12-10), jest: " .. aimed)
     end
     local once = setOf(function(sp) return sp.raz_na_walke end)
-    if once ~= "AT_GrandFinale,AT_TakeABow" then
-        fail("raz_na_walke", "Wielki final, Ukon; jest: " .. once)
+    if once ~= "AT_Curtain_Active,AT_GrandFinale,AT_TakeABow" then
+        fail("raz_na_walke", "Podniesienie kurtyny, Wielki final, Ukon; jest: " .. once)
     end
     local nobow = setOf(function(sp) return sp.bez_uklonu end)
     if nobow ~= "AT_Detonator" then fail("bez_uklonu", "tylko Detonator (A4), jest: " .. nobow) end
@@ -1582,8 +1590,8 @@ T.AddSync("static", {id = "S.EXTRA.REG.RANKS", name = "rejestr: rangi Gwozdzia i
     end
     -- warianty tego samego rodzaju we wszystkich rangach (szesc/dwa)
     local function n(name) return #(R.spells[name].warianty or {}) end
-    if n("AT_Lacerating") ~= 4 then fail("Rozdanie", "4 warianty (Krwawienie, Zatrucie, Rozzarzenie, Zguba; 2026-12-04)") end
-    if n("AT_Volley") ~= 3 then fail("Salwa", "3 warianty = 3 pary DoT-ow (Krwawa mgla, Zgnilizna, Krwawy zar; zad. 3)") end
+    if n("AT_Lacerating") ~= 6 then fail("Rozdanie", "6 wariantow (Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie, Zguba; pakiet 2)") end
+    if n("AT_Volley") ~= 4 then fail("Salwa", "4 warianty = 3 pary DoT-ow + Porazenie (pakiet 2)") end
     return #bad == 0 and "PASS" or "FAIL", "rangi spojne", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
@@ -1622,13 +1630,27 @@ T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUIC
         table.sort(o)
         return o
     end
+    -- pakiet 2: koszt per nazwa (wariant z wlasnym kosztem, rejestr koszt_wariantow), nie per kontener
+    local function expectCost(c)
+        local o = {}
+        for name, sp in pairs(R.spells) do
+            if sp.kosztuje_akcje then
+                for _, n in ipairs({name, table.unpack(sp.warianty or {})}) do
+                    if U.TricksCost(n) == c then o[#o + 1] = n end
+                end
+            end
+        end
+        table.sort(o)
+        return o
+    end
     local L = R.lists
     local want = {
         ACE = expect(function(sp) return sp.ma_rzut_na_trafienie end),
         ACE_ALL = expect(function(sp) return sp.ma_rzut_na_trafienie end, true),
         QUICK = expect(function(sp) return sp.kosztuje_akcje end),
-        QUICK_T1 = expect(function(sp) return sp.kosztuje_akcje and sp.koszt_trikow == 1 end),
-        QUICK_T2 = expect(function(sp) return sp.kosztuje_akcje and sp.koszt_trikow == 2 end),
+        QUICK_T1 = expectCost(1),
+        QUICK_T2 = expectCost(2),
+        QUICK_T3 = expectCost(3),
         TRICKS = expect(function(sp) local c = sp.koszt_trikow or 0 return sp.grupa_showmana ~= nil and c >= 1 and c <= 3 and not sp.bez_uklonu end),
         DMG = expect(function(sp) return sp.zadaje_obrazenia end),
         ONCE_PER_TURN = expect(function(sp) return sp.raz_na_ture end),
@@ -1655,7 +1677,7 @@ T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUIC
         for _, n in ipairs(L[a]) do if not set[n] then return false, n end end
         return true
     end
-    for _, p in ipairs({{"QUICK_T1", "QUICK"}, {"QUICK_T2", "QUICK"}, {"ACE", "ACE_ALL"}, {"ACE", "DMG"}, {"TRICKS", "DMG"}}) do
+    for _, p in ipairs({{"QUICK_T1", "QUICK"}, {"QUICK_T2", "QUICK"}, {"QUICK_T3", "QUICK"}, {"ACE", "ACE_ALL"}, {"ACE", "DMG"}, {"TRICKS", "DMG"}}) do
         local ok, n = sub(p[1], p[2])
         if not ok and not (p[1] == "ACE" and p[2] == "DMG") then bad[#bad + 1] = p[1] .. " nie zawiera sie w " .. p[2] .. " (" .. s(n) .. ")" end
     end
@@ -1664,7 +1686,8 @@ T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUIC
     if K.has(L.QUICK, "AT_UmbralStep") then bad[#bad + 1] = "QUICK zawiera Kroku w mroku (akcja dodatkowa)" end
     local both = {}
     for _, n in ipairs(L.QUICK_T1) do both[n] = true end
-    for _, n in ipairs(L.QUICK_T2) do if both[n] then bad[#bad + 1] = "T1 i T2 maja wspolny " .. n end end
+    for _, n in ipairs(L.QUICK_T2) do if both[n] then bad[#bad + 1] = "T1 i T2 maja wspolny " .. n end both[n] = true end
+    for _, n in ipairs(L.QUICK_T3) do if both[n] then bad[#bad + 1] = "T3 ma wspolny z T1/T2 " .. n end end
     return #bad == 0 and "PASS" or "FAIL", "listy = flagi", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
@@ -1701,6 +1724,9 @@ T.Add("static", {id = "S.EXTRA.STATS.SPELLS", name = "dane spelli: istnieja, naz
     done()
 end})
 
+-- koszt wariantu: wlasny (rejestr koszt_wariantow, pakiet 2) albo kontenera
+local function variantCost(sp, v) return (sp.koszt_wariantow or {})[v] or sp.koszt end
+
 T.Add("static", {id = "S.EXTRA.STATS.VARIANTS", name = "kontenery: ContainerSpells = warianty z rejestru, SpellContainerID wariantu, koszt i blokada wariantu = kontener", layer = "DATA", run = function(ctx, done)
     local I = "S.EXTRA.STATS.VARIANTS."
     for name, sp in pairs(R.spells) do
@@ -1718,7 +1744,7 @@ T.Add("static", {id = "S.EXTRA.STATS.VARIANTS", name = "kontenery: ContainerSpel
                 if cid ~= nil then eq(ctx, I .. "CID." .. v, v .. ": SpellContainerID = " .. name, cid, name) end
                 local vc, vok = K.field(v, "UseCosts")
                 if vok and vc ~= nil then
-                    ctx:Check(I .. "COST." .. v, v .. ": koszt wariantu = koszt rejestru", U.NormCosts(vc) == U.NormCosts(sp.koszt), s(sp.koszt), s(vc))
+                    ctx:Check(I .. "COST." .. v, v .. ": koszt wariantu = koszt rejestru", U.NormCosts(vc) == U.NormCosts(variantCost(sp, v)), s(variantCost(sp, v)), s(vc))
                 end
                 local want = sp.raz_na_ture and "OncePerTurn" or (sp.raz_na_walke and "OncePerCombat") or nil
                 local cd = K.field(v, "Cooldown")
@@ -1813,7 +1839,7 @@ T.Add("static", {id = "S.EXTRA.STATS.STATUSES", name = "statusy z rejestru istni
         end
         ctx:Check(I .. "FAM_LEVELS." .. f.id, f.id .. ": wszystkie poziomy istnieja", #lv > 0 and #miss == 0, "istnieja", #lv .. " / brak: " .. table.concat(miss, ","))
         ctx:Check(I .. "FAM_MINE." .. f.id, f.id .. ": poziomy na liscie moich debuffow", #notMine == 0, "tak", table.concat(notMine, ","))
-        eq(ctx, I .. "FAM_N." .. f.id, f.id .. ": liczba poziomow (DoT 5, Zguba 2)", #lv, f.dot and 5 or 2)
+        eq(ctx, I .. "FAM_N." .. f.id, f.id .. ": liczba poziomow (DoT 5, Zguba 2, Okaleczenie 1)", #lv, f.dot and 5 or (f.poza_prestizem and 1 or 2))
         if f.dot then ctx:Check(I .. "DOT." .. f.id, f.id .. ": DoT ma typ obrazen", f.dot.typ ~= nil, "typ", s(f.dot.typ)) end
     end
     done()
@@ -1828,7 +1854,7 @@ T.Add("static", {id = "S.EXTRA.STATS.LUA_REFS", name = "statusy i spelle, do kto
         {"Sentinel.HIT", Sentinel.HIT}, {"Sentinel.SPENT", Sentinel.SPENT}, {"Sentinel.SHOT", Sentinel.SHOT}, {"Vanish.FROM", Vanish.FROM}, {"Vanish.VANISHED", Vanish.VANISHED},
         {"Deto.MARK", Deto.MARK}, {"Deto.HIT", Deto.HIT}, {"Deto.REFUND", Deto.REFUND}, {"Deto.SPELL", Deto.SPELL}, {"Deto.STRIKE", Deto.STRIKE},
         {"Piercing.REQ", Piercing.REQ}, {"Split.VISITED", Split.VISITED}, {"Split.STOP", Split.STOP}, {"Split.DMG_STATUS", Split.DMG_STATUS}, {"Split.DMG_STATUS_CRIT", Split.DMG_STATUS_CRIT},
-        {"Tempo.MARK", Tempo.MARK}, {"Tempo.BASIC_HIT", Tempo.BASIC_HIT}, {"TC.ATTACK_MARK", TC.ATTACK_MARK}, {"QT.ON", QT.ON}, {"QT.EV", QT.EV}, {"QT.COST_STATUS_FINALE", QT.COST_STATUS_FINALE},
+        {"Tempo.MARK", Tempo.MARK}, {"Tempo.BASIC_HIT", Tempo.BASIC_HIT}, {"TC.ATTACK_MARK", TC.ATTACK_MARK}, {"QT.EV", QT.EV}, {"QT.COST_STATUS_FINALE", QT.COST_STATUS_FINALE},
         {"Shield.SPENT_STATUS", Shield.SPENT_STATUS}, {"Shield.MARK", Shield.MARK},
     }
     for _, r in ipairs(refs) do
@@ -1903,7 +1929,7 @@ T.Add("static", {id = "S.EXTRA.PROG.STRUCT", name = "progresja: pasywki dodane r
     -- kazda pasywka dodana w progresji jest w rejestrze (zero cichych dodatkow) albo wsrod znanych wyjatkow
     local notReg = {}
     for n, l in pairs(addedAt) do
-        if not R.passives[n] and not (R.spells[n]) then notReg[#notReg + 1] = n .. "@" .. l end
+        if not R.passives[n] and not (R.spells[n]) and n ~= "FastHands" then notReg[#notReg + 1] = n .. "@" .. l end
     end
     table.sort(notReg)
     ctx:Check(I .. "REGISTERED", "kazda pasywka z progresji jest w rejestrze", #notReg == 0, "brak", table.concat(notReg, ","))
@@ -1984,6 +2010,104 @@ T.Add("static", {id = "S.EXTRA.CHOICE_A_BOTH", name = "wybor A: poz. 3 i 9 z tej
     local late = false
     for l = 10, 20 do if listOf(l) then late = true end end
     ctx:Check("S.EXTRA.CHOICE_A_BOTH.NO_LATER", "brak trzeciego wyboru A po poz. 9", not late, "brak", late and "jest" or "brak")
+    done()
+end})
+
+-- ================================================================ Pakiet 2: Korozja, Porazenie, Okaleczenie
+local Shock = Ext.Require("Mechanics/Shock.lua")
+T.Add("state", {id = "ST.EXTRA.PAKIET2", name = "Pakiet 2: kubek Okaleczenia, jeden rzut Porazenia na cel, tiki Korozji, koszt wariantu, Prestiz", layer = "P4", run = function(ctx, done)
+    local I = "ST.EXTRA.PAKIET2."
+    local F = {}
+    for _, f in ipairs(R.debuffFamilies) do F[f.id] = f end
+    -- CUP.MAIMED: rodzina z 1 poziomem: nowe = CUP_ADD_TURNS, ponowne +CUP_ADD_TURNS, maks CUP_MAX_TURNS, zawsze AT_MAIMED
+    local A, MAX = R.balance.CUP_ADD_TURNS, R.balance.CUP_MAX_TURNS
+    local d1 = DR.Decide(F, {"MAIMED"}, {}, {noRoll = true, add = A})
+    eq(ctx, I .. "CUP.MAIMED.NEW", "nowe Okaleczenie: AT_MAIMED, " .. A .. " tury", s(d1.apply[1]) .. "/" .. s(d1.items[1].turns), "AT_MAIMED/" .. A)
+    local d2 = DR.Decide(F, {"MAIMED"}, {MAIMED = {level = 1, turns = 1}}, {noRoll = true, add = A})
+    eq(ctx, I .. "CUP.MAIMED.ADD", "ponowne: +" .. A .. " tury", s(d2.apply[1]) .. "/" .. s(d2.items[1].turns), "AT_MAIMED/" .. (1 + A))
+    local d3 = DR.Decide(F, {"MAIMED"}, {MAIMED = {level = 1, turns = MAX}}, {noRoll = true, add = A})
+    eq(ctx, I .. "CUP.MAIMED.CAP", "przy maksimum tur: nie rosnie ponad CUP_MAX_TURNS", s(d3.items[1].turns), MAX)
+    eq(ctx, I .. "CUP.MAIMED.NOROLL", "bez k20: nie rzucano", s(d1.rolled), "false")
+    -- SHOCK.ONCE: jeden rzut na (klucz uzycia, cel); inny klucz = nowy rzut; inny cel = nowy rzut
+    local set = {}
+    eq(ctx, I .. "SHOCK.ONCE.1", "pierwszy strzal: rzut", Shock.Claim(set, "plan#1", "T1", 0), true)
+    eq(ctx, I .. "SHOCK.ONCE.2", "drugi i trzeci strzal tego samego uzycia w ten sam cel: bez rzutu", s(Shock.Claim(set, "plan#1", "T1", 1)) .. "/" .. s(Shock.Claim(set, "plan#1", "T1", 2)), "false/false")
+    eq(ctx, I .. "SHOCK.ONCE.CAST2", "drugie uzycie skilla (inny klucz): znowu rzut", Shock.Claim(set, "plan#2", "T1", 3), true)
+    eq(ctx, I .. "SHOCK.ONCE.TARGET", "inny cel tego samego uzycia: rzut", Shock.Claim(set, "plan#1", "T2", 4), true)
+    eq(ctx, I .. "SHOCK.PRUNE", "stare wpisy sa usuwane", Shock.Prune(set, 4 + Shock.KEEP_MS + 1, Shock.KEEP_MS) >= 3, true)
+    -- DETO.CORROSION: Korozja III przez 3 tury = 2 kosci/tik (DOT_DICE_CORROSION[3]) x 3 = 6k4; Porazenie III x 3 = 9k6
+    local pl = {}
+    for _, t in ipairs(Deto.PlanTicks({{"AT_CORROSION_III", 3}, {"AT_SHOCK_III", 3}})) do pl[t.status] = t.dice end
+    local cd = R.balance.DOT_DICE_CORROSION[3] * 3
+    eq(ctx, I .. "DETO.CORROSION", "Korozja III x 3 tury: kosci z DOT_DICE_CORROSION", s(pl["AT_DETO_TICK_CORROSION_" .. cd]), s(cd))
+    eq(ctx, I .. "DETO.SHOCK", "Porazenie III x 3 tury = 9 kosci", s(pl.AT_DETO_TICK_SHOCK_9), "9")
+    -- DETO.READY: Zguba i Okaleczenie poza progiem, nowe rodziny licza sie
+    local function hs(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return function(x) return t[x] == true end end
+    eq(ctx, I .. "DETO.READY.NO", "Krwawienie + Zguba + Okaleczenie: nie gotowy", Deto.Ready(hs("AT_BLEEDING_I", "AT_BANE_I", "AT_MAIMED")), false)
+    eq(ctx, I .. "DETO.READY.YES", "Krwawienie + Korozja + Porazenie: gotowy", Deto.Ready(hs("AT_BLEEDING_I", "AT_CORROSION_I", "AT_SHOCK_I")), true)
+    eq(ctx, I .. "DETO.BANE_REMOVED", "Zguba nadal zdejmowana Prestizem (grupa w GROUPS)", (function() for _, g in ipairs(Deto.GROUPS) do for _, st in ipairs(g) do if st == "AT_BANE_I" then return true end end end return false end)(), true)
+    -- PIERCING.POOL: pula = 5 rodzin DoT, bez Zguby i Okaleczenia
+    local ids = {}
+    for _, f in ipairs(Piercing.FAMS) do ids[#ids + 1] = f.id end
+    eq(ctx, I .. "PIERCING.POOL", "pula Przebicia", table.concat(ids, ","), "BLEEDING,POISONED,BURNING,CORROSION,SHOCK")
+    -- COST.VARIANT: koszt wariantu z rejestru
+    eq(ctx, I .. "COST.VARIANT", "Rozdanie Porazenie / Krwawienie / Deszcz Porazenie / Deszcz Zgnilizna",
+        U.TricksCost("AT_Lacerating_Shock") .. "/" .. U.TricksCost("AT_Lacerating_Bleed") .. "/" .. U.TricksCost("AT_Volley_Shock") .. "/" .. U.TricksCost("AT_Volley_Rot"),
+        R.balance.COST_LACERATING_SHOCK .. "/" .. R.balance.COST_LACERATING .. "/" .. R.balance.COST_VOLLEY_SHOCK .. "/" .. R.balance.COST_VOLLEY)
+    done()
+end})
+
+-- ================================================================ Porazenie: wersja zapasowa rzutu w Lua (Mechanics/ShockFallback.lua)
+local FB = Ext.Require("Mechanics/ShockFallback.lua")
+T.Add("state", {id = "ST.SHOCKFB", name = "Porazenie, wersja zapasowa: domyslnie OFF = AT_SHOCK_SAVE; ON = rzut Lua (porazka AT_SHOCK_FAILED, sukces nic); DC i wynik", layer = "P4", run = function(ctx, done)
+    local I = "ST.SHOCKFB."
+    -- czyste: DC = SHOCK_SAVE_DC_BASE + bieglosc strzelca + mod. Charyzmy; wynik = k20 + Kon + (bieglosc, jesli biegly) >= ST
+    local base = R.balance.SHOCK_SAVE_DC_BASE
+    eq(ctx, I .. "DC", "ST = baza + bieglosc + Cha", FB.DC(base, 3, 2), base + 5)
+    eq(ctx, I .. "DC.NEG", "ujemny mod. Charyzmy", FB.DC(base, 2, -1), base + 1)
+    local dc = base + 3
+    local a = FB.Save({dc = dc, conMod = 1, profBonus = 3, proficient = false}, dc - 1)
+    eq(ctx, I .. "SAVE.FAIL", "bez bieglosci: k20 + Kon = ST - 1 + 1 -> zdany tylko przy >= ST", s(a.total) .. "/" .. s(a.saved), s(dc) .. "/true")
+    local b = FB.Save({dc = dc, conMod = 1, profBonus = 3, proficient = false}, dc - 2)
+    eq(ctx, I .. "SAVE.BELOW", "o 1 ponizej ST: oblany", b.saved, false)
+    local c = FB.Save({dc = dc, conMod = 1, profBonus = 3, proficient = true}, dc - 4)
+    eq(ctx, I .. "SAVE.PROF", "biegly: bonus = Kon + bieglosc, rowno z ST = zdany", s(c.bonus) .. "/" .. s(c.saved), "4/true")
+    local d = FB.Save({dc = dc, conMod = 0, profBonus = 3, proficient = true}, 1)
+    eq(ctx, I .. "SAVE.NAT1", "k20 = 1 bez auto-porazki ani auto-sukcesu (liczy suma)", d.saved, 1 + 3 >= dc)
+    -- stan: domyslnie wylaczone
+    FB.SetEnabled(false)
+    eq(ctx, I .. "DEFAULT", "domyslnie wylaczone", FB.Enabled(), false)
+    -- Shock.Try: OFF -> AT_SHOCK_SAVE; ON -> rzut Lua
+    local calls = {}
+    local realOsi = U.Osi
+    U.Osi = function(name, ...)
+        if name == "ApplyStatus" then calls[#calls + 1] = {...} return true end
+        return realOsi(name, ...)
+    end
+    local inp = {dc = dc, conMod = 0, profBonus = 2, proficient = false}
+    local oldGather = FB.Gather
+    FB.Gather = function() return inp, {} end
+    local ok, err = pcall(function()
+        Shock.Clear()
+        Shock.Try("SRC", "TGT-1", "k1")
+        eq(ctx, I .. "OFF.APPLY", "OFF: nakladany AT_SHOCK_SAVE (rzut w danych)", s(calls[1] and calls[1][2]) .. "/" .. #calls, "AT_SHOCK_SAVE/1")
+        FB.SetEnabled(true)
+        eq(ctx, I .. "ON.FLAG", "ON: flaga w stanie", FB.Enabled(), true)
+        calls = {}
+        FB.SetRng(function() return 1 end)
+        Shock.Try("SRC", "TGT-2", "k2")
+        eq(ctx, I .. "ON.FAIL", "ON, oblany rzut: tylko AT_SHOCK_FAILED, zrodlo = strzelec", s(calls[1] and calls[1][2]) .. "/" .. s(calls[1] and calls[1][5]) .. "/" .. #calls, "AT_SHOCK_FAILED/SRC/1")
+        calls = {}
+        FB.SetRng(function() return 20 end)
+        Shock.Try("SRC", "TGT-3", "k3")
+        eq(ctx, I .. "ON.SAVED", "ON, zdany rzut: brak statusu", #calls, 0)
+        calls = {}
+        Shock.Try("SRC", "TGT-3", "k3")
+        eq(ctx, I .. "ON.ONCE", "ON: nadal jeden rzut na cel i uzycie (Claim)", #calls, 0)
+    end)
+    FB.SetRng(nil); FB.Gather = oldGather; U.Osi = realOsi; FB.SetEnabled(false); Shock.Clear()
+    ctx:Check(I .. "NOERR", "test bez bledu", ok, "true", tostring(ok) .. " " .. tostring(err or ""))
+    eq(ctx, I .. "RESTORED", "po tescie wylaczone", FB.Enabled(), false)
     done()
 end})
 

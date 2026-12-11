@@ -7,21 +7,30 @@ return {
         AIMED_SLOW_PERCENT = 50,
         BANE_II_DIE = 6,
         BANE_I_DIE = 4,
+        CORROSION_AC_PENALTY = {
+            1,
+            1,
+            2,
+            2,
+            3,
+        },
         COST_AIMED = 2,
         COST_AIMED_MOVEMENT = 3,
+        COST_CURTAIN = 2,
         COST_DETONATOR = 3,
         COST_LACERATING = 1,
+        COST_LACERATING_SHOCK = 2,
         COST_PIERCING = 2,
         COST_SPLIT = 1,
         COST_VANISH = 1,
         COST_VOLLEY = 2,
+        COST_VOLLEY_SHOCK = 3,
         CUP_ADD_TURNS = 1,
         CUP_ADD_TURNS_BIS = 2,
         CUP_LEVEL_UP_TURNS = 5,
         CUP_MAX_TURNS = 4,
         CUP_RESET_TURNS = 2,
-        CURTAIN_CAP_PER_LEVEL = 4,
-        CURTAIN_START_TRICKS = 2,
+        CURTAIN_ACTIVE_PER_LEVEL = 2,
         DETONATOR_DICE_PER_DEBUFF = 2,
         DETONATOR_DIE = 10,
         DETONATOR_MIN_DEBUFFS = 3,
@@ -38,7 +47,16 @@ return {
         DMG_VOLLEY_FIRST = "MainRangedWeapon,MainRangedWeaponDamageType",
         DMG_VOLLEY_FOLLOWUP = "1d4,Piercing",
         DMG_VOLLEY_FOLLOWUP_CRIT = "2d4,Piercing",
+        DOT_DICE_CORROSION = {
+            1,
+            1,
+            2,
+            2,
+            3,
+        },
         DOT_DIE = 4,
+        DOT_DIE_CORROSION = 4,
+        DOT_DIE_SHOCK = 6,
         FINALE_COSTS = {
             1,
             4,
@@ -53,6 +71,7 @@ return {
         K20_PIERCING_DC = 10,
         K20_SPLIT_CARRY_DC = 10,
         K20_VOLLEY_DC = 10,
+        MAIMED_SLOW_PERCENT = 50,
         MOC_BY_LEVEL = {
             "1d4",
             "1d4",
@@ -113,6 +132,8 @@ return {
         SHADOW_DISCOUNT = 1,
         SHIELD_CAP_PER_LEVEL = 3,
         SHIELD_MIN_THP_PER_TRICK = 1,
+        SHOCK_DISADV_TURNS = 1,
+        SHOCK_SAVE_DC_BASE = 8,
         SHOW_FINALE_AT = 4,
         SKILL_BONUS_BY_LEVEL = {
             0,
@@ -191,14 +212,12 @@ return {
         },
         B = {
             pasywki = {
-                "AT_Curtain",
                 "AT_Audience",
                 "AT_LongShow",
             },
             poziomy = {
                 3,
                 9,
-                13,
             },
             selector = "AT_StageAct",
         },
@@ -254,6 +273,41 @@ return {
             },
             split_priorytet = 4,
         },
+        {
+            dot = {
+                typ = "Acid",
+            },
+            id = "CORROSION",
+            poziomy = {
+                "AT_CORROSION_I",
+                "AT_CORROSION_II",
+                "AT_CORROSION_III",
+                "AT_CORROSION_IV",
+                "AT_CORROSION_V",
+            },
+            split_priorytet = 5,
+        },
+        {
+            dot = {
+                typ = "Lightning",
+            },
+            id = "SHOCK",
+            poziomy = {
+                "AT_SHOCK_I",
+                "AT_SHOCK_II",
+                "AT_SHOCK_III",
+                "AT_SHOCK_IV",
+                "AT_SHOCK_V",
+            },
+            split_priorytet = 6,
+        },
+        {
+            id = "MAIMED",
+            poza_prestizem = true,
+            poziomy = {
+                "AT_MAIMED",
+            },
+        },
     },
     debuffRequests = {
         AT_DREQ_BANE = {
@@ -277,12 +331,26 @@ return {
             skill = "AT_Lacerating",
             wariant = "AT_Lacerating_Burn",
         },
+        AT_DREQ_CORROSION = {
+            rodziny = {
+                "CORROSION",
+            },
+            skill = "AT_Lacerating",
+            wariant = "AT_Lacerating_Corrosion",
+        },
         AT_DREQ_POISON = {
             rodziny = {
                 "POISONED",
             },
             skill = "AT_Lacerating",
             wariant = "AT_Lacerating_Poison",
+        },
+        AT_DREQ_SHOCK = {
+            rodziny = {
+                "SHOCK",
+            },
+            skill = "AT_Lacerating",
+            wariant = "AT_Lacerating_Shock",
         },
         AT_VREQ_BLEED_BURN = {
             rodziny = {
@@ -308,6 +376,13 @@ return {
             skill = "AT_Volley",
             wariant = "AT_Volley_Rot",
         },
+        AT_VREQ_SHOCK = {
+            rodziny = {
+                "SHOCK",
+            },
+            skill = "AT_Volley",
+            wariant = "AT_Volley_Shock",
+        },
     },
     interrupts = {
         AT_Interrupt_Sentinel = {
@@ -331,12 +406,15 @@ return {
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
             "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
             "AT_Lacerating_Poison",
+            "AT_Lacerating_Shock",
             "AT_Split",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_Embers",
             "AT_Volley_Rot",
+            "AT_Volley_Shock",
         },
         ACE_ALL = {
             "AT_Aimed",
@@ -346,7 +424,9 @@ return {
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
             "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
             "AT_Lacerating_Poison",
+            "AT_Lacerating_Shock",
             "AT_Split",
             "AT_Split_Hop",
             "AT_Split_Hop3",
@@ -356,6 +436,7 @@ return {
             "AT_Volley_BloodMist",
             "AT_Volley_Embers",
             "AT_Volley_Rot",
+            "AT_Volley_Shock",
         },
         DMG = {
             "AT_Aimed",
@@ -366,13 +447,21 @@ return {
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
             "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
             "AT_Lacerating_Poison",
+            "AT_Lacerating_Shock",
             "AT_Piercing_I",
             "AT_Split",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_Embers",
             "AT_Volley_Rot",
+            "AT_Volley_Shock",
+        },
+        KILL_RESET = {
+            "AT_Aimed",
+            "AT_Aimed_II",
+            "AT_Aimed_III",
         },
         ONCE_PER_TURN = {
             "AT_Aimed",
@@ -391,19 +480,23 @@ return {
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
             "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
             "AT_Lacerating_Poison",
+            "AT_Lacerating_Shock",
             "AT_Piercing_I",
             "AT_Split",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_Embers",
             "AT_Volley_Rot",
+            "AT_Volley_Shock",
         },
         QUICK_T1 = {
             "AT_Lacerating",
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
             "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
             "AT_Lacerating_Poison",
             "AT_Split",
         },
@@ -411,11 +504,15 @@ return {
             "AT_Aimed",
             "AT_Aimed_II",
             "AT_Aimed_III",
+            "AT_Lacerating_Shock",
             "AT_Piercing_I",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_Embers",
             "AT_Volley_Rot",
+        },
+        QUICK_T3 = {
+            "AT_Volley_Shock",
         },
         TRICKS = {
             "AT_Aimed",
@@ -425,13 +522,16 @@ return {
             "AT_Lacerating_Bane",
             "AT_Lacerating_Bleed",
             "AT_Lacerating_Burn",
+            "AT_Lacerating_Corrosion",
             "AT_Lacerating_Poison",
+            "AT_Lacerating_Shock",
             "AT_Piercing_I",
             "AT_Split",
             "AT_Volley",
             "AT_Volley_BloodMist",
             "AT_Volley_Embers",
             "AT_Volley_Rot",
+            "AT_Volley_Shock",
         },
     },
     mod = {
@@ -452,12 +552,23 @@ return {
         "AT_BURNING_III",
         "AT_BURNING_IV",
         "AT_BURNING_V",
+        "AT_CORROSION_I",
+        "AT_CORROSION_II",
+        "AT_CORROSION_III",
+        "AT_CORROSION_IV",
+        "AT_CORROSION_V",
+        "AT_MAIMED",
         "AT_POISONED_I",
         "AT_POISONED_II",
         "AT_POISONED_III",
         "AT_POISONED_IV",
         "AT_POISONED_V",
         "AT_PRONE",
+        "AT_SHOCK_I",
+        "AT_SHOCK_II",
+        "AT_SHOCK_III",
+        "AT_SHOCK_IV",
+        "AT_SHOCK_V",
     },
     passives = {
         AT_Ace = {
@@ -468,14 +579,13 @@ return {
             poziom = 1,
             rola = "ukryty hak As w rekawie: pudlo skillem -> AT_ACE_MARK na celu",
         },
+        AT_Aimed_Kill = {
+            poziom = 5,
+            rola = "ukryty hak OnDamage Gwozdzia programu: zabojstwo spellem z listy KILL_RESET -> AT_AIMED_KILL_EV (reset cooldownu: Mechanics/AimedReset.lua)",
+        },
         AT_Audience = {
             poziom = 3,
-            rola = "Publicznosc (wybor B): zabojstwo celu z moim debuffem +1 Trick, raz na runde (Mechanics/Audience.lua)",
-            wybor = "B",
-        },
-        AT_Curtain = {
-            poziom = 3,
-            rola = "Kurtyna (wybor B): Tarcza na start walki + limit 4x (Mechanics/Shield.lua)",
+            rola = "Publicznosc (wybor B): zabojstwo celu z moim debuffem +1 Trick, raz na runde (Mechanics/Audience.lua); UnlockSpell(AT_Curtain_Active) = aktywne Podniesienie kurtyny (2 Triki, raz na walke, PW: Mechanics/Shield.lua OnCurtain)",
             wybor = "B",
         },
         AT_Evasion = {
@@ -525,7 +635,7 @@ return {
         },
         AT_QuickTricks = {
             poziom = 4,
-            rola = "przelacznik Szybkich sztuczek (doplata: Mechanics/QuickTricks.lua)",
+            rola = "stala pasywka Szybkich sztuczek, bez przelacznika (doplata: Mechanics/QuickTricks.lua)",
         },
         AT_Sentinel = {
             poziom = 10,
@@ -588,6 +698,7 @@ return {
             moc = "pelna",
             poziom = 5,
             raz_na_ture = true,
+            reset_przy_zabojstwie = true,
             warianty = {},
             zadaje_obrazenia = true,
         },
@@ -601,6 +712,7 @@ return {
             poziom = 7,
             ranga = 2,
             raz_na_ture = true,
+            reset_przy_zabojstwie = true,
             warianty = {},
             zadaje_obrazenia = true,
             zastepuje = "AT_Aimed",
@@ -615,9 +727,19 @@ return {
             poziom = 11,
             ranga = 3,
             raz_na_ture = true,
+            reset_przy_zabojstwie = true,
             warianty = {},
             zadaje_obrazenia = true,
             zastepuje = "AT_Aimed_II",
+        },
+        AT_Curtain_Active = {
+            koszt = "AT_Tricks:2",
+            koszt_trikow = 2,
+            neutralny_show = true,
+            poziom = 3,
+            raz_na_walke = true,
+            warianty = {},
+            wybor = "B",
         },
         AT_Detonator = {
             bez_uklonu = true,
@@ -649,6 +771,9 @@ return {
             grupa_showmana = "LACERATING",
             koszt = "ActionPoint:1;AT_Tricks:1",
             koszt_trikow = 1,
+            koszt_wariantow = {
+                AT_Lacerating_Shock = "ActionPoint:1;AT_Tricks:2",
+            },
             kosztuje_akcje = true,
             ma_rzut_na_trafienie = true,
             moc = "pelna",
@@ -657,6 +782,8 @@ return {
                 "AT_Lacerating_Bleed",
                 "AT_Lacerating_Poison",
                 "AT_Lacerating_Burn",
+                "AT_Lacerating_Corrosion",
+                "AT_Lacerating_Shock",
                 "AT_Lacerating_Bane",
             },
             zadaje_obrazenia = true,
@@ -777,6 +904,9 @@ return {
             grupa_showmana = "VOLLEY",
             koszt = "ActionPoint:1;AT_Tricks:2",
             koszt_trikow = 2,
+            koszt_wariantow = {
+                AT_Volley_Shock = "ActionPoint:1;AT_Tricks:3",
+            },
             kosztuje_akcje = true,
             ma_rzut_na_trafienie = true,
             moc = "pelna",
@@ -785,6 +915,7 @@ return {
                 "AT_Volley_BloodMist",
                 "AT_Volley_Rot",
                 "AT_Volley_Embers",
+                "AT_Volley_Shock",
             },
             zadaje_obrazenia = true,
         },
@@ -792,6 +923,8 @@ return {
     statuses = {
         AT_ACE_EV = {},
         AT_ACE_MARK = {},
+        AT_AIMED_KILL_EV = {},
+        AT_AIMED_RESET = {},
         AT_BANE_I = {
             moj_debuff = true,
         },
@@ -830,7 +963,26 @@ return {
         AT_BURNING_V = {
             moj_debuff = true,
         },
+        AT_CORROSION_I = {
+            moj_debuff = true,
+        },
+        AT_CORROSION_II = {
+            moj_debuff = true,
+        },
+        AT_CORROSION_III = {
+            moj_debuff = true,
+        },
+        AT_CORROSION_IV = {
+            moj_debuff = true,
+        },
+        AT_CORROSION_V = {
+            moj_debuff = true,
+        },
+        AT_CURTAIN_EV = {},
         AT_DETONABLE = {},
+        AT_MAIMED = {
+            moj_debuff = true,
+        },
         AT_MOC_DMG = {},
         AT_MOC_EV = {},
         AT_MOC_HALF_DMG = {},
@@ -852,7 +1004,26 @@ return {
         AT_PRONE = {
             moj_debuff = true,
         },
+        AT_SHOCK_I = {
+            moj_debuff = true,
+        },
+        AT_SHOCK_II = {
+            moj_debuff = true,
+        },
+        AT_SHOCK_III = {
+            moj_debuff = true,
+        },
+        AT_SHOCK_IV = {
+            moj_debuff = true,
+        },
+        AT_SHOCK_V = {
+            moj_debuff = true,
+        },
         AT_TEMPO_ATTACKED = {},
         AT_TRICK_SPENT = {},
+    },
+    variantTricks = {
+        AT_Lacerating_Shock = 2,
+        AT_Volley_Shock = 3,
     },
 }

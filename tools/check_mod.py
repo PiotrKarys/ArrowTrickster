@@ -454,6 +454,7 @@ for name, e in ENTRIES.items():
         cs = (resolved(cid, 'ContainerSpells') or '').split(';')
         if name not in cs:
             err(f'{name}: SpellContainerID {cid}, ale nie ma go w ContainerSpells kontenera')
+VANILLA_PASSIVES_OK = {'FastHands'}   # vanillowe pasywki dozwolone w PassivesAdded (poza statami moda)
 for p, nodes in LSX.items():
     rel = os.path.relpath(p, ROOT)
     for nid, attrs in nodes:
@@ -466,6 +467,8 @@ for p, nodes in LSX.items():
             for ref in (a.get('value') or '').split(';'):
                 if ref and PROBE_RE.match(ref):
                     err(f'{rel}: {key} {ref} - pasywka probna w progresji (nadaje ja tylko !at_probe give)')
+                if ref in VANILLA_PASSIVES_OK:
+                    continue   # decyzja autora 2026-12-11: akcja dodatkowa 1:1 jak u Zlodzieja (FastHands, Shared Passive.txt:768)
                 if ref and ref not in ENTRIES:
                     err(f'{rel}: {key} {ref} nie istnieje w statach')
                 elif ref and ENTRIES[ref]['type'] != 'PassiveData':
@@ -510,7 +513,7 @@ def _fields(name, keys):
 
 
 _LOGIC_KEYS = ('StatsFunctorContext', 'Conditions', 'StatsFunctors', 'Boosts', 'OnApplyFunctors', 'OnRemoveFunctors', 'TickFunctors')
-_LIGHT = r'AT_(?:BLEEDING|POISONED|BURNING)_(?:I|II|III|IV|V)|AT_BANE_I{1,2}'   # kubek (2026-12-04): DoT I-V, Zguba I-II
+_LIGHT = r'AT_(?:BLEEDING|POISONED|BURNING|CORROSION|SHOCK)_(?:I|II|III|IV|V)|AT_BANE_I{1,2}|AT_MAIMED|AT_SHOCK_DISADV'   # kubek (2026-12-04): DoT I-V (5 rodzin od pakietu 2), Zguba I-II, Okaleczenie
 _WEAPON_TRICK = re.compile(r'^(?:ApplyStatus\(SELF,AT_TEMPO_ATTACKED,100,-1\)'
                            r'|IF\(not \(IsMiss\(\) or IsCriticalMiss\(\)\)\):ApplyStatus\(SELF,AT_BASIC_HIT,100,0\))$')
 _SPLIT_EV = re.compile(r'ApplyStatus\(AT_SPLIT_EV_(?:HIT|MISS|CRIT),100,0\)|ApplyStatus\(SELF,AT_SPLIT_STOP,100,1\)')
@@ -537,9 +540,17 @@ def _tempo_in_data():
 
 
 def _shield_in_data():
-    if _applies('AT_SHIELD_MARK') or _any_data(r"HasPassive\('AT_(?:ShieldOfTricks|Curtain)'"):
+    if _applies('AT_SHIELD_MARK') or _any_data(r"HasPassive\('AT_ShieldOfTricks'"):
         return True
-    if _fields('AT_TRICK_SPENT', _LOGIC_KEYS) or _fields('AT_ShieldOfTricks', _LOGIC_KEYS) or _fields('AT_Curtain', _LOGIC_KEYS):
+    if _fields('AT_TRICK_SPENT', _LOGIC_KEYS) or _fields('AT_ShieldOfTricks', _LOGIC_KEYS):
+        return True
+    # Podniesienie kurtyny (2026-12-11): zdolnosc odblokowuja Oklaski (AT_Audience); jedyne dozwolone pole logiki pasywki to nosnik zdolnosci
+    # (PW nadaje Lua, Shield.OnCurtain). Osobnej pasywki AT_Curtain nie ma (decyzja autora 2026-12-11).
+    if 'AT_Curtain' in ENTRIES:
+        return True
+    if any((resolved('AT_Audience', k) or '').strip() for k in _LOGIC_KEYS if k != 'Boosts'):
+        return True
+    if (resolved('AT_Audience', 'Boosts') or '').strip() != 'UnlockSpell(AT_Curtain_Active)':
         return True
     hook = (resolved('AT_TrickSpent_Track', 'StatsFunctors') or '').replace(' ', '').strip()
     return bool(hook) and hook != 'ApplyStatus(SELF,AT_TRICK_SPENT,100,0)'
@@ -631,15 +642,25 @@ OWNS_DATA = {
     'SplitHopDamage': _split_hopdamage_in_data,
     'Moc': _moc_in_data,
     'AceRefund': lambda: 'RestoreResource' in (resolved('AT_Ace', 'StatsFunctors') or '') or _applies('AT_ACE_REFUND'),
+    # 2026-12-10: zdjecie cooldownu Gwozdzia w Lua; w danych tylko hak AT_Aimed_Kill -> AT_AIMED_KILL_EV
+    'AimedKillReset': lambda: _any_data(r'ResetCooldowns\(') or _applies('AT_AIMED_RESET'),
     'QuickTricks': _owns_simple('AT_QUICK_COST_[0-9]+'),
     'GrandFinale': lambda: _applies('AT_QUICK_COST_0') or _fields('AT_GrandFinale', ('Boosts',)),
     'Showman': _owns_simple('AT_SHOW_(?:ARMED|[1-4]|FINALE|GRAND|TXT_[2-4])'),
-    'Ladder': _owns_simple('AT_LADDER_(?:ACTION|BONUS|TRICK)'),
+    'Ladder': _owns_simple('AT_(?:LADDER_(?:ACTION|BONUS|TRICK)|OVATION_TRICK)'),
     'UmbralStep': _owns_simple('AT_STEP_USED_[0-9]+'),
     'Sentinel': lambda: any(k in (resolved('AT_Interrupt_Sentinel', 'Properties') or '') for k in ('RemoveStatus', 'RestoreResource', 'AT_Tricks')),
     'Vanish': lambda: any('Teleport' in (resolved(n, k) or '') for n, k in (('AT_Vanish_Step', 'SpellProperties'), ('AT_Interrupt_Vanish', 'Properties'))),
     'Detonator': lambda: _applies('AT_DETONABLE|AT_DETO_D10_[0-9]+|AT_DETO_TICK_[A-Z]+_[0-9]+|AT_DETO_REFUND|AT_DETO_NOAOO')
                          or 'Teleport' in (resolved('AT_Detonator', 'SpellProperties') or ''),   # teleport z Lua (2026-12-05)
+    # pakiet 2 (True = logika Lua tez w danych): Porazenie - dane maja tylko lancuch AT_SHOCK_SAVE -> AT_SHOCK_FAILED -> DISARM/AT_SHOCK_DISADV,
+    # a AT_SHOCK_SAVE naklada tylko Lua (Mechanics/Shock.lua) i DISARM nie idzie z innych wpisow; Okaleczenie - dane nakladaja tylko znacznik
+    # AT_MAIM_REQ, sam AT_MAIMED naklada Lua przez kubek (Mechanics/Maimed.lua).
+    'ShockDisarm': lambda: _applies('AT_SHOCK_SAVE') or any(
+        re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?DISARM\b', v or '') for n, e in ENTRIES.items() if n != 'AT_SHOCK_FAILED' for v in e['data'].values()),
+    'Maimed': lambda: _applies('AT_MAIMED'),
+    # wersja zapasowa rzutu Porazenia (Mechanics/ShockFallback.lua): AT_SHOCK_FAILED w danych naklada tylko AT_SHOCK_SAVE (rzut w danych = wariant domyslny)
+    'ShockFallback': lambda: any(re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?AT_SHOCK_FAILED\b', v or '') for n, e in ENTRIES.items() if n != 'AT_SHOCK_SAVE' for v in e['data'].values()),
     'PiercingDebuff': lambda: any(re.search(r'ApplyStatus\((?:[A-Za-z_]+,)?(?:' + _LIGHT + r')\b', resolved(n, k) or '')
                                   for n in ENTRIES if n.startswith('AT_Piercing') for k in ('SpellSuccess', 'SpellFail')),
     'LastTrick': _owns_simple('AT_LAST_TRICK'),
@@ -656,9 +677,9 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 # pusty wpis w dzienniku, znaczniki takze bez napisu nad glowa i ikony na portrecie (CLAUDE.md, koniec checklisty).
 # Progi kosztu AT_QUICK_COST_N i AT_STEP_USED_N tez bez ikony na portrecie (koszt widac na skillu; decyzja autora 2026-12-04).
 # Z3 cofniete (autor 2026-12-05): doplata tylko w podpowiedzi skilla, AT_QUICK_COST_N znow pomocnicze.
-HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_ON|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
+HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
-                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
+                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|MAIM_REQ|SHOCK_SAVE|SHOCK_FAILED|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
 _BAL_CACHE = {}
 
 
@@ -676,13 +697,18 @@ def _bal():
 
 # progi doplaty Szybkich sztuczek (statusy AT_QUICK_COST_N): balans.json QUICK_COSTS + FINALE_COSTS
 QUICK_N = tuple(sorted(set(_bal().get('QUICK_COSTS', [])) | set(_bal().get('FINALE_COSTS', []))))
-Q_ON = "HasStatus('AT_QUICK_ON',context.Source)"
+Q_ACT = "HasActionResource('ActionPoint',1,0,false,false,context.Source)"  # GustavDev Spell_Shout.txt:1967
+Q_ON = "not " + Q_ACT  # Szybkie sztuczki zawsze aktywne: tryb = akcja zuzyta (decyzja autora 2026-12-10)
 Q_SH = "HasStatus('AT_IN_SHADOW',context.Source)"
 Q_BOW = "HasStatus('AT_BOW_FREE',context.Source)"
 
 
 def _ids(v):
     return re.findall(r"SpellId\('([A-Za-z0-9_]+)'\)", v or '')
+
+
+def _lst_ids(reg_lists, name):
+    return ' or '.join(f"SpellId('{n}')" for n in reg_lists.get(name, []))
 
 
 def _rules_errors(reg_lists, reg=None):
@@ -717,15 +743,15 @@ def _rules_errors(reg_lists, reg=None):
         out.append('AT_STEP_USED_1: OnApply naklada AT_STEP_SHADOW_1, OnRemove go zdejmuje')
     # --- Szybkie sztuczki: warstwy kosztu (Uklon > Szybkie sztuczki > cien), kazdy skill QUICK dokladnie raz w statusie (G7)
     quick = set(reg_lists.get('QUICK', []))
-    t1, t2 = set(reg_lists.get('QUICK_T1', [])), set(reg_lists.get('QUICK_T2', []))
+    t1, t2, t3 = set(reg_lists.get('QUICK_T1', [])), set(reg_lists.get('QUICK_T2', [])), set(reg_lists.get('QUICK_T3', []))
     q = 'AT_QuickTricks'
     if set(_ids(resolved(q, 'Conditions'))) != quick:
         out.append(f'{q}.Conditions != lista QUICK z rejestru')
-    if resolved(q, 'ToggleOnFunctors') != 'ApplyStatus(SELF,AT_QUICK_ON,100,-1)' or resolved(q, 'StatsFunctorContext') != 'OnCast' \
+    if resolved(q, 'ToggleOnFunctors') or 'IsToggled' in (resolved(q, 'Properties') or '') or resolved(q, 'StatsFunctorContext') != 'OnCast' \
             or resolved(q, 'StatsFunctors') != 'ApplyStatus(SELF,AT_QUICK_EV,100,0)':
-        out.append(f'{q}: ToggleOn = AT_QUICK_ON, OnCast -> AT_QUICK_EV (wzorzec Metamagic_Twinned)')
-    if t1 | t2 != quick or t1 & t2:
-        out.append('listy QUICK_T1 + QUICK_T2 maja dzielic QUICK (koszt bazowy 1 albo 2 Tricki)')
+        out.append(f'{q}: stala pasywka bez przelacznika, OnCast -> AT_QUICK_EV (decyzja 2026-12-10)')
+    if t1 | t2 | t3 != quick or t1 & t2 or t1 & t3 or t2 & t3:
+        out.append('listy QUICK_T1 + QUICK_T2 + QUICK_T3 maja dzielic QUICK (koszt bazowy 1, 2 albo 3 Tricki, rozlacznie)')
     # Przelacznik zawsze dostepny (decyzja autora 2026-12-05): bez EnabledConditions; blokada = koszt skilla z doplata
     if resolved(q, 'EnabledConditions') or resolved(q, 'EnabledContext'):
         out.append(f'{q}: przelacznik ma byc zawsze dostepny (bez EnabledConditions/EnabledContext)')
@@ -764,11 +790,33 @@ def _rules_errors(reg_lists, reg=None):
             out.append(f'{sh}.Boosts: brak doplaty +{sd} (cien: N - SHADOW_DISCOUNT)')
     if 'ModifyUseCosts(Add,' in (resolved('AT_QUICK_SHADOW_0', 'Boosts') or '') or 'ModifyUseCosts(Add,' in (resolved('AT_IN_SHADOW', 'Boosts') or ''):
         out.append('cien: zniżka tylko przez Replace (ujemny Add nie dziala, G6)'.replace('ż', 'z'))
-    if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2:
-        out.append('AT_IN_SHADOW: wariant tylko dla skilli za 2 Tricki (QUICK_T2; Detonator bez zniżki)'.replace('ż', 'z'))
+    if set(_ids(resolved('AT_IN_SHADOW', 'Boosts'))) != t2 | t3:
+        out.append('AT_IN_SHADOW: wariant tylko dla skilli za 2 i 3 Tricki (QUICK_T2 + QUICK_T3; Detonator bez zniżki)'.replace('ż', 'z'))
+    # znizka w cieniu dla kosztu 3 (D1): Replace = 3 - SHADOW_DISCOUNT (min. 1), jak dla kosztu 2 (2 - SHADOW_DISCOUNT)
+    for _lst, _base in (('QUICK_T2', 2), ('QUICK_T3', 3)):
+        _want = max(1, _base - balance.get('SHADOW_DISCOUNT', 0))
+        for _st in ('AT_IN_SHADOW', 'AT_QUICK_SHADOW_0'):
+            _b = resolved(_st, 'Boosts') or ''
+            if reg_lists.get(_lst) and f'UnlockSpellVariant({_lst_ids(reg_lists, _lst)},ModifyUseCosts(Replace,AT_Tricks,{_want},0,AT_Tricks)' not in _b:
+                out.append(f'{_st}.Boosts: skille {_lst} w cieniu: Replace AT_Tricks {_want} ({_base} - SHADOW_DISCOUNT, min. 1; D1)')
+    # Podniesienie kurtyny (decyzja autora 2026-12-10): aktywna zdolnosc raz na walke, koszt tylko w Trikach (bez akcji i akcji dodatkowej),
+    # nosnik UnlockSpell w pasywce AT_Audience (Oklaski), PW nadaje Lua (Shield.OnCurtain); spell poza lista QUICK (nie kosztuje akcji).
+    ca = 'AT_Curtain_Active'
+    if ca not in ENTRIES:
+        out.append(f'{ca}: brak spella Podniesienia kurtyny')
+    else:
+        uc = resolved(ca, 'UseCosts') or ''
+        if resolved(ca, 'Cooldown') != 'OncePerCombat':
+            out.append(f'{ca}.Cooldown: OncePerCombat (raz na walke)')
+        if 'ActionPoint' in uc or 'AT_Tricks:' not in uc:
+            out.append(f'{ca}.UseCosts: tylko AT_Tricks, bez ActionPoint/BonusActionPoint (jest: {uc!r})')
+        if 'AT_CURTAIN_EV' not in (resolved(ca, 'SpellProperties') or ''):
+            out.append(f'{ca}.SpellProperties: naklada AT_CURTAIN_EV (zdarzenie dla Lua)')
+        if ca in reg_lists.get('QUICK', []):
+            out.append(f'{ca}: na liscie QUICK, a nie kosztuje akcji')
     tricks = set(reg_lists.get('TRICKS', []))
     bf = resolved('AT_BOW_FREE', 'Boosts') or ''
-    if set(_ids(bf)) != tricks or not bf.startswith(f'IF(not {Q_ON}):') or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in bf:
+    if set(_ids(bf)) != tricks or not bf.startswith(f'IF({Q_ACT}):') or 'ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)' not in bf:
         out.append('AT_BOW_FREE: wariant bez Szybkich sztuczek dla listy TRICKS, Tricki 0 i akcja 0 (Z1)')
     if tricks - quick:
         out.append(f'Uklon: skille TRICKS spoza QUICK {sorted(tricks - quick)} nie maja warstwy przy Szybkich sztuczkach')
@@ -813,6 +861,7 @@ def _rules_errors(reg_lists, reg=None):
         out.append(f'{lt}: ukryty hak OnAttack, lista ACE, krytyk -> AT_LADDER_EV_CRIT')
     for n, f in (('AT_LADDER_ACTION', 'RestoreResource(ActionPoint,1,0)'), ('AT_LADDER_BONUS', 'RestoreResource(BonusActionPoint,1,0)'),
                  ('AT_LADDER_TRICK', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_LADDER_REFUND")},0)'),
+                 ('AT_OVATION_TRICK', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_LADDER_REFUND")},0)'),
                  ('AT_ACE_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_ACE_REFUND")},0)'),
                  ('AT_AUDIENCE_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_AUDIENCE_REFUND")},0)'),
                  ('AT_DETO_REFUND', f'RestoreResource(AT_Tricks,{balance.get("TRICKS_DETONATOR_REFUND")},0)')):
@@ -888,6 +937,14 @@ def _mechanics_errors():
             if t not in ENTRIES:
                 out.append(f'rejestr: wariant {t} nie istnieje')
                 continue
+            # koszt wariantu (pakiet 2, decyzja 7A): wlasny z koszt_wariantow, inaczej taki jak kontenera
+            if sp.get('warianty'):
+                want = sp.get('koszt_wariantow', {}).get(t, sp.get('koszt'))
+                for fld in ('UseCosts', 'DualWieldingUseCosts'):
+                    if fld == 'DualWieldingUseCosts' and resolved(t, fld) is None:   # Salwa (vanilla Target_Volley) go nie ma
+                        continue
+                    if norm(resolved(t, fld)) != norm(want):
+                        out.append(f'koszt wariantu {t}.{fld}: dane "{resolved(t, fld)}" != rejestr "{want}"')
             for k in (('SpellSuccess', 'SpellFail') if name.startswith('AT_Piercing') else ('SpellSuccess',)):
                 v = (resolved(t, k) or '').replace(' ', '')
                 has_ev = 'AT_MOC_EV' in v or 'AT_MOC_HALF_EV' in v
@@ -1316,7 +1373,8 @@ _LIT_ANY_FIELDS = {'SpellSuccess', 'SpellFail', 'SpellProperties', 'SpellRoll', 
                    'OnRemoveFunctors', 'Boosts', 'StatsFunctors', 'Conditions', 'RequirementConditions', 'TargetConditions',
                    'EnableCondition', 'ToggleOnFunctors', 'ToggleOffFunctors'}
 _LIT_ANY = [(r"RestoreResource\((?:SELF,)?AT_Tricks, ?\d", 'zwrot Trikow'), (r"HasActionResource\('AT_Tricks',\d", 'prog Trikow'),
-            (r'(?<![\w{}])\d+d\d+', 'kosc'), (r'Distance\(\d', 'zasieg w opisie')]
+            (r'(?<![\w{}])\d+d\d+', 'kosc'), (r'Distance\(\d', 'zasieg w opisie'),
+            (r'(?<![\w{}])AC\(-?\d+\)', 'kara/premia KP'), (r'ActionResourceMultiplier\(Movement,\d', 'mnoznik ruchu')]
 # swiadome wyjatki: geometria ciosu Detonatora, opis Lucznika z cienia (widzenie 18 m, vanilla), progi/koszty statusow
 # kodujacych wartosc w nazwie (AT_QUICK_*, AT_STEP_SHADOW_1 = STEP_EXTRA_COST - SHADOW_DISCOUNT; spojnosc ponizej i w Regulach)
 _LIT_EXEMPT_ENTRIES = re.compile(r'^AT_(?:QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_SHADOW_1|IN_SHADOW|BOW_FREE)$')

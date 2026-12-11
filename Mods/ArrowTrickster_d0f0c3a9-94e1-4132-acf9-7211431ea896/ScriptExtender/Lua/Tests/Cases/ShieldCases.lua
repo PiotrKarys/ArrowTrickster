@@ -1,5 +1,6 @@
--- Tarcza ze sztuczek (Mechanics/Shield.lua, OWNS: Shield) + Kurtyna (wybor B). Przeniesione ze starej klasy (Tests/Cases/Shield.lua):
--- bez wariantu "tiers", bez probe (ProbeVerdict/ProbeSummary/TierName) i bez AT_SHIELD_TEMPHP; limit 3 x poziom, Kurtyna 4 x.
+-- Tarcza ze sztuczek (Mechanics/Shield.lua, OWNS: Shield) + Podniesienie kurtyny (wybor B, aktywna zdolnosc od 2026-12-10).
+-- Przeniesione ze starej klasy (Tests/Cases/Shield.lua): bez wariantu "tiers", bez probe i bez AT_SHIELD_TEMPHP; limit Tarczy 3 x poziom;
+-- Kurtyna: +2 x poziom tymczasowego HP poza limitem Tarczy (state: ST.SHIELD2.CURTAIN, static: S.SHIELD2.CURTAIN_DATA).
 -- static: dane bez logiki Tarczy (hak zostaje), przelaczniki; state: funkcje czyste + przebieg na atrapie postaci (SH.SetEnv; bez gry,
 -- bez walki) + ModVars; live (flaky): prawdziwy rzut w walce z manekinem, doplata z Lua, limit, koniec walki.
 local U = Ext.Require("Core/Util.lua")
@@ -35,17 +36,45 @@ T.Add("static", {id = "S.SHIELD2", name = "Tarcza: dane = UI + hak, logika w Lua
         ctx:Check("S.SHIELD2.PASSIVE_NO_LOGIC." .. k, "AT_ShieldOfTricks." .. k .. " puste", empty(pv), "puste", s(pv))
     end
     K.exists(ctx, "S.SHIELD2.MARK", SH.MARK)
-    K.exists(ctx, "S.SHIELD2.CURTAIN", SH.CURTAIN_PASSIVE)
+    K.exists(ctx, "S.SHIELD2.CURTAIN", SH.CURTAIN_SOURCE)
+    K.exists(ctx, "S.SHIELD2.CURTAIN_SPELL", "AT_Curtain_Active")
+    K.exists(ctx, "S.SHIELD2.CURTAIN_EV", SH.CURTAIN_EV)
     ctx:Check("S.SHIELD2.BACKEND", "backend tylko health (wariant B usuniety w danych)", SH.BACKEND == "health", "health", s(SH.BACKEND))
     ctx:Check("S.SHIELD2.END_POLICY", "zasada konca walki", SH.END_POLICY == "shield_last" or SH.END_POLICY == "shield_first" or SH.END_POLICY == "all",
         "shield_last|shield_first|all", s(SH.END_POLICY))
-    ctx:Check("S.SHIELD2.LIMITS", "limity Tarczy zgodne z balans.json",
-        SH.CAP_PER_LEVEL == R.balance.SHIELD_CAP_PER_LEVEL and SH.CURTAIN_CAP_PER_LEVEL == R.balance.CURTAIN_CAP_PER_LEVEL
-            and SH.CURTAIN_TRICKS == R.balance.CURTAIN_START_TRICKS,
-        ("%s/%s/%s"):format(s(R.balance.SHIELD_CAP_PER_LEVEL), s(R.balance.CURTAIN_CAP_PER_LEVEL), s(R.balance.CURTAIN_START_TRICKS)),
-        ("%s/%s/%s"):format(s(SH.CAP_PER_LEVEL), s(SH.CURTAIN_CAP_PER_LEVEL), s(SH.CURTAIN_TRICKS)))
+    ctx:Check("S.SHIELD2.LIMITS", "limit Tarczy i PW Kurtyny zgodne z balans.json",
+        SH.CAP_PER_LEVEL == R.balance.SHIELD_CAP_PER_LEVEL and SH.CURTAIN_PER_LEVEL == R.balance.CURTAIN_ACTIVE_PER_LEVEL,
+        ("%s/%s"):format(s(R.balance.SHIELD_CAP_PER_LEVEL), s(R.balance.CURTAIN_ACTIVE_PER_LEVEL)),
+        ("%s/%s"):format(s(SH.CAP_PER_LEVEL), s(SH.CURTAIN_PER_LEVEL)))
     ctx:Check("S.SHIELD2.EVENTS_API", "Events.OnComponent / OffComponent (Core/Events.lua)",
         type(Events.OnComponent) == "function" and type(Events.OffComponent) == "function", "funkcje", type(Events.OnComponent))
+    done()
+end})
+
+-- Podniesienie kurtyny (2026-12-10): dane spella i pasywki (nosnik UnlockSpell), koszt tylko w Trikach, raz na walke, bez haka logiki.
+T.Add("static", {id = "S.SHIELD2.CURTAIN_DATA", name = "Kurtyna: AT_Curtain_Active (koszt Trikow, bez akcji, raz na walke) + UnlockSpell w pasywce", layer = "L2", run = function(ctx, done)
+    local sp = "AT_Curtain_Active"
+    local cost = K.field(sp, "UseCosts")
+    if cost ~= nil then
+        ctx:Check("S.SHIELD2.CURTAIN_DATA.COST", "UseCosts: AT_Tricks:COST_CURTAIN, bez ActionPoint",
+            K.contains(cost, "AT_Tricks:" .. R.balance.COST_CURTAIN) and not K.contains(cost, "ActionPoint"),
+            "AT_Tricks:" .. R.balance.COST_CURTAIN, s(cost))
+    else
+        ctx:Skip("S.SHIELD2.CURTAIN_DATA.COST", "UseCosts", "pole niedostepne w Ext.Stats (VERIFY)")
+    end
+    local cd = K.field(sp, "Cooldown")
+    if cd ~= nil then ctx:Check("S.SHIELD2.CURTAIN_DATA.COOLDOWN", "Cooldown OncePerCombat", cd == "OncePerCombat", "OncePerCombat", s(cd))
+    else ctx:Skip("S.SHIELD2.CURTAIN_DATA.COOLDOWN", "Cooldown", "pole niedostepne w Ext.Stats (VERIFY)") end
+    local props = K.field(sp, "SpellProperties")
+    if props ~= nil then ctx:Check("S.SHIELD2.CURTAIN_DATA.EV", "SpellProperties naklada AT_CURTAIN_EV", K.contains(props, SH.CURTAIN_EV), SH.CURTAIN_EV, s(props))
+    else ctx:Skip("S.SHIELD2.CURTAIN_DATA.EV", "SpellProperties", "pole niedostepne w Ext.Stats (VERIFY)") end
+    local boosts = K.field(SH.CURTAIN_SOURCE, "Boosts")
+    if boosts ~= nil then ctx:Check("S.SHIELD2.CURTAIN_DATA.UNLOCK", "AT_Audience: UnlockSpell(AT_Curtain_Active)", K.contains(boosts, "UnlockSpell(AT_Curtain_Active)"), "UnlockSpell(AT_Curtain_Active)", s(boosts))
+    else ctx:Skip("S.SHIELD2.CURTAIN_DATA.UNLOCK", "Boosts", "pole niedostepne w Ext.Stats (VERIFY)") end
+    local reg = R.spells[sp]
+    ctx:Check("S.SHIELD2.CURTAIN_DATA.REG", "rejestr: poziom 3, raz na walke, bez akcji (poza lista QUICK)",
+        reg ~= nil and reg.raz_na_walke == true and reg.kosztuje_akcje ~= true and tonumber(reg.koszt_trikow) == R.balance.COST_CURTAIN and not K.has(R.lists.QUICK, sp),
+        "poziom 3, raz na walke, koszt " .. s(R.balance.COST_CURTAIN), reg and ("raz_na_walke " .. s(reg.raz_na_walke) .. ", koszt " .. s(reg.koszt_trikow)) or "brak wpisu")
     done()
 end})
 
@@ -59,11 +88,13 @@ T.Add("state", {id = "ST.SHIELD2.PURE", name = "Tarcza: PerTrick, Cap (takze Kur
     end
     for _, level in ipairs({2, 12, 20, 0}) do
         local expected = level * SH.CAP_PER_LEVEL
-        local curtainExpected = level * SH.CURTAIN_CAP_PER_LEVEL
+        local curtainExpected = level * SH.CURTAIN_PER_LEVEL
         ctx:Check("ST.SHIELD2.CAP." .. level, "limit " .. SH.CAP_PER_LEVEL .. " x poziom " .. level,
             SH.Cap(level) == expected, expected, SH.Cap(level))
-        ctx:Check("ST.SHIELD2.CAP_CURTAIN." .. level, "limit z Kurtyna " .. SH.CURTAIN_CAP_PER_LEVEL .. " x poziom " .. level,
-            SH.Cap(level, true) == curtainExpected, curtainExpected, SH.Cap(level, true))
+        ctx:Check("ST.SHIELD2.CAP_NO_CURTAIN." .. level, "limit Tarczy nie zalezy od Kurtyny (drugi argument ignorowany)",
+            SH.Cap(level, true) == expected, expected, SH.Cap(level, true))
+        ctx:Check("ST.SHIELD2.CURTAIN_AMOUNT." .. level, "PW Kurtyny " .. SH.CURTAIN_PER_LEVEL .. " x poziom " .. level,
+            SH.CurtainAmount(level) == curtainExpected, curtainExpected, SH.CurtainAmount(level))
     end
     -- {id, prevAmount, prevMax, amount, max, wydane}
     for _, c in ipairs({
@@ -216,60 +247,90 @@ T.Add("state", {id = "ST.SHIELD2.SEQ", name = "Tarcza: przebieg na atrapie (wykr
     done()
 end})
 
--- Kurtyna (wybor B): na starcie walki Tarcza jak za 2 Tricki, limit 4 x poziom, raz na walke, wymaga Tarczy i pasywki Kurtyny.
-T.Add("state", {id = "ST.SHIELD2.CURTAIN", name = "Kurtyna: Tarcza na start walki (2 Tricki), limit 4 x poziom, raz na walke", layer = "L2", run = function(ctx, done)
-    local per = SH.PerTrick(3, 2)
-    local cap = SH.Cap(4, true)
-    local grant = math.min(SH.CURTAIN_TRICKS * per, cap)
+-- Podniesienie kurtyny (aktywna zdolnosc, 2026-12-10): +CURTAIN_ACTIVE_PER_LEVEL x poziom PW poza limitem Tarczy i poza licznikiem `granted`.
+T.Add("state", {id = "ST.SHIELD2.CURTAIN", name = "Kurtyna: PW poza limitem Tarczy, limit nie odnawia sie po zbiciu, Triki dobijaja limit, sprzatanie po walce", layer = "L2", run = function(ctx, done)
+    local per = SH.PerTrick(3, 2)           -- atrapa: Zr 3 + Cha 2
+    local level = 4                         -- atrapa: poziom klasy 4
+    local cap = SH.Cap(level)
+    local curtain = SH.CurtainAmount(level)
     local ok, err = pcall(function()
         local w, env = fakeWorld()
         SH.SetEnv(env)
         SH.Rebase(FAKE)
         SH.EndCombat(FAKE, "test start")
         w.combat, w.curtain = true, true
-        local r1 = SH.Curtain(FAKE, "C1", "test")
-        ctx:Check("ST.SHIELD2.CURTAIN.GRANT", "start walki: zwrot wedlug balansu",
-            r1 == "applied" and w.temp == grant and SH.Load(FAKE).granted == grant,
-            "applied, " .. s(grant) .. ", nadane " .. s(grant),
-            ("%s, %d, %s"):format(s(r1), w.temp, s(SH.Load(FAKE).granted)))
-        local r2 = SH.Curtain(FAKE, "C1", "test")
-        ctx:Check("ST.SHIELD2.CURTAIN.ONCE", "druga proba w tej samej walce: bez zmian", r2 == "done" and w.temp == grant,
-            "done, " .. s(grant), ("%s, %d"):format(s(r2), w.temp))
-        w.combatId = nil
-        local r2b = SH.Curtain(FAKE, nil, "test tura")
-        ctx:Check("ST.SHIELD2.CURTAIN.ONCE_NIL", "W8: poczatek tury z nieczytelnym guidem walki: bez Tarczy",
-            r2b == "done" and w.temp == grant, "done, " .. s(grant), ("%s, %d"):format(s(r2b), w.temp))
-        w.amount = w.amount - 2 SH.Rebase(FAKE)
-        w.amount = w.amount - 1
-        SH.Observe(FAKE, "resource")
-        local afterOne = math.min(grant + per, cap)
-        ctx:Check("ST.SHIELD2.CURTAIN.CAP4", "po wydaniu: limit Kurtyny wedlug balansu", w.temp == afterOne, afterOne, w.temp)
-        w.amount = w.amount - 1
-        SH.Observe(FAKE, "resource")
-        local afterTwo = math.min(grant + 2 * per, cap)
-        ctx:Check("ST.SHIELD2.CURTAIN.CAP4_MAX", "kolejny Trick: limit Kurtyny wedlug balansu", w.temp == afterTwo, afterTwo, w.temp)
-        SH.EndCombat(FAKE, "test")
-        ctx:Check("ST.SHIELD2.CURTAIN.END_CLEARS", "W8: koniec walki czysci znacznik Kurtyny", SH.Load(FAKE).curtain == nil, "nil", s(SH.Load(FAKE).curtain))
+        w.amount, w.max = 6, 6 SH.Rebase(FAKE)
+        local function spend(n) w.amount = w.amount - n return SH.Observe(FAKE, "resource") end
+        -- (0) czysta funkcja: PW Kurtyny w `mine`, nie w `granted`
+        local pc = SH.PlanCurtain({granted = 3, mine = 3, lastTemp = 3, maxAdd = 3}, {temp = 3, maxTemp = 3, add = curtain, policy = "shield_last"})
+        ctx:Check("ST.SHIELD2.CURTAIN.PLAN", "PlanCurtain: +PW, granted bez zmian, curtainThp i mine rosna",
+            pc.reason == "applied" and pc.newTemp == 3 + curtain and pc.st.granted == 3 and pc.st.curtainThp == curtain and pc.st.mine == 3 + curtain,
+            ("temp %d, granted 3, Kurtyna %d, mine %d"):format(3 + curtain, curtain, 3 + curtain),
+            ("temp %s, granted %s, Kurtyna %s, mine %s"):format(s(pc.newTemp), s(pc.st.granted), s(pc.st.curtainThp), s(pc.st.mine)))
+        -- Kurtyna: rzut -> status-zdarzenie -> OnCurtain
+        local r1 = SH.OnCurtain(FAKE, "test")
+        local st1 = SH.Load(FAKE)
+        ctx:Check("ST.SHIELD2.CURTAIN.GRANT", "Kurtyna: +CURTAIN_ACTIVE_PER_LEVEL x poziom, granted 0 (poza limitem)",
+            r1 == "applied" and w.temp == curtain and (tonumber(st1.granted) or 0) == 0 and st1.curtainThp == curtain,
+            "applied, " .. s(curtain) .. ", granted 0", ("%s, %d, granted %s, Kurtyna %s"):format(s(r1), w.temp, s(st1.granted), s(st1.curtainThp)))
+        -- (2) Kurtyna nie zuzywa limitu Tarczy: Tarcza dostaje pelny limit mimo PW Kurtyny w puli
+        local want2 = math.min(per, cap)
+        spend(1)
+        ctx:Check("ST.SHIELD2.CURTAIN.NO_LIMIT_USE", "po Kurtynie 1. Trick daje pelne PW Tarczy (limit niezuzyty)",
+            w.temp == curtain + want2 and SH.Load(FAKE).granted == want2, ("%d, nadane %d"):format(curtain + want2, want2),
+            ("%d, nadane %s"):format(w.temp, s(SH.Load(FAKE).granted)))
+        -- (3) Triki dobijaja reszte limitu po Kurtynie: kolejne Triki az do limitu Tarczy, dalej capped; PW Kurtyny sie dodaja
+        spend(1) spend(1) spend(1)
+        local st3 = SH.Load(FAKE)
+        ctx:Check("ST.SHIELD2.CURTAIN.TRICKS_FILL", "kolejne Triki dobijaja Tarcze do limitu 3 x poziom (Kurtyna poza nim)",
+            st3.granted == math.min(4 * per, cap) and w.temp == curtain + st3.granted, ("nadane %d, temp %d"):format(math.min(4 * per, cap), curtain + math.min(4 * per, cap)),
+            ("nadane %s, temp %d"):format(s(st3.granted), w.temp))
+        local before = w.temp
         w.amount = 6 SH.Rebase(FAKE)
-        local rA = SH.Curtain(FAKE, nil, "test tura")
-        local rB = SH.Curtain(FAKE, nil, "test tura 2")
-        ctx:Check("ST.SHIELD2.CURTAIN.ANY_ONCE", "W8: walka bez guida: Kurtyna raz (\"any\")", rA == "applied" and rB == "done" and SH.Load(FAKE).curtain == SH.CURTAIN_ANY,
-            "applied, done, any", ("%s, %s, %s"):format(s(rA), s(rB), s(SH.Load(FAKE).curtain)))
-        -- W8 (przeglad 2026-12-05): wydanie Tricka po Kurtynie nie kasuje znacznika (M.Plan gubil pole curtain)
-        local rSpend = SH.OnSpent(FAKE, 1, "test wydanie")
-        local rC = SH.Curtain(FAKE, nil, "test tura 3")
-        ctx:Check("ST.SHIELD2.CURTAIN.AFTER_SPEND", "Kurtyna po wydaniu Tricka dalej \"done\"", rC == "done" and SH.Load(FAKE).curtain ~= nil,
-            "done, znacznik", ("%s (wydanie %s), %s"):format(s(rC), s(rSpend), s(SH.Load(FAKE).curtain)))
-        local pl = SH.Plan({granted = 1, mine = 1, lastTemp = 1, maxAdd = 0, curtain = "C9"}, 1, {temp = 1, maxTemp = 1, per = 2, cap = 80, policy = SH.END_POLICY})
-        ctx:Check("ST.SHIELD2.CURTAIN.PLAN_KEEPS", "M.Plan przenosi znacznik Kurtyny", pl.st.curtain == "C9", "C9", s(pl.st.curtain))
+        spend(1)
+        ctx:Check("ST.SHIELD2.CURTAIN.CAPPED", "po limicie Tarczy Trick nie daje PW (Kurtyna limitu nie podnosi)", w.temp == before and (SH.Last(FAKE) or {}).reason == "capped",
+            "bez zmian, capped", ("%d (przed %d), %s"):format(w.temp, before, s((SH.Last(FAKE) or {}).reason)))
+        -- (1) limit Tarczy nie odnawia sie po zbiciu PW (takze Kurtyna zbita): temp 0 po obrazeniach, granted trzyma
+        local grantedFull = SH.Load(FAKE).granted
+        w.temp = 0
+        w.amount = 6 SH.Rebase(FAKE)
+        spend(1)
+        ctx:Check("ST.SHIELD2.CURTAIN.NO_RECHARGE", "PW zbite do 0: limit Tarczy sie nie odnawia (granted trzyma, bez nadania)",
+            w.temp == 0 and SH.Load(FAKE).granted == grantedFull, "temp 0, nadane " .. s(grantedFull), ("temp %d, nadane %s"):format(w.temp, s(SH.Load(FAKE).granted)))
+        -- (4) sprzatanie po walce zdejmuje PW Kurtyny (i Tarcze), inne zrodlo zostaje
+        w.temp, w.maxTemp = 0, 0
         SH.EndCombat(FAKE, "test")
-        w.combatId = "C1"
+        w.amount = 6 SH.Rebase(FAKE)
+        w.temp, w.maxTemp = 5, 5            -- inne zrodlo (np. False Life)
+        local rr = SH.OnCurtain(FAKE, "test 2")
+        ctx:Check("ST.SHIELD2.CURTAIN.STACK_OTHER", "Kurtyna dodaje sie do innych PW", rr == "applied" and w.temp == 5 + curtain and w.maxTemp == 5 + curtain,
+            ("%d/%d"):format(5 + curtain, 5 + curtain), ("%d/%d"):format(w.temp, w.maxTemp))
+        local re = SH.EndCombat(FAKE, "test")
+        ctx:Check("ST.SHIELD2.CURTAIN.END_CLEARS", "koniec walki: zdjete PW Kurtyny, zostaje inne zrodlo, stan pusty",
+            re == "removed" and w.temp == 5 and w.maxTemp == 5 and SH.Load(FAKE).curtainThp == nil and SH.Load(FAKE).granted == nil,
+            "removed, 5/5, stan pusty", ("%s, %d/%d, Kurtyna %s"):format(s(re), w.temp, w.maxTemp, s(SH.Load(FAKE).curtainThp)))
+        -- sama Kurtyna bez Tarczy w stanie tez jest sprzatana (hasState uwzglednia curtainThp)
+        w.temp, w.maxTemp = 0, 0
+        SH.OnCurtain(FAKE, "test 3")
+        w.combat = true
+        local re2 = SH.EndCombat(FAKE, "test")
+        ctx:Check("ST.SHIELD2.CURTAIN.END_ONLY_CURTAIN", "sama Kurtyna (bez wydanych Trickow): koniec walki zdejmuje jej PW", re2 == "removed" and w.temp == 0 and w.maxTemp == 0,
+            "removed, 0/0", ("%s, %d/%d"):format(s(re2), w.temp, w.maxTemp))
+        -- warunki: pasywka Kurtyny, walka
         w.curtain = false
-        local r3 = SH.Curtain(FAKE, "C2", "test")
-        ctx:Check("ST.SHIELD2.CURTAIN.NEEDS_PASSIVE", "bez pasywki Kurtyna: nic", r3 == "none" and w.temp == 0, "none, 0", ("%s, %d"):format(s(r3), w.temp))
-        w.curtain, w.passive = true, false
-        local r4 = SH.Curtain(FAKE, "C3", "test")
-        ctx:Check("ST.SHIELD2.CURTAIN.NEEDS_SHIELD", "bez Tarczy: nic", r4 == "none" and w.temp == 0, "none, 0", ("%s, %d"):format(s(r4), w.temp))
+        local r3 = SH.OnCurtain(FAKE, "test")
+        ctx:Check("ST.SHIELD2.CURTAIN.NEEDS_PASSIVE", "bez pasywki Kurtyny: nic", r3 == "noPassive" and w.temp == 0, "noPassive, 0", ("%s, %d"):format(s(r3), w.temp))
+        w.curtain, w.combat = true, false
+        local r4 = SH.OnCurtain(FAKE, "test")
+        ctx:Check("ST.SHIELD2.CURTAIN.NEEDS_COMBAT", "poza walka: nic", r4 == "outOfCombat" and w.temp == 0, "outOfCombat, 0", ("%s, %d"):format(s(r4), w.temp))
+        -- nowa walka bez zamkniecia poprzedniej: PW Kurtyny starej walki zdjete przed nowa Kurtyna
+        w.combat, w.combatId = true, "C1"
+        w.temp, w.maxTemp = 0, 0
+        SH.OnCurtain(FAKE, "walka 1")
+        w.combatId = "C2"
+        SH.OnCurtain(FAKE, "walka 2")
+        ctx:Check("ST.SHIELD2.CURTAIN.NEW_COMBAT", "nowa walka bez LeftCombat: stara Kurtyna zdjeta, nowa nadana (nie podwojna)", w.temp == curtain, tostring(curtain), tostring(w.temp))
+        SH.EndCombat(FAKE, "test")
     end)
     SH.ResetEnv()
     if not ok then ctx:Check("ST.SHIELD2.CURTAIN.LUA", "blad Lua w przebiegu", false, "brak bledu", s(err)) end
@@ -279,19 +340,19 @@ end})
 -- Zapis/odczyt stanu w ModVars (prawdziwe U.PVGet/PVSet, sztuczny uuid, sprzatany)
 T.Add("state", {id = "ST.SHIELD2.PV", name = "Tarcza: stan walki w ModVars AT_State", layer = "SE", run = function(ctx, done)
     SH.ResetEnv()
-    SH.Save(FAKE, {granted = 7, mine = 5, lastTemp = 9, maxAdd = 5, combat = "X", curtain = "X"})
+    SH.Save(FAKE, {granted = 7, mine = 5, lastTemp = 9, maxAdd = 5, combat = "X", curtainThp = 6})
     local st = SH.Load(FAKE)
-    ctx:Check("ST.SHIELD2.PV.ROUNDTRIP", "Save -> Load", st.granted == 7 and st.mine == 5 and st.lastTemp == 9 and st.maxAdd == 5 and st.combat == "X" and st.curtain == "X",
-        "7/5/9/5/X/X", ("%s/%s/%s/%s/%s/%s"):format(s(st.granted), s(st.mine), s(st.lastTemp), s(st.maxAdd), s(st.combat), s(st.curtain)))
+    ctx:Check("ST.SHIELD2.PV.ROUNDTRIP", "Save -> Load", st.granted == 7 and st.mine == 5 and st.lastTemp == 9 and st.maxAdd == 5 and st.combat == "X" and st.curtainThp == 6,
+        "7/5/9/5/X/6", ("%s/%s/%s/%s/%s/%s"):format(s(st.granted), s(st.mine), s(st.lastTemp), s(st.maxAdd), s(st.combat), s(st.curtainThp)))
     SH.Clear(FAKE)
     local c = SH.Load(FAKE)
-    ctx:Check("ST.SHIELD2.PV.CLEAR", "Clear usuwa klucze", c.granted == nil and c.combat == nil and c.curtain == nil, "nil", s(c.granted))
+    ctx:Check("ST.SHIELD2.PV.CLEAR", "Clear usuwa klucze", c.granted == nil and c.combat == nil and c.curtainThp == nil, "nil", s(c.granted))
     done()
 end})
 
 -- ---------------------------------------------------------------- live (flaky)
 local function tempHp(char) local _, _, t = U.HP(char) return t end
-local function capFor(char) return SH.Cap(U.GetClassLevel(char), U.HasPassive(char, SH.CURTAIN_PASSIVE)) end
+local function capFor(char) return SH.Cap(U.GetClassLevel(char)) end
 
 -- Poza walka: wydanie wykryte (subskrypcja dziala tez poza walka), Tarczy brak.
 T.Add("live", {id = "L2.SHIELD2.OUT", name = "Tarcza: poza walka brak Tarczy", layer = "L2", needsAT = true,
@@ -311,15 +372,14 @@ end})
 
 T.Add("live", {id = "L2.SHIELD2", name = "Tarcza: wydanie -> temp HP, doplata z Lua, limit, koniec walki", layer = "L2",
     needsAT = true, minLevel = T.Lvl(SH.PASSIVE), timeout = 60000, run = function(ctx, done)
-    local d, t0, per, cap, g, curtain0
+    local d, t0, per, cap, g
     T.Seq(ctx, {
         function(nxt) ctx:Dummies(1, function(l, why)
             if not l then ctx:Skip("L2.SHIELD2", "Tarcza", why) return done() end
             d = l[1] nxt() end) end,
         function(nxt)   -- 1 Trick (Lacerating w czysty cel)
             g = U.Guid(ctx.char)
-            curtain0 = SH.Load(g).curtain          -- znacznik Kurtyny tej walki (EndCombat testu go kasuje; L3.CURTAIN potem)
-            SH.EndCombat(ctx.char, "test start")   -- czysty stan walki: nadane 0 (takze po Kurtynie)
+            SH.EndCombat(ctx.char, "test start")   -- czysty stan walki: nadane 0 (takze po PW Kurtyny)
             local tracked = SH.Track(ctx.char) or SH.IsTracked(ctx.char)
             ctx:Check("L2.SHIELD2.SUB", "subskrypcja ActionResources", tracked, "true", s(tracked), "false = tylko zapas AT_TRICK_SPENT")
             per = SH.PerTrick(U.AbilityModifier(ctx.char, "Dexterity"), U.AbilityModifier(ctx.char, "Charisma"))
@@ -380,8 +440,6 @@ T.Add("live", {id = "L2.SHIELD2", name = "Tarcza: wydanie -> temp HP, doplata z 
                 ctx:Check("L2.SHIELD2.END", "koniec walki: temp HP jak przed testem", tempHp(ctx.char) == want, s(want), s(tempHp(ctx.char)),
                     "END_POLICY " .. SH.END_POLICY)
                 ctx:Check("L2.SHIELD2.END_STATE", "stan walki wyzerowany", SH.Load(g).granted == nil, "nil", s(SH.Load(g).granted))
-                -- przeglad 2026-12-05: walka trwa dalej, wiec znacznik Kurtyny wraca (inaczej L3.CURTAIN i TurnStarted daja ja drugi raz)
-                if curtain0 ~= nil then local st = SH.Load(g) st.curtain = curtain0 SH.Save(g, st) end
                 nxt()
             end)
         end,

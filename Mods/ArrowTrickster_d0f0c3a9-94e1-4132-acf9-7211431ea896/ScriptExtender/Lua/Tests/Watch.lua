@@ -1,7 +1,7 @@
 -- !at_watch on|off|clear|status: dziennik prawdziwych rzutow spelli AT_ w normalnej grze (sciezka gracza, ktorej Osi.UseSpell
 -- nie pokrywa: koszt, akcja, cooldown). Tylko obserwacja: nic nie zmienia w grze. Przeniesione ze starej klasy (Tests/Watch.lua),
 -- dopasowane do v1.0: oczekiwany koszt liczy warstwy kosztu z danych (tools/stats_src/Status_BOOST.txt; wykluczajace sie warunki):
---   Uklon (AT_BOW_FREE; z Szybkimi sztuczkami AT_QUICK_BOW_N: tez 0, Z1 2026-12-05) > Szybkie sztuczki (AT_QUICK_ON, prog 0/1/2/4/8) > cien (AT_IN_SHADOW),
+--   Uklon (AT_BOW_FREE; z Szybkimi sztuczkami AT_QUICK_BOW_N: tez 0, Z1 2026-12-05) > Szybkie sztuczki (akcja zuzyta, prog 0/1/2/4/8) > cien (AT_IN_SHADOW),
 --   Migniecie (AT_STEP_USED_1: 2. i kolejne uzycia), Straznik mroku (2, potem 4: nadwyzka z Lua), Rozszczepiony (doplaty skokow z Lua).
 --   Listy spelli z rejestru (QUICK, QUICK_T1, QUICK_T2, TRICKS), bez recznie przepisanych nazw.
 -- Na rzut: Tricki i akcje przed / minimum / po (probkowanie co SAMPLE_MS), koszt oczekiwany, zgodnosc (OK / ZLY KOSZT), zwroty,
@@ -16,6 +16,7 @@ local B = Ext.Require("Core/BuildInfo.lua")
 local R = Ext.Require("Core/Registry.lua")
 local SPLIT = Ext.Require("Mechanics/Splitting.lua")
 local QT = Ext.Require("Mechanics/QuickTricks.lua")
+local AR = Ext.Require("Mechanics/AimedReset.lua")
 local SEN = Ext.Require("Mechanics/Sentinel.lua")
 local STEP = Ext.Require("Mechanics/UmbralStep.lua")
 local K = Ext.Require("Tests/CaseUtil.lua")
@@ -32,10 +33,10 @@ local PARTY_REFRESH_MS = 2000
 local W = {
     on = false, loop = 0, entries = {}, active = {}, sample = {}, party = {}, partyAt = -1e9, seq = 0,
     turnN = {}, combatN = 0, perTurn = {}, perCombat = {},
+    aimedCredit = {},   -- g#tura -> zdjete cooldowny Gwozdzia (AT_AIMED_RESET; zabojstwo pozwala na kolejny rzut w turze)
 }
 
 -- Statusy warstw kosztu (nazwy jak w danych; check_mod pilnuje, ze istnieja).
-W.QUICK_ON = QT.ON                 -- AT_QUICK_ON
 W.SHADOW = "AT_IN_SHADOW"
 W.BOW = "AT_BOW_FREE"
 W.SENTINEL = "AT_Interrupt_Sentinel"
@@ -77,7 +78,7 @@ function W.CooldownOf(spell)
 end
 
 -- Oczekiwany koszt rzutu. base = W.CostOf(spell), f = flagi z chwili UsingSpell:
--- {quick = AT_QUICK_ON, quickCost = prog 0/1/2/4/8, shadow = AT_IN_SHADOW, bow = AT_BOW_FREE,
+-- {quick = Szybkie sztuczki aktywne (prog nalozony przy akcji 0: QuickTricks.Armed), quickCost = prog 0/1/2/4/8, shadow = AT_IN_SHADOW, bow = AT_BOW_FREE,
 --  steps = prog Migniecia w tej turze (AT_STEP_USED_1: 0 albo 1), sentinelUses = przechwycenia w tej walce}.
 -- Wynik: {tricks, ap, bap, layer}. Warstwy jak w danych (Status_BOOST.txt), od najwyzszej.
 function W.Expected(spell, base, f)
@@ -169,7 +170,7 @@ local function fmt(v) return v == nil and "?" or tostring(v) end
 -- Flagi warstw kosztu z chwili UsingSpell (statusy na postaci, liczniki mechanik).
 local function flagsOf(caster, g)
     local f = {
-        quick = U.HasStatus(caster, W.QUICK_ON), quickCost = QT.CurrentCost(caster),
+        quick = U.HasPassive(caster, QT.PASSIVE) and QT.Armed(caster) == true, quickCost = QT.CurrentCost(caster),
         shadow = U.HasStatus(caster, W.SHADOW), bow = U.HasStatus(caster, W.BOW),
     }
     local have = {}
@@ -206,11 +207,12 @@ local function finalize(rec, why)
     table.insert(rec.series, after)
     local before = rec.before
     local cost = W.CostOf(rec.spell)
-    -- Szybkie sztuczki: AT_QUICK_ON przy UsingSpell albo znacznik AT_QUICK_EV (OnCast przelacznika) w tym rzucie
+    -- Szybkie sztuczki (bez przelacznika, 2026-12-10): flaga z chwili UsingSpell (prog nalozony przy akcji 0). Znacznik AT_QUICK_EV
+    -- przychodzi przy kazdym rzucie skilla z listy QUICK (takze za akcje), wiec nie rozstrzyga - tylko do dziennika.
     local quickEv = false
     for _, s in ipairs(rec.statuses) do if s.status == QT.EV and s.target == rec.caster then quickEv = true end end
     local f = rec.flags
-    f.quick = f.quick or quickEv
+    f.quickEv = quickEv
     local exp = W.Expected(rec.spell, cost, f)
     local e = {
         id = rec.id, spell = rec.spell, caster = rec.caster, combat = rec.combat, turn = rec.turn, note = why,
@@ -274,6 +276,8 @@ local function finalize(rec, why)
         local ty, val = U.SpellCooldown(rec.casterRaw, rec.spell)
         local c = {expected = cd, count = rec.cdCount, spellbook = ty and (ty .. " " .. fmt(val)) or "nieczytelne (VERIFY SpellBookCooldowns)"}
         if not rec.combat then c.verdict = "n/d (poza walka: tura = runda 6 s)"
+        elseif (rec.cdCount or 1) > 1 and AR.SPELLS[rec.spell] and (rec.aimedCredit or 0) >= rec.cdCount - 1 then
+            c.verdict = ("OK (%d. rzut po zdjeciu cooldownu za zabojstwo)"):format(rec.cdCount)
         elseif (rec.cdCount or 1) > 1 then c.verdict = ("ZLA BLOKADA (%d. rzut w %s)"):format(rec.cdCount, cd == "OncePerTurn" and "turze" or "walce")
         else c.verdict = "OK (1. rzut)" end
         e.cooldown = c
@@ -331,6 +335,7 @@ Events.On("UsingSpell", function(caster, spell)
         local k = rec.spell .. "@" .. g .. "#" .. rec.turn
         W.perTurn[k] = (W.perTurn[k] or 0) + 1
         rec.cdCount = W.perTurn[k]
+        rec.aimedCredit = W.aimedCredit[g .. "#" .. rec.turn] or 0
     elseif combat and cd == "OncePerCombat" then
         local k = rec.spell .. "@" .. g .. "#" .. W.combatN
         W.perCombat[k] = (W.perCombat[k] or 0) + 1
@@ -358,6 +363,11 @@ Events.OnStatus("StatusApplied", {prefix = "AT_"}, function(obj, status, causee)
         if n == 1 then rec = only end
     end
     if rec then table.insert(rec.statuses, {target = T.Guid(obj), status = tostring(status), cause = cg}) end
+    if tostring(status) == AR.STATUS then
+        local og = T.Guid(obj)
+        local k = og .. "#" .. (W.turnN[og] or 0)
+        W.aimedCredit[k] = (W.aimedCredit[k] or 0) + 1
+    end
 end)
 
 Events.On("CastedSpell", function(caster, spell)

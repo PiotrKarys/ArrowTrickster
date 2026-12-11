@@ -516,21 +516,16 @@ T.Add("combo", {id = "C2.FINALE", name = "Wielki final: Szybkie sztuczki 0, 0, 0
         local function step(i)
             return function(nxt)
                 local want, id = WANT[i], "C2.FINALE." .. i
-                U.SetResource(ctx.char, max)
-                SH.Rebase(ctx.char)
-                U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.ActionPoint)
-                local cur, stt = QT.CurrentCost(ctx.char), U.HasStatus(ctx.char, QT.StatusFor(want))
-                ctx:Check(id .. ".THRESHOLD", ("%d. uzycie od aktywacji: doplata %d"):format(i, want), cur == want and stt,
-                    ("%d + %s"):format(want, QT.StatusFor(want)), ("%s, status %s"):format(s(cur), yn(stt)))
                 ctx:CleanDummy(d) ctx:ForceHit()
-                if not ctx:Toggle(QT.PASSIVE) then
-                    ctx:Skip(id, "przelacznik", "Osi.TogglePassive niedostepne (VERIFY)")
-                    return done()
-                end
-                local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
-                ctx:Poll(3000, function() return U.HasStatus(ctx.char, QT.ON) end, function()   -- V6: rzut dopiero z AT_QUICK_ON
+                -- bez przelacznika (2026-12-10): progi Szybkich sztuczek dzialaja po zuzyciu akcji (ctx:SpendAction)
+                ctx:SpendAction(d, function(how)
+                    U.SetResource(ctx.char, max)
+                    SH.Rebase(ctx.char)
+                    local cur, stt = QT.CurrentCost(ctx.char), U.HasStatus(ctx.char, QT.StatusFor(want))
+                    ctx:Check(id .. ".THRESHOLD", ("%d. uzycie od aktywacji: doplata %d"):format(i, want), cur == want and stt,
+                        ("%d + %s"):format(want, QT.StatusFor(want)), ("%s, status %s"):format(s(cur), yn(stt)), how)
+                    local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
                     ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
-                        ctx.toggled[QT.PASSIVE] = false   -- dane: przelacznik gasnie po rzucie
                         ctx:CheckAction(id .. ".NO_ACTION", "bez kosztu akcji", ctx:AP() == ap, ap, ctx:AP())
                         if max < 1 + want then
                             ctx:Skip(id .. ".TRICKS", "koszt 1 + doplata " .. want, ("pula %d < %d"):format(max, 1 + want))
@@ -689,8 +684,7 @@ T.Add("combo", {id = "C2.SHADOW", name = "Cienisty lucznik: AT_IN_SHADOW, Salwa 
         local sp = vol .. "_BloodMist"
         local d
         local function prep()
-            ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
-            U.Osi("RemoveStatus", ctx.char, QT.ON)
+            ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()   -- akcja 1: Szybkie sztuczki nieaktywne (hak prepTricks odswieza prog)
             U.Osi("RemoveStatus", ctx.char, "AT_BOW_FREE")
             DR.ForceRolls({1, 1, 1})
         end

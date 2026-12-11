@@ -39,17 +39,21 @@ for name, s in pairs(R.spells) do
     for _, v in ipairs(s.warianty or {}) do rootOfVariant[v] = name end
 end
 local VARFAM = {AT_Lacerating_Bleed = "BLEEDING", AT_Lacerating_Poison = "POISONED", AT_Lacerating_Burn = "BURNING",
-                AT_Lacerating_Bane = "BANE", AT_Volley_BloodMist = "BLEEDING", AT_Volley_Rot = "POISONED", AT_Volley_Embers = "BURNING"}
+                AT_Lacerating_Bane = "BANE", AT_Volley_BloodMist = "BLEEDING", AT_Volley_Rot = "POISONED", AT_Volley_Embers = "BURNING",
+                AT_Lacerating_Corrosion = "CORROSION", AT_Lacerating_Shock = "SHOCK", AT_Volley_Shock = "SHOCK"}
 local FAMS, FAMLV = {}, {}
-for _, f in ipairs(R.debuffFamilies or {}) do FAMS[#FAMS + 1] = f.id FAMLV[f.id] = f.poziomy end
+-- Okaleczenie (poza_prestizem): osobny znacznik, nie liczy sie do rodzin Prestizu; zostaje poza losowaniem rodzin celu
+for _, f in ipairs(R.debuffFamilies or {}) do
+    if not f.poza_prestizem then FAMS[#FAMS + 1] = f.id FAMLV[f.id] = f.poziomy end
+end
 table.sort(FAMS)
 
--- Wybory poziomu (docs: tools/at_registry.json "wybory"): A = Tempo/Showman (poz. 3, 9), B = Kurtyna/Publicznosc/Dlugi pokaz (3, 9, 13).
+-- Wybory poziomu (docs: tools/at_registry.json "wybory"): A = Tempo/Showman (poz. 3, 9), B = Publicznosc (Oklaski, odblokowuja Kurtyne) / Dlugi pokaz (3, 9).
 local CHOICE_A = {"AT_Tempo", "AT_Showman"}
-local CHOICE_B = {"AT_Curtain", "AT_Audience", "AT_LongShow"}
+local CHOICE_B = {"AT_Audience", "AT_LongShow"}
 local function choiceCounts(level)
     local a = (level >= 9 and 2) or (level >= 3 and 1) or 0
-    local b = (level >= 13 and 3) or (level >= 9 and 2) or (level >= 3 and 1) or 0
+    local b = (level >= 9 and 2) or (level >= 3 and 1) or 0
     return a, b
 end
 
@@ -149,7 +153,7 @@ local function drain()
         if c.name == "ApplyStatus" and tostring(c.args[1]):sub(-36) == hg then
             local st = tostring(c.args[2])
             if st == "AT_DETO_REFUND" then refunds = refunds + 1
-            elseif st:sub(1, 10) == "AT_LADDER_" and st ~= "AT_LADDER_EV_CRIT" then ladder[st] = (ladder[st] or 0) + 1 end
+            elseif (st:sub(1, 10) == "AT_LADDER_" and st ~= "AT_LADDER_EV_CRIT") or st == "AT_OVATION_TRICK" then ladder[st] = (ladder[st] or 0) + 1 end
         end
     end
     S.clear_calls()
@@ -291,6 +295,9 @@ function F.turn_start()
     cov.turns = cov.turns + 1
     guarded(S.turn_start)
     T.startPool = S.tricks()
+    -- Zwroty z poczatku tury (Owacja na stojaco) atrapa naklada dopiero po rozliczeniu kroku, juz po bazie podsumowania; w grze status
+    -- dziala od razu (baza je zawiera), wiec liczymy je do puli startowej, nie do "odzyskanych".
+    do local acc = TS.Acc(host) T.startGain = acc and acc.gained or 0 end
     local st = check("turn_start")
     if nextQuick(st) ~= TC.QUICK_COSTS[1] then fail("start tury: doplata Szybkich nie jest QUICK_COSTS[1]: " .. nextQuick(st)) end
     checkStartFields(st, "starcie tury")
@@ -316,7 +323,7 @@ function F.turn_end()
         if spent then
             cov.summary = cov.summary + 1
             local delta = S.tricks() - T.startPool
-            if tonumber(gained) - tonumber(spent) ~= delta then
+            if tonumber(gained) - (T.startGain or 0) - tonumber(spent) ~= delta then
                 fail(("podsumowanie tury: odzyskane %s - wydane %s != zmiana puli %d (%s)"):format(gained, spent, delta, txt))
             end
         end

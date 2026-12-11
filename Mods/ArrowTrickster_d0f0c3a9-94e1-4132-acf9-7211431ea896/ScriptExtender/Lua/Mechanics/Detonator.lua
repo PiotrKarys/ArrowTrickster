@@ -1,11 +1,13 @@
 -- OWNS: Detonator
 -- Detonator (poz. 10, AddSpells; jedna ranga). Decyzje autora (v3/v4, R12; BV2 B6/B7; 2026-12-01 po BV2):
 --   koszt 3 Tricki bez akcji, raz na ture (decyzja autora 2026-12-10, wczesniej raz na walke), zasieg 12 m, sztylet w glownej rece (dane),
---   CEL: 3 ROZNE moje rodziny z 4: Krwawienie, Zatrucie, Rozzarzenie, Zguba (Z4 2026-12-05; dowolny poziom) -> znacznik AT_DETONABLE (Lua),
---   CIOS: 2k10 za kazdy moj debuff na celu bez limitu (rodzina = 1 niezaleznie od poziomu, Zguba = 1, przewrocenie = 1; AT_DETO_D10_1..7),
+--   CEL: 3 ROZNE moje rodziny z 5 rodzin DoT: Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie (dowolny poziom) -> znacznik AT_DETONABLE (Lua).
+--        Pakiet 2 (decyzja autora 2026-12-11): Zguba i Okaleczenie NIE licza sie do progu (Z4 2026-12-05 wlaczala Zgube).
+--   CIOS: 2k10 za kazdy moj debuff na celu bez limitu (rodzina = 1 niezaleznie od poziomu, Zguba = 1, przewrocenie = 1; AT_DETO_D10_1..7;
+--         Okaleczenie poza liczeniem: rejestr rodziny_debuffow.poza_prestizem),
 --         + Moc (Mechanics/Power.lua, przed czyszczeniem) + od razu wszystkie pozostale tiki moich DoT-ow (AT_DETO_TICK_*;
---         kosci = poziom DoT-u x pozostale tury, poziom V x 4 tury = 20),
---         potem zdjecie wszystkich moich debuffow; ZABOJSTWO ciosem zwraca 3 Tricki (status AT_DETO_REFUND, okno M.KILL_MS).
+--         kosci = kosci poziomu DoT-u x pozostale tury, poziom V x 4 tury = max 20; Korozja: DOT_DICE_CORROSION),
+--         potem zdjecie moich debuffow (Zguba tez; Okaleczenie ZOSTAJE, decyzja autora 2026-12-11 (D4)); ZABOJSTWO ciosem zwraca 3 Tricki (status AT_DETO_REFUND, okno M.KILL_MS).
 -- Przebieg: AT_Detonator = sama oprawa (dane, bez teleportu). Po jego CastedSpell Lua teleportuje postac na wolny punkt
 --   M.TP_DIST od celu (FindValidPosition + TeleportToPosition, wzorzec Vanish.lua; decyzja autora 2026-12-05, wariant (a):
 --   teleport z danych ladowal za blisko celu, gra wypychala postac, atak okazyjny przerywal cios), potem rzuca
@@ -33,11 +35,16 @@ M.REFUND = "AT_DETO_REFUND"   -- zabojstwo ciosem: zwrot TRICKS_DETONATOR_REFUND
 M.KILL_MS = 3000               -- okno: KilledBy celu po ciosie
 -- Tiki DoT-ow (B7). Kosci tiku = numer poziomu (rejestr rodziny_debuffow: poziomy, dot.typ; Status_BOOST.txt AT_BLEEDING_I 1d4 ...
 -- AT_BLEEDING_V 5d4); pola funktorow nieczytelne w SE v33, zgodnosc pilnuje test S.BV2.B7.DATA w atrapie offline.
-M.TICK_FAM = {BLEEDING = "BLEED", POISONED = "POISON", BURNING = "BURN"}   -- id rodziny -> czesc nazwy AT_DETO_TICK_<X>_<n>
+M.TICK_FAM = {BLEEDING = "BLEED", POISONED = "POISON", BURNING = "BURN", CORROSION = "CORROSION", SHOCK = "SHOCK"}   -- id rodziny -> czesc nazwy AT_DETO_TICK_<X>_<n>
 M.DOTS = {}
 for _, f in ipairs(R.debuffFamilies or {}) do
     if f.dot and M.TICK_FAM[f.id] then
-        for i, s in ipairs(f.poziomy or {}) do M.DOTS[s] = {fam = M.TICK_FAM[f.id], dice = i, type = f.dot.typ} end
+        for i, s in ipairs(f.poziomy or {}) do
+            -- liczba kosci tiku: numer poziomu; Korozja (decyzja autora 5A) ma wlasna liste DOT_DICE_CORROSION (1/1/2/2/3)
+            local dice = i
+            if f.id == "CORROSION" then dice = R.balance.DOT_DICE_CORROSION[i] end
+            M.DOTS[s] = {fam = M.TICK_FAM[f.id], dice = dice, type = f.dot.typ}
+        end
     end
 end
 M.TICK_MAX = 20   -- TECH: najwiecej kosci w jednym statusie (statusy _1.._20: poziom V x 4 tury); wiecej = przyciecie + log
@@ -80,22 +87,28 @@ M.STRIKE_FALLBACK_MS = 3000     -- brak AT_DETO_HIT po tym czasie -> detonacja z
 -- Grupy liczenia: rodziny lekkie (I/II) + kazdy ciezki debuff osobno. Zbior wszystkich "moich" statusow.
 M.GROUPS = {}
 M.MINE = {}
-M.DOT_GROUPS = {}   -- rodziny z obrazeniami co ture (rejestr rodziny_debuffow.dot): Krwawa rana, Toksyna, Rozzarzenie
-M.READY_FAMILIES = {BANE = true}   -- Z4 (decyzja autora 2026-12-05): Zguba liczy sie do gotowosci obok rodzin DoT
+M.DOT_GROUPS = {}   -- rodziny z obrazeniami co ture (rejestr rodziny_debuffow.dot): Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie
+M.READY_FAMILIES = {}   -- pakiet 2 (2026-12-11): do gotowosci licza sie tylko rodziny DoT; Zguba (Z4 2026-12-05) i Okaleczenie juz nie
 M.READY_GROUPS = {}
 do
-    local inFam = {}
+    local inFam, outside = {}, {}   -- outside: statusy rodzin poza_prestizem (Okaleczenie): bez liczenia i bez zdejmowania Prestizem
     for _, f in ipairs(R.debuffFamilies or {}) do
         local g = {}
         for _, s in ipairs(f.poziomy or {}) do g[#g + 1] = s end
-        M.GROUPS[#M.GROUPS + 1] = g
-        if f.dot then M.DOT_GROUPS[#M.DOT_GROUPS + 1] = g end
-        if f.dot or M.READY_FAMILIES[f.id] then M.READY_GROUPS[#M.READY_GROUPS + 1] = g end
+        if f.poza_prestizem then
+            for _, s in ipairs(g) do outside[s] = true end
+        else
+            M.GROUPS[#M.GROUPS + 1] = g
+            if f.dot then M.DOT_GROUPS[#M.DOT_GROUPS + 1] = g end
+            if f.dot or M.READY_FAMILIES[f.id] then M.READY_GROUPS[#M.READY_GROUPS + 1] = g end
+        end
         for _, s in ipairs(g) do inFam[s] = true end
     end
     for _, s in ipairs(R.myDebuffs or {}) do
-        M.MINE[s] = true
-        if not inFam[s] then M.GROUPS[#M.GROUPS + 1] = {s} end
+        if not outside[s] then
+            M.MINE[s] = true
+            if not inFam[s] then M.GROUPS[#M.GROUPS + 1] = {s} end
+        end
     end
 end
 
@@ -111,8 +124,8 @@ function M.Count(has, groups)
     return n
 end
 
--- Czy cel jest gotowy do detonacji (v4/R12; Z4 2026-12-05): co najmniej M.MIN_DOTS roznych rodzin z M.READY_GROUPS
--- (Krwawienie, Zatrucie, Rozzarzenie, Zguba; dowolny poziom).
+-- Czy cel jest gotowy do detonacji (v4/R12; pakiet 2): co najmniej M.MIN_DOTS roznych rodzin z M.READY_GROUPS
+-- (Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie; dowolny poziom; Zguba i Okaleczenie sie nie licza).
 function M.Ready(has) return M.Count(has, M.READY_GROUPS) >= M.MIN_DOTS end
 
 -- Zwrot za zabojstwo (czyste): rec = {target, t} ostatniego ciosu strzelca, victim = guid ofiary, nowMs.
@@ -134,7 +147,7 @@ function M.PlanHit(n)
     return {count = n, dmg = n > 0 and M.DMG[math.min(n, #M.DMG)] or nil, over = n > #M.DMG}
 end
 
--- Nazwa statusu tikow (fam = BLEED/POISON/BURN, n = kosci 1..TICK_MAX).
+-- Nazwa statusu tikow (fam = BLEED/POISON/BURN/CORROSION/SHOCK, n = kosci 1..TICK_MAX).
 function M.TickStatus(fam, n) return M.TICK_FMT:format(fam, n) end
 
 -- Pozostale tury z dwoch odczytow (czyste): wspolne z kubkiem (DebuffRoll.PickTurns). Rozbieznosc = mniejsza wartosc.

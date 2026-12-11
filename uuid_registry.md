@@ -27,7 +27,7 @@ UUID deterministyczne ze skryptu rusztowania (uuid5); wszystkie nowe.
 | 9c2258d5-419f-594b-8da8-c371853cb83d | SpellList "AT Arrow Trickster L10 Detonator" (AddSpells poz. 10: AT_Detonator) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 8b37b036-f768-5a78-a943-914d5457953f | SpellList "AT Arrow Trickster L20 Grand Finale" (AddSpells poz. 20: AT_GrandFinale) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 9bc7cdb2-1dd5-5365-89c7-63875f0d39e1 | PassiveList "AT Arrow Trickster Choice A (Performance Style)" (SelectPassives: AT_Tempo,AT_Showman) | `Public/…/Lists/PassiveLists.lsx` | poz. 1-20 |
-| a9d677f5-0eb0-554a-8f20-99debc6c263f | PassiveList "AT Arrow Trickster Choice B (Stage Act)" (SelectPassives: AT_Curtain,AT_Bow,AT_Audience,AT_LongShow) | `Public/…/Lists/PassiveLists.lsx` | poz. 1-20 |
+| a9d677f5-0eb0-554a-8f20-99debc6c263f | PassiveList "AT Arrow Trickster Choice B (Stage Act)" (SelectPassives: AT_Audience,AT_LongShow) | `Public/…/Lists/PassiveLists.lsx` | poz. 1-20 |
 | 10feaa8a-d74e-5a4e-8f04-b381ddbab728 | SkillList "AT Arrow Trickster Skill List" (SelectSkills poz. 1) | `Public/…/Lists/SkillLists.lsx` | poz. 1-20 |
 | 08b92290-c3fb-52db-97e0-6e4d31657f1e | DefaultValue Abilities (Zr, Cha) | `Public/…/DefaultValues/Abilities.lsx` | poz. 1-20 |
 | dd659c1b-7d4b-591d-ab18-73a768356466 | DefaultValue Skills | `Public/…/DefaultValues/Skills.lsx` | poz. 1-20 |

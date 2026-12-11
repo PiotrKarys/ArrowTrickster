@@ -330,16 +330,6 @@
       ]
     },
     {
-      "uchwyt": "h3d090bf3g8816g5970g9e17g13c1a666bc9d",
-      "opis": "Kurtyna: start jak po wydaniu N trikow",
-      "en": [
-        "spent {CURTAIN_START_TRICKS} Tricks"
-      ],
-      "pl": [
-        "wydał {CURTAIN_START_TRICKS} triki"
-      ]
-    },
-    {
       "uchwyt": "h62496e16g0088g561agb014g47a94d7a0bbe",
       "opis": "Mistrzostwo I: Gwozdz programu II/I + kara; Przetasowanie (Ukłon) promien/kosc/czas",
       "en": [
@@ -492,6 +482,148 @@
       ],
       "pl": [
         "+{TRICKS_DETONATOR_REFUND} triki"
+      ]
+    },
+    {
+      "uchwyt": "h90f7d498gbd87g4821ga44cgdd1e786f212b",
+      "opis": "Korozja I: kara KP (CORROSION_AC_PENALTY) i kubek",
+      "en": [
+        "has -{CORROSION_AC_PENALTY.1} Armour Class",
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "ma -{CORROSION_AC_PENALTY.1} do Klasy Pancerza",
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hee550710g77a4g4f78g839fg33fc63d95ba7",
+      "opis": "Korozja II: kara KP (CORROSION_AC_PENALTY) i kubek",
+      "en": [
+        "has -{CORROSION_AC_PENALTY.2} Armour Class",
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "ma -{CORROSION_AC_PENALTY.2} do Klasy Pancerza",
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hb18327a0gfb40g4cdega0e1g33cc29d238af",
+      "opis": "Korozja III: kara KP (CORROSION_AC_PENALTY) i kubek",
+      "en": [
+        "has -{CORROSION_AC_PENALTY.3} Armour Class",
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "ma -{CORROSION_AC_PENALTY.3} do Klasy Pancerza",
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hbef0d516g2965g402ag9066g740b626828ac",
+      "opis": "Korozja IV: kara KP (CORROSION_AC_PENALTY) i kubek",
+      "en": [
+        "has -{CORROSION_AC_PENALTY.4} Armour Class",
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "ma -{CORROSION_AC_PENALTY.4} do Klasy Pancerza",
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h153cd901g6883g4aa4gacc4g2ce50a1da3c9",
+      "opis": "Korozja V: kara KP (CORROSION_AC_PENALTY) i kubek",
+      "en": [
+        "has -{CORROSION_AC_PENALTY.5} Armour Class",
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "ma -{CORROSION_AC_PENALTY.5} do Klasy Pancerza",
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "h85923233g32fdg4957g9696g2eb52c8bbe9f",
+      "opis": "Porazenie I: kubek",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "hfcd04cfcg483cg4495g8b71gea9d500cd18d",
+      "opis": "Porazenie II: kubek",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "he8859883g0474g4cddg927cg6dbc826507e0",
+      "opis": "Porazenie III: kubek",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h5f2c3e8bgcb3cg4cb9g8992gafb95dcde17c",
+      "opis": "Porazenie IV: kubek",
+      "en": [
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+      ],
+      "pl": [
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+      ]
+    },
+    {
+      "uchwyt": "h9bfa6f28gd94dg4a72g95c5g1d5331895e32",
+      "opis": "Porazenie V: kubek",
+      "en": [
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "h96017f26gc389g41d4gb48cg15c0522751d9",
+      "opis": "Okaleczenie: mnoznik ruchu i maks. tur kubka",
+      "en": [
+        "reduced to {MAIMED_SLOW_PERCENT}%",
+        "up to {CUP_MAX_TURNS}."
+      ],
+      "pl": [
+        "spada do {MAIMED_SLOW_PERCENT}%",
+        "maksymalnie do {CUP_MAX_TURNS}."
+      ]
+    },
+    {
+      "uchwyt": "h6a2afa4ege6a4g420aga457g8ec1aae371f5",
+      "opis": "Rozdanie: Porazenie - tury utrudnienia po porazce rzutu",
+      "en": [
+        "Attack Rolls for {SHOCK_DISADV_TURNS} turn"
+      ],
+      "pl": [
+        "testach ataku na {SHOCK_DISADV_TURNS} turę"
+      ]
+    },
+    {
+      "uchwyt": "h4cdef715gb3b6g4b20g846fg09937cf34f41",
+      "opis": "Deszcz sztuczek: Porazenie - tury utrudnienia po porazce rzutu",
+      "en": [
+        "Attack Rolls for {SHOCK_DISADV_TURNS} turn"
+      ],
+      "pl": [
+        "testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     }
   ],

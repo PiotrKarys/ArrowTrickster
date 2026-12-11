@@ -1,6 +1,6 @@
 # Stan projektu Arrow Trickster — budowa od zera
 
-Stan źródeł: 2026-12-10, gałąź `port/p4-p11` (z `main`, tag `v2.1-dziala`).
+Stan źródeł: 2026-12-11, gałąź `update/nowe-doty` (wcześniej `port/p4-p11`) (z `main`, tag `v2.1-dziala`).
 Dokument należy aktualizować po każdej większej zmianie projektu.
 
 ## Stan bieżący
@@ -23,7 +23,8 @@ Stan buildu: sekcja „Build i wydanie” niżej.
   - Prestiż: raz na turę, zwrot za zabójstwo raz na rundę, teleport za plecy celu względem kierunku, w który patrzy cel, ok. 2 m (2026-12-10, po teście);
   - Wielki finał: bis (darmowy Prestiż);
   - podsumowanie tury w dzienniku walki (build testowy);
-  - scenariusze tur offline.
+  - scenariusze tur offline;
+  - 2026-12-11: decyzje D1–D9 wariant A zatwierdzone; poz. 6: vanillowa `FastHands` (Szybkie dłonie, druga akcja dodatkowa; wyjątek `VANILLA_PASSIVES_OK` w `check_mod`); zapasowy rzut Porażenia w Lua `Mechanics/ShockFallback.lua` (domyślnie wyłączony, `!at_shock fallback on|off|status`).
   Szczegóły: [`decyzje_i_zmiany.md`](../decyzje_i_zmiany.md).
 - Model balansu: [`BALANS_v7.md`](./BALANS_v7.md) liczony na kodzie moda (`tools/balance_v7.py`); wartości bezwzględne do potwierdzenia po teście obrażeń w grze. Stary raport v6 w archiwum.
 
@@ -41,11 +42,11 @@ Stan buildu: sekcja „Build i wydanie” niżej.
 
 Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 
-| Poziom | Gdzie | Uruchomienie | Oczekiwany wynik (2026-12-10, poz. 20) |
+| Poziom | Gdzie | Uruchomienie | Oczekiwany wynik (2026-12-11, poz. 20) |
 |---|---|---|---|
-| `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1326, FAIL 0, SKIP 2 |
-| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1249, FAIL 0, SKIP 3 |
-| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (7 scenariuszy: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty, regresja zwrotu raz na rundę + 2 starsze symulacje `sim_*.lua`; `--baseline` porównuje z `scenariusze/wzorce.json`) | 9 PASS, 0 różnic |
+| `static` | offline (atrapa BG3SE) i w grze | `python -P tools/offline/run_tests.py static`; w grze `!at_test static` | PASS 1520, FAIL 0, SKIP 2 (poz. 5, 6, 13, 20: te same liczby) |
+| `state` | offline i w grze | `python -P tools/offline/run_tests.py state`; w grze `!at_test state` (przez most z `--safe`) | PASS 1316, FAIL 0, SKIP 3 (poz. 5, 6, 13, 20: te same liczby; w tym 14 sprawdzeń `ST.SHOCKFB` wersji zapasowej rzutu Porażenia) |
+| scenariusze tur | offline | `python -P tools/offline/run_scenarios.py` (10 scenariuszy, w tym koszty wariantów Porażenia: Szybkie sztuczki, Prestiż, Wielki finał z bisem, Tempo, podsumowanie tury, powtórka i dopłaty, regresja zwrotu raz na rundę + 2 starsze symulacje `sim_*.lua`; `--baseline` porównuje z `scenariusze/wzorce.json`) | 12 PASS (w tym `sim_*`), 0 różnic; fuzz `--n 400 --seed 1`: 0 FAIL |
 | losowe tury | offline | `python -P tools/offline/run_fuzz.py --n 2000 --seed 1`; `--mutants` | 0 FAIL; mutanty 4/4 zabite |
 | `live`, `combo` | tylko w grze, z manekinami | `!at_test live` / `combo` (przez most z `--safe`, po potwierdzeniu autora) | brak aktualnego przebiegu |
 

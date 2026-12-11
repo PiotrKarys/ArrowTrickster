@@ -29,7 +29,10 @@ local OSIRIS = {
     EnteredCombat = 2,               -- (character, combatGuid): Gustav Act1a_Camp.txt:1461 (Tempo: 1. tura walki)
     LeftCombat = 2,                  -- (character, combatGuid): Gustav Act1_CHA_Chapel.txt:2158 (Tempo: czyszczenie stanu; Tarcza: koniec walki postaci)
     -- pakiet 1 (licznik tury, Mechanics/TurnCounter.lua):
-    StatusRemoved = 4,               -- (object, status, causee, storyActionID): Gustav Act1a_Camp.txt:1766 (wygasniecie AT_ECHO_OWNER, AT_QUICK_ON)
+    StatusRemoved = 4,               -- (object, status, causee, storyActionID): Gustav Act1a_Camp.txt:1766 (zdjecie statusow AT_: Detonator, DebuffRoll, Power, Audience)
+    -- krok 11 (odzysk Tricka przy odpornosci): (character, status, causee, storyActionID): Gustav Act2_SCL_ShadowCurse.txt:945. Jeszcze bez sluchacza;
+    -- w dispatch brak handlerow = nic nie robi. VERIFY (proba techniczna autora): czy przychodzi dla statusu z AT_ przy odpornosci celu.
+    StatusAttemptFailed = 4,
     KilledBy = 4,                    -- (victim, attackOwner, attacker, storyActionID): Gustav Act1_CRA_Escape_Mindflayer.txt:136 (drabinka: zabojstwo)
     -- !at_clog (Tests/CombatLog.lua): (defender, attackerOwner, attacker, damageType, damageAmount, damageCause, storyActionID)
     AttackedBy = 7,                  -- Gustav Act1a_FOR_Courier.txt:54; nie lapie obrazen ze statusow (pomiar HP w CombatLog)

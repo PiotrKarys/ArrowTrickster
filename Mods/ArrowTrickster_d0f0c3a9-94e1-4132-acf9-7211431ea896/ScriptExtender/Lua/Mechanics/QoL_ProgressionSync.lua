@@ -2,7 +2,7 @@
 -- !at_sync: SUCHY PRZEBIEG (decyzja autora D7): porownanie pasywek i spelli AT_ postaci z progresja dla jej poziomu klasy
 -- (Core/ProgressionData.lua, generowane z Progressions.lsx). Nic nie dodaje i nic nie zdejmuje (save'ow z AT brak; bez "apply").
 -- Wybory SelectPassives (rejestr: choices A/B) nie sa w ProgressionData: pasywki z list wyboru sa dozwolone, raport liczy, ile
--- wybrano wzgledem oczekiwanej liczby (A: 1 od 3, 2 od 9; B: 1 od 3, 2 od 9, 3 od 13).
+-- wybrano wzgledem oczekiwanej liczby (A: 1 od 3, 2 od 9; B: 1 od 3, 2 od 9).
 -- Rangi: spell z polem rejestru "zastepuje" wypiera nizsza range (zdejmuje gra: PassivesRemoved), Lua tylko raportuje.
 local C = Ext.Require("Core/Constants.lua")
 local Log = Ext.Require("Core/Log.lua")

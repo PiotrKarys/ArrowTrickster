@@ -43,12 +43,14 @@ local function firstLevels()
     return lv
 end
 
+-- decyzja autora 2026-12-11: akcja dodatkowa 1:1 jak u Zlodzieja (vanillowa pasywka FastHands, poz. 6); stat gry, nie moda (offline brak w Ext.Stats)
+local VANILLA_PASSIVES = {FastHands = true}
 T.Add("static", {id = "S.PROG.EXISTS", name = "nazwy z progresji istnieja w Ext.Stats", layer = "DATA", run = function(ctx, done)
     local seen = {}
     for lvl, row in pairs(P.levels) do
         for _, list in ipairs({row.passivesAdded, row.passivesRemoved, row.spells}) do
             for _, n in ipairs(list) do
-                if not seen[n] then
+                if not seen[n] and not VANILLA_PASSIVES[n] then
                     seen[n] = true
                     ctx:Check("S.PROG.EXISTS." .. n, n .. " (poz. " .. lvl .. ")", Ext.Stats.Get(n) ~= nil, "istnieje", Ext.Stats.Get(n) and "istnieje" or "brak")
                 end

@@ -1,6 +1,7 @@
 -- Wspolne funkcje. Zero wywolan Osi.* przy ladowaniu pliku (tylko wewnatrz funkcji).
 local C = Ext.Require("Core/Constants.lua")
 local Log = Ext.Require("Core/Log.lua")
+local R = Ext.Require("Core/Registry.lua")
 local U = {}
 
 -- ---------------------------------------------------------------- ogolne
@@ -40,6 +41,22 @@ end
 -- (bez prefiksu typu Projectile_/Target_ jak w vanilli), np. AT_Lacerating_Bleed, AT_Split_Hop, AT_Echo_Return.
 function U.IsATName(name)
     return type(name) == "string" and name:sub(1, 3) == "AT_"
+end
+
+-- Koszt skilla w Trikach z rejestru (Core/Registry.lua): wariant z wlasnym kosztem (R.variantTricks, rejestr koszt_wariantow:
+-- Rozdanie z Porazeniem, Deszcz sztuczek z Porazeniem) albo koszt skilla/kontenera, do ktorego nalezy wariant. Nieznany = 0.
+function U.TricksCost(name)
+    name = tostring(name)
+    local own = (R.variantTricks or {})[name]
+    if own ~= nil then return own end
+    local sp = (R.spells or {})[name]
+    if sp then return sp.koszt_trikow or 0 end
+    for _, parent in pairs(R.spells or {}) do
+        for _, v in ipairs(parent.warianty or {}) do
+            if v == name then return parent.koszt_trikow or 0 end
+        end
+    end
+    return 0
 end
 
 -- ---------------------------------------------------------------- klasa

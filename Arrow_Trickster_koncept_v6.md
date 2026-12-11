@@ -42,15 +42,15 @@ Poziomy podano według bieżącej progresji i źródeł. Gwóźdź programu oraz
 
 | Zdolność | Poziom | Działanie i koszt |
 |---|---:|---|
-| **Rozdanie** | 1 | Akcja, `COST_LACERATING` (1) Trick. Wybiera jeden z czterech wariantów: Krwawienie, Zatrucie, Rozżarzenie albo Zgubę. Rzut na nałożenie efektu to dwa k20, zachowywany jest wyższy wynik; próg sukcesu `K20_DEBUFF_DC` (7). |
-| **Deszcz sztuczek** | 2 | Akcja, `COST_VOLLEY` (2) Tricki. Wskazuje obszar (promień `VOLLEY_AREA_RADIUS` (3) m) i zestaw dwóch efektów. Każdy cel otrzymuje łącznie `VOLLEY_SHOTS_MIN` (2) albo `VOLLEY_SHOTS_MAX` (3) strzały; dodatkowe strzały mają osobne rzuty na trafienie. |
+| **Rozdanie** | 1 | Akcja, `COST_LACERATING` (1) Trick; wariant Porażenie kosztuje `COST_LACERATING_SHOCK` (2). Wybiera jeden z sześciu wariantów: Krwawienie, Zatrucie, Rozżarzenie, Korozję, Porażenie albo Zgubę. Rzut na nałożenie efektu to dwa k20, zachowywany jest wyższy wynik; próg sukcesu `K20_DEBUFF_DC` (7). |
+| **Deszcz sztuczek** | 2 | Akcja, `COST_VOLLEY` (2) Tricki. Wskazuje obszar (promień `VOLLEY_AREA_RADIUS` (3) m) i zestaw dwóch efektów. Wariant Porażenie (samo Porażenie zamiast pary) kosztuje `COST_VOLLEY_SHOCK` (3) Tricki. Każdy cel otrzymuje łącznie `VOLLEY_SHOTS_MIN` (2) albo `VOLLEY_SHOTS_MAX` (3) strzały; dodatkowe strzały mają osobne rzuty na trafienie. |
 | **Mignięcie** | 2 | Pierwsze użycie w turze kosztuje akcję dodatkową. Następne użycia w tej turze kosztują `STEP_EXTRA_COST` (2) Tricki, a w cieniu o `SHADOW_DISCOUNT` (1) mniej. Licznik zeruje się co turę. |
 | **Ukłon** | 3, przez Bis (Numer sceniczny) | Akcja dodatkowa, raz na walkę. Następna zdolność może nie zużyć akcji ani Tricków. Prestiż jest wyłączony z tego efektu. |
 | **Seria** | 4 | Akcja i `COST_SPLIT` (1) Trick za strzał początkowy. Trafienia mogą uruchamiać łańcuch do pięciu celów w promieniu `SPLIT_HOP_RADIUS` (9) m. Dopłaty za cele 1–5: `SPLIT_HOP_COSTS` (0/1/2/2/0); pudło kończy łańcuch. Przeniesienie efektu z pierwszego celu na odbicie wymaga rzutu k20 od `K20_SPLIT_CARRY_DC` (10). |
 | **Gwóźdź programu** | 5, ulepszenia na 7 i 11 | Akcja, `COST_AIMED` (2) Tricki i `COST_AIMED_MOVEMENT` (3) m ruchu; raz na turę. Zadaje obrażenia główną bronią dystansową z premią zależną od rangi. Ranga I i II unieruchamiają strzelca po użyciu; ranga III zamiast tego ogranicza ruch. |
 | **Przetasowanie** | 5, ulepszenia na 7 i 11 | Akcja dodatkowa, raz na turę; odnawia co najmniej 1 Trick, zależnie od modyfikatora Charyzmy. Ranga II wzmacnia testy ataku pobliskich sojuszników; ranga III sprawia, że następna zdolność w tej turze nie jest traktowana jako powtórzenie w Rytmie. |
 | **Przebicie** | 8 | Akcja, `COST_PIERCING` (2) Tricki. Atakuje wrogów w linii i zadaje obrażenia bronią dystansową. Rzut obronny na Siłę chroni przed efektami; przy niepowodzeniu cel zostaje powalony i może otrzymać losowy lekki efekt po osobnym rzucie k20 od `K20_PIERCING_DC` (10). |
-| **Prestiż** | 10 | Raz na turę, `COST_DETONATOR` (3) Tricki, bez kosztu akcji. Wymaga co najmniej `DETONATOR_MIN_DEBUFFS` (3) różnych efektów z rodzin Krwawienia, Zatrucia, Rozżarzenia i Zguby oraz sztyletu w głównej ręce. Lua teleportuje postać za plecy celu (po drugiej stronie niż postać; od 2026-12-10, wcześniej między celem a postacią) i uruchamia cios. Zadaje obrażenia za liczone efekty (`DETONATOR_DICE_PER_DEBUFF` (2) k`DETONATOR_DIE` (10) za rodzinę), Atut i pozostałe tiki własnych obrażeń okresowych, po czym usuwa własne efekty z celu. Zabicie ciosem zwraca `TRICKS_DETONATOR_REFUND` (3) Tricki, najwyżej raz na rundę. |
+| **Prestiż** | 10 | Raz na turę, `COST_DETONATOR` (3) Tricki, bez kosztu akcji. Wymaga co najmniej `DETONATOR_MIN_DEBUFFS` (3) różnych efektów z pięciu rodzin obrażeń okresowych (Krwawienie, Zatrucie, Rozżarzenie, Korozja, Porażenie; Zguba i Okaleczenie się nie liczą) oraz sztyletu w głównej ręce. Lua teleportuje postać za plecy celu (po drugiej stronie niż postać; od 2026-12-10, wcześniej między celem a postacią) i uruchamia cios. Zadaje obrażenia za liczone efekty (`DETONATOR_DICE_PER_DEBUFF` (2) k`DETONATOR_DIE` (10) za rodzinę), Atut i pozostałe tiki własnych obrażeń okresowych, po czym usuwa własne efekty z celu (Zguba tak, Okaleczenie zostaje). Zabicie ciosem zwraca `TRICKS_DETONATOR_REFUND` (3) Tricki, najwyżej raz na rundę. |
 
 ## 4. Cechy pasywne i wybory
 
@@ -59,13 +59,13 @@ Poziomy podano według bieżącej progresji i źródeł. Gwóźdź programu oraz
   - **As w rękawie** oznacza cel po chybieniu zdolnością. Następny atak w ten cel ma ułatwienie; trafienie celu z własnym efektem może zwrócić `TRICKS_ACE_REFUND` (1) Trick.
 - **Odskok (poziom 1):** działa jak cecha łotrzyka; udany rzut obronny na Zręczność przeciw efektowi, który normalnie zadaje połowę obrażeń, neguje je całkowicie.
 - **Mistrz ceremonii (poziom 3, `AT_ShieldOfTricks`, w kodzie: Tarcza):** każdy wydany w walce Trick daje tymczasowe PW równe co najmniej `SHIELD_MIN_THP_PER_TRICK` (1) i zasadniczo modyfikatorom Zręczności plus Charyzmy; limit to `SHIELD_CAP_PER_LEVEL` (3) × poziom klasy.
-- **Numer sceniczny (poziomy 3, 9 i 13):** na każdym poziomie wybierana jest jedna jeszcze niewybrana cecha z listy:
-  - **Podniesienie kurtyny:** na początku walki daje Tarczę jak za `CURTAIN_START_TRICKS` (2) wydane Tricki; limit Tarczy rośnie do `CURTAIN_CAP_PER_LEVEL` (4) × poziom klasy.
-  - **Oklaski:** zabójstwo celu z własnym efektem zwraca `TRICKS_AUDIENCE_REFUND` (1) Trick raz na rundę.
+- **Numer sceniczny (poziomy 3 i 9; od 2026-12-11 dwie opcje, bez wyboru na 13):** na każdym z tych poziomów wybierana jest jedna jeszcze niewybrana cecha z listy, więc od poziomu 9 gracz ma obie:
+  - **Oklaski:** zabójstwo celu z własnym efektem zwraca `TRICKS_AUDIENCE_REFUND` (1) Trick raz na rundę. Odblokowują też aktywną zdolność **Podniesienie kurtyny** (`AT_Curtain_Active`; decyzja autora 2026-12-10, źródło zmienione 2026-12-11; osobnej pasywki Kurtyny nie ma): za `COST_CURTAIN` (2) Tricki, bez akcji, raz na walkę; daje `CURTAIN_ACTIVE_PER_LEVEL` (2) × poziom klasy tymczasowego PW poza limitem Tarczy. Tricki wydane na Kurtynę zasilają Tarczę jak każde wydane (w jej limicie); Kurtyna nie wymaga Tarczy; neutralna dla Rytmu.
   - **Bis:** udane nałożenie własnego efektu zwiększa jego czas o `CUP_ADD_TURNS_BIS` (2) tury zamiast `CUP_ADD_TURNS` (1); odblokowuje Ukłon.
 - **Mistrzostwo trików I/II/III (poziomy 5/7/11):** widoczne pasywki, które kolejno zastępują poprzedni stopień i odblokowują/ulepszają Gwóźdź programu oraz Przetasowanie. To jedyne rangi zdolności.
+- **Szybkie dłonie (poziom 6, `FastHands`, vanilla Złodzieja 1:1; decyzja autora 2026-12-11):** druga akcja dodatkowa na turę (`ActionResource(BonusActionPoint,1,0)`), bez własnej pasywki AT_*. Dodana wprost w `PassivesAdded` poziomu 6; wyjątek w `tools/check_mod.py` (`VANILLA_PASSIVES_OK`). Balans do przeliczenia po testach w grze.
 - **Zgaszone światło (poziom 7, `AT_ShadowArcher`):** widzenie w ciemności oraz zniżka kosztu zdolności w zasłonięciu.
-- **Owacja na stojąco (poziom 8):** zwroty akcji, akcji dodatkowej lub Tricka z kwalifikujących się zdarzeń, takich jak krytyk, zabójstwo i czwarta różna zdolność; każdy szczebel i źródło ma ograniczenia na turę.
+- **Owacja na stojąco (poziom 8):** zwroty akcji, akcji dodatkowej lub Tricka z kwalifikujących się zdarzeń, takich jak krytyk, zabójstwo i czwarta różna zdolność; każdy szczebel i źródło ma ograniczenia na turę. Zwrot Tricka z samej Owacji (początek następnej tury po turze z 0 Tricków) nakłada własny status `AT_OVATION_TRICK`, widoczny w dzienniku walki jako Owacja na stojąco; to kopia statusu szczebla `AT_LADDER_TRICK`.
 - **Odwrócenie uwagi (poziom 10, `AT_Sentinel`, w kodzie: Strażnik):** przełączana postawa ochrony sojuszników. Może przechwycić dwa ataki w walce: koszty kolejnych przechwyceń `SENTINEL_COSTS` (2/4); nie zadaje obrażeń i usuwa własne efekty z atakującego. Nie chroni samego łucznika.
 - **Sokole oko (poziom 12):** ataki klasy trafiają krytycznie przy wyniku 19 lub 20.
 - **Wyparowanie (poziom 14, `AT_VanishingArcher`):** raz na walkę reakcja kosztująca reakcję i `COST_VANISH` (1) Trick po otrzymaniu obrażeń od wroga; nakłada niewidzialność i teleportuje postać od atakującego.
@@ -76,7 +76,7 @@ Atuty są dostępne na poziomach 4, 8, 12 i 16. Poziom 19 nie dodaje obecnie now
 
 ## 5. Efekty i formuły obrażeń
 
-- Własne rodziny efektów: Krwawienie, Zatrucie i Rozżarzenie mają stopnie I–V; Zguba ma stopnie I–II. Ponowne nakładanie rozwija tzw. kubek efektu: +`CUP_ADD_TURNS` (1) tura za nałożenie, przy `CUP_LEVEL_UP_TURNS` (5) turach stopień w górę i czas `CUP_RESET_TURNS` (2), na najwyższym stopniu maks. `CUP_MAX_TURNS` (4) tury. Bis zwiększa czas pojedynczego nałożenia.
+- Własne rodziny efektów: Krwawienie, Zatrucie, Rozżarzenie, Korozja (obrażenia kwasem co turę: `DOT_DICE_CORROSION` kości k`DOT_DIE_CORROSION` (4) i spadek KP o `CORROSION_AC_PENALTY` wg stopnia) i Porażenie (obrażenia błyskawicą, k`DOT_DIE_SHOCK` (6) na stopień) mają stopnie I–V; Zguba ma stopnie I–II; Okaleczenie ma jeden stopień (ruch zmniejszony do `MAIMED_SLOW_PERCENT` (50)%, czas z kubka, bez rzutu k20; nakładają je trafienie Gwoździa programu i nieudany rzut obronny celu przy Przebiciu; nie liczy się do Prestiżu i nie jest przenoszone przez Serię). Porażenie: po nałożeniu cel rzuca obronny na Kondycję (ST `SHOCK_SAVE_DC_BASE` (8) + biegłość + modyfikator Charyzmy strzelca), przy porażce traci broń z głównej ręki, a bez broni ma utrudnienie ataków na `SHOCK_DISADV_TURNS` (1) turę; przy Deszczu sztuczek i Serii jeden rzut na cel na użycie. Ponowne nakładanie rozwija tzw. kubek efektu: +`CUP_ADD_TURNS` (1) tura za nałożenie, przy `CUP_LEVEL_UP_TURNS` (5) turach stopień w górę i czas `CUP_RESET_TURNS` (2), na najwyższym stopniu maks. `CUP_MAX_TURNS` (4) tury. Bis zwiększa czas pojedynczego nałożenia.
 - Rozdanie wykonuje rzut 2×k20 z ułatwieniem, próg `K20_DEBUFF_DC` (7). Dodatkowe nałożenia używają k20 bez ułatwienia: Deszcz sztuczek `K20_VOLLEY_DC` (10), Seria `K20_SPLIT_CARRY_DC` (10), Przebicie `K20_PIERCING_DC` (10).
 - Rozdanie, Gwóźdź programu, pierwszy cel Serii, Przebicie i pierwsza strzała Deszczu sztuczek używają obrażeń oraz typu obrażeń głównej broni dystansowej. Gwóźdź nie dodaje Zręczności drugi raz.
 - Dodatkowe strzały Deszczu sztuczek i odbicia Serii mają osobne stałe formuły obrażeń. Prestiż rozlicza osobno cios sztyletem, Atut i pozostałe tiki efektów okresowych.
@@ -117,11 +117,12 @@ Nazwy PL i EN z `DisplayName` w loca moda (stan 2026-12-10). W tekstach dla grac
 | Tarcza, Tarcza ze sztuczek | Mistrz ceremonii | Master of Ceremonies | `AT_ShieldOfTricks` |
 | Showman | Rytm | Rhythm | `AT_Showman` |
 | Tempo | Tempo | Tempo | `AT_Tempo` |
-| Kurtyna | Podniesienie kurtyny | Curtain Call | `AT_Curtain` |
+| Kurtyna (zdolność odblokowana przez Oklaski) | Podniesienie kurtyny | Curtain Call | `AT_Curtain_Active` |
 | Publiczność, Audience | Oklaski | Applause | `AT_Audience` |
 | LongShow | Bis | Encore | `AT_LongShow` |
 | Wybór A / Wybór sceniczny B | Styl występu / Numer sceniczny | — | `AT_PerformanceStyle` / `AT_StageAct` |
 | Cienisty łucznik, ShadowArcher | Zgaszone światło | Lights Out | `AT_ShadowArcher` |
+| FastHands (pasywka vanilla Złodzieja) | Szybkie dłonie | Fast Hands | `FastHands` |
 | Drabinka, Ladder | Owacja na stojąco | Standing Ovation | `AT_Ladder` |
 | Strażnik mroku, Sentinel | Odwrócenie uwagi | Misdirection | `AT_Sentinel`, `AT_Interrupt_Sentinel` |
 | Fabled Huntress | Sokole oko | Hawkeye | `AT_FabledHuntress` |

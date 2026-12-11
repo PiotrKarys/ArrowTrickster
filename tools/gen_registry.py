@@ -12,7 +12,8 @@ Makra w tools/stats_src/*.txt (tylko w wartosciach data "..."):
   {{VAL:KLUCZ}}          wartosc z tools/balans.json "wartosci"   (formuly obrazen, liczby balansu)
   {{IDX:KLUCZ:N}}        element N (od 1) listy z balans.json
   {{SUM:KLUCZ:N}}        suma pierwszych N elementow listy (progi Serii z SPLIT_HOP_COSTS)
-  {{COST:SPELL}}         pole koszt spella/przerwania z at_registry.json (po rozwinieciu {{VAL:COST_*}})
+  {{COST:SPELL}}         pole koszt spella/przerwania z at_registry.json (po rozwinieciu {{VAL:COST_*}}); dla wariantu kontenera:
+                         wlasny koszt z pola koszt_wariantow, a bez wpisu koszt kontenera (pakiet 2, decyzja autora 7A)
 Pole koszt w at_registry.json tez moze zawierac {{VAL:}}/{{IDX:}} (rozwijane przy wczytaniu, przed listami).
 Z tools/balans.json idzie tez TRICKS_PER_LEVEL -> ActionResource(AT_Tricks,N,0) w Progressions.lsx i ProgressionDescriptions.lsx,
 liczby w 9 opisach loca EN/PL, HP_BASE/HP_PER_LEVEL -> ClassDescriptions.lsx, *_BY_LEVEL -> Levelmaps/LevelMapValues.lsx,
@@ -61,6 +62,11 @@ def load_registry():
         for s in reg.get(section, []):
             if isinstance(s.get('koszt'), str) and '{{' in s['koszt']:
                 s['koszt'] = expand(s['koszt'], {}, f'at_registry.json {s["name"]}.koszt', errors, reg['_balans'])
+            for v, c in (s.get('koszt_wariantow') or {}).items():
+                if v not in (s.get('warianty') or []):
+                    errors.append(f'at_registry.json {s["name"]}.koszt_wariantow: {v} nie jest wariantem')
+                elif isinstance(c, str) and '{{' in c:
+                    s['koszt_wariantow'][v] = expand(c, {}, f'at_registry.json {s["name"]}.koszt_wariantow.{v}', errors, reg['_balans'])
     if errors:
         raise ValueError('; '.join(errors))
     return reg
@@ -85,19 +91,21 @@ BALANCE_INTS = {
     'TRICKS_BASIC_ATTACK_GAIN': (0, None), 'TRICKS_ACE_REFUND': (0, None),
     'TRICKS_AUDIENCE_REFUND': (0, None), 'TRICKS_LADDER_REFUND': (0, None), 'TRICKS_DETONATOR_REFUND': (0, None),
     'SHIELD_MIN_THP_PER_TRICK': (1, None), 'SHIELD_CAP_PER_LEVEL': (1, None),
-    'CURTAIN_CAP_PER_LEVEL': (1, None), 'CURTAIN_START_TRICKS': (1, None),
+    'CURTAIN_ACTIVE_PER_LEVEL': (1, None),
     'K20_DEBUFF_DC': (1, 20), 'K20_PIERCING_DC': (1, 20), 'K20_VOLLEY_DC': (1, 20), 'K20_SPLIT_CARRY_DC': (1, 20),
     'CUP_ADD_TURNS': (1, None), 'CUP_ADD_TURNS_BIS': (1, None), 'CUP_LEVEL_UP_TURNS': (1, None),
     'CUP_RESET_TURNS': (1, None), 'CUP_MAX_TURNS': (1, None),
     'COST_LACERATING': (0, None), 'COST_SPLIT': (0, None), 'COST_VOLLEY': (0, None), 'COST_PIERCING': (0, None),
-    'COST_AIMED': (0, None), 'COST_AIMED_MOVEMENT': (0, None), 'COST_DETONATOR': (0, None), 'COST_VANISH': (0, None),
+    'COST_LACERATING_SHOCK': (1, 3), 'COST_VOLLEY_SHOCK': (1, 3),
+    'COST_AIMED': (0, None), 'COST_AIMED_MOVEMENT': (0, None), 'COST_DETONATOR': (0, None), 'COST_VANISH': (0, None), 'COST_CURTAIN': (0, None),
     'FINALE_FREE_USES': (0, None), 'STEP_EXTRA_COST': (0, None), 'SHADOW_DISCOUNT': (0, None),
     'DETONATOR_MIN_DEBUFFS': (1, None),
     'SPLIT_HOP_RADIUS': (1, None), 'VOLLEY_AREA_RADIUS': (1, None), 'UMBRAL_STEP_RANGE': (1, None),
     'SENTINEL_RANGE': (1, None), 'DETONATOR_RANGE': (1, None), 'PIERCING_RANGE': (1, None),
     'SLEIGHT_CHEER_RADIUS': (1, None), 'GRAND_SHOW_AURA_RADIUS': (1, None), 'VANISH_TELEPORT_DIST': (1, None),
-    'DOT_DIE': (2, None), 'BANE_I_DIE': (2, None), 'BANE_II_DIE': (2, None), 'DETONATOR_DIE': (2, None),
+    'DOT_DIE': (2, None), 'DOT_DIE_CORROSION': (2, None), 'DOT_DIE_SHOCK': (2, None), 'BANE_I_DIE': (2, None), 'BANE_II_DIE': (2, None), 'DETONATOR_DIE': (2, None),
     'DETONATOR_DICE_PER_DEBUFF': (1, None), 'SLEIGHT_CHEER_DIE': (2, None), 'SLEIGHT_CHEER_TURNS': (1, None),
+    'SHOCK_SAVE_DC_BASE': (0, None), 'SHOCK_DISADV_TURNS': (1, None), 'MAIMED_SLOW_PERCENT': (1, 99),
     'ACE_MARK_TURNS': (1, None), 'AIMED_I_ATTACK_PENALTY': (None, 0), 'AIMED_SLOW_PERCENT': (0, 100),
     'GRAND_SHOW_ALLY_ATTACK': (0, None), 'PIERCING_SAVE_DC_BASE': (0, None),
     'VOLLEY_SHOTS_MIN': (1, None), 'VOLLEY_SHOTS_MAX': (1, None), 'SHOW_FINALE_AT': (1, None),
@@ -107,7 +115,11 @@ BALANCE_INTS = {
 BALANCE_INT_LISTS = {
     'SPLIT_HOP_COSTS': (None, 0, False), 'SENTINEL_COSTS': (2, 0, True), 'QUICK_COSTS': (4, 1, True),
     'FINALE_COSTS': (3, 1, True), 'SKILL_BONUS_BY_LEVEL': (20, 0, False),
+    # pakiet 2: Korozja po 5 poziomach, wartosci >= 1, niemalejace (kosci DoT-u i kara KP rosna z poziomem)
+    'DOT_DICE_CORROSION': (5, 1, 'nondecreasing'), 'CORROSION_AC_PENALTY': (5, 1, 'nondecreasing'),
 }
+# Kosci DoT-ow: tylko prawdziwe kosci gry (k4/k6/k8/k10/k12)
+BALANCE_DOT_DICE = ('DOT_DIE', 'DOT_DIE_CORROSION', 'DOT_DIE_SHOCK')
 # Klucze czytane bezposrednio przez ten generator (progresja, loca, ClassDescriptions, LevelMapy); check_mod.py liczy je
 # jako uzyte (pozostale klucze musza wystapic w stats_src, at_registry.json albo R.balance w Lua).
 GENERATOR_KEYS = {
@@ -138,8 +150,14 @@ def validate_balance(bal):
         v = bal.get(key)
         if not isinstance(v, list) or not v or not all(_is_int(x) and x >= lo for x in v) or (n and len(v) != n):
             raise ValueError(f'balans.json: {key} musi byc lista {n or ">= 2"} liczb calkowitych >= {lo}')
-        if rising and v != sorted(set(v)):
+        if rising == 'nondecreasing':
+            if v != sorted(v):
+                raise ValueError(f'balans.json: {key} musi byc niemalejaca')
+        elif rising and v != sorted(set(v)):
             raise ValueError(f'balans.json: {key} musi rosnac')
+    for key in BALANCE_DOT_DICE:
+        if bal[key] not in (4, 6, 8, 10, 12):
+            raise ValueError(f'balans.json: {key} musi byc koscia gry (4, 6, 8, 10 albo 12)')
     if len(bal['SPLIT_HOP_COSTS']) < 2:
         raise ValueError('balans.json: SPLIT_HOP_COSTS - co najmniej 2 cele (doplata za cel k, cel 1 = strzal startowy)')
     for key, n in BALANCE_TEXT_LISTS.items():
@@ -155,10 +173,19 @@ def validate_balance(bal):
         raise ValueError('balans.json: SLEIGHT_RESTORE musi byc formula (tekst)')
 
 
-def tricks_cost(spell):
-    """Koszt w Trikach z pola koszt ("ActionPoint:1;AT_Tricks:2" -> 2; brak = 0)."""
-    m = re.search(r'AT_Tricks:(\d+)', spell.get('koszt') or '')
+def tricks_cost(spell, variant=None):
+    """Koszt w Trikach z pola koszt ("ActionPoint:1;AT_Tricks:2" -> 2; brak = 0). variant = nazwa wariantu kontenera:
+    wlasny koszt z koszt_wariantow, bez wpisu koszt kontenera."""
+    cost = spell.get('koszt') or ''
+    if variant is not None:
+        cost = (spell.get('koszt_wariantow') or {}).get(variant, cost) or ''
+    m = re.search(r'AT_Tricks:(\d+)', cost)
     return int(m.group(1)) if m else 0
+
+
+def variant_costs(reg):
+    """Warianty z wlasnym kosztem: nazwa wariantu -> koszt w Trikach (Registry.lua: variantTricks)."""
+    return {v: tricks_cost(s, v) for s in reg.get('spells', []) for v in (s.get('koszt_wariantow') or {})}
 
 
 def lists(reg):
@@ -181,10 +208,12 @@ def lists(reg):
                 continue
             if any(s.get(f) for f in excl):
                 continue
-            if costs is not None and tricks_cost(s) not in costs:
-                continue
-            names.add(s['name'])
-            names.update(s.get('warianty', []))
+            # koszt liczony osobno dla kontenera i dla kazdego wariantu (koszt_wariantow, pakiet 2)
+            if costs is None or tricks_cost(s) in costs:
+                names.add(s['name'])
+            for v in s.get('warianty', []):
+                if costs is None or tricks_cost(s, v) in costs:
+                    names.add(v)
         out[key] = sorted(names)
     return out
 
@@ -197,6 +226,12 @@ def expand(text, lst, where, errors, bal=None, reg=None):
             return m.group(0)
         if kind == 'COST':
             spells = {s['name']: s for s in (reg or {}).get('spells', []) + (reg or {}).get('interrupts', [])}
+            for s in (reg or {}).get('spells', []):   # wariant kontenera: wlasny koszt albo koszt kontenera
+                for v in s.get('warianty', []):
+                    if v in (s.get('koszt_wariantow') or {}):
+                        spells[v] = {'koszt': s['koszt_wariantow'][v]}
+                    elif v not in spells:
+                        spells[v] = s
             if key not in spells or not spells[key].get('koszt'):
                 errors.append(f'{where}: COST - brak kosztu {key} w at_registry.json')
                 return m.group(0)
@@ -306,6 +341,7 @@ def gen_lua(reg):
         'spells': {s['name']: dict(strip(s), koszt_trikow=tricks_cost(s)) for s in reg.get('spells', [])},
         'passives': {p['name']: strip(p) for p in reg.get('passives', [])},
         'statuses': {s['name']: strip(s) for s in reg.get('statuses', [])},
+        'variantTricks': variant_costs(reg),
         'myDebuffs': sorted(s['name'] for s in reg.get('statuses', []) if s.get('moj_debuff')),
         'debuffFamilies': [strip_keep(f) for f in reg.get('rodziny_debuffow', [])],
         'debuffRequests': {z['name']: strip(z) for z in reg.get('zadania_debuffow', []) if 'name' in z},
@@ -367,6 +403,15 @@ def polish_tricks(n):
     if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
         return 'triki'
     return 'trik\u00f3w'
+
+
+def polish_extra_tricks(n):
+    """Liczba + 'dodatkowy trik' w odmianie (1 dodatkowy trik, 2-4 dodatkowe triki, 5+ dodatkowych trikow)."""
+    if n == 1:
+        return 'dodatkowy trik'
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return 'dodatkowe triki'
+    return 'dodatkowych trik\u00f3w'
 
 
 def gen_tricks_per_level(reg, errors):
@@ -454,18 +499,23 @@ def gen_tricks_per_level(reg, errors):
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;Ace in the Hole&lt;/LSTag&gt;: when you miss a target "
                 "with an ability, your next attack against it has &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;Advantage&lt;/LSTag&gt;. "
                 "If that attack is an ability that hits a target with one of your conditions, "
-                f"regain {ace_refund} {'Trick' if ace_refund == 1 else 'Tricks'}."
+                f"regain {ace_refund} {'Trick' if ace_refund == 1 else 'Tricks'}. "
+                "&lt;LSTag Tooltip=&quot;OpportunityAttack&quot;&gt;Opportunity Attacks&lt;/LSTag&gt; don't use it up."
             )
             audience_text = (
                 "When you kill an enemy that has one of your conditions, "
-                f"regain {audience_refund} {'Trick' if audience_refund == 1 else 'Tricks'}. Once per round."
+                f"regain {audience_refund} {'Trick' if audience_refund == 1 else 'Tricks'}. Once per round. "
+                "You also gain the &lt;LSTag Type=&quot;Spell&quot; Tooltip=&quot;AT_Curtain_Active&quot;&gt;Curtain Call&lt;/LSTag&gt; ability."
             )
             ladder_text = (
                 "On your turn, a &lt;LSTag Tooltip=&quot;CriticalHit&quot;&gt;Critical Hit&lt;/LSTag&gt; with an ability, killing an enemy, "
                 "and your fourth ability in Rhythm each grant one ovation per turn. The first ovation restores an "
                 "&lt;LSTag Tooltip=&quot;Action&quot;&gt;Action&lt;/LSTag&gt;, the second a "
                 "&lt;LSTag Type=&quot;ActionResource&quot; Tooltip=&quot;BonusActionPoint&quot;&gt;Bonus Action&lt;/LSTag&gt;, "
-                f"and the third restores {ladder_refund} {'Trick' if ladder_refund == 1 else 'Tricks'}."
+                f"and the third restores {ladder_refund} {'Trick' if ladder_refund == 1 else 'Tricks'}. "
+                "If your turn ends with no Tricks and you earned an ovation during it, "
+                f"you gain {ladder_refund} extra {'Trick' if ladder_refund == 1 else 'Tricks'} at the start of your next turn, unless "
+                "&lt;LSTag Type=&quot;Passive&quot; Tooltip=&quot;AT_Tempo&quot;&gt;Tempo&lt;/LSTag&gt; already granted you its bonus for ending with none."
             )
         else:
             resource_text = (
@@ -488,18 +538,23 @@ def gen_tricks_per_level(reg, errors):
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, "
                 "następny atak przeciwko niemu ma &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;ułatwienie&lt;/LSTag&gt;. "
                 "Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz "
-                f"{ace_refund} {polish_tricks(ace_refund)}."
+                f"{ace_refund} {polish_tricks(ace_refund)}. "
+                "&lt;LSTag Tooltip=&quot;OpportunityAttack&quot;&gt;Ataki okazyjne&lt;/LSTag&gt; go nie zużywają."
             )
             audience_text = (
                 "Gdy zabijesz wroga z twoim negatywnym efektem, odzyskujesz "
-                f"{audience_refund} {polish_tricks(audience_refund)}. Raz na rundę."
+                f"{audience_refund} {polish_tricks(audience_refund)}. Raz na rundę. "
+                "Zyskujesz też zdolność &lt;LSTag Type=&quot;Spell&quot; Tooltip=&quot;AT_Curtain_Active&quot;&gt;Podniesienie kurtyny&lt;/LSTag&gt;."
             )
             ladder_text = (
                 "W twojej turze &lt;LSTag Tooltip=&quot;CriticalHit&quot;&gt;trafienie krytyczne&lt;/LSTag&gt; zdolnością, zabicie wroga "
                 "i czwarta zdolność w Rytmie dają po jednej owacji raz na turę. Pierwsza owacja przywraca "
                 "&lt;LSTag Tooltip=&quot;Action&quot;&gt;akcję&lt;/LSTag&gt;, druga "
                 "&lt;LSTag Type=&quot;ActionResource&quot; Tooltip=&quot;BonusActionPoint&quot;&gt;akcję dodatkową&lt;/LSTag&gt;, "
-                f"a trzecia przywraca {ladder_refund} {polish_tricks(ladder_refund)}."
+                f"a trzecia przywraca {ladder_refund} {polish_tricks(ladder_refund)}. "
+                "Jeśli skończysz turę bez trików, a w jej trakcie zdobyłeś owację, na początku następnej tury "
+                f"zyskujesz {ladder_refund} {polish_extra_tricks(ladder_refund)}, chyba że "
+                "&lt;LSTag Type=&quot;Passive&quot; Tooltip=&quot;AT_Tempo&quot;&gt;Tempo&lt;/LSTag&gt; wypłaciło ci już premię za brak trików."
             )
         body = replace_loca_content(
             body, 'h61f2891dg30d5g4427gab65g1bbf9515d4c5', tempo_text, lang, errors)

@@ -117,6 +117,7 @@ function M.Delay(k, noStagger)
 end
 
 -- ------------------------------------------------------------------ gra
+local planSeq = 0   -- numer planu (klucz rzutu obronnego Porazenia: jeden na cel przy jednym uzyciu, Mechanics/Shock.lua)
 local stats = {requests = 0, targets = 0, shots = 0, shots2 = 0, shots3 = 0, ok = 0, fail = 0, dead = 0, noCaster = 0,
     hits = 0, crits = 0, misses = 0, acFallback = 0, bonusFallback = 0}
 function M.Stats()
@@ -150,7 +151,8 @@ end
 -- k20 i kubek strzaly k (po trafieniu).
 local function cupShot(caster, target, p, k, opts, res)
     stats.shots = stats.shots + 1
-    local d = (opts.cup or DR.CupApply)(caster, target, p.fams[k], {dc = M.DC, advantage = false, why = ("volley#%d"):format(k)})
+    -- key = plan celu: kilka strzal Porazenia w ten sam cel = jeden rzut obronny (decyzja autora 8A; Mechanics/Shock.lua)
+    local d = (opts.cup or DR.CupApply)(caster, target, p.fams[k], {dc = M.DC, advantage = false, why = ("volley#%d"):format(k), key = p.key})
     local ok = d and d.roll and d.roll.ok
     if ok then stats.ok = stats.ok + 1 elseif d and d.rolled then stats.fail = stats.fail + 1 end
     local item = d and d.items and d.items[1]
@@ -195,6 +197,7 @@ function M.Fire(caster, target, pair, opts)
     opts = opts or {}
     local p = opts.plan or M.Plan(pair)
     p.results, p.caster, p.target = {}, U.Guid(caster), U.Guid(target)
+    if p.key == nil then planSeq = planSeq + 1; p.key = ("volley-plan#%d"):format(planSeq) end
     if p.shots >= 2 then
         local bonus, why = opts.bonus, "opts"
         if bonus == nil then bonus, why = M.AttackBonus(caster) end

@@ -111,9 +111,9 @@ T.Add("static", {id = "S.DROLL2.DATA", name = "dane rzutu: zadania, rodziny, sta
 end})
 
 -- Kubek w danych: poziomy rodzin istnieja, DoT I-V, Zguba I-II; usuniete Spowolnienie i Odsloniecie (zad. 2).
-T.AddSync("static", {id = "S.DROLL2.CUP.LEVELS", name = "kubek: DoT-y 5 poziomow, Zguba 2, statusy w danych", layer = "L2", check = function()
+T.AddSync("static", {id = "S.DROLL2.CUP.LEVELS", name = "kubek: 5 DoT-ow x 5 poziomow, Zguba 2, Okaleczenie 1, statusy w danych", layer = "L2", check = function()
     local bad = {}
-    local want = {BLEEDING = 5, POISONED = 5, BURNING = 5, BANE = 2}
+    local want = {BLEEDING = 5, POISONED = 5, BURNING = 5, BANE = 2, CORROSION = 5, SHOCK = 5, MAIMED = 1}   -- pakiet 2
     local n = 0
     for id, f in pairs(FAMS) do
         n = n + 1
@@ -121,11 +121,11 @@ T.AddSync("static", {id = "S.DROLL2.CUP.LEVELS", name = "kubek: DoT-y 5 poziomow
         if want[id] ~= #lv then bad[#bad + 1] = id .. ":" .. #lv end
         for _, st in ipairs(lv) do if Ext.Stats.Get(st) == nil then bad[#bad + 1] = st .. "(brak)" end end
     end
-    if n ~= 4 then bad[#bad + 1] = "rodzin " .. n end
+    if n ~= 7 then bad[#bad + 1] = "rodzin " .. n end
     for _, st in ipairs({"AT_" .. "SLOWED_I", "AT_" .. "SLOWED_II", "AT_" .. "EXPOSED", "AT_" .. "DREQ_SLOW", "AT_" .. "DREQ_EXPOSE"}) do
         if Ext.Stats.Get(st) ~= nil then bad[#bad + 1] = st .. "(zostal)" end
     end
-    return #bad == 0 and "PASS" or "FAIL", "4 rodziny 5/5/5/2, bez Spowolnienia i Odsloniecia", #bad == 0 and "ok" or join(bad)
+    return #bad == 0 and "PASS" or "FAIL", "7 rodzin 5/5/5/5/5/2/1, bez Spowolnienia i Odsloniecia", #bad == 0 and "ok" or join(bad)
 end})
 
 -- ---------------------------------------------------------------- state: kubek (czysty)
@@ -257,9 +257,9 @@ T.Add("state", {id = "ST.DROLL2.FORCE", name = "wymuszone k20: kolejka zuzyta, p
 end})
 
 -- "Moj debuff" (D8): jedno zrodlo prawdy dla Mocy, Asa w rekawie i Publicznosci (DebuffRoll.AnyMine / HasAnyMine)
-T.Add("state", {id = "ST.DROLL2.ANYMINE", name = "moj debuff: lista z rejestru (18 statusow), wyjatki, pierwszy znaleziony", layer = "L3", run = function(ctx, done)
+T.Add("state", {id = "ST.DROLL2.ANYMINE", name = "moj debuff: lista z rejestru (29 statusow), wyjatki, pierwszy znaleziony", layer = "L3", run = function(ctx, done)
     local mine = R.myDebuffs or {}
-    ctx:Check("ST.DROLL2.ANYMINE.LIST", "rejestr: 3 DoT-y x 5 + Zguba x 2 + AT_PRONE = 18", #mine == 18, 18, #mine)
+    ctx:Check("ST.DROLL2.ANYMINE.LIST", "rejestr: 5 DoT-ow x 5 + Zguba x 2 + Okaleczenie + AT_PRONE = 29", #mine == 29, 29, #mine)
     for _, st in ipairs({"AT_BLEEDING_I", "AT_BLEEDING_V", "AT_POISONED_III", "AT_BURNING_II", "AT_BANE_I", "AT_BANE_II", "AT_PRONE"}) do
         local ok, found = DR.AnyMine(mine, function(x) return x == st end)
         ctx:Check("ST.DROLL2.ANYMINE.HAS." .. st, st .. " liczy sie", ok and found == st, st, s(found))

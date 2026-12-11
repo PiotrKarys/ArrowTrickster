@@ -31,11 +31,11 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 ### Poziom 2 i 3
 - [ ] Deszcz sztuczek: `COST_VOLLEY` (2) Tricki, obszar `VOLLEY_AREA_RADIUS` (3) m, warianty Krwawa mgła / Zgnilizna / Krwawy żar; 2–3 strzały po 1k4, 2. i 3. z własnym rzutem na trafienie (KP z karty celu), rzut triku k20 od `K20_VOLLEY_DC` (10). `!at_volley`
 - [ ] Mignięcie (akcja dodatkowa; kolejne w turze za `STEP_EXTRA_COST` (2) Tricki). `!at_step`
-- [ ] Dwa wybory naraz: Styl występu (Tempo / Rytm) i Numer sceniczny (Podniesienie kurtyny / Oklaski / Bis); ekran awansu, Ukłon na pasku.
+- [ ] Dwa wybory naraz: Styl występu (Tempo / Rytm) i Numer sceniczny (Oklaski / Bis; Oklaski dają zdolność Podniesienie kurtyny); ekran awansu, Ukłon na pasku.
 - [ ] Mistrz ceremonii: tymczasowe PW za wydane Triki, limit 3 × poziom. `!at_shield`
 - [ ] Tempo: +3/+2 Tricki na starcie tury (po wyjściu ze statku). `!at_tempo`
 - [ ] Bis: kubek +2 tury na nałożenie `!at_longshow`; Ukłon: akcja dodatkowa, raz na walkę, następna zdolność bez Tricków (nie Prestiż), nie obniża dopłaty Mignięcia. `!at_bow`
-- [ ] Inne opcje (przy drugim przejściu lub na 9/13): Rytm `!at_show`; Podniesienie kurtyny (Tarcza na starcie walki, raz na walkę, limit 4 × poziom) `!at_shield`; Oklaski (zabójstwo celu z moim efektem: +1 Trik, raz na rundę) `!at_audience`.
+- [ ] Inne opcje (przy drugim przejściu lub na 9): Rytm `!at_show`; Oklaski (zabójstwo celu z moim efektem: +1 Trik, raz na rundę) `!at_audience` i ich zdolność Podniesienie kurtyny (2 Triki, raz na walkę, PW poza limitem Tarczy) `!at_shield curtain`.
 - Otwarte uwagi: V2 (test `L2.VOLLEY3.DOTS` przy Bisie), V3 (strzały Deszczu niewidoczne), V4 (opóźnienie Mignięcia).
 
 ### Poziom 4 i 5
@@ -56,7 +56,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] Owacja na stojąco (drabinka): krytyk, zabójstwo i `SHOW_FINALE_AT` (4) różne zdolności w turze (także bez Rytmu) zwracają akcję, potem akcję dodatkową, potem Trik. `!at_ladder`
 
 ### Poziom 9
-- [ ] Pula 3 × `TRICKS_PER_LEVEL` (3) + premia; druga opcja Stylu występu (Rytm, jeśli wzięte Tempo) i drugi Numer sceniczny (jeden z 2 pozostałych).
+- [ ] Pula 3 × `TRICKS_PER_LEVEL` (3) + premia; druga opcja Stylu występu (Rytm, jeśli wzięte Tempo) i drugi Numer sceniczny (druga z 2 opcji: Oklaski i Bis).
 
 ### Poziom 10
 - [ ] Prestiż (`AT_Detonator`, `COST_DETONATOR` (3) Tricki): znacznik „Gotowy do detonacji” dopiero przy Krwawieniu + Zatruciu + Rozżarzeniu; teleport i cios (sztylet w głównej ręce), wszystkie pozostałe obrażenia naraz; zabójstwo zwraca 3 Tricki; Bis nie dokłada tiku. `!at_deto`
@@ -69,7 +69,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] Mistrzostwo trików III: rangi III Gwoździa programu i Przetasowania, ranga II znika.
 
 ### Poziom 12–20 (UnlockLevelCurve)
-- [ ] 12 Sokole oko (krytyk 19–20); 13 ostatni Numer sceniczny (okno z jedną pozycją); 14 Wyparowanie (reakcja: niewidzialność i odskok po trafieniu, raz na walkę; w ukryciu celowo nie pyta) `!at_vanish`; 17 Podwinięte rękawy (tura bez Tricków: ułatwienie na pierwszą zdolność) `!at_lasttrick`, pula 8 + premia; 18 Wielki pokaz (Cha do obrażeń po 4 zdolnościach w Show).
+- [ ] 12 Sokole oko (krytyk 19–20); 13 brak wyboru (Numer sceniczny tylko na 3 i 9); 14 Wyparowanie (reakcja: niewidzialność i odskok po trafieniu, raz na walkę; w ukryciu celowo nie pyta) `!at_vanish`; 17 Podwinięte rękawy (tura bez Tricków: ułatwienie na pierwszą zdolność) `!at_lasttrick`, pula 8 + premia; 18 Wielki pokaz (Cha do obrażeń po 4 zdolnościach w Show).
 - [ ] 20 Wielki finał: `FINALE_FREE_USES` (3) Szybkie sztuczki bez dopłaty w turze, potem `FINALE_COSTS` (1/4/8). `!at_finale`
 - [ ] Prestiż, teleport za plecy (poprawka 2026-12-10): postać ląduje za plecami celu względem kierunku, w który cel patrzy, ok. 2 m, twarzą do celu, i nie robi kroku przed ciosem (ślad „deto-trace”: obrót celu, strona `facing`/zapas `behind`, odległość do celu stała). Porównanie: `!at_deto tp behind` (druga strona celu niż postać), `!at_deto tp facing` (domyślnie).
 - [ ] 20 Wielki finał, bis (2026-12-10): po 3. darmowym użyciu (ok. 1,5 s po skillu) darmowy Prestiż we wroga z największą liczbą efektów w zasięgu: teleport, cios, detonacja; Triki i cooldown Prestiżu bez zmian; bez wrogów z efektami brak bisu (log „bis - brak wroga”). Drugi bis w tym samym finale się nie zdarza.
@@ -97,9 +97,9 @@ Przekazanie: w czacie poziom, co robiłeś i objaw, potem „czytaj logi” (age
 | Zły koszt na pasku (Ukłon, Szybkie sztuczki, cień, Mignięcie) | warstwy `IF` kosztów się nie wykluczają; `!at_watch` pokaże ZŁY KOSZT |
 | Tempo daje +1 zamiast +3/+2 | walka skryptowana / otwarta cudzym atakiem (R6) |
 | Podniesienie kurtyny: brak Tarczy na starcie | `InCombat` jeszcze fałszywe przy `EnteredCombat` |
-| Styl występu / Numer sceniczny nie pokazuje się lub tylko jeden | `SelectPassives` / `SelectorId` w progresji poz. 3, 9, 13 |
+| Styl występu / Numer sceniczny nie pokazuje się lub tylko jeden | `SelectPassives` / `SelectorId` w progresji poz. 3, 9 |
 | Gwóźdź programu / Przetasowanie znika na 7 lub 11 | Mistrzostwo II/III: `UnlockSpell` rangi i `PassivesRemoved` poprzedniej |
-| Prestiż bez znacznika / bez zwrotu Trików | mniej niż 3 rodziny DoT od AT; okno 3 s po zabójstwie |
+| Prestiż bez znacznika / bez zwrotu Trików | mniej niż 3 z 5 rodzin DoT od AT (Zguba i Okaleczenie się nie liczą); okno 3 s po zabójstwie |
 | Odwrócenie uwagi / Wyparowanie nie przechwytuje | niewidzialna postać bez `InterruptWhileInvisible` (Wyparowanie celowo); zasięg reakcji (R10) |
 | Poziomy 13–20 niedostępne | UnlockLevelCurve wyłączony lub niżej w kolejności |
 | `at_test` odmawia | brak `--safe`/zgody w czacie; „test już trwa”; brak postaci hosta |
@@ -145,3 +145,12 @@ Obszar 6, oprawa:
 Wydanie (na sam koniec, osobny build):
 - [ ] **Dziennik walki:** rzuty triku, trafienia/pudła i zdarzenia zdolności widoczne w dzienniku walki (powiązane z W2).
 - [ ] **D5:** `powershell -File build.ps1 -Release <wersja>` → konsola SE bez `[AT]`, brak nowych plików `AT_ScriptLog.txt`/`AT_TempoLog.json`, `!at_test`/`!at_bridge` nieznane; klasa działa (Triki, Deszcz, kubek).
+
+## G. Pakiet 2: Korozja, Porażenie, Okaleczenie (`docs/plan/pakiet2_wdrozenie_spec.md`, VERIFY G1-G7)
+- [ ] **G1 Okaleczenie:** Gwóźdź programu w trafiony cel -> ruch zmniejszony do `MAIMED_SLOW_PERCENT` (50)%, schodzi po `CUP_ADD_TURNS` (1) turze (Bis 2), ponowne trafienie przedłuża (maks. `CUP_MAX_TURNS` (4)); sprawdzić, czy status bez `TickType` schodzi jak DoT-y (`!at_maimed`).
+- [ ] **G2 Porażenie:** rzut na Kondycję w dzienniku walki, ST = `SHOCK_SAVE_DC_BASE` (8) + biegłość + modyfikator Charyzmy strzelca (składnia `context.Source.ProficiencyBonus` w statusie nie jest w vanilli: jeśli rzut się nie wykona, zapas to rzut z Lua, `Mechanics/ShockFallback.lua`); porażka z bronią -> upuszczona; bez broni -> utrudnienie ataków `SHOCK_DISADV_TURNS` (1) turę; zdany rzut -> nic. **Jeśli nie działa:** `!at_shock fallback on`, powtórzyć G2 (log `shock (zapas Lua): rzut Kon k20 ... vs ST ...`; `!at_shock fallback status`; po teście `off`).
+- [ ] **G3 Deszcz z Porażeniem:** 3 strzały w ten sam cel -> jeden rzut obronny (`!at_shock`).
+- [ ] **G4 Koszty na pasku:** Rozdanie 1/2 (Porażenie)/Deszcz 2/3, Szybkie + dopłata, Ukłon 0, w cieniu Porażenie 2 (decyzja autora 2026-12-11, D1).
+- [ ] **G5 Prestiż:** Krwawienie + Zguba + Okaleczenie niedostępny; Krwawienie + Korozja + Porażenie dostępny; tiki Korozji III po 2k4 na turę; Okaleczenie zostaje po cios.
+- [ ] **G6 Korozja:** KP -1/-1/-2/-2/-3 (`CORROSION_AC_PENALTY`), obrażenia kwasem.
+- [ ] **G7 Przebicie:** przy porażce rzutu obronnego Powalenie i Okaleczenie; losowa rodzina z 5 (bez Zguby).

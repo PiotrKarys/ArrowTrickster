@@ -15,8 +15,8 @@
 
 ### Aktywne
 
-- **Rozdanie** — wybiera jeden z efektów: Krwawienie, Zatrucie, Rozżarzenie albo Zgubę. Rzut na nałożenie efektu ma ułatwienie.
-- **Deszcz sztuczek** — strzela w wybrany obszar. Każdy cel może otrzymać do trzech strzał; dodatkowe strzały mają osobne rzuty na trafienie.
+- **Rozdanie** — wybiera jeden z efektów: Krwawienie, Zatrucie, Rozżarzenie, Korozję, Porażenie albo Zgubę. Porażenie kosztuje więcej Tricków i daje trafionemu celowi rzut obronny na upuszczenie broni (bez broni: utrudnienie ataków). Rzut na nałożenie efektu ma ułatwienie.
+- **Deszcz sztuczek** — strzela w wybrany obszar. Każdy cel może otrzymać do trzech strzał; dodatkowe strzały mają osobne rzuty na trafienie. Wariant Porażenie jest droższy, a kilka jego strzał w ten sam cel daje jeden rzut obronny.
 - **Mignięcie** — teleportuje na wolne miejsce w zasięgu wzroku. Pierwsze użycie w turze kosztuje akcję dodatkową, następne Triki.
 - **Seria** — strzela do celu, a trafienie może odbijać strzałę do kolejnych wrogów, maksymalnie do pięciu celów.
 - **Szybkie sztuczki** — przełącznik pozwalający używać wybranych zdolności bez wydawania akcji; zamiast tego płaci się rosnącą liczbę Tricków w danej turze.
@@ -24,7 +24,7 @@
 - **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; najwyższa ranga ogranicza ruch zamiast unieruchamiać strzelca.
 - **Przetasowanie** — akcja dodatkowa odnawiająca Triki. Kolejne rangi wspierają testy ataku i zachowanie Rytmu.
 - **Przebicie** — strzała atakująca wrogów w linii; nieudany rzut obronny na Siłę może powalić cel.
-- **Prestiż** — raz na turę (zwrot Tricków za zabójstwo raz na rundę) teleportuje za plecy celu z co najmniej 3 różnymi efektami klasy i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu. Wymaga sztyletu w głównej ręce.
+- **Prestiż** — raz na turę (zwrot Tricków za zabójstwo raz na rundę) teleportuje za plecy celu z co najmniej 3 różnymi efektami klasy (liczą się pięć rodzin obrażeń okresowych: Krwawienie, Zatrucie, Rozżarzenie, Korozja, Porażenie; Zguba i Okaleczenie się nie liczą) i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu (Okaleczenie zostaje). Wymaga sztyletu w głównej ręce.
 - **Wyparowanie** — reakcja raz na walkę po otrzymaniu obrażeń: niewidzialność i teleport od atakującego.
 - **Wielki finał** — raz na walkę przygotowuje serię Szybkich sztuczek: pierwsze trzy użycia nie mają dopłaty w Trickach, kolejne są coraz droższe. Po ostatnim darmowym użyciu następuje darmowy Prestiż we wroga z największą liczbą efektów.
 
@@ -35,8 +35,9 @@
 - **Odskok** — udany rzut obronny na Zręczność przeciw efektowi, który normalnie zadaje połowę obrażeń, neguje je całkowicie.
 - **Mistrz ceremonii** — wydawanie Tricków w walce daje tymczasowe punkty wytrzymałości, do limitu zależnego od poziomu klasy.
 - **Styl występu: Tempo / Rytm** — wybór na poziomie 3; na poziomie 9 można zdobyć drugą opcję. Tempo odnawia Triki zależnie od ich stanu na koniec poprzedniej tury. Rytm nagradza używanie różnych zdolności w tej samej turze.
-- **Numer sceniczny: Podniesienie kurtyny / Oklaski / Bis** — wybory na poziomach 3, 9 i 13; w każdym wyborze dostępna jest jedna jeszcze niewybrana cecha. Dają odpowiednio osłonę z Tarczy, zwrot Tricka za kwalifikujące się zabójstwo albo wydłużenie własnych efektów; Bis odblokowuje Ukłon.
+- **Numer sceniczny: Oklaski / Bis** — wybory na poziomach 3 i 9; w każdym wyborze dostępna jest jedna jeszcze niewybrana cecha. Dają odpowiednio zwrot Tricka za kwalifikujące się zabójstwo oraz aktywne Podniesienie kurtyny (tymczasowe PW) albo wydłużenie własnych efektów; Bis odblokowuje Ukłon.
 - **Mistrzostwo trików I/II/III** — poziomy 5, 7 i 11; ulepsza Gwóźdź programu i Przetasowanie. To jedyne rangi zdolności.
+- **Szybkie dłonie** — poziom 6; pasywka vanilli (`FastHands`) dająca drugą akcję dodatkową na turę.
 - **Zgaszone światło** — widzenie w ciemności i obniżenie kosztu zdolności w zasłonięciu, do minimum 1 Tricka.
 - **Owacja na stojąco** — kwalifikujące się krytyki, zabójstwa i ciąg Rytmu mogą zwracać akcje, akcję dodatkową lub Trick.
 - **Odwrócenie uwagi** — postawa przechwytująca do dwóch ataków wymierzonych w sojuszników. Kolejne przechwycenia kosztują więcej Tricków.
@@ -54,7 +55,7 @@ Szybkie sztuczki kosztują kolejno 1, 2, 4 i 8 Tricków w turze (następne użyc
 
 ## Efekty i obrażenia
 
-Własne rodziny efektów to Krwawienie, Zatrucie i Rozżarzenie (stopnie I–V) oraz Zguba (stopnie I–II). Rozdanie używa dwóch k20 i wybiera wyższy wynik; dodatkowe nałożenia z innych zdolności wykonują własne rzuty. Szczegóły działania efektów i formuł obrażeń opisuje [koncept klasy](./Arrow_Trickster_koncept_v6.md).
+Własne rodziny efektów to Krwawienie, Zatrucie, Rozżarzenie, Korozja i Porażenie (stopnie I–V), Zguba (stopnie I–II) oraz Okaleczenie (jeden stopień: ruch zmniejszony do połowy, nakładane przez Gwóźdź programu i nieudany rzut celu przy Przebiciu). Rozdanie używa dwóch k20 i wybiera wyższy wynik; dodatkowe nałożenia z innych zdolności wykonują własne rzuty. Szczegóły działania efektów i formuł obrażeń opisuje [koncept klasy](./Arrow_Trickster_koncept_v6.md).
 
 Główne strzały używają typu i obrażeń głównej broni dystansowej; dodatkowe strzały Deszczu sztuczek i odbicia Serii mają osobne formuły. Ich końcowa weryfikacja w grze pozostaje otwarta — nie należy traktować modelu balansu v6 jako przeliczenia wszystkich aktualnych formuł.
 

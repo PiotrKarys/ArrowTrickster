@@ -11,7 +11,7 @@ local host = WORLD.host
 local hg = host:sub(-36)
 local H = W_CHAR(hg)
 H.combat = "c0000000-0000-0000-0000-000000000001"
-for _, p in ipairs({"AT_Bow", "AT_Audience", "AT_Curtain", "AT_Tempo", "AT_Showman"}) do H.passives[p] = true end
+for _, p in ipairs({"AT_Bow", "AT_Audience", "AT_Tempo", "AT_Showman"}) do H.passives[p] = true end
 local E = W_ADD("e0000000-0000-0000-0000-000000000001", {enemy = true, combat = H.combat})
 local eg = E.g
 
@@ -45,10 +45,11 @@ Deto.Refresh(eg, host, "sim")
 check("Detonator: 2 rodziny (Krwawienie + Zatrucie) = nie gotowy", E.statuses.AT_DETONABLE == nil)
 E.statuses.AT_BANE_I = {turns = 2, src = hg}
 Deto.Refresh(eg, host, "sim")
-check("Detonator: 2 DoT-y + Niedola = gotowy (Zguba to 4. rodzina, Z4)", E.statuses.AT_DETONABLE ~= nil)
+-- pakiet 2 (decyzja autora 2026-12-11): Zguba nie liczy sie do progu Prestizu (wczesniej Z4 2026-12-05: liczyla sie)
+check("Detonator: 2 DoT-y + Niedola = nie gotowy (Zguba poza progiem, pakiet 2)", E.statuses.AT_DETONABLE == nil)
 E.statuses.AT_BURNING_II = {turns = 2, src = hg}
 Deto.Refresh(eg, host, "sim")
-check("Detonator: 4 rodziny = gotowy (AT_DETONABLE)", E.statuses.AT_DETONABLE ~= nil)
+check("Detonator: 3 DoT-y + Niedola = gotowy (AT_DETONABLE)", E.statuses.AT_DETONABLE ~= nil)
 local p = Deto.OnHit(eg, host)
 check("Detonator: 4 debuffy -> AT_DETO_D10_4 + Moc", p.dmg == "AT_DETO_D10_4" and p.moc == true)
 check("Detonator: debuffy zdjete", E.statuses.AT_BLEEDING_I == nil and E.statuses.AT_BURNING_II == nil and E.statuses.AT_DETONABLE == nil)
@@ -76,11 +77,11 @@ K.statuses.AT_BLEEDING_I = {turns = 2, src = hg}
 DISPATCH("KilledBy", K.g, host, host, 0)
 check("Publicznosc: jeden zwrot w rundzie", calls("ApplyStatus", hg, "AT_AUDIENCE_REFUND") == 1)
 
--- 6. Kurtyna: wejscie do walki -> Tarcza jak za 2 Tricki
+-- 6. Kurtyna (aktywna zdolnosc, 2026-12-10): wejscie do walki NIE daje Tarczy; AT_CURTAIN_EV daje PW poza limitem Tarczy
 local before = Shield.Stats().applied or 0
 DISPATCH("EnteredCombat", host, "c0000000-0000-0000-0000-000000000002")
-check("Kurtyna: Tarcza na start walki", (Shield.Stats().applied or 0) > before)
-check("Kurtyna: limit 4 x poziom (10 -> 40)", Shield.Cap(10, true) == 40)
+check("Kurtyna: brak automatu na starcie walki", (Shield.Stats().applied or 0) == before and (Shield.Stats().curtain or 0) == 0)
+check("Kurtyna: limit Tarczy zostaje 3 x poziom (10 -> 30)", Shield.Cap(10) == 30 and Shield.CurtainAmount(10) == 20)
 
 -- 7. Decyzje autora z audytu 2026-12-02
 -- A2 Wielki final: dopłaty 0,0,0,1,4,8,8

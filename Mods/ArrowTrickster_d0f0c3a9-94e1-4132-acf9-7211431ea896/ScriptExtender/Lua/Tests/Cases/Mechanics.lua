@@ -3,6 +3,8 @@
 local R = Ext.Require("Core/Registry.lua")
 local Events = Ext.Require("Core/Events.lua")
 local T = Ext.Require("Tests/TestRunner.lua")
+local K = Ext.Require("Tests/CaseUtil.lua")
+local U = Ext.Require("Core/Util.lua")
 local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local Tempo = Ext.Require("Mechanics/Tempo.lua")
 local DR = Ext.Require("Mechanics/DebuffRoll.lua")
@@ -26,10 +28,14 @@ local function s(v) return tostring(v) end
 -- ---------------------------------------------------------------- haki runnera
 T.Hook("startCase", function() DR.NO_STAGGER = true end)                       -- statusy rzutu od razu (testy sprawdzaja bez czekania)
 T.Hook("prepTricks", function(char) Shield.Rebase(char) end)                     -- zmiana puli przez runner to nie wydanie Tricka
+-- Szybkie sztuczki bez przelacznika (2026-12-10): IF(HasActionResource) w progu liczy sie przy nalozeniu - po zmianie akcji przez
+-- runner (PrepTricks: akcja 1, SpendAction: akcja 0) prog nakladany ponownie (QuickTricks.Refresh).
+T.Hook("prepTricks", function(char) QT.Refresh(char, "test: akcja 1") end)
+T.Hook("actionSpent", function(char) QT.Refresh(char, "test: akcja zuzyta") end)
 T.Hook("cleanup", function(char, phase)
     -- audyt E: wymuszenia Salwy tez (przerwany test nie zostawia trafien/rzutow na nastepny skill w grze)
     if phase == "early" then DR.ForceRolls(nil) DR.SetRng(nil) DR.NO_STAGGER = false Volley.Force(nil) Volley.SetRng(nil) Volley.ForceHits(nil) end
-    if phase == "late" then QT.Sync(char, nil, "po testach") end
+    if phase == "late" then QT.Refresh(char, "po testach") end
 end)
 -- Pomiar kosztu UseSpell (live/combo): Rozdzierajaca strzala z krwawieniem, wymuszony sukces k20 (status potwierdza rzut).
 T.SetCostProbe({spell = "AT_Lacerating_Bleed", status = "AT_BLEEDING_I",
@@ -61,10 +67,10 @@ T.AddSync("static", {id = "S.MECH.CLASSIFY", name = "licznik tury: klasyfikacja 
     return #bad == 0 and "PASS" or "FAIL", #cases .. " zgodnych", #bad == 0 and "ok" or table.concat(bad, " ")
 end})
 
-T.AddSync("static", {id = "S.MECH.MYDEBUFFS", name = "moje debuffy z rejestru (18: 3 DoT x I-V + Zguba I/II + przewrocenie)", layer = "SE", check = function()
+T.AddSync("static", {id = "S.MECH.MYDEBUFFS", name = "moje debuffy z rejestru (29: 5 DoT x I-V + Zguba I/II + Okaleczenie + przewrocenie; pakiet 2)", layer = "SE", check = function()
     local n = #(R.myDebuffs or {})
     local dots = #(Deto.DOT_GROUPS or {})
-    return (n == 18 and dots == 3) and "PASS" or "FAIL", "18 / 3 rodziny DoT", ("%d / %d"):format(n, dots)
+    return (n == 29 and dots == 5) and "PASS" or "FAIL", "29 / 5 rodzin DoT", ("%d / %d"):format(n, dots)
 end})
 
 -- ---------------------------------------------------------------- state: licznik tury, Szybkie sztuczki, Wielki final
@@ -168,6 +174,20 @@ T.AddSync("state", {id = "ST.ACE.DECIDE", name = "As w rekawie: zwrot przy moim 
     return (a and not b and not c) and "PASS" or "FAIL", "true,false,false", s(a) .. "," .. s(b) .. "," .. s(c)
 end})
 
+-- As w rekawie (decyzja autora 2026-12-10): atak okazyjny / reakcja nie zuzywa znaku AT_ACE_MARK. Hak AT_Ace (OnAttack) z warunkiem
+-- not IsReactionAttack() (CommonConditions.khn:1160; SharedDev Passive.txt:1452), zdjecie znaku nadal w StatsFunctors.
+T.Add("static", {id = "S.ACE.NO_REACTION", name = "As w rekawie: atak z reakcji (okazyjny) nie zdejmuje znaku", layer = "L3", run = function(ctx, done)
+    K.checkField(ctx, "S.ACE.NO_REACTION.COND", "AT_Ace", "Conditions",
+        {"not IsReactionAttack()", "HasStatus('AT_ACE_MARK',context.Target,context.Source)", "IsAttack()"})
+    K.checkField(ctx, "S.ACE.NO_REACTION.REMOVE", "AT_Ace", "StatsFunctors", {"RemoveStatus(AT_ACE_MARK)", "ApplyStatus(AT_ACE_EV,100,0)"})
+    -- skille z listy ACE_ALL nie sa reakcjami (przechwycenia klasy poza lista): warunek nie odcina zwrotu Asa
+    local ace = U.SetOf(R.lists.ACE_ALL)
+    local bad = {}
+    for name in pairs(R.interrupts or {}) do if ace[name] then bad[#bad + 1] = name end end
+    ctx:Check("S.ACE.NO_REACTION.LIST", "przechwycenia klasy poza ACE_ALL", #bad == 0, "brak", #bad == 0 and "brak" or table.concat(bad, ","))
+    done()
+end})
+
 -- ---------------------------------------------------------------- state: Rozszczepiony, Tarcza + Kurtyna, Straznik
 T.AddSync("state", {id = "ST.SPLIT.COSTS", name = "Rozszczepiony: sumy doplat z SPLIT_HOP_COSTS, obrazenia skoku bez Mocy w statusie", layer = "L3", check = function()
     local cum, wcum, acc = {}, {}, 0
@@ -182,10 +202,10 @@ T.AddSync("state", {id = "ST.SPLIT.COSTS", name = "Rozszczepiony: sumy doplat z 
     return ok and "PASS" or "FAIL", table.concat(wcum, ",") .. " / AT_SPLIT_DMG", table.concat(cum, ",") .. " / " .. s(hs[1]) .. " " .. s(hc[1])
 end})
 
-T.AddSync("state", {id = "ST.SHIELD.CAP", name = "Tarcza: limit i Kurtyna z balansu (x poziom); min. THP za Trick z balansu", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.SHIELD.CAP", name = "Tarcza: limit i PW Kurtyny z balansu (x poziom); min. THP za Trick z balansu", layer = "L3", check = function()
     local B = R.balance
-    local a, b, c = Shield.Cap(10), Shield.Cap(10, true), Shield.PerTrick(-1, 0)
-    local wa, wb, wc = 10 * B.SHIELD_CAP_PER_LEVEL, 10 * B.CURTAIN_CAP_PER_LEVEL, B.SHIELD_MIN_THP_PER_TRICK
+    local a, b, c = Shield.Cap(10), Shield.CurtainAmount(10), Shield.PerTrick(-1, 0)
+    local wa, wb, wc = 10 * B.SHIELD_CAP_PER_LEVEL, 10 * B.CURTAIN_ACTIVE_PER_LEVEL, B.SHIELD_MIN_THP_PER_TRICK
     return (a == wa and b == wb and c == wc) and "PASS" or "FAIL", ("%s, %s, %s"):format(wa, wb, wc), ("%s, %s, %s"):format(s(a), s(b), s(c))
 end})
 
@@ -256,11 +276,11 @@ T.AddSync("state", {id = "ST.AUDIENCE.DECIDE", name = "Publicznosc: zwrot za zab
         s(a) .. s(b) .. s(c) .. s(d) .. " / " .. s(key)
 end})
 
-T.AddSync("state", {id = "ST.CHOICES.DUE", name = "wybory: A 1/2 (3, 9), B 1/2/3 (3, 9, 13)", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.CHOICES.DUE", name = "wybory: A 1/2 (3, 9), B 1/2 (3, 9; bez wyboru na 13, 2026-12-11)", layer = "L3", check = function()
     local A, B = (R.choices or {}).A, (R.choices or {}).B
     local got = {Sync.ChoicesDue(A, 2), Sync.ChoicesDue(A, 3), Sync.ChoicesDue(A, 9), Sync.ChoicesDue(B, 12), Sync.ChoicesDue(B, 13)}
     local str = table.concat(got, ",")
-    return str == "0,1,2,2,3" and "PASS" or "FAIL", "0,1,2,2,3", str
+    return str == "0,1,2,2,2" and "PASS" or "FAIL", "0,1,2,2,2", str
 end})
 
 -- Przebudowa bez rang (2026-12-04): skille z AddSpells (1/2/5/8), Mistrzostwo trikow I 5-6, II 7-10, III od 11.

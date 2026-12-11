@@ -21,7 +21,9 @@ local s, yn, join, seq = K.s, K.yn, K.join, K.seq
 
 local FAMS = {}
 for _, f in ipairs(R.debuffFamilies or {}) do FAMS[f.id] = f end
-local DOTS = {BLEEDING = true, POISONED = true, BURNING = true}
+local DOTS = {BLEEDING = true, POISONED = true, BURNING = true, CORROSION = true, SHOCK = true}
+-- koszt wariantu w Trikach: wlasny (rejestr koszt_wariantow, Porazenie) albo koszt Salwy
+local function vcost(v) return U.TricksCost(v) end
 
 -- ---------------------------------------------------------------- static: dane
 T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-ow, zadania AT_VREQ_*, strzaly SHOTS_MIN..SHOTS_MAX", layer = "L2", run = function(ctx, done)
@@ -33,18 +35,20 @@ T.Add("static", {id = "S.VOLLEY3.DATA", name = "Salwa: 3 warianty = 3 pary DoT-o
     local got = {}
     for _, v in ipairs(vars) do got[#got + 1] = v end
     table.sort(got)
-    ctx:Check("S.VOLLEY3.VARIANTS", "rejestr: warianty AT_Volley = warianty zadan AT_VREQ_* (3)", join(got) == join(want) and #got == 3, join(want), join(got))
+    ctx:Check("S.VOLLEY3.VARIANTS", "rejestr: warianty AT_Volley = warianty zadan AT_VREQ_* (4; pakiet 2: + Porazenie)", join(got) == join(want) and #got == 4, join(want), join(got))
     local pairsSeen = {}
     for _, v in ipairs(vars) do
         local req = VARIANTS[v]
         local pair = req and Volley.PAIRS[req]
         K.exists(ctx, "S.VOLLEY3.SPELL." .. v, v)
         ctx:Check("S.VOLLEY3.CONTAINER." .. v, v .. ".SpellContainerID = AT_Volley", K.field(v, "SpellContainerID") == "AT_Volley", "AT_Volley", s(K.field(v, "SpellContainerID")))
-        ctx:Check("S.VOLLEY3.COST." .. v, v .. ".UseCosts", K.field(v, "UseCosts") == "ActionPoint:1;AT_Tricks:" .. BAL.COST_VOLLEY, "ActionPoint:1;AT_Tricks:" .. BAL.COST_VOLLEY, s(K.field(v, "UseCosts")))
+        ctx:Check("S.VOLLEY3.COST." .. v, v .. ".UseCosts", K.field(v, "UseCosts") == "ActionPoint:1;AT_Tricks:" .. vcost(v), "ActionPoint:1;AT_Tricks:" .. vcost(v), s(K.field(v, "UseCosts")))
         if req then K.exists(ctx, "S.VOLLEY3.REQ." .. req, req) end
-        local okPair = pair ~= nil and #pair == 2 and pair[1] ~= pair[2] and DOTS[pair[1]] and DOTS[pair[2]] and FAMS[pair[1]] ~= nil and FAMS[pair[2]] ~= nil
-        ctx:Check("S.VOLLEY3.PAIR." .. v, v .. ": para 2 roznych DoT-ow z rejestru", okPair == true, "2 DoT-y", pair and join(pair) or "brak")
-        if pair then
+        -- para 2 roznych DoT-ow; Porazenie = pojedyncza rodzina (pakiet 2, decyzja autora 8A)
+        local okPair = pair ~= nil and #pair >= 1 and #pair <= 2 and (#pair == 1 or pair[1] ~= pair[2]) and FAMS[pair[1]] ~= nil and (pair[2] == nil or FAMS[pair[2]] ~= nil)
+        for _, f in ipairs(pair or {}) do if not DOTS[f] then okPair = false end end
+        ctx:Check("S.VOLLEY3.PAIR." .. v, v .. ": para 2 roznych DoT-ow (Porazenie: 1 rodzina) z rejestru", okPair == true, "1-2 DoT-y", pair and join(pair) or "brak")
+        if pair and #pair == 2 then
             local key = (pair[1] < pair[2]) and (pair[1] .. "+" .. pair[2]) or (pair[2] .. "+" .. pair[1])
             pairsSeen[key] = (pairsSeen[key] or 0) + 1
         end

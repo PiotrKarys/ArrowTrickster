@@ -222,7 +222,8 @@ end
 function S.use(spell, target, o)
     o = o or {}
     local root, reg = rootOf(spell)
-    local base = reg and tonumber(tostring(reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
+    -- pakiet 2: wariant z wlasnym kosztem (rejestr koszt_wariantow) liczy sie wg niego, nie wg kontenera
+    local base = reg and tonumber(tostring((reg.koszt_wariantow or {})[spell] or reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
     local st = state()
     local sur = 0
     if o.quick then sur = TC.QuickCost(st.quick, TC.WithFinale(st, {})) end
@@ -348,7 +349,7 @@ _G.SCEN_S = S   -- fuzz.lua (i scenariusze regresji) uzywaja tego samego silnika
 function S.cost(spell, o)
     o = o or {}
     local _, reg = rootOf(spell)
-    local base = reg and tonumber(tostring(reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
+    local base = reg and tonumber(tostring((reg.koszt_wariantow or {})[spell] or reg.koszt or ""):match("AT_Tricks:(%d+)")) or 0
     local st = state()
     local sur = 0
     if o.quick then sur = TC.QuickCost(st.quick, TC.WithFinale(st, {})) end

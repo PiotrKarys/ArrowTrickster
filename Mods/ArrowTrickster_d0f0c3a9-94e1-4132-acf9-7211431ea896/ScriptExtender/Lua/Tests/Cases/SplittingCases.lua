@@ -133,7 +133,7 @@ T.Add("static", {id = "S.SPLIT2", name = "Splitting: dane = lot lancucha + hak, 
         and not quick["AT_Split_Hop3"], "AT_Split", keys(quick))
     local fams = 0
     for _, f in ipairs(R.debuffFamilies or {}) do if f.split_priorytet then fams = fams + 1 end end
-    ctx:Check("S.SPLIT2.CARRY_FAMILIES", "rodziny do przeniesienia (split_priorytet)", fams == 4, 4, fams)
+    ctx:Check("S.SPLIT2.CARRY_FAMILIES", "rodziny do przeniesienia (split_priorytet)", fams == 6, 6, fams)   -- pakiet 2: + Korozja (5), Porazenie (6); Okaleczenie bez priorytetu
     ctx:Check("S.SPLIT2.MODES", "obrazenia skoku: status, Moc: Power.lua", S.DMG_MODE == "status" and S.MOC_MODE == "power", "status/power", s(S.DMG_MODE) .. "/" .. s(S.MOC_MODE))
     local dr = S.GetDebuffRoll()
     ctx:Check("S.SPLIT2.DEBUFFROLL", "DebuffRoll.RollAndApply dostepne (kontrakt)", dr ~= nil and type(dr.RollAndApply) == "function",

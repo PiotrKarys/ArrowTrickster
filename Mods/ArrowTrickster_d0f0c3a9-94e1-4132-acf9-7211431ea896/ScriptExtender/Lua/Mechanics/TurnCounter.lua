@@ -27,6 +27,7 @@ M.DUP_WINDOW_MS = 3000    -- nieznana runda (po wczytaniu save'a): drugi poczate
 M.LOG_FILE = "AT_TurnLog.json"
 M.LOG_MAX = 200   -- TECH: limit dziennika tur (diagnostyka)
 M.LOG_FLUSH_MS = 500
+M.END_REREAD_MS = 100   -- TECH: ponowny odczyt puli po TurnEnded (Owacja na stojaco; jak Tempo.END_REREAD_MS)
 M.ATTACK_MARK = "AT_TEMPO_ATTACKED"   -- nakladany przez hak AT_WeaponTrick (OnAttack zwyklego ataku), zdejmuje Tempo.lua
 M.QUICK_COSTS = {}                    -- balans.json QUICK_COSTS; koncept v6 pkt 6: doplata Szybkich sztuczek wg liczby uzyc w turze (ostatnia = 4. i dalsze)
 for i, v in ipairs(R.balance.QUICK_COSTS) do M.QUICK_COSTS[i] = v end
@@ -89,9 +90,11 @@ end
 function M.Ensure(st, now_)
     st = st or {}
     if now_.combat == nil then
-        if st.combat ~= nil or st.inTurn or (tonumber(st.quick) or 0) > 0 or (tonumber(st.show) or 0) > 0 then
+        if st.combat ~= nil or st.inTurn or (tonumber(st.quick) or 0) > 0 or (tonumber(st.show) or 0) > 0
+            or st.endLadder ~= nil or st.endTricks ~= nil then
             local o = M.ResetTurnFields(st)
             o.combat, o.round, o.inTurn = nil, nil, false
+            o.endLadder, o.endTricks = nil, nil   -- Owacja na stojaco: waznosc tylko do nastepnej tury w tej walce
             return o, true, "poza walka"
         end
         return st, false, nil
@@ -99,6 +102,7 @@ function M.Ensure(st, now_)
     if st.combat ~= now_.combat then
         local o = M.ResetTurnFields(st)
         o.combat, o.round, o.inTurn = now_.combat, now_.round, false
+        o.endLadder, o.endTricks = nil, nil   -- Owacja na stojaco: czyszczone przy nowej walce
         return o, true, "nowa walka"
     end
     if now_.round ~= nil and st.round ~= nil and now_.round ~= st.round then
@@ -130,9 +134,20 @@ function M.StartTurn(st, now_)
     return o, reset and why or "start"
 end
 
-function M.EndTurn(st)
+-- Koniec tury (TurnEnded). tricksEnd = pula Trikow na koncu tury (Owacja na stojaco, wariant C, decyzja autora 2026-12-10):
+-- zapisujemy endTricks i endLadder (padl >= 1 szczebel drabinki w tej turze; ladderStep liczy tylko postac z AT_Ladder), bo ResetTurnFields
+-- zeruje szczeble. Decyzje podejmuje Mechanics/Ladder.lua na poczatku NASTEPNEJ tury tej postaci (M.Ovation); pola nie sa polami "tury":
+-- ResetTurnFields ich nie rusza, czysci je Ensure (nowa walka / poza walka), LeftCombat i Ladder po rozpatrzeniu. Bez tricksEnd (LeftCombat,
+-- testy): pola puste. Ponowny koniec tury zastepuje poprzedni zapis (zadnej kumulacji: dwa pola, nie licznik).
+function M.EndTurn(st, tricksEnd)
     local o = M.ResetTurnFields(st)
     o.inTurn = false
+    if tricksEnd ~= nil then
+        o.endTricks = tonumber(tricksEnd)
+        o.endLadder = (tonumber((st or {}).ladderStep) or 0) >= 1
+    else
+        o.endTricks, o.endLadder = nil, nil
+    end
     return o
 end
 
@@ -270,7 +285,7 @@ end
 
 -- ---------------------------------------------------------------- stan postaci (ModVars)
 M.FIELDS = {"combat", "round", "inTurn", "tStart", "chain", "show", "armed", "quick", "ladderSrc", "ladderStep", "pending4", "useSeq",
-            "freeRepeat", "grand", "finale", "finaleAt", "skills"}   -- kazde pole stanu tury MUSI tu byc (inaczej nie przetrwa Save/Load; P2 build 8f)
+            "freeRepeat", "grand", "finale", "finaleAt", "skills", "endTricks", "endLadder"}   -- kazde pole stanu tury MUSI tu byc (inaczej nie przetrwa Save/Load; P2 build 8f)
 
 local function pvKey(g, f) return "Turn_" .. f .. "_" .. g end
 
@@ -422,7 +437,7 @@ function M.Modify(char, why, fn)
     return commit(char, g, st, new, why, true)
 end
 
--- Uzycie Szybkich sztuczek (znacznik AT_QUICK_EV z OnCast przelacznika; wola Mechanics/QuickTricks.lua). Wynik: stan, nowa doplata.
+-- Uzycie Szybkich sztuczek (znacznik AT_QUICK_EV z OnCast stalej pasywki AT_QuickTricks; wola Mechanics/QuickTricks.lua). Wynik: stan, nowa doplata.
 function M.QuickUse(char)
     local ok, g = isAT(char)
     if not ok then return nil end
@@ -476,11 +491,27 @@ Events.On("TurnEnded", function(char)
     local ok, g = isAT(char)
     if not ok then return end
     local st = M.Load(g)
-    local new = M.EndTurn(st)
+    local tEnd = tricks(char)
+    local new = M.EndTurn(st, tEnd)
     pending[g] = {}
-    J("turn_end", g, {show = st.show, chain = st.chain, quick = st.quick, ladderSrc = st.ladderSrc, tricks = tricks(char)})
+    J("turn_end", g, {show = st.show, chain = st.chain, quick = st.quick, ladderSrc = st.ladderSrc, tricks = tEnd,
+                      endLadder = new.endLadder, endTricks = new.endTricks})
     commit(char, g, st, new, "koniec tury", true)
     emit("TurnEnd", char, new)
+    -- Owacja na stojaco: TurnEnded Splittinga (doplaty za lancuch) idzie po tym handlerze (kolejnosc w BootstrapServer.lua), jak przy Tempo
+    -- (review O1): ponowny odczyt puli po chwili, jesli nastepna tura jeszcze sie nie zaczela.
+    if new.endLadder == true and tEnd ~= nil then
+        Events.After(M.END_REREAD_MS, function()
+            local cur = M.Load(g)
+            if cur.inTurn or cur.endTricks == nil then return end
+            local again = tricks(char)
+            if again ~= nil and again ~= cur.endTricks then
+                J("turn_end_reread", g, {before = cur.endTricks, tricks = again})
+                cur.endTricks = again
+                M.Save(g, cur)
+            end
+        end)
+    end
 end)
 
 -- CombatRoundStarted (combatGuid, round): Gustav Act1_DEN_AttackOnDen.txt:1901
@@ -507,7 +538,7 @@ Events.On("LeftCombat", function(char)
     if not ok then return end
     local st = M.Load(g)
     local new = M.Ensure(st, {combat = nil, t = now()})
-    new = M.EndTurn(new)
+    new = M.EndTurn(new)   -- bez tricksEnd: czysci tez stan Owacji na stojaco
     new.combat, new.round = nil, nil
     pending[g] = {}
     J("left_combat", g)

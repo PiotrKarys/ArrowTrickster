@@ -16,8 +16,9 @@ local R = Ext.Require("Core/Registry.lua")
 
 local T = {}
 
--- Haki: startCase (przed kazdym przypadkiem), prepTricks (po zmianie puli przez runner), cleanup (sprzatanie po testach).
-local hooks = {startCase = {}, prepTricks = {}, cleanup = {}}
+-- Haki: startCase (przed kazdym przypadkiem), prepTricks (po zmianie puli przez runner), cleanup (sprzatanie po testach),
+-- actionSpent (po ctx:SpendAction: akcja zuzyta, np. Szybkie sztuczki odswiezaja prog).
+local hooks = {startCase = {}, prepTricks = {}, cleanup = {}, actionSpent = {}}
 function T.Hook(name, fn)
     assert(hooks[name], "nieznany hak " .. tostring(name))
     table.insert(hooks[name], fn)
@@ -472,6 +473,30 @@ function Ctx:PrepTricks()
     U.SetResource(self.char, 1, C.VANILLA_RESOURCES.ActionPoint)
     U.SetResource(self.char, 1, C.VANILLA_RESOURCES.BonusActionPoint)
     runHooks("prepTricks", self.char)   -- np. Tarcza: zmiana puli przez runner to nie wydanie Tricka
+end
+
+-- Zuzycie akcji przed rzutem (Szybkie sztuczki bez przelacznika, 2026-12-10: doplata dziala dopiero przy 0 akcji).
+-- Akcja 1 -> prawdziwy zwykly atak w cel d (rejestr: zwykle_ataki); Osi.UseSpell moze nie pobrac akcji (pomiar ap=runner), wtedy
+-- akcja zerowana recznie. Potem hak actionSpent i krotka pauza. Akcja juz 0 = bez ataku. cb(info) z opisem drogi.
+-- Uwaga: trafiony zwykly atak daje +1 Trick raz na runde (Tempo) - mierz Tricki dopiero po SpendAction.
+Ctx.SPEND_ATTACK_MS = 2500
+Ctx.SPEND_SETTLE_MS = 400
+function Ctx:SpendAction(d, cb)
+    local function finish(how)
+        local ap = self:AP()
+        if ap ~= nil and ap > 0 then
+            U.SetResource(self.char, 0, C.VANILLA_RESOURCES.ActionPoint)
+            how = how .. ", akcja zerowana recznie"
+        end
+        runHooks("actionSpent", self.char)
+        self:Wait(self.SPEND_SETTLE_MS, function() cb(how) end)
+    end
+    if (self:AP() or 0) <= 0 then return finish("akcja juz zuzyta") end
+    local atk = (R.basicAttacks or {})[1] or "Projectile_MainHandAttack"
+    if d == nil then return finish("bez celu") end
+    self:RawCast(atk, d, self.SPEND_ATTACK_MS, function(ok, why)
+        finish(ok and ("zwykly atak " .. atk) or ("atak nieudany: " .. tostring(why)))
+    end)
 end
 
 -- ---------------------------------------------------------------- trafienie / pudlo

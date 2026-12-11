@@ -21,7 +21,7 @@ if not (V7 and V7.log) then Ext.Require("Core/Log.lua").SetEnabled(false) end
 local H, host = S.H, S.host
 local hg = host:sub(-36)
 local LEVEL = H.level
-local CHOICE_PASSIVES = {"AT_Tempo", "AT_Showman", "AT_Curtain", "AT_Audience", "AT_LongShow"}
+local CHOICE_PASSIVES = {"AT_Tempo", "AT_Showman", "AT_Audience", "AT_LongShow"}
 local ROUNDS = 4
 
 -- ---------------------------------------------------------------- konfiguracja i zalozenia walki
@@ -146,9 +146,9 @@ local FAM, FAMORDER = {}, {}
 for _, f in ipairs(R.debuffFamilies or {}) do FAM[f.id] = f FAMORDER[#FAMORDER + 1] = f.id end
 local STATUS_FAM = {}
 for id, f in pairs(FAM) do for i, s in ipairs(f.poziomy) do STATUS_FAM[s] = {id = id, level = i} end end
-local DOTS = {"BLEEDING", "POISONED", "BURNING"}
-local VOLLEY_PAIRS = {AT_Volley_BloodMist = {"BLEEDING", "POISONED"}, AT_Volley_Rot = {"POISONED", "BURNING"}, AT_Volley_Embers = {"BLEEDING", "BURNING"}}
-local LAC_FAM = {BLEEDING = "AT_Lacerating_Bleed", POISONED = "AT_Lacerating_Poison", BURNING = "AT_Lacerating_Burn", BANE = "AT_Lacerating_Bane"}
+local DOTS = {"BLEEDING", "POISONED", "BURNING", "CORROSION", "SHOCK"}   -- pakiet 2: 5 rodzin DoT (Prestiz: 3 z 5)
+local VOLLEY_PAIRS = {AT_Volley_BloodMist = {"BLEEDING", "POISONED"}, AT_Volley_Rot = {"POISONED", "BURNING"}, AT_Volley_Embers = {"BLEEDING", "BURNING"}, AT_Volley_Shock = {"SHOCK"}}
+local LAC_FAM = {BLEEDING = "AT_Lacerating_Bleed", POISONED = "AT_Lacerating_Poison", BURNING = "AT_Lacerating_Burn", BANE = "AT_Lacerating_Bane", CORROSION = "AT_Lacerating_Corrosion", SHOCK = "AT_Lacerating_Shock"}
 
 -- ---------------------------------------------------------------- stan jednej walki
 local G = nil          -- biezaca walka
@@ -346,7 +346,7 @@ end
 -- wybor wariantu Salwy: para pokrywajaca najwiecej brakujacych rodzin DoT na wszystkich celach, remis: mniej tur
 local function pickVolley()
     local bestV, bs
-    for _, v in ipairs({"AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers"}) do
+    for _, v in ipairs({"AT_Volley_BloodMist", "AT_Volley_Rot", "AT_Volley_Embers", "AT_Volley_Shock"}) do
         local score = 0
         for _, g in ipairs(G.ids) do
             local fs = famState(g)
@@ -620,7 +620,7 @@ local function runTurn(tpl)
     S.turn_start()
     S.clear_calls()
     G.actions, G.bonus, G.once, G.ladder, G.turnDmg, G.spent = 1, 1, {}, {}, 0, 0
-    H.statuses.AT_LADDER_ACTION, H.statuses.AT_LADDER_BONUS, H.statuses.AT_LADDER_TRICK = nil, nil, nil
+    H.statuses.AT_LADDER_ACTION, H.statuses.AT_LADDER_BONUS, H.statuses.AT_LADDER_TRICK, H.statuses.AT_OVATION_TRICK = nil, nil, nil, nil
     for _, sym in ipairs(tpl) do
         local spell = SPELL[sym]
         if sym ~= "W" and spell == nil then   -- symbol niedostepny na tym poziomie / bez wyboru: pomijany (jak w grze zdolnosc niedostepna)

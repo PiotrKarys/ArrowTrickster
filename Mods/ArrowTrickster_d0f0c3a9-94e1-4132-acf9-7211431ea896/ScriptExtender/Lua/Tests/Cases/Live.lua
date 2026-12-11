@@ -228,9 +228,10 @@ T.Add("live", {id = "L2.VOLLEY", name = "Salwa: koszt 2, pelna Moc na celach z m
     end})
 
 -- ---------------------------------------------------------------- Szybkie sztuczki (poz. 4): doplata 1, 2, 4 w jednej turze
--- Kazde uzycie: przelacznik (AT_QUICK_ON), rzut, licznik tury +1 (AT_QUICK_EV), nowy prog po rzucie (QT.SWAP defer).
+-- Bez przelacznika (2026-12-10): przed 1. uzyciem zuzyta akcja (zwykly atak, ctx:SpendAction), potem kazde uzycie: rzut z doplata,
+-- licznik tury +1 (AT_QUICK_EV), nowy prog po rzucie (QT.SWAP defer). Akcja zostaje 0 przez cala serie.
 -- Swieza tura (licznik 0), gdy wczesniejszy przypadek uzyl Szybkich sztuczek w tej turze.
-T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej turze, bez akcji, licznik", layer = "L2", needsAT = true,
+T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej turze po zuzyciu akcji, bez akcji, licznik", layer = "L2", needsAT = true,
     minLevel = T.Lvl(QT.PASSIVE), timeout = 60000 + 90000,
     run = function(ctx, done)
         local d, max
@@ -239,21 +240,15 @@ T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej
         local function step(i)
             return function(nxt)
                 local want, id = WANT[i], "L2.QUICK." .. i
-                U.SetResource(ctx.char, max)
-                U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.ActionPoint)
-                local cur, st = QT.CurrentCost(ctx.char), U.HasStatus(ctx.char, QT.StatusFor(want))
-                ctx:Check(id .. ".THRESHOLD", ("%d. uzycie: prog %d"):format(i, want), cur == want and st, ("%d + %s"):format(want, QT.StatusFor(want)),
-                    ("%s, status %s"):format(s(cur), yn(st)))
                 ctx:CleanDummy(d) ctx:ForceHit()
-                if not ctx:Toggle(QT.PASSIVE) then
-                    ctx:Skip(id, "przelacznik", "Osi.TogglePassive niedostepne (VERIFY)")
-                    return done()
-                end
-                local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
-                ctx:Poll(3000, function() return U.HasStatus(ctx.char, QT.ON) end, function()   -- V6: rzut dopiero z AT_QUICK_ON
-                    local on = U.HasStatus(ctx.char, QT.ON)
+                ctx:SpendAction(d, function(how)
+                    U.SetResource(ctx.char, max)
+                    local cur, st = QT.CurrentCost(ctx.char), U.HasStatus(ctx.char, QT.StatusFor(want))
+                    ctx:Check(id .. ".THRESHOLD", ("%d. uzycie: prog %d"):format(i, want), cur == want and st, ("%d + %s"):format(want, QT.StatusFor(want)),
+                        ("%s, status %s"):format(s(cur), yn(st)))
+                    local a, ap, u0 = ctx:Tricks(), ctx:AP(), uses()
+                    ctx:Check(id .. ".ACTION_SPENT", "akcja zuzyta przed rzutem", ap == 0, 0, s(ap), how)
                     ctx:RawCast(lac(ctx.char, "Bleed"), d, CAST_MS, function()
-                        ctx.toggled[QT.PASSIVE] = false   -- dane: przelacznik gasnie po rzucie (ToggleOffContext)
                         local ap1 = ctx:AP()
                         ctx:CheckAction(id .. ".NO_ACTION", "bez kosztu akcji", ap1 == ap, ap, ap1)
                         if max < 1 + want then
@@ -262,8 +257,8 @@ T.Add("live", {id = "L2.QUICK", name = "Szybkie sztuczki: progi 1, 2, 4 w jednej
                             ctx:CheckCost(id .. ".TRICKS", ("koszt 1 + doplata %d"):format(want), ctx:Tricks() == a - 1 - want, a - 1 - want, ctx:Tricks())
                         end
                         local u1 = uses()
-                        ctx:Check(id .. ".COUNTED", "licznik uzyc +1 (AT_QUICK_EV)", u1 == u0 + 1, u0 + 1, u1, "AT_QUICK_ON przed rzutem: " .. yn(on))
-                        -- nowy prog dopiero po zakonczeniu rzutu (SWAP defer: zdjecie AT_QUICK_ON / CastedSpell / DEFER_MS)
+                        ctx:Check(id .. ".COUNTED", "licznik uzyc +1 (AT_QUICK_EV)", u1 == u0 + 1, u0 + 1, u1)
+                        -- nowy prog dopiero po zakonczeniu rzutu (SWAP defer: CastedSpell / DEFER_MS)
                         local nextWant = WANT[i + 1] or 8
                         ctx:Poll((QT.DEFER_MS or 4000) + 1000, function() return QT.CurrentCost(ctx.char) == nextWant end, function()
                             nxt()
@@ -327,22 +322,25 @@ T.Add("live", {id = "L3.BOW", name = "Uklon: AT_BOW_FREE, pierwszy skill bez Tri
         end)
     end})
 
--- ---------------------------------------------------------------- Kurtyna (wybor B, poz. 3): Tarcza na start walki, raz na walke
-T.Add("live", {id = "L3.CURTAIN", name = "Kurtyna: Tarcza przy wejsciu do walki, raz na walke, limit 4 x poziom", layer = "L3",
-    needsAT = true, minLevel = T.Lvl(SH.CURTAIN_PASSIVE), timeout = 10000,
+-- ---------------------------------------------------------------- Kurtyna (wybor B, poz. 3): aktywna zdolnosc, PW poza limitem Tarczy
+-- VERIFY w grze: AT_Curtain_Active (rzut z paska) -> AT_CURTAIN_EV dochodzi do Lua -> temp HP +2 x poziom, koszt 2 Triki, bez akcji.
+-- Test live wola SH.OnCurtain wprost (komenda !at_shield curtain); prawdziwy rzut spella sprawdza autor w grze.
+T.Add("live", {id = "L3.CURTAIN", name = "Kurtyna: PW = CURTAIN_ACTIVE_PER_LEVEL x poziom, poza limitem Tarczy", layer = "L3",
+    needsAT = true, minLevel = T.Lvl(SH.CURTAIN_SOURCE), timeout = 10000,
     run = function(ctx, done)
-        if not U.HasPassive(ctx.char, SH.CURTAIN_PASSIVE) then
-            ctx:Skip("L3.CURTAIN", "Kurtyna", "postac nie ma Kurtyny (wybor B)")
+        if not U.HasPassive(ctx.char, SH.CURTAIN_SOURCE) then
+            ctx:Skip("L3.CURTAIN", "Kurtyna", "postac nie ma Oklaskow (wybor B; odblokowuja Kurtyne)")
             return done()
         end
-        local combat = SH.env.combat(ctx.char)
-        local st = SH.Load(U.Guid(ctx.char))
-        ctx:Check("L3.CURTAIN.ON_ENTER", "Kurtyna policzona w tej walce (guid walki albo \"any\")",
-            st.curtain ~= nil and (combat == nil or st.curtain == combat or st.curtain == SH.CURTAIN_ANY), "guid/any", s(st.curtain))
-        local again = SH.Curtain(ctx.char, nil, "test")
-        ctx:Check("L3.CURTAIN.ONCE", "drugie wywolanie w tej samej walce: bez Tarczy", again == "done", "done", s(again))
-        local cap = SH.Cap(ctx.classLevel, true)
-        ctx:Check("L3.CURTAIN.CAP", "limit Tarczy = CURTAIN_CAP_PER_LEVEL x poziom", cap == R.balance.CURTAIN_CAP_PER_LEVEL * ctx.classLevel, R.balance.CURTAIN_CAP_PER_LEVEL * ctx.classLevel, s(cap))
+        local g = U.Guid(ctx.char)
+        local before = SH.Load(g).granted or 0
+        local _, _, t0 = U.HP(ctx.char)
+        local r = SH.OnCurtain(ctx.char, "test")
+        local _, _, t1 = U.HP(ctx.char)
+        local want = R.balance.CURTAIN_ACTIVE_PER_LEVEL * ctx.classLevel
+        ctx:Check("L3.CURTAIN.GRANT", "OnCurtain: +PW x poziom (walka)", r == "applied" and (t1 or 0) - (t0 or 0) == want, want, s((t1 or 0) - (t0 or 0)) .. " " .. s(r))
+        ctx:Check("L3.CURTAIN.NO_LIMIT", "Kurtyna nie rusza licznika Tarczy (granted)", (SH.Load(g).granted or 0) == before, before, s(SH.Load(g).granted))
+        SH.EndCombat(ctx.char, "test kurtyna")
         done()
     end})
 

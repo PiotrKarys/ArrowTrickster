@@ -49,8 +49,7 @@ Obrazenia statusowych skokow Serii i kolejnych strzalow Salwy trzeba zweryfikowa
 | `TRICKS_LADDER_REFUND` | Zwrot pasywki Drabinki. |
 | `SHIELD_MIN_THP_PER_TRICK` | Minimalna liczba tymczasowych PW za wydany Trick dla Tarczy. |
 | `SHIELD_CAP_PER_LEVEL` | Limit tymczasowych PW z Tarczy na poziom klasy. |
-| `CURTAIN_CAP_PER_LEVEL` | Limit tymczasowych PW na poziom klasy z Kurtyna. |
-| `CURTAIN_START_TRICKS` | Liczba Trickow, wedlug ktorej Kurtyna wylicza poczatkowa Tarcze. |
+| `CURTAIN_ACTIVE_PER_LEVEL` | Tymczasowe PW na poziom klasy z aktywnej zdolnosci Podniesienie kurtyny (poza limitem Tarczy). Koszt zdolnosci: `COST_CURTAIN`. |
 
 Zwroty Tempo maja zakres 0-3, bo dla tych wartosci istnieja osobne statusy/opisy.
 Generator sprawdza poprawne typy, zakresy i rosnace progi.
@@ -147,7 +146,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -NoInstall
    Poziomy 13-20 wymagaja moda UnlockLevelCurve.
 2. Przetestuj zwroty `AT_TricksPool`, krotki odpoczynek, Tempo, zwykly atak, Asa,
    Publicznosc i Drabinke. Porownaj ilosc Trickow przed i po aktywacji.
-3. Po zmianie Tarczy/Kurtyny sprawdz tymczasowe PW za Trick, limit, start walki
+3. Po zmianie Tarczy/Kurtyny sprawdz tymczasowe PW za Trick, limit, rzut Kurtyny (PW poza limitem)
    i koniec walki.
 4. Z lukiem lub kusza sprawdz Rozdanie, trzy rangi Gwozdzia programu, pierwszy cel Serii,
    Przebicie oraz pierwszy strzal Salwy. Obrazenia powinny korzystac z zalozonej broni.

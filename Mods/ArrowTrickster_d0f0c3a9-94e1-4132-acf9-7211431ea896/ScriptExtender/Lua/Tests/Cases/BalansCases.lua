@@ -195,8 +195,9 @@ T.Add("static", {id = "S.BAL.PANEL", name = "panel awansu: AddSpells na 1/2/5/8,
     end
     -- poz. 6 bez wpisu rang
     local r6 = PD.levels[6] or {}
-    ctx:Check("S.BAL.PANEL.L6", "poz. 6: bez pasywek i spelli", #(r6.passivesAdded or {}) == 0 and #(r6.passivesRemoved or {}) == 0 and #(r6.spells or {}) == 0,
-        "pusto", table.concat(r6.passivesAdded or {}, ",") .. "/" .. table.concat(r6.passivesRemoved or {}, ","))
+    -- decyzja autora 2026-12-11: poz. 6 = tylko vanillowa FastHands (druga akcja dodatkowa), bez rang i spelli
+    ctx:Check("S.BAL.PANEL.L6", "poz. 6: tylko FastHands (vanilla), bez zdjec i spelli", table.concat(r6.passivesAdded or {}, ",") == "FastHands" and #(r6.passivesRemoved or {}) == 0 and #(r6.spells or {}) == 0,
+        "FastHands//", table.concat(r6.passivesAdded or {}, ",") .. "/" .. table.concat(r6.passivesRemoved or {}, ","))
     -- usuniete nosniki i spelle rang (nazwy skladane: check_mod nie zna ich w Stats)
     for _, n in ipairs({"Lacerating_I", "Unlock_L2", "Sleight_I", "Unlock_L5", "PiercingRank_I", "Ranks_II", "Ranks_III", "Info_Sleight",
                         "Info_Aimed", "Info_Split", "Info_Piercing", "Lacerating_II", "Lacerating_III", "Volley_II", "Volley_III",
@@ -225,7 +226,11 @@ T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez o
     local old = "AT_" .. "Bow"   -- usunieta pasywka (nazwa skladana: check_mod nie zna jej w Stats)
     ctx:Check("S.BAL.BIS.NO_BOW", "brak pasywki " .. old, Ext.Stats.Get(old) == nil, "brak", Ext.Stats.Get(old) and "jest" or "brak")
     local b = table.concat((R.choices.B or {}).pasywki or {}, ",")
-    ctx:Check("S.BAL.BIS.CHOICE_B", "wybor B: 3 pasywki", b == "AT_Curtain,AT_Audience,AT_LongShow", "AT_Curtain,AT_Audience,AT_LongShow", b)
+    ctx:Check("S.BAL.BIS.CHOICE_B", "wybor B: 2 pasywki (Oklaski, Bis)", b == "AT_Audience,AT_LongShow", "AT_Audience,AT_LongShow", b)
+    local pl = table.concat((R.choices.B or {}).poziomy or {}, ",")
+    ctx:Check("S.BAL.BIS.CHOICE_B_LEVELS", "wybor B: poziomy 3 i 9 (bez 13)", pl == "3,9", "3,9", pl)
+    local oldCurtain = "AT_" .. "Curtain"   -- usunieta pasywka (decyzja 2026-12-11; nazwa skladana jak wyzej)
+    ctx:Check("S.BAL.BIS.NO_CURTAIN_PASSIVE", "brak pasywki " .. oldCurtain, Ext.Stats.Get(oldCurtain) == nil, "brak", Ext.Stats.Get(oldCurtain) and "jest" or "brak")
     done()
 end})
 

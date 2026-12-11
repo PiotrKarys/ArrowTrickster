@@ -42,7 +42,7 @@ Testy z manekinami (`at_spawn`, `at_test` state/live/combo/all) tylko z `--safe`
 Źródło: przegląd `ArrowTrickster_new/.opencode/plan/13_plan_i_podzial.md` (plan na bazie `f23aeb5`, niewiążący) z uwagami autora. Każdy punkt przed kodem: warianty i decyzja autora.
 - **Szybkie sztuczki:** bez włączania przełącznikiem — pasywka aktywna zawsze; pierwsze użycie w turze bez dopłaty (płaci się akcję i bazowy koszt w Trikach), dopłata od powtórek.
 - **Gwóźdź programu:** autor otwarty na propozycje (plan: 3 użycia na turę zamiast `OncePerTurn`, malejąca siła).
-- **Nowe rodziny efektów (ważne):** Korozja, Porażenie, Okaleczenie; sposób nałożenia Porażenia w Przebiciu (i ewentualnie w Serii lub osobnej zdolności) otwarty.
+- **Nowe rodziny efektów (wdrożone 2026-12-11, pakiet 2, domyślne wartości D1-D9 do potwierdzenia przez autora):** Korozja, Porażenie, Okaleczenie. Przebicie (9A): pula 5 rodzin DoT, Okaleczenie przy nieudanym rzucie celu; Porażenie w Serii: jeden rzut obronny na cel na użycie (D7). Otwarte: odzysk Tricka przy odporności celu (krok 11, po próbie `StatusAttemptFailed`).
 - **Prestiż:** wdrożone raz na turę, zwrot za zabójstwo raz na rundę (decyzje 2026-12-10).
 - **Szybkie sztuczki bez przełącznika** i **Gwóźdź programu z resetem po zabójstwie:** kierunki przyjęte 2026-12-10 (`decyzje_i_zmiany.md`), do wdrożenia.
 - **Tarcza / Podniesienie kurtyny:** do przemyślenia (plan: aktywna Kurtyna za Triki, zachowanie Tarczy, bez podwójnego tymczasowego PW).

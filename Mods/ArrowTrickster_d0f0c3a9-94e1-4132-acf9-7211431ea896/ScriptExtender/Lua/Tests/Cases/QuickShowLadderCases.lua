@@ -1,7 +1,8 @@
 -- Szybkie sztuczki 1/2/4/8 (Mechanics/QuickTricks.lua), Showman + Wielki pokaz (Mechanics/Showman.lua), drabinka zwrotow
 -- (Mechanics/Ladder.lua, od poz. 8). Przeniesione ze starej klasy (QuickTricks.lua, Showman.lua, Ladder.lua) wg v4: listy z makr
 -- ({{SPELLID_OR:ACE}} zamiast list SHOW_ARMED / LADDER), bez Echa, Szybkie sztuczki od poz. 4, Wielki final = prog 0.
--- static: dane przelacznika, progow, premii, wskaznika i hakow; state: funkcje czyste (wybor statusu, plan operacji, Show, drabinka).
+-- static: dane stalej pasywki (bez przelacznika od 2026-12-10), progow, premii, wskaznika i hakow; state: funkcje czyste (wybor statusu,
+-- plan operacji, rozliczenie AT_QUICK_EV, Show, drabinka).
 local R = Ext.Require("Core/Registry.lua")
 local U = Ext.Require("Core/Util.lua")
 local T = Ext.Require("Tests/TestRunner.lua")
@@ -10,6 +11,7 @@ local TC = Ext.Require("Mechanics/TurnCounter.lua")
 local QT = Ext.Require("Mechanics/QuickTricks.lua")
 local SH = Ext.Require("Mechanics/Showman.lua")
 local LD = Ext.Require("Mechanics/Ladder.lua")
+local Tempo = Ext.Require("Mechanics/Tempo.lua")
 local QC = R.balance.QUICK_COSTS   -- doplaty Szybkich sztuczek za kolejne uzycia w turze (balans.json)
 local function qs(k) return "AT_QUICK_COST_" .. QC[k] end
 
@@ -31,8 +33,8 @@ local function extraIds(text, list)
 end
 
 -- ================================================================ Szybkie sztuczki
-T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi (0 + QUICK_COSTS) w danych", layer = "L3", run = function(ctx, done)
-    for _, n in ipairs({QT.ON, QT.EV}) do K.exists(ctx, "S.QUICK2.STATUS." .. n, n) end
+T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: stala pasywka i progi (0 + QUICK_COSTS) w danych", layer = "L3", run = function(ctx, done)
+    K.exists(ctx, "S.QUICK2.STATUS." .. QT.EV, QT.EV)
     for cost, n in pairs(QT.COST_STATUS) do
         local v, exists = K.field(n, "Boosts")
         if cost == 0 then
@@ -44,9 +46,9 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 
         else
             v = tostring(v)
             local ok = has(v, "ModifyUseCosts(Add,AT_Tricks," .. cost .. ",0)")
-                and has(v, "IF(HasStatus('AT_QUICK_ON',context.Source) and not HasStatus('AT_IN_SHADOW',context.Source)")   -- G7b
+                and has(v, "IF(not HasActionResource('ActionPoint',1,0,false,false,context.Source) and not HasStatus('AT_IN_SHADOW',context.Source)")   -- G7b
                 and has(v, "ModifyUseCosts(Replace,ActionPoint,0,0,ActionPoint)")
-            ctx:Check("S.QUICK2.COST." .. n, n .. ": +" .. cost .. " Trickow, akcja 0, tylko z AT_QUICK_ON poza cieniem", ok, "zgodne", ok and "zgodne" or v:sub(1, 200))
+            ctx:Check("S.QUICK2.COST." .. n, n .. ": +" .. cost .. " Trickow, akcja 0, tylko po zuzyciu akcji, poza cieniem", ok, "zgodne", ok and "zgodne" or v:sub(1, 200))
         end
     end
     -- prog 0 (Wielki final): bez doplaty, tylko akcja 0
@@ -70,17 +72,19 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 
             ctx:Skip("S.QUICK2.SHADOW." .. sh, sh .. ".Boosts", "pole nieczytelne w Ext.Stats (VERIFY)")
         end
     end
-    -- przelacznik
+    -- stala pasywka (bez przelacznika, decyzja autora 2026-12-10)
     local b, exB = K.field("AT_QuickTricks", "Boosts")
     if not exB then
         ctx:Check("S.QUICK2.TOGGLE", "AT_QuickTricks istnieje", false, "istnieje", "brak")
     else
         ctx:Check("S.QUICK2.TOGGLE.NO_VARIANT", "AT_QuickTricks bez UnlockSpellVariant (warianty w progach)", K.empty(b) or not has(b, "UnlockSpellVariant"), "puste", s(b))
-        -- Przelacznik zawsze dostepny (decyzja autora 2026-12-05): blokada tylko przez koszt skilla z doplata
+        -- blokada tylko przez koszt skilla z doplata (decyzja autora 2026-12-05), bez EnabledConditions
         local ec, ctxE = K.field("AT_QuickTricks", "EnabledConditions"), K.field("AT_QuickTricks", "EnabledContext")
-        ctx:Check("S.QUICK2.TOGGLE.ALWAYS", "przelacznik bez EnabledConditions (zawsze wl./wyl.)", K.empty(ec) and K.empty(ctxE), "puste", s(ec))
+        ctx:Check("S.QUICK2.TOGGLE.ALWAYS", "pasywka bez EnabledConditions", K.empty(ec) and K.empty(ctxE), "puste", s(ec))
         K.checkField(ctx, "S.QUICK2.TOGGLE.HOOK", "AT_QuickTricks", "StatsFunctors", {"ApplyStatus(SELF,AT_QUICK_EV,100,0)"})
-        K.checkField(ctx, "S.QUICK2.TOGGLE.ON", "AT_QuickTricks", "ToggleOnFunctors", {"AT_QUICK_ON"})
+        -- Zawsze aktywne, bez przelacznika na pasku (decyzja autora 2026-12-10)
+        local props, tOn = s(K.field("AT_QuickTricks", "Properties")), K.field("AT_QuickTricks", "ToggleOnFunctors")
+        ctx:Check("S.QUICK2.ALWAYS.NO_TOGGLE", "AT_QuickTricks bez IsToggled i ToggleOnFunctors", not has(props, "IsToggled") and K.empty(tOn), "brak", props)
     end
     -- lista z rejestru: skille za akcje (bez Detonatora i Splittingu-skokow)
     local q = U.SetOf(R.lists.QUICK)
@@ -92,6 +96,12 @@ T.Add("static", {id = "S.QUICK2", name = "Szybkie sztuczki: przelacznik i progi 
     for _, c in ipairs(TC.QUICK_COSTS) do if not QT.COST_STATUS[c] then bad[#bad + 1] = c end end
     ctx:Check("S.QUICK2.COSTS_MATCH", "TurnCounter.QUICK_COSTS = statusy progu", #bad == 0, table.concat(QC, ","), #bad == 0 and "ok" or table.concat(bad, ","))
     ctx:Check("S.QUICK2.MODES", "tryby domyslne", QT.GATES[QT.GATE] and QT.SWAPS[QT.SWAP], "gate/swap znane", QT.GATE .. "/" .. QT.SWAP)
+    -- bez przelacznika IF(HasActionResource) w progu liczy sie przy nalozeniu (T1.1): domyslnie odswiezanie po zmianie akcji
+    ctx:Check("S.QUICK2.REFRESH", "GATE refresh domyslnie + QuickTricks.Refresh", QT.GATE == "refresh" and type(QT.Refresh) == "function",
+        "refresh + funkcja", QT.GATE .. " / " .. type(QT.Refresh))
+    local sh = false
+    for _, n in ipairs(QT.REFRESH_ALSO or {}) do if n == "AT_IN_SHADOW" then sh = true end end
+    ctx:Check("S.QUICK2.REFRESH_SHADOW", "odswiezanie obejmuje AT_IN_SHADOW (IF(HasActionResource) w Boosts)", sh, "jest", K.yn(sh))
     ctx:Check("S.QUICK2.NO_RUSH", "bez Rozpedu (usuniety): brak kary i pasywki", QT.PEN == nil and QT.PenaltyFor == nil, "brak", "jest")
     done()
 end})
@@ -133,6 +143,13 @@ T.Add("state", {id = "ST.QUICK2", name = "Szybkie sztuczki: wybor progu, plan i 
     -- reset i koniec tury: prog startowy (wymaganie autora; licznik: ST.TURN2.MARKERS)
     local ended = QT.ShownCost(TC.EndTurn({combat = "C", inTurn = true, quick = 3}), nil, "defer")
     ctx:Check("ST.QUICK2.SHOWN.END_TURN", "koniec tury: pierwszy prog", ended == QC[1], QC[1], ended)
+    -- rozliczenie AT_QUICK_EV bez przelacznika (2026-12-10): znacznik przy kazdym rzucie z listy QUICK; liczy sie tylko przy progu
+    -- nalozonym przy akcji 0 (armed), 1. uzycie za akcje bez liczenia; Uklon wygrywa tylko w trybie Szybkich sztuczek
+    for _, c in ipairs({{"ACTION", false, false, "action"}, {"ACTION_BOW", false, true, "action"}, {"ARMED", true, false, "count"},
+                        {"ARMED_BOW", true, true, "bow"}, {"UNKNOWN", nil, false, "count"}}) do
+        local got = QT.UseKind(c[2], c[3])
+        ctx:Check("ST.QUICK2.USE_KIND." .. c[1], ("akcja zuzyta %s, Uklon %s"):format(s(c[2]), s(c[3])), got == c[4], c[4], got)
+    end
     done()
 end})
 
@@ -266,7 +283,7 @@ end})
 
 -- ================================================================ Drabinka zwrotow
 T.Add("static", {id = "S.LADDER2", name = "drabinka (poz. 8): pasywka, hak krytyka (lista ACE), statusy zwrotu", layer = "L3", run = function(ctx, done)
-    for _, n in ipairs({LD.PASSIVE, "AT_Ladder_Track", LD.EV_CRIT, LD.RUNG_STATUS.action, LD.RUNG_STATUS.bonus, LD.RUNG_STATUS.trick}) do
+    for _, n in ipairs({LD.PASSIVE, "AT_Ladder_Track", LD.EV_CRIT, LD.RUNG_STATUS.action, LD.RUNG_STATUS.bonus, LD.RUNG_STATUS.trick, LD.OVATION_STATUS}) do
         K.exists(ctx, "S.LADDER2.EXISTS." .. n, n)
     end
     local c = K.field("AT_Ladder_Track", "Conditions")
@@ -281,7 +298,9 @@ T.Add("static", {id = "S.LADDER2", name = "drabinka (poz. 8): pasywka, hak kryty
     local ace = U.SetOf(R.lists.ACE)
     ctx:Check("S.LADDER2.NO_HOPS", "krytyk skoku nie liczy sie (ACE bez skokow, ACE_ALL ze skokami)", not ace.AT_Split_Hop and ace.AT_Split == true and U.SetOf(R.lists.ACE_ALL).AT_Split_Hop == true,
         "AT_Split tak, skok tylko w ACE_ALL", s(ace.AT_Split) .. "/" .. s(ace.AT_Split_Hop))
-    for rung, n in pairs(LD.RUNG_STATUS) do
+    local rungs = {ovation = LD.OVATION_STATUS}   -- Owacja ma wlasny status (zwrot jak szczebel "trick")
+    for rung, n in pairs(LD.RUNG_STATUS) do rungs[rung] = n end
+    for rung, n in pairs(rungs) do
         local f = K.field(n, "OnApplyFunctors")
         if f == nil then
             ctx:Skip("S.LADDER2.RUNG." .. rung, n .. ".OnApplyFunctors", "pole funktorow nieczytelne w SE v33 (pilnuje check_mod)")
@@ -342,6 +361,61 @@ T.Add("state", {id = "ST.P6.QUICK", name = "Szybkie sztuczki: pamiec inFlight cz
     -- czyszczenie nie rusza logiki progu: pokazany koszt dalej liczy sie z licznika tury, nie z pamieci wpisu
     local st = {combat = "C", inTurn = true, quick = 2}
     ctx:Check("ST.P6.QUICK.LOGIC", "prog z licznika tury bez zmian (2 uzycia -> 3. prog)", QT.ShownCost(st, nil, "defer") == QC[3], QC[3], QT.ShownCost(st, nil, "defer"))
+    done()
+end})
+
+-- Owacja na stojaco (wariant C, 2026-12-10): tura konczy sie z 0 Trikow i padl >= 1 szczebel -> +1 Trick na poczatku NASTEPNEJ tury,
+-- ale nie gdy Tempo wyplacilo premie za 0 Trikow. Czyste funkcje: TC.EndTurn (zapis konca tury), LD.Ovation (decyzja), Tempo.IsZeroPayout.
+T.Add("state", {id = "ST.LADDER2.OVATION", name = "Owacja na stojaco: 0 Trikow + szczebel + bez premii Tempa = +1; bez kumulacji", layer = "L3", run = function(ctx, done)
+    local I = "ST.LADDER2.OVATION."
+    local gate = {passive = true}
+    -- tura ze szczeblem (kill -> akcja) konczy sie z 0 Trikow
+    local st = TC.StartTurn({combat = "C", round = 1}, {combat = "C", round = 1, t = 1})
+    st = TC.Ladder(st, "kill", gate)
+    local e0 = TC.EndTurn(st, 0)
+    ctx:Check(I .. "END_SAVED", "koniec tury z 0 Trikow i szczeblem: zapis endLadder=true, endTricks=0", e0.endLadder == true and e0.endTricks == 0, "true, 0", s(e0.endLadder) .. ", " .. s(e0.endTricks))
+    local g1, w1 = LD.Ovation(e0, true, false)
+    ctx:Check(I .. "GRANT", "0 Trikow + szczebel + bez Tempa: +1 Trick", g1 == true, "true", s(g1) .. " (" .. s(w1) .. ")")
+    local g2, w2 = LD.Ovation(e0, true, true)
+    ctx:Check(I .. "TEMPO_PAID", "Tempo wyplacilo premie za 0: bez owacji", g2 == false and w2 == "Tempo wyplacilo premie za 0", "false", s(g2) .. " (" .. s(w2) .. ")")
+    local g3 = LD.Ovation(e0, false, false)
+    ctx:Check(I .. "NO_PASSIVE", "bez pasywki AT_Ladder: bez owacji", g3 == false, "false", s(g3))
+    -- bez szczebla
+    local plain = TC.StartTurn({combat = "C", round = 1}, {combat = "C", round = 1, t = 1})
+    local e1 = TC.EndTurn(plain, 0)
+    local g4, w4 = LD.Ovation(e1, true, false)
+    ctx:Check(I .. "NO_RUNG", "0 Trikow bez szczebla: bez owacji", e1.endLadder == false and g4 == false and w4 == "bez szczebla", "false (bez szczebla)", s(g4) .. " (" .. s(w4) .. ")")
+    -- Triki na koncu tury
+    local e2 = TC.EndTurn(st, 2)
+    local g5, w5 = LD.Ovation(e2, true, false)
+    ctx:Check(I .. "TRICKS_LEFT", "szczebel, ale 2 Triki na koncu: bez owacji", g5 == false and w5 == "Triki na koncu tury", "false", s(g5) .. " (" .. s(w5) .. ")")
+    -- brak zapisu (LeftCombat, wczytanie save'a)
+    local gN, wN = LD.Ovation(TC.EndTurn(st), true, false)
+    ctx:Check(I .. "NO_SAVE", "EndTurn bez tricksEnd czysci zapis: bez owacji", gN == false and TC.EndTurn(st).endLadder == nil and wN == "brak zapisu konca tury", "false", s(gN) .. " (" .. s(wN) .. ")")
+    -- bez kumulacji: dwa konce tur z rzedu (bez rozpatrzenia) to nadal jedna flaga = jedna owacja
+    local again = TC.EndTurn(TC.StartTurn(TC.Ladder(TC.StartTurn(e0, {combat = "C", round = 2, t = 5}), "crit", gate), {combat = "C", round = 2, t = 5}), 0)
+    ctx:Check(I .. "NO_STACK", "zapis to flaga, nie licznik: max 1", again.endLadder == true and again.endTricks == 0 and type(again.endLadder) == "boolean", "true (boolean)", s(again.endLadder))
+    -- waznosc: zapis przezywa nowa runde i start tury, ale nie nowa walke / wyjscie z walki
+    local nextTurn = TC.StartTurn(e0, {combat = "C", round = 2, t = 9})
+    ctx:Check(I .. "KEEP_NEXT_TURN", "start nastepnej tury (nowa runda) nie kasuje zapisu", nextTurn.endLadder == true and nextTurn.endTricks == 0, "true, 0", s(nextTurn.endLadder) .. ", " .. s(nextTurn.endTricks))
+    local newCombat = TC.Ensure(e0, {combat = "C2", round = 1, t = 1})
+    ctx:Check(I .. "CLEAR_NEW_COMBAT", "nowa walka czysci zapis", newCombat.endLadder == nil and newCombat.endTricks == nil, "nil, nil", s(newCombat.endLadder) .. ", " .. s(newCombat.endTricks))
+    local outCombat = TC.Ensure(e0, {combat = nil, t = 1})
+    ctx:Check(I .. "CLEAR_OUT", "poza walka czysci zapis", outCombat.endLadder == nil and outCombat.endTricks == nil, "nil, nil", s(outCombat.endLadder) .. ", " .. s(outCombat.endTricks))
+    local persisted = {}
+    for _, f in ipairs(TC.FIELDS) do persisted[f] = true end
+    ctx:Check(I .. "FIELDS", "pola zapisu w TC.FIELDS (przetrwaja Save/Load)", persisted.endLadder == true and persisted.endTricks == true, "tak", s(persisted.endLadder) .. ", " .. s(persisted.endTricks))
+    -- Tempo: kiedy "wyplacilo premie za 0" (zrodlo prawdy: Tempo.Gain)
+    local function paid(tricksEnd, attacked, first)
+        local gain, reason = Tempo.Gain(tricksEnd, attacked, first, 10)
+        return Tempo.IsZeroPayout(reason, gain)
+    end
+    ctx:Check(I .. "TEMPO.ZERO", "Tempo: poprzednia tura z 0 Trikow bez ataku = wyplata za 0", paid(0, false, false) == (R.balance.TRICKS_TEMPO_EMPTY > 0), s(R.balance.TRICKS_TEMPO_EMPTY > 0), s(paid(0, false, false)))
+    ctx:Check(I .. "TEMPO.ATTACK", "Tempo zablokowane atakiem (reason attack): nie wyplacilo -> owacja dozwolona", paid(0, true, false) == false, "false", s(paid(0, true, false)))
+    ctx:Check(I .. "TEMPO.SOME", "Tempo po turze z Trikami: to nie premia za 0", paid(1, false, false) == false, "false", s(paid(1, false, false)))
+    ctx:Check(I .. "TEMPO.FIRST", "Tempo pierwszej tury: to nie premia za 0", paid(0, false, true) == false, "false", s(paid(0, false, true)))
+    ctx:Check(I .. "TEMPO.GAIN0", "premia za 0 rowna 0 (balans): nic nie wyplacone", Tempo.IsZeroPayout("zero", 0) == false, "false", s(Tempo.IsZeroPayout("zero", 0)))
+    ctx:Check(I .. "REFUND", "zwrot = TRICKS_LADDER_REFUND (szczebel: AT_LADDER_TRICK, Owacja: wlasny AT_OVATION_TRICK)", LD.REFUND == R.balance.TRICKS_LADDER_REFUND and LD.RUNG_STATUS.trick == "AT_LADDER_TRICK" and LD.OVATION_STATUS == "AT_OVATION_TRICK", s(R.balance.TRICKS_LADDER_REFUND), s(LD.REFUND))
     done()
 end})
 

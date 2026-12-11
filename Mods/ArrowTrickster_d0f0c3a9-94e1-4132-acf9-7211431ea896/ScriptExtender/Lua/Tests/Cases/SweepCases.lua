@@ -101,9 +101,8 @@ local FAM = {}
 for _, f in ipairs(R.debuffFamilies or {}) do FAM[f.id] = (f.poziomy or {})[1] end
 
 -- Czysty stan postaci przed skillem: pelna pula, akcja i bonusowa 1, bez Uklonu, Szybkich sztuczek i unieruchomienia.
+-- Szybkie sztuczki bez przelacznika (2026-12-10): nieaktywne przy akcji 1; prog odswiezany po ustawieniu akcji (QT.Refresh).
 local function prep(ctx)
-    if ctx.toggled[QT.PASSIVE] then ctx:Toggle(QT.PASSIVE) end
-    U.Osi("RemoveStatus", ctx.char, QT.ON)
     U.Osi("RemoveStatus", ctx.char, W.BOW)
     U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
     U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
@@ -111,6 +110,7 @@ local function prep(ctx)
     if max then U.SetResource(ctx.char, max) end
     U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.ActionPoint)
     U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.BonusActionPoint)
+    QT.Refresh(ctx.char, "test: sweep prep")
 end
 
 local function sampleNow(ctx)
@@ -240,7 +240,7 @@ T.Add("state", {id = "ST.SWEEP", name = "Przeglad skilli: plan z rejestru (rangi
     for _, p in ipairs(all) do names[#names + 1] = p.spell seen[p.spell] = p end
     ctx:Check("ST.SWEEP.RANKS", "z wszystkimi rangami: tylko najwyzsza (Sleight_III, Aimed_III)",
         seen.AT_Sleight_III ~= nil and seen.AT_Sleight == nil and seen.AT_Aimed_III ~= nil and seen.AT_Aimed_II == nil, "III", K.join(names))
-    ctx:Check("ST.SWEEP.VARIANTS", "kontener = warianty (Rozdanie 4, Deszcz 3), bez samego kontenera",
+    ctx:Check("ST.SWEEP.VARIANTS", "kontener = warianty (Rozdanie 6, Deszcz 4), bez samego kontenera",
         seen.AT_Lacerating == nil and seen.AT_Lacerating_Bane ~= nil and seen.AT_Volley_Embers ~= nil and seen.AT_Volley == nil, "warianty", K.join(names))
     ctx:Check("ST.SWEEP.INTERNAL", "bez spelli wewnetrznych (skoki, cios, przerwania)",
         seen.AT_Split_Hop == nil and seen.AT_Detonator_Strike == nil and seen.AT_Vanish_Step == nil, "brak", K.join(names))
@@ -248,7 +248,7 @@ T.Add("state", {id = "ST.SWEEP", name = "Przeglad skilli: plan z rejestru (rangi
     ctx:Check("ST.SWEEP.TARGETS", "Uklon/Szybka reka na siebie, Migniecie w punkt",
         seen.AT_TakeABow and seen.AT_TakeABow.self and seen.AT_UmbralStep and seen.AT_UmbralStep.pos and not seen.AT_Split.self, "tak", "nie")
     local low = M.Plan(function(n) return n == "AT_Sleight" or n == "AT_Lacerating" end)
-    ctx:Check("ST.SWEEP.OWNED", "tylko posiadane: Szybka reka I + 4 warianty", #low == 5, 5, #low)
+    ctx:Check("ST.SWEEP.OWNED", "tylko posiadane: Szybka reka I + 6 wariantow Rozdania (pakiet 2)", #low == 7, 7, #low)
     ctx:Check("ST.SWEEP.FINDDT", "FindDt: nowy wpis danego spella",
         M.FindDt({{spell = "A", ms = 1}, {spell = "B", ms = 2}, {spell = "A", ms = 3}}, 5, 6, "A") == 3
         and M.FindDt({{spell = "A", ms = 1}}, 5, 5, "A") == nil, "3, nil", "inne")

@@ -1,7 +1,11 @@
 -- OWNS: Shield
 -- Tarcza ze sztuczek (poz. 3 wg progresji v4; koncept v5 pkt 3 "wydano Tricka", pkt 6; decyzje autora 2026-11-27 Q-B1..Q-B6).
--- Kurtyna (wybor B): na poczatku walki Tarcza jak za 2 wydane Tricki, limit 4 x poziom (M.Curtain). Budowa od zera: tylko backend
--- "health" (zapis Health.TemporaryHp wprost, sprawdzony w grze w starej klasie); wariant B (statusy-progi) i proba !at_shield probe usuniete.
+-- Podniesienie kurtyny (wybor B, decyzja autora 2026-12-10): aktywna zdolnosc AT_Curtain_Active (Shout na siebie, 2 Tricki, bez akcji,
+-- raz na walke) -> status-zdarzenie AT_CURTAIN_EV -> M.OnCurtain: +CURTAIN_ACTIVE_PER_LEVEL x poziom tymczasowego HP tym samym zapisem
+-- co Tarcza, ale POZA licznikiem `granted` i POZA limitem Tarczy (nie zuzywa go i nie jest nim ograniczone; dodaje sie do biezacych PW).
+-- Kurtyna siedzi w tej samej puli `mine` (sprzatanie po walce zdejmuje Tarcze i Kurtyne razem); osobne pole curtainThp liczy tylko
+-- jej nadanie (diagnostyka !at_shield). Dawna Kurtyna automatyczna (start walki, limit 4x) usunieta.
+-- Budowa od zera: tylko backend "health" (zapis Health.TemporaryHp wprost, sprawdzony w grze w starej klasie); wariant B (statusy-progi) i proba !at_shield probe usuniete.
 -- Logika tutaj, dane = UI + hook:
 --   AT_ShieldOfTricks    pasywka-znacznik (nazwa, opis, ikona, karta postaci); Lua sprawdza HasPassive,
 --   AT_TrickSpent_Track  hook OnCast + HasUseCosts('AT_Tricks', true) -> AT_TRICK_SPENT (sciezka zapasowa wykrycia),
@@ -36,9 +40,9 @@ M.SPENT_STATUS = "AT_TRICK_SPENT"
 M.BACKEND = "health"
 M.PER_TRICK_MIN = R.balance.SHIELD_MIN_THP_PER_TRICK
 M.CAP_PER_LEVEL = R.balance.SHIELD_CAP_PER_LEVEL
-M.CURTAIN_PASSIVE = "AT_Curtain"   -- Kurtyna (wybor B, v4)
-M.CURTAIN_CAP_PER_LEVEL = R.balance.CURTAIN_CAP_PER_LEVEL
-M.CURTAIN_TRICKS = R.balance.CURTAIN_START_TRICKS
+M.CURTAIN_SOURCE = "AT_Audience"   -- Oklaski (wybor B, 2026-12-11): pasywka z UnlockSpell(AT_Curtain_Active); warunek posiadania zdolnosci = ta pasywka (HasPassive, testowalne offline)
+M.CURTAIN_EV = "AT_CURTAIN_EV"     -- status-zdarzenie z SpellProperties AT_Curtain_Active (czas 0, na rzucajacym)
+M.CURTAIN_PER_LEVEL = R.balance.CURTAIN_ACTIVE_PER_LEVEL
 -- Co zdjac po walce (Q-B4: silnik ma JEDNA pule TemporaryHp, wiec czesc Tarczy to zalozenie). PYTANIE DO AUTORA:
 --   "shield_last"  (domyslnie): obrazenia zjadaja najpierw inne zrodla, Tarcze na koncu -> po walce zdejmujemy
 --                  min(Tarcza, temp HP); Tarcza nigdy nie przechodzi do nastepnej walki, inne zrodla moga stracic.
@@ -54,9 +58,13 @@ function M.PerTrick(dexMod, chaMod)
     return v
 end
 
-function M.Cap(level, curtain)
-    local per = curtain and M.CURTAIN_CAP_PER_LEVEL or M.CAP_PER_LEVEL
-    return per * math.max(0, tonumber(level) or 0)
+function M.Cap(level)
+    return M.CAP_PER_LEVEL * math.max(0, tonumber(level) or 0)
+end
+
+-- Tymczasowe HP z aktywnej Kurtyny: CURTAIN_ACTIVE_PER_LEVEL x poziom klasy (poza limitem Tarczy).
+function M.CurtainAmount(level)
+    return M.CURTAIN_PER_LEVEL * math.max(0, tonumber(level) or 0)
 end
 
 -- Ile Trickow wydano miedzy dwoma odczytami zasobu. Spadek przez przyciecie do nizszego maksimum
@@ -95,8 +103,7 @@ function M.Plan(st, spent, now)
     local granted = tonumber(st.granted) or 0
     local cur = math.max(0, tonumber(now.temp) or 0)
     local mine = M.Reconcile(st.mine, st.lastTemp, cur, now.policy)
-    -- W8 (przeglad 2026-12-05): znacznik Kurtyny przechodzi dalej; bez tego kazdy wydany Trick go kasowal i Kurtyna wracala co ture
-    local nst = {granted = granted, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0, curtain = st.curtain}
+    local nst = {granted = granted, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0, curtainThp = tonumber(st.curtainThp) or 0}
     spent = math.max(0, tonumber(spent) or 0)
     local room = math.max(0, (now.cap or 0) - granted)
     local add = math.min(spent * (now.per or 0), room)
@@ -109,6 +116,26 @@ function M.Plan(st, spent, now)
     res.newTemp = cur + add
     local maxTemp = math.max(0, tonumber(now.maxTemp) or 0)
     res.newMax = math.max(maxTemp, res.newTemp)
+    nst.maxAdd = nst.maxAdd + (res.newMax - maxTemp)
+    nst.lastTemp = res.newTemp
+    return res
+end
+
+-- Aktywna Kurtyna (bez I/O): +add tymczasowego HP poza limitem Tarczy (`granted` bez zmian, limit nietkniety).
+-- st jak w M.Plan, now = {temp, maxTemp, add, policy}. Wynik jak M.Plan: {reason = "applied"|"none", add, newTemp, newMax, st}.
+function M.PlanCurtain(st, now)
+    st = st or {}
+    local cur = math.max(0, tonumber(now.temp) or 0)
+    local mine = M.Reconcile(st.mine, st.lastTemp, cur, now.policy)
+    local nst = {granted = tonumber(st.granted) or 0, mine = mine, lastTemp = cur, maxAdd = tonumber(st.maxAdd) or 0,
+                 curtainThp = tonumber(st.curtainThp) or 0}
+    local add = math.max(0, tonumber(now.add) or 0)
+    if add <= 0 then return {reason = "none", add = 0, newTemp = cur, newMax = now.maxTemp, st = nst} end
+    local maxTemp = math.max(0, tonumber(now.maxTemp) or 0)
+    local res = {reason = "applied", add = add, st = nst, newTemp = cur + add}
+    res.newMax = math.max(maxTemp, res.newTemp)
+    nst.mine = mine + add
+    nst.curtainThp = nst.curtainThp + add
     nst.maxAdd = nst.maxAdd + (res.newMax - maxTemp)
     nst.lastTemp = res.newTemp
     return res
@@ -133,7 +160,7 @@ local function pvKey(g, field) return "Shield_" .. field .. "_" .. tostring(g) e
 local REAL = {}
 function REAL.inCombat(c) return U.InCombat(c) end
 function REAL.hasPassive(c) return U.HasPassive(c, M.PASSIVE) end
-function REAL.curtain(c) return U.HasPassive(c, M.CURTAIN_PASSIVE) end
+function REAL.curtain(c) return U.HasPassive(c, M.CURTAIN_SOURCE) end   -- Oklaski: zdolnosc AT_Curtain_Active
 function REAL.level(c) return U.GetClassLevel(c) end
 function REAL.mods(c) return U.AbilityModifier(c, "Dexterity"), U.AbilityModifier(c, "Charisma") end
 function REAL.resource(c) return U.GetResource(c) end
@@ -193,7 +220,7 @@ function M.ResetEnv() M.env = REAL end
 M.REAL = REAL
 
 -- ------------------------------------------------------------------ stan walki postaci
-local FIELDS = {"granted", "mine", "lastTemp", "maxAdd", "combat", "curtain"}
+local FIELDS = {"granted", "mine", "lastTemp", "maxAdd", "combat", "curtainThp"}
 
 function M.Load(g)
     if M.env.getMany then return M.env.getMany(g, FIELDS) end
@@ -210,11 +237,11 @@ end
 function M.Clear(g) M.Save(g, {}) end
 
 local function hasState(st)
-    return (tonumber(st.granted) or 0) > 0 or (tonumber(st.mine) or 0) > 0
+    return (tonumber(st.granted) or 0) > 0 or (tonumber(st.mine) or 0) > 0 or (tonumber(st.curtainThp) or 0) > 0
 end
 
 -- ------------------------------------------------------------------ diagnostyka
-local stats = {resource = 0, status = 0, other = 0, spentStatus = 0, tricks = 0, applied = 0, capped = 0,
+local stats = {resource = 0, status = 0, other = 0, spentStatus = 0, tricks = 0, applied = 0, capped = 0, curtain = 0, curtainRefused = 0,
                outOfCombat = 0, noPassive = 0, errors = 0, ends = 0, hpRemoved = 0, newCombat = 0}
 local last = {}   -- uuid -> ostatnie nadanie (testy live, !at_shield)
 
@@ -257,7 +284,7 @@ function M.OnSpent(char, spent, why)
     end
     local dex, cha = env.mods(char)
     local level = env.level(char)
-    local now = {temp = temp, maxTemp = maxTemp, per = M.PerTrick(dex, cha), cap = M.Cap(level, env.curtain and env.curtain(char)),
+    local now = {temp = temp, maxTemp = maxTemp, per = M.PerTrick(dex, cha), cap = M.Cap(level),
                  backend = M.BACKEND, policy = M.END_POLICY}
     local res = M.Plan(st, spent, now)
     stats.tricks = stats.tricks + spent
@@ -294,7 +321,7 @@ function M.EndCombat(char, why)
     local g = U.Guid(char)
     local st = M.Load(g)
     if not hasState(st) then
-        if st.combat ~= nil or st.curtain ~= nil then M.Clear(g) end   -- W8: znacznik Kurtyny tez schodzi po walce
+        if st.combat ~= nil then M.Clear(g) end
         return "none"
     end
     local temp, maxTemp = env.temp(char)
@@ -405,40 +432,58 @@ Events.On("CombatEnded", function()
     eachAT(function(p) if not M.env.inCombat(p) then M.EndCombat(p, "CombatEnded") end end)
 end)
 
--- ------------------------------------------------------------------ Kurtyna (wybor B, v4)
--- "Na poczatku kazdej walki tymczasowe HP z Tarczy jak za 2 wydane Tricki, limit Tarczy 4 x poziom (zamiast 3 x)". Wymaga Tarczy
--- (oba od poz. 3). Raz na walke (pole curtain = guid walki). VERIFY: EnteredCombat przychodzi, gdy U.InCombat jest juz prawdziwe.
-M.CURTAIN_ANY = "any"   -- Kurtyna dana w biezacej walce o nieczytelnym guidzie (czyszczone przez EndCombat)
-function M.Curtain(char, combat, why)
+-- ------------------------------------------------------------------ Podniesienie kurtyny (wybor B, aktywna zdolnosc)
+-- AT_Curtain_Active (dane: Shout na siebie, UseCosts AT_Tricks:COST_CURTAIN, bez akcji, OncePerCombat; wzorzec Shout_ActionSurge,
+-- Shared Spell_Shout.txt:1-23) naklada na rzucajacym AT_CURTAIN_EV (czas 0, StatusApplied: Act1_CHA_Chapel.txt:2357). Koszt (2 Triki)
+-- daje Tarcze zwyklym torem (DetectSpent, z limitu). Tu: +2 x poziom tymczasowego HP poza limitem i poza `granted`.
+-- VERIFY: StatusApplied dla AT_CURTAIN_EV (czas 0) dochodzi do Lua (jak AT_MOC_EV / AT_TRICK_SPENT, F13).
+-- Wynik: "applied" | "none" | "noPassive" | "outOfCombat" | "noHealth" | "error".
+function M.OnCurtain(char, why)
     local env = M.env
-    if not env.hasPassive(char) or not env.curtain(char) then return "none" end
+    if not env.curtain(char) then stats.curtainRefused = stats.curtainRefused + 1 return "noPassive" end
+    if not env.inCombat(char) then
+        stats.curtainRefused = stats.curtainRefused + 1
+        Log.Info(("curtain[%s]: poza walka - bez PW"):format(tostring(why)))
+        return "outOfCombat"
+    end
     local g = U.Guid(char)
     local st = M.Load(g)
-    combat = combat or env.combat(char)
-    -- W8 (test 2026-12-04): przy TurnStarted guid walki bywa nieczytelny (nil) - wtedy kazde zapisane pole curtain = "dana".
-    -- Inny znany guid niz zapisany = nowa walka bez zamkniecia poprzedniej (Kurtyna znowu).
-    if st.curtain ~= nil and (combat == nil or st.curtain == combat) then return "done" end
-    local reason = M.OnSpent(char, M.CURTAIN_TRICKS, why or "kurtyna")
-    -- review O3: odmowa (InCombat jeszcze falszywe, brak zdrowia) nie zuzywa Kurtyny; ponowienie na poczatku tury
-    if reason == "outOfCombat" or reason == "noHealth" then
-        stats.curtainRetry = (stats.curtainRetry or 0) + 1
-        return reason
+    local combat = env.combat(char)
+    if combat ~= nil and st.combat ~= nil and st.combat ~= combat then
+        stats.newCombat = stats.newCombat + 1
+        M.EndCombat(char, "nowa walka")   -- poprzednia walka bez zamkniecia: najpierw sprzatanie (jak w OnSpent)
+        st = M.Load(g)
     end
-    local st2 = M.Load(g)
-    st2.curtain = combat or M.CURTAIN_ANY
-    M.Save(g, st2)
-    stats.curtain = (stats.curtain or 0) + 1
-    return reason
+    local temp, maxTemp = env.temp(char)
+    if temp == nil then
+        stats.errors = stats.errors + 1
+        Log.Warn("curtain: brak komponentu Health", g)
+        return "noHealth"
+    end
+    local level = env.level(char)
+    local res = M.PlanCurtain(st, {temp = temp, maxTemp = maxTemp, add = M.CurtainAmount(level), policy = M.END_POLICY})
+    if res.reason ~= "applied" then return "none", res end
+    local ok, err = env.writeTemp(char, res.newTemp, res.newMax)
+    if not ok then
+        stats.errors = stats.errors + 1
+        Log.Warn("curtain: nadanie nieudane", tostring(err))
+        return "error", res
+    end
+    res.st.combat = combat or st.combat
+    M.Save(g, res.st)
+    if env.mark then pcall(env.mark, char, true) end
+    stats.curtain = stats.curtain + 1
+    local lastG = last[g] or {}
+    lastG.curtain = {why = why, add = res.add, before = temp, after = res.newTemp, granted = res.st.granted}
+    last[g] = lastG
+    Log.Info(("curtain[%s]: +%d tymczasowego HP poza limitem Tarczy (nadane Tarcza %d, Kurtyna %d), temp HP %d -> %d"):format(
+        tostring(why), res.add, res.st.granted, res.st.curtainThp, temp, res.newTemp))
+    return "applied", res
 end
 
--- EnteredCombat (character, combatGuid): Gustav Act1a_Camp.txt:1461.
-Events.On("EnteredCombat", function(char, combat)
-    if U.IsArrowTrickster(char) then M.Curtain(char, U.Guid(combat), "kurtyna") end
-end)
--- Zapas (review O3): jesli przy EnteredCombat Tarcza odmowila, Kurtyna przy pierwszej turze tej walki ("done" = juz dana).
--- TurnStarted (character): Gustav Act1_CHA_LaezelRecruit.txt:1016
-Events.On("TurnStarted", function(char)
-    if U.IsArrowTrickster(char) and M.env.inCombat(char) then M.Curtain(char, nil, "kurtyna (tura)") end
+Events.OnStatus("StatusApplied", M.CURTAIN_EV, function(obj, status)
+    if tostring(status) ~= M.CURTAIN_EV then return end
+    if U.IsArrowTrickster(obj) then M.OnCurtain(obj, "status") end
 end)
 
 -- ------------------------------------------------------------------ konsola: !at_shield [spend N|end|rebase|curtain]
@@ -452,15 +497,18 @@ Events.Command("at_shield", function(sub, arg)
     elseif sub == "rebase" then
         M.Rebase(h)
     elseif sub == "curtain" then
-        Log.Info("shield curtain:", M.Curtain(h, nil, "command"))
+        Log.Info("shield curtain:", M.OnCurtain(h, "command"))
     end
     local g = U.Guid(h)
     local temp, maxTemp = REAL.temp(h)
     local amount, max = U.GetResource(h)
-    Log.Info("shield: postac", g, "AT", U.GetClassLevel(h), "pasywka", U.HasPassive(h, M.PASSIVE), "kurtyna", U.HasPassive(h, M.CURTAIN_PASSIVE),
+    Log.Info("shield: postac", g, "AT", U.GetClassLevel(h), "pasywka", U.HasPassive(h, M.PASSIVE), "kurtyna", U.HasPassive(h, M.CURTAIN_SOURCE),
         "walka", U.InCombat(h), "Tricki", tostring(amount) .. "/" .. tostring(max), "temp HP", tostring(temp) .. " (max " .. tostring(maxTemp) .. ")",
-        "limit", M.Cap(U.GetClassLevel(h), U.HasPassive(h, M.CURTAIN_PASSIVE)), "END_POLICY", M.END_POLICY, "subskrypcja", M.IsTracked(h))
-    Log.Info("shield: stan", M.Load(g))
+        "limit Tarczy", M.Cap(U.GetClassLevel(h)), "END_POLICY", M.END_POLICY, "subskrypcja", M.IsTracked(h))
+    local st = M.Load(g)
+    Log.Info("shield: stan", st)
+    Log.Info("shield: PW Tarczy (nadane w walce, limit)", tostring(st.granted or 0) .. "/" .. tostring(M.Cap(U.GetClassLevel(h))),
+        "| PW Kurtyny (osobno, poza limitem)", tostring(st.curtainThp or 0))
     Log.Info("shield: ostatnie", last[g] or "brak")
     Log.Info("shield: liczniki", M.Stats())
 end)

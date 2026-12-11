@@ -253,7 +253,7 @@ do
     check("Uklon: drugi skill nie psuje stanu (nadal brak AT_BOW_FREE)", H.statuses.AT_BOW_FREE == nil)
 end
 
------------------------------------------------------------------- 4. Kurtyna: limit 4 x poziom
+------------------------------------------------------------------ 4. Kurtyna aktywna: PW poza limitem Tarczy (2026-12-10)
 print("-- Kurtyna")
 do
     local fake = {temp = 0, maxTemp = 0, level = 20, curtain = true, passive = true, combat = "cmb-K", inCombat = true, store = {}, written = {}}
@@ -268,40 +268,36 @@ do
     }
     Shield.SetEnv(env)
     local g = uuid("a")
-    -- limit: Kurtyna 4 x 20 = 80, bez Kurtyny 3 x 20 = 60
-    check("Kurtyna: Cap(20, true) = 80, Cap(20, false) = 60", Shield.Cap(20, true) == 80 and Shield.Cap(20, false) == 60)
-    check("Kurtyna: poziom 0 = limit 0", Shield.Cap(0, true) == 0)
-    -- start walki: 2 Tricki x (3+3) = 12
-    Shield.Curtain(g, "cmb-K", "sim")
-    check("Kurtyna: start walki = 2 x (Zr+Cha) = 12 temp HP", fake.temp == 12, fake.temp)
-    -- raz na walke
-    Shield.Curtain(g, "cmb-K", "sim")
-    check("Kurtyna: druga proba w tej samej walce nic nie daje", fake.temp == 12, fake.temp)
-    -- dojscie do limitu 80: kolejne wydatki
-    for _ = 1, 20 do Shield.OnSpent(g, 3, "sim") end
+    check("Kurtyna: Cap(20) = 60 (limit Tarczy bez Kurtyny), PW Kurtyny 2 x 20 = 40", Shield.Cap(20) == 60 and Shield.CurtainAmount(20) == 40)
+    check("Kurtyna: poziom 0 = limit 0 i 0 PW", Shield.Cap(0) == 0 and Shield.CurtainAmount(0) == 0)
+    -- rzut Kurtyny: 2 x poziom PW
+    check("Kurtyna: rzut = applied", Shield.OnCurtain(g, "sim") == "applied")
+    check("Kurtyna: PW = 2 x 20 = 40", fake.temp == 40, fake.temp)
+    -- Tarcza wypelnia swoj limit 60 mimo Kurtyny w puli
+    for _ = 1, 30 do Shield.OnSpent(g, 3, "sim") end
     local last = Shield.Last(g)
-    check("Kurtyna: suma nadana nie przekracza 80 (jest " .. tostring(last and last.granted) .. ")", last and last.granted <= 80 and last.granted == 80, last and last.granted)
-    local r = Shield.OnSpent(g, 1, "sim")
-    check("Kurtyna: po limicie kolejny wydatek = capped", r == "capped", r)
-    check("Kurtyna: temp HP nie rosnie ponad limit (<= 80)", fake.temp <= 80, fake.temp)
-    -- brak Kurtyny: limit 60 i brak startowej Tarczy
+    check("Kurtyna: Tarcza nadaje pelne 60 (jest " .. tostring(last and last.granted) .. ")", last and last.granted == 60, last and last.granted)
+    check("Kurtyna: temp HP = Tarcza 60 + Kurtyna 40 = 100", fake.temp == 100, fake.temp)
+    check("Kurtyna: po limicie kolejny wydatek = capped", Shield.OnSpent(g, 1, "sim") == "capped")
+    Shield.EndCombat(g, "sim")
+    check("Kurtyna: koniec walki zdejmuje Tarcze i Kurtyne", fake.temp == 0, fake.temp)
+    -- brak pasywki Kurtyny: nic
     fake.curtain, fake.temp, fake.maxTemp, fake.combat = false, 0, 0, "cmb-L"
     local g2 = uuid("a")
-    check("Kurtyna: bez pasywki Curtain() = none", Shield.Curtain(g2, "cmb-L", "sim") == "none" and fake.temp == 0)
+    check("Kurtyna: bez pasywki OnCurtain = noPassive", Shield.OnCurtain(g2, "sim") == "noPassive" and fake.temp == 0)
     for _ = 1, 25 do Shield.OnSpent(g2, 3, "sim") end
-    check("Kurtyna wylaczona: limit 3 x 20 = 60", (Shield.Last(g2) or {}).granted == 60, (Shield.Last(g2) or {}).granted)
-    -- poza walka: Curtain nic nie robi, OnSpent poza walka bez Tarczy
+    check("Kurtyna wylaczona: limit Tarczy 3 x 20 = 60", (Shield.Last(g2) or {}).granted == 60, (Shield.Last(g2) or {}).granted)
+    -- poza walka: bez PW
     fake.curtain, fake.inCombat, fake.temp, fake.combat = true, false, 0, "cmb-M"
     local g3 = uuid("a")
-    Shield.Curtain(g3, "cmb-M", "sim")
-    check("Kurtyna: poza walka (InCombat=false) bez Tarczy", fake.temp == 0, fake.temp)
-    -- niski poziom: poziom 3 -> limit 12 = dokladnie Kurtyna 2 x 6
+    check("Kurtyna: poza walka (InCombat=false) bez PW", Shield.OnCurtain(g3, "sim") == "outOfCombat" and fake.temp == 0, fake.temp)
+    -- niski poziom: poziom 3 -> 6 PW Kurtyny; limit Tarczy 9 osobno
     fake.inCombat, fake.level, fake.temp, fake.maxTemp, fake.combat = true, 3, 0, 0, "cmb-N"
     local g4 = uuid("a")
-    Shield.Curtain(g4, "cmb-N", "sim")
-    check("Kurtyna: poz. 3 limit 12 = start 12 (bez przyciecia)", fake.temp == 12, fake.temp)
+    Shield.OnCurtain(g4, "sim")
+    check("Kurtyna: poz. 3 = 6 PW", fake.temp == 6, fake.temp)
     local r4 = Shield.OnSpent(g4, 1, "sim")
-    check("Kurtyna: poz. 3 po starcie limit wyczerpany", r4 == "capped", r4)
+    check("Kurtyna: poz. 3 Tarcza dalej z wlasnego limitu 9 (Kurtyna go nie zuzyla)", r4 == "applied" and fake.temp == 12, tostring(r4) .. " " .. tostring(fake.temp))
     Shield.ResetEnv()
 end
 

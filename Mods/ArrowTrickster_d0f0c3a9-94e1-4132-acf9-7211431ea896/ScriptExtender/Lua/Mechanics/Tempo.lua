@@ -157,6 +157,15 @@ local function relevant(char)
     return char ~= nil and U.HasPassive(char, M.PASSIVE) and U.IsArrowTrickster(char)
 end
 
+-- Owacja na stojaco (Mechanics/Ladder.lua, wariant C, 2026-12-10): czy Tempo wyplacilo premie za 0 Trikow (reason "zero", gain > 0)
+-- na poczatku BIEZACEJ tury postaci. Zapis w pamieci, zerowany na kazdym TurnStarted postaci AT, wiec nie ma przeterminowanych wartosci.
+-- Handler TurnStarted Tempo rejestruje sie przed TurnCounter i Ladder (BootstrapServer.lua: Tempo.lua ladowany pierwszy), a Events.On
+-- wola handlery w kolejnosci rejestracji: do chwili, gdy Ladder czyta PaidZero (subskrypcja TurnCounter "TurnStart"), Tempo jest rozliczone.
+local zeroPaid = {}   -- uuid -> true
+function M.PaidZero(char) return zeroPaid[U.Guid(char)] == true end
+-- Czysta regula (testy): czy rozliczenie Tempo wyplacilo premie za 0 Trikow.
+function M.IsZeroPayout(reason, gain) return reason == "zero" and (tonumber(gain) or 0) > 0 end
+
 -- ---------------------------------------------------------------- punkty zaczepienia (inne mechaniki)
 -- Szyna zdarzen logiki klasy (nie listener silnika; decyzja autora 2026-12-04, audyt E: zostaje obok Core/Events.lua).
 -- Subskrypcja poczatku tury: fn(char, info), info = {before = Tricki PRZED wyplata Tempo, after, gain, reason,
@@ -205,6 +214,8 @@ end
 local ATTACKS = U.SetOf(R.basicAttacks)   -- rejestr: zwykle_ataki (generowany)
 
 local function onTurnStarted(char)
+    local gz = char ~= nil and U.Guid(char) or nil
+    if gz ~= nil then zeroPaid[gz] = nil end
     -- postac AT bez Tempo (poz. 1-2 albo Showman z wyboru A do poz. 9): znacznik zwyklego ataku nie przechodzi dalej
     if char ~= nil and not relevant(char) and U.HasStatus(char, M.MARK) and U.IsArrowTrickster(char) then
         U.Osi("RemoveStatus", char, M.MARK)
@@ -240,6 +251,7 @@ local function onTurnStarted(char)
         stats.granted = stats.granted + 1
     end
     if atkStatus then U.Osi("RemoveStatus", char, M.MARK) end
+    zeroPaid[g] = M.IsZeroPayout(res.reason, res.gain) or nil
     M.Save(g, res.st)
     last[g] = {gain = res.gain, reason = res.reason, before = amount, after = res.newAmount, max = max,
                tricksEnd = res.tricksEnd, tricksSrc = res.tricksSrc, first = st.first == true,

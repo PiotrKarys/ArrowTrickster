@@ -52,8 +52,11 @@ M.WHITELIST = {
     at_volley = {files = {LOGF}},
     at_moc    = {files = {LOGF}},
     at_ace    = {files = {LOGF}},
+    at_aimed  = {files = {"AT_TurnLog.json", LOGF}},  -- Mechanics/AimedReset.lua (Gwozdz programu: reset cooldownu)
     at_split  = {files = {LOGF}},
     at_piercing = {files = {LOGF}},
+    at_shock = {files = {LOGF}},
+    at_maimed = {files = {LOGF}},
     at_shield = {files = {LOGF}},
     at_step   = {files = {LOGF}},
     at_bow    = {files = {LOGF}},

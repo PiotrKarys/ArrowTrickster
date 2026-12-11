@@ -4,7 +4,7 @@
 -- przy zepsutym limicie zwrotu raz na runde FAIL (niezmienniki z tools/offline/fuzz.lua).
 local S = dofile("tools/offline/scen.lua")
 local F = dofile("tools/offline/fuzz.lua")
-F.setup({choice={"AT_Tempo", "AT_Showman", "AT_Audience", "AT_Curtain", "AT_LongShow"}, rng=498849, tricks=16})
+F.setup({choice={"AT_Tempo", "AT_Showman", "AT_Audience", "AT_LongShow"}, rng=498849, tricks=16})
 F.enemy("e2", "Cel 2", {AT_BLEEDING_I=3, AT_POISONED_I=3}, {dies="AT_DETO_D10", pos={1, 0, 2}})
 F.enemy("e3", "Cel 3", {AT_BLEEDING_I=3, AT_POISONED_I=3}, {dies="AT_DETO_D10", pos={-2, 0, 1}})
 F.enemy("e4", "Cel 4", {AT_BLEEDING_I=3, AT_POISONED_I=3}, {dies="AT_DETO_D10", pos={0, 0, -3}})

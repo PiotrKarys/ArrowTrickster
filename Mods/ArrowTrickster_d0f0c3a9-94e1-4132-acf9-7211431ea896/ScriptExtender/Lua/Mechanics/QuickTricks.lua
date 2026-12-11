@@ -1,17 +1,25 @@
 -- OWNS: QuickTricks
 -- Szybkie sztuczki (poz. 4): doplata 1/2/4/8 w turze (tabela w TurnCounter.QuickCost; Wielki final: 0/0/0/1/4/8, A2) (stara klasa:
 -- pakiet 1, build 2; docs/projekt_licznik_tury.md v2 pkt 4). Rozped (poz. 16 starej klasy) usuniety (R13: feat na 16).
--- Dane: przelacznik AT_QuickTricks (ToggleOn/Off -> AT_QUICK_ON, OnCast -> znacznik AT_QUICK_EV, zawsze dostepny; blokada przez koszt skilla z doplata)
---       i statusy progu AT_QUICK_COST_1/2/4/8 (Boosts: IF(HasStatus('AT_QUICK_ON')):UnlockSpellVariant(..., +N Trickow, akcja 0)).
+-- Dane: stala pasywka AT_QuickTricks (bez przelacznika, decyzja autora 2026-12-10; OnCast -> znacznik AT_QUICK_EV; blokada przez koszt skilla z doplata)
+--       i statusy progu AT_QUICK_COST_1/2/4/8 (Boosts: IF(not HasActionResource('ActionPoint',...)):UnlockSpellVariant(..., +N Trickow, akcja 0)).
 -- Lua (tu): trzyma na postaci dokladnie jeden status progu zgodny z licznikiem tury (Mechanics/TurnCounter.lua, pole quick).
 --   Start tury, koniec tury, nowa runda/walka, koniec walki, wczytanie save'a: prog 1 (licznik wraca do stanu startowego).
 --   Uzycie (AT_QUICK_EV): licznik +1 -> prog 2, 4, 8 (dalej 8). Poza walka bez liczenia (prog 1).
 -- Koszt i blokada zostaja w danych (decyzja autora 4: Lua wybiera tylko prog).
--- Tryby do testu P1-A (do konca sesji Lua, !at_quick gate|swap):
---   GATE "refresh" (domyslnie): po wlaczeniu i wylaczeniu przelacznika prog nakladany ponownie (Overwrite), zeby IF w Boosts
---        policzyl sie od nowa; "readd": zdjecie + nalozenie; "data": bez dotykania (IF(HasStatus) w Boosts liczy sie sam: T1.1).
---   SWAP "defer" (domyslnie): nowy prog po zakonczeniu rzutu (zdjecie AT_QUICK_ON / CastedSpell / DEFER_MS), zeby biezacy
+-- Odswiezenie progu (GATE): IF(not HasActionResource('ActionPoint',...)) w Boosts statusu progu (i warstw AT_QUICK_SHADOW_N /
+--   AT_QUICK_BOW_N z jego OnApplyFunctors) liczy sie tylko przy nalozeniu statusu (T1.1, pulapka w docs/zasady/00_ZASADY_I_PULAPKI.md).
+--   Bez przelacznika zmiana warunku = zmiana akcji, wiec prog nakladamy ponownie (M.Refresh): po kazdym rzucie postaci w walce
+--   (CastedSpell: akcja juz pobrana, T1.3), na starcie tury (akcja wraca, M.TURN_REFRESH_MS), po walce (M.LEFT_REFRESH_MS),
+--   po wczytaniu, awansie i respecu. VERIFY: czy HasActionResource w IF statusu tez liczy sie tylko przy nalozeniu (jesli liczy sie
+--   na biezaco, odswiezenie jest zbedne, ale nieszkodliwe); czy Overwrite odpala ponownie OnApplyFunctors (warstwy cienia i Uklonu).
+--   Luka: akcja oddana postaci przez kogos innego (np. Przyspieszenie od sojusznika) bez rzutu postaci = prog nieodswiezony do jej rzutu.
+-- Tryby do testu (do konca sesji Lua, !at_quick gate|swap):
+--   GATE "refresh" (domyslnie): prog nakladany ponownie (Overwrite) w chwilach wyzej; "readd": zdjecie + nalozenie;
+--        "data": bez odswiezania (IF w Boosts liczylby sie sam).
+--   SWAP "defer" (domyslnie): nowy prog po zakonczeniu rzutu (CastedSpell / DEFER_MS), zeby biezacy
 --        rzut na pewno zaplacil stary prog; "now": od razu przy AT_QUICK_EV (wersja z projektu pkt 4.2; T1.3).
+local C = Ext.Require("Core/Constants.lua")
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
 local Events = Ext.Require("Core/Events.lua")
@@ -21,9 +29,9 @@ local R = Ext.Require("Core/Registry.lua")
 local M = {}
 
 M.PASSIVE = "AT_QuickTricks"
-M.ON = "AT_QUICK_ON"
 M.EV = "AT_QUICK_EV"
 M.BOW = "AT_BOW_FREE"   -- Uklon (Mechanics/Bow.lua): uzycie bez doplaty i bez liczenia (Z1)
+M.REFRESH_ALSO = {"AT_IN_SHADOW"}   -- warstwa Cienistego lucznika: IF(HasActionResource) w Boosts, odswiezana razem z progiem
 -- Progi = QUICK_COSTS u FINALE_COSTS (balans.json), kazdy ma status AT_QUICK_COST_<prog> w danych (check_mod).
 local THRESHOLDS = {}
 do
@@ -45,8 +53,10 @@ M.GATES = {data = true, refresh = true, readd = true}
 M.SWAPS = {now = true, defer = true}
 M.GATE = "refresh"
 M.SWAP = "defer"
-M.DEFER_MS = 4000       -- zapas, gdy ani zdjecie AT_QUICK_ON, ani CastedSpell nie przyjda
+M.DEFER_MS = 4000       -- zapas, gdy CastedSpell nie przyjdzie
 M.LATE_SYNC_MS = 3000   -- po wczytaniu / awansie: QoL_ProgressionSync dodaje pasywki po 1,5 s
+M.TURN_REFRESH_MS = 500 -- start tury: odswiezenie progu po przywroceniu akcji (VERIFY: kolejnosc TurnStarted i odnowienia akcji)
+M.LEFT_REFRESH_MS = 6500  -- po walce: akcja wraca z runda poza walka (6 s)
 
 local function now()
     local ok, t = pcall(Ext.Utils.MonotonicTime)
@@ -59,7 +69,7 @@ function M.StatusFor(cost)
 end
 
 -- have = zbior statusow progu na postaci, want = nazwa albo nil (nil = zdjac wszystkie), gate = tryb odswiezenia (albo nil).
--- Wynik: lista operacji {"remove"|"apply", status}. Jeden prog na postaci; odswiezenie tylko na zadanie (wlaczenie/wylaczenie).
+-- Wynik: lista operacji {"remove"|"apply", status}. Jeden prog na postaci; odswiezenie tylko na zadanie (M.Refresh: zmiana akcji).
 function M.Plan(have, want, gate)
     local ops = {}
     for _, n in ipairs(M.ALL) do
@@ -87,6 +97,7 @@ end
 -- ---------------------------------------------------------------- stan sesji
 local inFlight = {}   -- g -> {cost = prog zaplacony w biezacym rzucie, t}
 local last = {}       -- g -> ostatnia synchronizacja (diagnostyka)
+local armed = {}      -- g -> akcja 0 przy ostatnim nalozeniu progu (true/false; nil = nieczytelne): stan IF w Boosts (T1.1)
 local stats = {ev = 0, syncs = 0, ops = 0, refresh = 0, deferred = 0, deferTimeout = 0}
 
 -- P6 (2026-12-08, 05 §2 poz. 10): wpis "w trakcie rzutu" nie przechodzi do nastepnej walki. Czyszczenie TYLKO po walce:
@@ -121,6 +132,31 @@ local function have(char)
     return h
 end
 
+-- Stala pasywka (bez przelacznika) odpala AT_QUICK_EV przy KAZDYM rzucie skilla z listy QUICK, takze 1. uzyciu za akcje.
+-- Uzycie liczy sie jako Szybkie tylko, gdy wariant z doplata byl wlaczony: prog nalozony przy akcji 0 (armed). Akcji nie da sie
+-- sprawdzic przy OnCast (koszt pobrany przed OnCast, T1.3: akcja zawsze juz 0). Czysta decyzja (testy state):
+-- armed = true/false/nil (nil = akcja nieczytelna: liczy sie jak dawniej), bow = AT_BOW_FREE na postaci.
+-- Wynik: "count" (licznik +1, doplata zaplacona) | "action" (zwykle uzycie za akcje, bez liczenia) | "bow" (Uklon wygrywa, Z1).
+function M.UseKind(isArmed, bow)
+    if isArmed == false then return "action" end
+    if bow then return "bow" end
+    return "count"
+end
+
+function M.Armed(char)
+    local g = U.Guid(char)
+    return g and armed[g]
+end
+
+-- Testy state: ustawienie stanu bez gry.
+function M.SetArmed(g, v) armed[g] = v end
+
+local function actionSpent(char)
+    local ap = U.GetResource(char, C.VANILLA_RESOURCES.ActionPoint)
+    if type(ap) ~= "number" then return nil end
+    return ap <= 0
+end
+
 function M.CurrentCost(char)
     local st = TC.Get(char)
     if st == nil then return nil end
@@ -141,6 +177,14 @@ function M.Sync(char, st, why, gate)
         if op[1] == "remove" then U.Osi("RemoveStatus", char, op[2])
         else U.Osi("ApplyStatus", char, op[2], -1.0, 1, char) end
     end
+    -- prog nalozony (na nowo): IF w Boosts policzony teraz, przy tej akcji (T1.1) -> stan do rozliczenia AT_QUICK_EV
+    if want == nil then
+        armed[g] = nil
+    else
+        for _, op in ipairs(ops) do
+            if op[1] == "apply" then armed[g] = actionSpent(char) break end
+        end
+    end
     stats.syncs = stats.syncs + 1
     stats.ops = stats.ops + #ops
     if gate and gate ~= "data" then stats.refresh = stats.refresh + 1 end
@@ -148,13 +192,31 @@ function M.Sync(char, st, why, gate)
     if #ops > 0 then
         local list = {}
         for _, op in ipairs(ops) do list[#list + 1] = op[1] .. " " .. op[2] end
-        TC.Journal("quick_sync", g, {why = why, want = want, ops = table.concat(list, ", "), gate = gate, quickOn = U.HasStatus(char, M.ON)})
+        TC.Journal("quick_sync", g, {why = why, want = want, ops = table.concat(list, ", "), gate = gate, armed = armed[g]})
     end
     return want, #ops
 end
 
+-- Tryb odswiezenia dla Sync (nil = bez odswiezania, gdy GATE "data").
+local function gateNow() return M.GATE ~= "data" and M.GATE or nil end
+
+-- Ponowne nalozenie progu, zeby IF(HasActionResource) w Boosts policzyl sie od nowa (naglowek: GATE). Publiczne dla testow.
+-- Razem z progiem: warstwy kosztu z tym samym warunkiem akcji, ktore nie maja czasu ani OnApplyFunctors (M.REFRESH_ALSO;
+-- AT_IN_SHADOW naklada pasywka AT_ShadowArcher przy ruchu, Overwrite, -1). AT_BOW_FREE celowo nie: ma czas 1 tury, a jego
+-- wariant i warstwa AT_QUICK_BOW_N daja ten sam koszt (0 Trikow, 0 akcji).
+function M.Refresh(char, why)
+    if not TC.IsAT(char) then return nil, 0 end
+    stats.refreshCalls = (stats.refreshCalls or 0) + 1
+    if gateNow() then
+        for _, n in ipairs(M.REFRESH_ALSO) do
+            if U.HasStatus(char, n) then U.Osi("ApplyStatus", char, n, -1.0, 1, char) end
+        end
+    end
+    return M.Sync(char, nil, why, gateNow())
+end
+
 local function syncLater(char, why)
-    Events.After(M.LATE_SYNC_MS, function() M.Sync(char, nil, why) end)
+    Events.After(M.LATE_SYNC_MS, function() M.Refresh(char, why) end)
 end
 
 -- ---------------------------------------------------------------- zdarzenia
@@ -169,16 +231,23 @@ local function endFlight(char, g, why, gate)
 end
 
 -- StatusApplied (object, status, causee, storyActionID): Act1_CHA_Chapel.txt:2357 (Core/Events.lua).
-Events.OnStatus("StatusApplied", {M.EV, M.ON}, function(obj, status)
+Events.OnStatus("StatusApplied", {M.EV}, function(obj, status)
     status = tostring(status)
-    if status ~= M.EV and status ~= M.ON then return end
+    if status ~= M.EV then return end
     local ok, g = TC.IsAT(obj)
     if not ok then return end
     if status == M.EV then
         stats.ev = stats.ev + 1
+        local kind = M.UseKind(armed[g], U.HasStatus(obj, M.BOW))
+        if kind == "action" then
+            -- 1. uzycie za akcje (wariant z doplata byl wylaczony): bez liczenia; akcja juz zuzyta -> prog odswiezy CastedSpell
+            stats.action = (stats.action or 0) + 1
+            TC.Journal("quick_action", g, {})
+            return
+        end
         -- Z1 (decyzja autora 2026-12-05): Uklon wygrywa z Szybkimi sztuczkami - skill po Uklonie bez doplaty (dane: AT_QUICK_BOW_N
         -- = Tricki 0) i bez podnoszenia progu (tu: licznik bez zmian). AT_BOW_FREE schodzi dopiero po CastedSpell (Bow.lua).
-        if U.HasStatus(obj, M.BOW) then
+        if kind == "bow" then
             stats.bowSkip = (stats.bowSkip or 0) + 1
             TC.Journal("quick_bow", g, {})
             Log.Info("quick: uzycie z Uklonem - bez doplaty, prog bez zmian")
@@ -194,30 +263,33 @@ Events.OnStatus("StatusApplied", {M.EV, M.ON}, function(obj, status)
                 if f and f.t == t then
                     stats.deferTimeout = stats.deferTimeout + 1
                     Log.Warn("quick: brak konca rzutu po", M.DEFER_MS, "ms, prog z licznika (", g, ")")
-                    endFlight(obj, g, "po rzucie (czas)")
+                    endFlight(obj, g, "po rzucie (czas)", gateNow())
                 end
             end)
         end
         local st, nextCost = TC.QuickUse(obj)
         Log.Info(("quick: uzycie %s w turze, zaplacono doplate %s, nastepna %s (%s)"):format(
             tostring(st and st.quick), tostring(paid), tostring(nextCost), M.SWAP))
-    else
-        if M.GATE ~= "data" then M.Sync(obj, nil, "przelacznik wlaczony", M.GATE) end
     end
 end)
 
--- StatusRemoved (object, status, causee, storyActionID): Gustav Act1a_Camp.txt:1766. Przelacznik gasnie po rzucie (OnCastResolved).
-Events.OnStatus("StatusRemoved", M.ON, function(obj, status)
-    if tostring(status) ~= M.ON then return end
-    local ok, g = TC.IsAT(obj)
-    if not ok then return end
-    endFlight(obj, g, "przelacznik wylaczony", M.GATE ~= "data" and M.GATE or nil)
-end)
-
--- CastedSpell (licznik: SkillDone). Koniec rzutu, gdy przelacznik zgasl wczesniej albo jego zdjecie nie przyszlo.
+-- CastedSpell (licznik: SkillDone, kazdy rzut postaci AT). Koniec rzutu (jedyny sygnal poza DEFER_MS) i odswiezenie progu:
+-- akcja mogla zostac zuzyta (albo oddana, np. Przyplyw akcji), a IF w Boosts liczy sie tylko przy nalozeniu (naglowek: GATE).
+-- Poza walka bez odswiezania (akcja wraca sama z runda; prog odswieza wyjscie z walki).
 TC.Subscribe("SkillDone", function(char)
     local g = U.Guid(char)
-    if inFlight[g] then endFlight(char, g, "CastedSpell") end
+    if inFlight[g] then
+        endFlight(char, g, "CastedSpell", gateNow())
+    elseif U.InCombat(char) then
+        M.Refresh(char, "po rzucie")
+    end
+end)
+
+-- Start tury: akcja wraca (TurnStarted, Core/Events.lua). Odswiezenie od razu i drugi raz z opoznieniem, bo kolejnosc zdarzenia
+-- i odnowienia akcji nie jest potwierdzona (VERIFY); rzut w pierwszych M.TURN_REFRESH_MS tury moze trafic na stary stan.
+TC.Subscribe("TurnStart", function(char)
+    M.Refresh(char, "start tury")
+    Events.After(M.TURN_REFRESH_MS, function() M.Refresh(char, "start tury (po " .. M.TURN_REFRESH_MS .. " ms)") end)
 end)
 
 local function eachAT(fn)
@@ -230,13 +302,18 @@ end
 -- dodaniu pasywek przez QoL_ProgressionSync. LeveledUp / RespecCompleted: pasywka mogla dojsc albo zniknac.
 Events.On("LevelGameplayStarted", function()
     inFlight = {}
-    Events.After(M.LATE_SYNC_MS, function() eachAT(function(p) M.Sync(p, nil, "wczytanie (po sync)") end) end)
+    armed = {}
+    Events.After(M.LATE_SYNC_MS, function() eachAT(function(p) M.Refresh(p, "wczytanie (po sync)") end) end)
 end)
 Events.On("LeveledUp", function(char) syncLater(char, "awans") end)
 Events.On("RespecCompleted", function(char) syncLater(char, "respec") end)
 
 -- P6 (2026-12-08, 05 §2 poz. 10): koniec walki czysci wpisy "w trakcie rzutu" (LeftCombat = per postac, CombatEnded = wszyscy).
-Events.On("LeftCombat", function(char) M.ClearFlights("LeftCombat", char) end)
+-- Po walce prog odswiezany, gdy akcja wroci (M.LEFT_REFRESH_MS): inaczej wariant z doplata zostaje wlaczony poza walka.
+Events.On("LeftCombat", function(char)
+    M.ClearFlights("LeftCombat", char)
+    if TC.IsAT(char) then Events.After(M.LEFT_REFRESH_MS, function() M.Refresh(char, "po walce") end) end
+end)
 Events.On("CombatEnded", function() M.ClearFlights("CombatEnded") end)
 
 -- ---------------------------------------------------------------- konsola: !at_quick [1|2|4|8 | gate data|refresh|readd | swap now|defer]
@@ -268,8 +345,9 @@ Events.Command("at_quick", function(arg, val)
         local h = have(p)
         local on = {}
         for _, n in ipairs(M.ALL) do if h[n] then on[#on + 1] = n end end
-        Log.Info(("quick: %s pasywka %s, przelacznik %s, uzyc w turze %s, doplata teraz %s, statusy progu [%s], w trakcie rzutu %s | gate %s, swap %s"):format(
-            g, tostring(U.HasPassive(p, M.PASSIVE)), tostring(U.HasStatus(p, M.ON)), tostring(st and st.quick or 0),
+        local ap = U.GetResource(p, C.VANILLA_RESOURCES.ActionPoint)
+        Log.Info(("quick: %s pasywka %s, akcja %s (doplata dziala przy 0), prog nalozony przy akcji 0: %s, uzyc w turze %s, doplata teraz %s, statusy progu [%s], w trakcie rzutu %s | gate %s, swap %s"):format(
+            g, tostring(U.HasPassive(p, M.PASSIVE)), tostring(ap), tostring(armed[g]), tostring(st and st.quick or 0),
             tostring(M.CurrentCost(p)), table.concat(on, ","), tostring(inFlight[g] ~= nil), M.GATE, M.SWAP))
         Log.Info("quick: ostatnia synchronizacja", last[g] or "brak")
     end)

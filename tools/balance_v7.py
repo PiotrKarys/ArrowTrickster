@@ -32,17 +32,14 @@ BASES = [("Throwzerker", lambda l, boss: V.throwzerker(l)), ("Gloom", lambda l, 
 
 
 def combos(level):
-    """Wybory poziomow: A (Tempo / Rytm, poz. 3 i 9), B (Kurtyna / Publicznosc / Dlugi pokaz = Bis, poz. 3, 9, 13).
-    Kurtyna (tarcza) i Publicznosc (zwrot za zabojstwo) nie zmieniaja obrazen w walce bez zabojstw, wiec B = {Bis, bez Bisa}."""
+    """Wybory poziomow: A (Tempo / Rytm, poz. 3 i 9), B (Publicznosc = Oklaski z aktywna Kurtyna / Dlugi pokaz = Bis, poz. 3 i 9; od 2026-12-11 dwie opcje).
+    Kurtyna (tarcza) i Publicznosc (zwrot za zabojstwo) nie zmieniaja obrazen w walce bez zabojstw, wiec na poz. 3-8 B = {Oklaski, Bis}."""
     if level < 3:
         return [("-", [])]
     if level < 9:
-        return [("Tempo", ["AT_Tempo", "AT_Curtain"]), ("Tempo+Bis", ["AT_Tempo", "AT_LongShow"]),
-                ("Rytm", ["AT_Showman", "AT_Curtain"]), ("Rytm+Bis", ["AT_Showman", "AT_LongShow"])]
-    if level < 13:
-        return [("T+R", ["AT_Tempo", "AT_Showman", "AT_Curtain", "AT_Audience"]),
-                ("T+R+Bis", ["AT_Tempo", "AT_Showman", "AT_LongShow", "AT_Curtain"])]
-    return [("T+R+Bis", ["AT_Tempo", "AT_Showman", "AT_LongShow", "AT_Curtain", "AT_Audience"])]
+        return [("Tempo", ["AT_Tempo", "AT_Audience"]), ("Tempo+Bis", ["AT_Tempo", "AT_LongShow"]),
+                ("Rytm", ["AT_Showman", "AT_Audience"]), ("Rytm+Bis", ["AT_Showman", "AT_LongShow"])]
+    return [("T+R+Bis", ["AT_Tempo", "AT_Showman", "AT_LongShow", "AT_Audience"])]
 
 
 def lua_str(s):

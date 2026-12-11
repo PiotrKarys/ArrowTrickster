@@ -6,17 +6,17 @@ Tabela poziomów zgodna z danymi: `Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9
 |---:|---|---|---|---|---|
 | 1 | Rozdanie (`AT_Lacerating`) | Trik z ataku, Pula trików, Oddech (krótki odpoczynek), Atut (`AT_Moc`), As w rękawie, Odskok | 4 umiejętności, premia cech (tylko single-class) | +`TRICKS_PER_LEVEL` | — |
 | 2 | Deszcz sztuczek (`AT_Volley`), Mignięcie (`AT_UmbralStep`) | — | — | — | — |
-| 3 | — | Mistrz ceremonii (`AT_ShieldOfTricks`) | Styl występu: Tempo / Rytm; Numer sceniczny: Podniesienie kurtyny / Oklaski / Bis (Bis odblokowuje Ukłon) | — | — |
+| 3 | — | Mistrz ceremonii (`AT_ShieldOfTricks`) | Styl występu: Tempo / Rytm; Numer sceniczny: Oklaski (odblokowują Podniesienie kurtyny) / Bis (odblokowuje Ukłon) | — | — |
 | 4 | Seria (`AT_Split`) | Szybkie sztuczki (przełącznik) | — | +`TRICKS_PER_LEVEL` | ✓ |
 | 5 | Gwóźdź programu, Przetasowanie (przez Mistrzostwo) | Mistrzostwo trików I | — | — | — |
-| 6 | — | — | — | — | — |
+| 6 | — | Szybkie dłonie (`FastHands`, vanilla Złodzieja, 1:1; druga akcja dodatkowa) | — | — | — |
 | 7 | rangi II obu zdolności | Mistrzostwo trików II (zastępuje I), Zgaszone światło (`AT_ShadowArcher`) | — | — | — |
 | 8 | Przebicie (`AT_Piercing_I`) | Owacja na stojąco (`AT_Ladder`) | — | +`TRICKS_PER_LEVEL` | ✓ |
-| 9 | — | — | Styl występu (druga opcja); Numer sceniczny | — | — |
+| 9 | — | — | Styl występu (druga opcja); Numer sceniczny (druga opcja) | — | — |
 | 10 | Prestiż (`AT_Detonator`) | Odwrócenie uwagi (`AT_Sentinel`, przechwycenie) | — | — | — |
 | 11 | rangi III obu zdolności | Mistrzostwo trików III (zastępuje II) | — | — | — |
 | 12 | — | Sokole oko (`AT_FabledHuntress`) | — | +`TRICKS_PER_LEVEL` | ✓ |
-| 13 | — | — | Numer sceniczny (ostatnia opcja) | — | — |
+| 13 | — | — | — | — | — |
 | 14 | — | Wyparowanie (`AT_VanishingArcher`, reakcja) | — | — | — |
 | 15 | — | — | — | — | — |
 | 16 | — | — | — | +`TRICKS_PER_LEVEL` | ✓ |

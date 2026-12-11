@@ -56,7 +56,7 @@ T.Add("static", {id = "S.P3N.SHADOW_DISCOUNT", name = "G6/G7b: znizka w cieniu (
     ctx:Check("S.P3N.SHADOW_DISCOUNT.LIST", "QUICK_T2 niepusta i zawiera Aimed, Salwe, Piercing (koszt COST_AIMED/VOLLEY/PIERCING)", K.has(t2, "AT_Aimed") and K.has(t2, "AT_Volley") and K.has(t2, "AT_Piercing_I")
         and not K.has(t2, "AT_Lacerating_Bleed"), "tak", table.concat(t2, ","))
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.BOOST", "AT_IN_SHADOW", "Boosts",
-        {"IF(not HasStatus('AT_QUICK_ON',context.Source)", "ModifyUseCosts(Replace,AT_Tricks," .. (R.balance.COST_AIMED - R.balance.SHADOW_DISCOUNT) .. ",0,AT_Tricks)", "SpellId('AT_Aimed')",
+        {"IF(HasActionResource('ActionPoint',1,0,false,false,context.Source)", "ModifyUseCosts(Replace,AT_Tricks," .. (R.balance.COST_AIMED - R.balance.SHADOW_DISCOUNT) .. ",0,AT_Tricks)", "SpellId('AT_Aimed')",
          "SpellId('AT_Aimed_II')", "SpellId('AT_Aimed_III')", "SpellId('AT_Piercing_I')"})
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1", "AT_STEP_USED_1", "Boosts", {"IF(not HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks," .. R.balance.STEP_EXTRA_COST .. ",0)"})
     checkField(ctx, "S.P3N.SHADOW_DISCOUNT.STEP_1S", "AT_STEP_SHADOW_1", "Boosts", {"IF(HasStatus('AT_IN_SHADOW',context.Source))", "ModifyUseCosts(Add,AT_Tricks," .. (R.balance.STEP_EXTRA_COST - R.balance.SHADOW_DISCOUNT) .. ",0)"})
@@ -305,7 +305,7 @@ T.Add("state", {id = "ST.P4N.PIERCE_PICK", name = "F3: losowa rodzina debuffu Pi
     local n = #PIE.FAMS
     local seen = {}
     for i = 0, n - 1 do seen[#seen + 1] = s(PIE.Pick((i + 0.5) / n)) end
-    ctx:Check("ST.P4N.PIERCE_PICK.ALL", "kazda rodzina osiagalna (" .. n .. ")", #seen == n and n == 4, 4, table.concat(seen, ","))
+    ctx:Check("ST.P4N.PIERCE_PICK.ALL", "kazda rodzina osiagalna (" .. n .. ")", #seen == n and n == 5, 5, table.concat(seen, ","))
     ctx:Check("ST.P4N.PIERCE_PICK.EDGE", "r = 0 / 0.999: pierwsza / ostatnia rodzina", PIE.Pick(0) == PIE.FAMS[1].id and PIE.Pick(0.999) == PIE.FAMS[n].id,
         PIE.FAMS[1].id .. "/" .. PIE.FAMS[n].id, s(PIE.Pick(0)) .. "/" .. s(PIE.Pick(0.999)))
     -- audyt B2 (2026-12-04): k20 od PIE.DC (K20_PIERCING_DC) bez ulatwienia, potem kubek: I na progu -> II(RESET), czysty cel I(add)
@@ -369,22 +369,28 @@ T.Add("static", {id = "S.P4N.DETO", name = "Detonator (v4): sztylet, cel gotowy 
     ctx:Check("S.P4N.DETO.SPOT", "punkt 0,8 m odrzucony, 2,0 m ok, 3,0 m odrzucony",
         not DET.SpotOk(0.8, 0, 0, 0) and DET.SpotOk(2.0, 0, 0, 0) and not DET.SpotOk(3.0, 0, 0, 0), "nie/tak/nie", "inaczej")
     checkField(ctx, "S.P4N.DETO.NOAOO", DET.NOAOO, "Boosts", {"IgnoreLeaveAttackRange()"})
-    ctx:Check("S.P4N.DETO.MIN_DOTS", "gotowy przy 3 rodzinach DoT", DET.MIN_DOTS == 3 and #DET.DOT_GROUPS == 3, "3 / 3", s(DET.MIN_DOTS) .. " / " .. #DET.DOT_GROUPS)
+    ctx:Check("S.P4N.DETO.MIN_DOTS", "gotowy przy 3 z 5 rodzin DoT (pakiet 2)", DET.MIN_DOTS == 3 and #DET.DOT_GROUPS == 5, "3 / 5", s(DET.MIN_DOTS) .. " / " .. #DET.DOT_GROUPS)
     ctx:Check("S.P4N.DETO.DMG_N", "statusy obrazen >= liczba grup debuffow (" .. #DET.GROUPS .. ")", #DET.DMG >= #DET.GROUPS, ">= " .. #DET.GROUPS, #DET.DMG)
     for k, n in ipairs(DET.DMG) do
         checkField(ctx, "S.P4N.DETO.DMG." .. n, n, "OnApplyFunctors", {("DealDamage(%dd10,Force"):format(2 * k)})
     end
     checkField(ctx, "S.P4N.DETO.REFUND_FUNCTOR", DET.REFUND, "OnApplyFunctors", {"RestoreResource(AT_Tricks," .. R.balance.TRICKS_DETONATOR_REFUND .. ",0)"})
+    -- kosc tiku rodziny: k4 (Krwawienie, Zatrucie, Rozzarzenie), Korozja DOT_DIE_CORROSION, Porazenie DOT_DIE_SHOCK (pakiet 2)
+    local function dieOf(fam)
+        if fam == "CORROSION" then return R.balance.DOT_DIE_CORROSION end
+        if fam == "SHOCK" then return R.balance.DOT_DIE_SHOCK end
+        return 4
+    end
     -- tiki DoT-ow = TickFunctors statusow (pole funktorow nieczytelne w grze; w atrapie sprawdzane)
     for st, def in pairs(DET.DOTS) do
-        checkField(ctx, "S.P4N.DETO.TICKDATA." .. st, st, "TickFunctors", {("DealDamage(%dd4,%s)"):format(def.dice, def.type)})
+        checkField(ctx, "S.P4N.DETO.TICKDATA." .. st, st, "TickFunctors", {("DealDamage(%dd%d,%s)"):format(def.dice, dieOf(def.fam), def.type)})
     end
     local fams = {}
     for _, def in pairs(DET.DOTS) do fams[def.fam] = def.type end
     for fam, typ in pairs(fams) do
         for n = 1, DET.TICK_MAX do
             local st = DET.TickStatus(fam, n)
-            checkField(ctx, "S.P4N.DETO.TICK." .. st, st, "OnApplyFunctors", {("DealDamage(%dd4,%s)"):format(n, typ)})
+            checkField(ctx, "S.P4N.DETO.TICK." .. st, st, "OnApplyFunctors", {("DealDamage(%dd%d,%s)"):format(n, dieOf(fam), typ)})
         end
     end
     done()
@@ -409,7 +415,7 @@ T.Add("state", {id = "ST.P4N.DETO", name = "Detonator: liczenie moich debuffow, 
     local function ready(set) return DET.Ready(function(st) return set[st] == true end) end
     ctx:Check("ST.P4N.DETO.READY.3DOT", "3 rozne DoT-y (poziomy mieszane): gotowy", ready({AT_BLEEDING_II = true, AT_POISONED_I = true, AT_BURNING_V = true}), true, "nie")
     ctx:Check("ST.P4N.DETO.READY.2DOT", "2 DoT-y + przewrocenie: niegotowy", not ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_PRONE = true}), false, "tak")
-    ctx:Check("ST.P4N.DETO.READY.BANE", "Z4: 2 DoT-y + Zguba: gotowy", ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_BANE_II = true}), true, "nie")
+    ctx:Check("ST.P4N.DETO.READY.BANE", "pakiet 2: 2 DoT-y + Zguba: niegotowy (Zguba poza progiem)", not ready({AT_BLEEDING_I = true, AT_POISONED_I = true, AT_BANE_II = true}), false, "tak")
     ctx:Check("ST.P4N.DETO.READY.SAME_FAMILY", "ta sama rodzina I+II to jeden DoT: niegotowy", not ready({AT_BLEEDING_I = true, AT_BLEEDING_II = true, AT_POISONED_I = true}), false, "tak")
     local plans = {
         {"ONE", 1, "1/AT_DETO_D10_1/false"},
@@ -448,11 +454,15 @@ T.Add("state", {id = "ST.P4N.DETO", name = "Detonator: liczenie moich debuffow, 
     for _, tk in ipairs(p2) do g2[#g2 + 1] = tk.status .. (tk.capped and "*" or "") end
     local w2 = "AT_DETO_TICK_BLEED_9,AT_DETO_TICK_BURN_20*,AT_DETO_TICK_POISON_12"
     ctx:Check("ST.P4N.DETO.PLAN_TICKS_LEVELS", "III x3 -> 9k4, IV x3 -> 12k4, V x5 -> 20 (przyciete)", table.concat(g2, ",") == w2, w2, table.concat(g2, ","))
-    ctx:Check("ST.P4N.DETO.DOTS", "15 statusow DoT (3 rodziny x 5 poziomow), kosci 1..5", (function()
+    ctx:Check("ST.P4N.DETO.DOTS", "25 statusow DoT (5 rodzin x 5 poziomow), numer poziomu = nazwa; kosci: poziom albo lista Korozji", (function()
         local n, okd = 0, true
-        for st, def in pairs(DET.DOTS) do n = n + 1 if not st:find(({"_I$", "_II$", "_III$", "_IV$", "_V$"})[def.dice]) then okd = false end end
-        return n == 15 and okd and DET.TICK_MAX == 20
-    end)(), "15, kosc = poziom, TICK_MAX 20", "?")
+        for st, def in pairs(DET.DOTS) do n = n + 1 local lv = {"_I$", "_II$", "_III$", "_IV$", "_V$"}
+            local wantIdx = nil
+            for i, pat in ipairs(lv) do if st:find(pat) then wantIdx = i end end
+            local wantDice = st:find("CORROSION") and R.balance.DOT_DICE_CORROSION[wantIdx] or wantIdx
+            if def.dice ~= wantDice then okd = false end end
+        return n == 25 and okd and DET.TICK_MAX == 20
+    end)(), "25, kosc = poziom (Korozja: lista), TICK_MAX 20", "?")
     done()
 end})
 
@@ -546,7 +556,7 @@ T.Add("static", {id = "S.P5N.POWER", name = "Moc / As w rekawie / Publicznosc: d
     checkField(ctx, "S.P5N.AUDIENCE.REFUND_FUNCTOR", Audience.REFUND, "OnApplyFunctors",
         {"RestoreResource(AT_Tricks," .. R.balance.TRICKS_AUDIENCE_REFUND .. ",0)"})
     ctx:Check("S.P5N.AUDIENCE.IN_CHOICE", "Publicznosc w wyborze B", has((R.choices.B or {}).pasywki, Audience.PASSIVE), "tak", "nie")
-    ctx:Check("S.P5N.AUDIENCE.MINE", "Publicznosc: lista moich debuffow = rejestr (18)", (function() local n = 0 for _ in pairs(Audience.MINE) do n = n + 1 end return n end)() == 18, 18, "?")
+    ctx:Check("S.P5N.AUDIENCE.MINE", "Publicznosc: lista moich debuffow = rejestr (29)", (function() local n = 0 for _ in pairs(Audience.MINE) do n = n + 1 end return n end)() == 29, 29, "?")
     done()
 end})
 
@@ -662,8 +672,8 @@ T.Add("static", {id = "S.P5N.AUDIT", name = "audyt: bieglosci, pula z modow, kro
         "max(" .. R.balance.SHIELD_MIN_THP_PER_TRICK .. ",DexterityModifier+CharismaModifier)",
         "ClassLevel(AT_ArrowTrickster)*" .. R.balance.SHIELD_CAP_PER_LEVEL,
     })
-    checkField(ctx, "S.P5N.AUDIT.CURTAIN_VALUE", "AT_Curtain", "DescriptionParams",
-        {"ClassLevel(AT_ArrowTrickster)*" .. R.balance.CURTAIN_CAP_PER_LEVEL})
+    checkField(ctx, "S.P5N.AUDIT.CURTAIN_VALUE", "AT_Curtain_Active", "DescriptionParams",
+        {"ClassLevel(AT_ArrowTrickster)*" .. R.balance.CURTAIN_ACTIVE_PER_LEVEL})
     done()
 end})
 

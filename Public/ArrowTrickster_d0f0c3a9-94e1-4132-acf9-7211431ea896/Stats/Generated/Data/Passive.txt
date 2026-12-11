@@ -54,7 +54,7 @@ data "StatsFunctors" "ApplyStatus(SELF,AT_TRICK_SPENT,100,0)"
 new entry "AT_Moc"
 type "PassiveData"
 data "DisplayName" "hac5b9d17g3eb0g4b8cg9b78gb95a0873aed2;3"
-data "Description" "h25c7c972ge654g5fceg9818gfaffc7225c14;4"
+data "Description" "h25c7c972ge654g5fceg9818gfaffc7225c14;5"
 data "DescriptionParams" "DealDamage(LevelMapValue(AT_Moc), Force)"
 data "Icon" "AT_Icon_Moc"
 data "Properties" "Highlighted"
@@ -62,14 +62,17 @@ data "Properties" "Highlighted"
 // As w rekawie, hak trafienia (OnAttack): skill (lista ACE_ALL, z odbiciami Splittinga) trafia oznaczony cel -> AT_ACE_EV (zwrot w Lua
 // przy moim debuffie) i zdjecie znacznika; zwykly atak zdejmuje znacznik takze pudlem (jak TRUE_STRIKE, Shared Passive.txt:1922-1931).
 // Wzorce: IF(...) w StatsFunctors OnAttack Shared Passive.txt:192-194; ApplyStatus bez celu w OnAttack = atakowany (SharedDev Passive.txt:177).
+// Atak okazyjny i kazdy inny atak z reakcji nie zuzywa znaku (decyzja autora 2026-12-10): not IsReactionAttack() (CommonConditions.khn:1160,
+// context.HitDescription.IsReaction; w Conditions pasywki SharedDev Passive.txt:1452, w IF GustavDev Passive.txt:3647).
+// Skille z ACE_ALL nie sa reakcjami, wiec zwrot Asa bez zmian. Ulatwienie znaku (SourceAdvantageOnAttack) dziala takze na atak okazyjny.
 
 new entry "AT_Ace"
 type "PassiveData"
 data "DisplayName" "hc6c94380g3c77g4a1bgb7f2g7975adcdba64;1"
 data "Properties" "IsHidden"
 data "StatsFunctorContext" "OnAttack"
-data "Conditions" "(IsAttack() or SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot')) and HasStatus('AT_ACE_MARK',context.Target,context.Source)"
-data "StatsFunctors" "IF(not (IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot'))):ApplyStatus(AT_ACE_EV,100,0);IF(not ((IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot')))):RemoveStatus(AT_ACE_MARK)"
+data "Conditions" "(IsAttack() or SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')) and not IsReactionAttack() and HasStatus('AT_ACE_MARK',context.Target,context.Source)"
+data "StatsFunctors" "IF(not (IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'))):ApplyStatus(AT_ACE_EV,100,0);IF(not ((IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')))):RemoveStatus(AT_ACE_MARK)"
 
 // As w rekawie, hak pudla: skill chybia -> AT_ACE_MARK na celu (do konca mojej nastepnej tury, TickingWithSource).
 // Wzorzec pudla w OnAttack: GustavX Passive.txt:15-16 ArcaneShot; ApplyStatus(X,100,2) znacznika: Shared Spell_Target.txt:6144.
@@ -79,8 +82,23 @@ type "PassiveData"
 data "DisplayName" "h0f34320dg0021g49d0g8389g78bbf5128ee8;1"
 data "Properties" "IsHidden"
 data "StatsFunctorContext" "OnAttack"
-data "Conditions" "(IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot'))"
+data "Conditions" "(IsMiss() or IsCriticalMiss()) and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock'))"
 data "StatsFunctors" "ApplyStatus(AT_ACE_MARK,100,2)"
+
+// Gwozdz programu, hak zabojstwa (decyzja autora 2026-12-10): zabojstwo Gwozdziem (kazda ranga, lista KILL_RESET z rejestru) ->
+// AT_AIMED_KILL_EV na strzelcu (czas 0); Cooldown OncePerTurn zostaje w danych, zdjecie cooldownu robi Lua (Mechanics/AimedReset.lua),
+// bo vanilla nie ma funktora resetu jednego spella (ResetCooldowns(<typ>) zeruje caly typ: SharedDev Spell_Shout.txt:615).
+// Wzorce: OnDamage + IsKillingBlow + ApplyStatus(SELF,...) GustavDev Passive.txt:1874-1880 (MAG_Critical_CriticalExecution, warunek
+// not Self() and Character() and Enemy() and IsKillingBlow()); OnDamage + SpellId w Conditions GustavDev Passive.txt:3548-3550,
+// SharedDev Passive.txt:3283 (IsKillingBlow i SpellId razem). Obrazenia Mocy (status AT_MOC_DMG z Lua) nie sa SpellId Gwozdzia.
+
+new entry "AT_Aimed_Kill"
+type "PassiveData"
+data "DisplayName" "h467cfeeega9a8g41cag9ca8gdac0ef0602b4;3"
+data "Properties" "IsHidden"
+data "StatsFunctorContext" "OnDamage"
+data "Conditions" "not Self() and Character() and Enemy() and IsKillingBlow() and (SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III'))"
+data "StatsFunctors" "ApplyStatus(SELF,AT_AIMED_KILL_EV,100,0)"
 
 // Odskok (Evasion) 1:1 z vanilli: SharedDev Passive.txt:568.
 
@@ -124,27 +142,22 @@ data "Description" "h5180901agb2c5g40a2g8834g4359d8e3252d;6"
 data "Icon" "AT_Icon_Showman"
 data "Properties" "Highlighted"
 
-new entry "AT_Curtain"
-type "PassiveData"
-data "DisplayName" "ha34b3782g0f0cg569bg9b6bg53c8acfcceff;2"
-data "Description" "h3d090bf3g8816g5970g9e17g13c1a666bc9d;2"
-data "DescriptionParams" "GainTemporaryHitPoints(ClassLevel(AT_ArrowTrickster)*4)"
-data "Icon" "AT_Icon_Curtain"
-data "Properties" "Highlighted"
-
+// Oklaski (wybor B) odblokowuja tez aktywne Podniesienie kurtyny (decyzja autora 2026-12-11; pasywka AT_Curtain usunieta). Wzorzec: widoczna
+// pasywka z UnlockSpell w Boosts = AT_LongShow -> UnlockSpell(AT_TakeABow). PW i koszt: Spell_Shout.txt AT_Curtain_Active, logika Mechanics/Shield.lua (OnCurtain).
 new entry "AT_Audience"
 type "PassiveData"
 data "DisplayName" "h3da80630ga9ebg5a35gae3ag79780f339695;3"
-data "Description" "h835a43dag6851g59aegbe0fg448f429a5c7a;2"
+data "Description" "h835a43dag6851g59aegbe0fg448f429a5c7a;3"
 data "Icon" "AT_Icon_Audience"
 data "Properties" "Highlighted"
+data "Boosts" "UnlockSpell(AT_Curtain_Active)"
 
 // Bis (wybor B) = dawny Dlugi pokaz + Uklon (autor 2026-12-03): lekkie debuffy 3 tury (Lua) i akcja Uklon (UnlockSpell; opis
 // Uklonu w ramce akcji wyboru, wzorzec vanilla OneWithShadows: widoczna pasywka z UnlockSpell).
 new entry "AT_LongShow"
 type "PassiveData"
 data "DisplayName" "h0afec3ebg8059g4fbeg85a5g96153d29026d;3"
-data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;5"
+data "Description" "h8f3a5ca3g22fbg45ffg918egf712b788e82c;6"
 data "Icon" "AT_Icon_LongShow"
 data "Properties" "Highlighted"
 data "Boosts" "UnlockSpell(AT_TakeABow)"
@@ -157,21 +170,16 @@ data "Boosts" "UnlockSpell(AT_TakeABow)"
 // skill za 0 Trickow i 0 akcji, takze z Szybkimi sztuczkami (AT_QUICK_BOW_N, Z1 decyzja autora 2026-12-05; Mechanics/Bow.lua:2-6).
 // ============================================================
 
-// Przelacznik zawsze mozna wlaczyc i wylaczyc (decyzja autora 2026-12-05); brak Trickow na doplate = skille szare, doplata w podpowiedzi skilla.
+// Stala pasywka, bez przelacznika (decyzja autora 2026-12-10): tryb dziala sam, gdy akcja zuzyta (warunek w AT_QUICK_COST_n).
 new entry "AT_QuickTricks"
 type "PassiveData"
 data "DisplayName" "hba199946gf356g40d8ga663g30b1f99287aa;1"
-data "Description" "h962cc0f1g03d8g5c58ga420gf19154e4f220;5"
+data "Description" "h962cc0f1g03d8g5c58ga420gf19154e4f220;6"
 data "Icon" "AT_Icon_QuickTricks"
-data "Properties" "IsToggled;ToggledDefaultAddToHotbar;Highlighted"
-data "ToggleOnFunctors" "ApplyStatus(SELF,AT_QUICK_ON,100,-1)"
-data "ToggleOffFunctors" "RemoveStatus(SELF,AT_QUICK_ON,100,-1)"
+data "Properties" "Highlighted"
 data "StatsFunctorContext" "OnCast"
-data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot')"
+data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')"
 data "StatsFunctors" "ApplyStatus(SELF,AT_QUICK_EV,100,0)"
-data "ToggleOnEffect" "VFX_Spells_Cast_Sorcerer_Metamagic_Quickened_HeadFX_01:Dummy_HeadFX"
-data "ToggleOffContext" "OnCastResolved"
-data "ToggleGroup" "AT_QuickTricks"
 
 // Hak lancucha Splittinga (OnAttack kazdego pocisku): HIT / CRIT / MISS na cel, przy pudle AT_SPLIT_STOP na strzelcu (bramka spawnu).
 
@@ -224,7 +232,7 @@ data "StatsFunctors" "IF(context.HasContextFlag(StatsFunctorContext.OnMovedDista
 new entry "AT_Ladder"
 type "PassiveData"
 data "DisplayName" "h7e864097g55bdg4fe5gac4cgfb4df2c23e78;3"
-data "Description" "hf68caf19gbca8g4e13gabc8ge650af7d59cf;4"
+data "Description" "hf68caf19gbca8g4e13gabc8ge650af7d59cf;5"
 data "Icon" "AT_Icon_Ladder"
 data "Properties" "Highlighted"
 
@@ -233,7 +241,7 @@ type "PassiveData"
 data "DisplayName" "h7e864097g55bdg4fe5gac4cgfb4df2c23e78;3"
 data "Properties" "IsHidden"
 data "StatsFunctorContext" "OnAttack"
-data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot')"
+data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')"
 data "StatsFunctors" "IF(IsCritical()):ApplyStatus(SELF,AT_LADDER_EV_CRIT,100,0)"
 
 // Poz. 10: Straznik mroku (jedna ranga): przelacznik postawy (wzorzec AT_QuickTricks: IsToggled, ToggleOn/Off, ToggleGroup);

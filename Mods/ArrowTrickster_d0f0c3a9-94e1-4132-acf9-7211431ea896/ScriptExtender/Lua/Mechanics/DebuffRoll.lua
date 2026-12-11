@@ -14,7 +14,9 @@
 -- Wyzszy poziom zdejmuje nizsze w danych (OnApplyFunctors RemoveStatus, tools/stats_src/Status_BOOST.txt).
 -- "Moj debuff" (od 2026-12-04, decyzja autora): sam HasStatus statusu z rejestru (statuses.moj_debuff), BEZ zrodla statusu.
 -- Wspolny warunek M.HasAnyMine: Moc (Power.lua), As w rekawie (Ace.lua), Publicznosc (Audience.lua).
--- Publiczne API kubka: M.RollAndApply (pakiet), M.CupApply (jedna rodzina: strzala Salwy, Mechanics/Volley.lua), M.Cup (czyste).
+-- Publiczne API kubka: M.RollAndApply (pakiet), M.CupApply (jedna rodzina: strzala Salwy, Mechanics/Volley.lua), M.Cup (czyste),
+-- M.OnApplied (hak po udanym nalozeniu rodziny: Mechanics/Shock.lua = rzut obronny Porazenia, pakiet 2; jeden hak dla Rozdania,
+-- Salwy, Przebicia i Serii, bo wszystkie ida przez RollAndApply).
 --
 -- Warstwy: czyste funkcje (Roll, ShowStatus, Cup, Decide, PickTurns) bez Ext/Osi -> testy state bez gry; wykonanie
 -- (RollAndApply) czyta swiat przez Core/Util.lua; listener przez Events.On (Core/Events.lua). Zero Osi.* przy ladowaniu pliku.
@@ -322,6 +324,11 @@ local function remember(target, famId, level, turns)
     pending[tostring(U.Guid(target)) .. "|" .. tostring(famId)] = {level = level, turns = turns, t = nowMs()}
 end
 
+-- Haki po udanym nalozeniu rodziny (pakiet 2): fn(caster, target, item, opts, decision) dla kazdej rodziny z item.applied.
+-- Rejestruje Mechanics/Shock.lua; wywolanie w pcall (blad haka nie zrywa nakladania kubka).
+local appliedHooks = {}
+function M.OnApplied(fn) appliedHooks[#appliedHooks + 1] = fn end
+
 -- Zdjecie statusu (Detonator, koniec czasu) czysci pamiec rodziny, gdy zdjety jest zapamietany poziom.
 local STATUS_FAM = {}
 for id, f in pairs(FAMS) do for i, s in ipairs(M.Levels(f)) do STATUS_FAM[s] = {id = id, level = i} end end
@@ -406,6 +413,14 @@ function M.RollAndApply(caster, target, ids, opts)
             local delay = M.NO_STAGGER and 0 or (i - 1 + (d.show and 1 or 0)) * (M.STAGGER_MS or 0)   -- NO_STAGGER: runner testow
             local function apply() U.Osi("ApplyStatus", target, status, sec, 1, caster) end
             if delay <= 0 or not Events.After(delay, apply) then apply() end
+        end
+    end
+    for _, item in ipairs(d.items) do
+        if item.applied then
+            for _, hook in ipairs(appliedHooks) do
+                local okh, errh = pcall(hook, caster, target, item, opts, d)
+                if not okh then Log.Error("debuffroll: hak po nalozeniu - blad:", tostring(errh)) end
+            end
         end
     end
     local g = U.Guid(target)

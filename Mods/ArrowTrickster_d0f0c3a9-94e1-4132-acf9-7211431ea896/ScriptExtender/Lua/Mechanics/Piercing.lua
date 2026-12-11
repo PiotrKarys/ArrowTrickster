@@ -2,8 +2,10 @@
 -- Przebijajacy strzal: losowy lekki debuff przy nieudanym rzucie celu na Sile (poprawka F3, decyzja autora 2026-11-30:
 -- bez wyboru wariantow, losowo 1 z lekkich debuffow). Debuff z rzutem k20 od 10 bez ulatwienia (decyzja autora 2026-12-04, audyt B2).
 -- Dane (Spell_Zone.txt AT_Piercing_I/III): SpellSuccess naklada znacznik AT_PIERCE_REQ (czas 0, zrodlo = strzelec).
--- Tu: losujemy rodzine z rejestru (R.debuffFamilies: Krwawienie, Zatrucie, Rozzarzenie, Zguba), rzut k20 od M.DC (jak strzala
+-- Tu: losujemy rodzine z rejestru (R.debuffFamilies z polem dot: Krwawienie, Zatrucie, Rozzarzenie, Korozja, Porazenie; pula 5 rodzin,
+-- bez Zguby i bez Okaleczenia, decyzja autora 9A 2026-12-11), rzut k20 od M.DC (jak strzala
 -- Salwy) i przy sukcesie kubek (DebuffRoll.RollAndApply: brak debuffu = poziom I na 1 ture, jest = +1 tura, przy 4 poziom wyzej; Bis +2).
+-- Okaleczenie przy porazce rzutu celu daje osobny znacznik AT_MAIM_REQ (dane, Mechanics/Maimed.lua; decyzja autora 2026-12-11 (D8)).
 -- Przebudowa bez rang 2026-12-04 (zad. 2): dawne "2 tury, ma I -> II" zastapil kubek.
 local Log = Ext.Require("Core/Log.lua")
 local U = Ext.Require("Core/Util.lua")
@@ -14,7 +16,10 @@ local DR = Ext.Require("Mechanics/DebuffRoll.lua")
 
 local M = {}
 M.REQ = "AT_PIERCE_REQ"
-M.FAMS = R.debuffFamilies or {}
+M.FAMS = {}   -- pula losowania: rodziny DoT z rejestru (pole dot), 5 rodzin; Zguba i Okaleczenie poza pula (decyzja autora 9A)
+for _, f in ipairs(R.debuffFamilies or {}) do
+    if f.dot then M.FAMS[#M.FAMS + 1] = f end
+end
 M.DC = R.balance.K20_PIERCING_DC   -- balans.json; k20 od 10 (55%), bez ulatwienia (decyzja autora 2026-12-04, audyt B2)
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state)
