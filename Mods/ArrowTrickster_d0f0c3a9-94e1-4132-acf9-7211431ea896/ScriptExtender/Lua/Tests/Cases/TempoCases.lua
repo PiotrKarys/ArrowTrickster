@@ -230,6 +230,8 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
                     ("+%s, po zwrocie %s"):format(s(B.TRICKS_TEMPO_NONEMPTY), s(want)),
                     ("+%s, %s -> %s (%s)"):format(s(l.gain), s(l.before), s(l.after), s(l.reason)))
             end),
+            -- Tempo.Last(char) (zapis w Tempo.lua, ok. l.256) ma pole atkStatus, nie attacked (attacked jest tylko w wyniku Evaluate);
+            -- test czytal attacked=nil (raporty 2026-12-11 R2.2) = blad testu, liczby Tempa byly dobre.
             -- znacznik nakladany recznie (symulacja haka AT_WeaponTrick); prawdziwy strzal: scenariusz autora w grze
             step("L1.TEMPO.ATTACK", "zwykly atak (znacznik): 0", function()
                 U.SetResource(ctx.char, 0)
@@ -237,18 +239,18 @@ T.Add("live", {id = "L1.TEMPO", name = "Tempo: 1. tura, +3 po 0, +2 po 1+, zwykl
             end, function(l)
                 local mark = U.HasStatus(ctx.char, Tempo.MARK)
                 ctx:Check("L1.TEMPO.ATTACK", "znacznik blokuje zwrot i zostaje zdjety", l.gain == 0 and l.reason == "attack"
-                    and l.attacked == true and not mark,
-                    "+0 (attack), attacked=true, znacznik brak",
-                    ("+%s (%s), attacked=%s, znacznik %s"):format(s(l.gain), s(l.reason), s(l.attacked), s(mark)))
+                    and l.atkStatus == true and not mark,
+                    "+0 (attack), atkStatus=true, znacznik brak",
+                    ("+%s (%s), atkStatus=%s, znacznik %s"):format(s(l.gain), s(l.reason), s(l.atkStatus), s(mark)))
             end),
             step("L1.TEMPO.AFTER_ATTACK", "po ataku Tempo wraca w kolejnej turze", function()
                 U.SetResource(ctx.char, 0)
             end, function(l)
                 local want = Tempo.Clamp(0, B.TRICKS_TEMPO_EMPTY, max)
                 ctx:Check("L1.TEMPO.AFTER_ATTACK", "po zablokowanej turze Tempo wraca do normalnego odzysku",
-                    l.gain == B.TRICKS_TEMPO_EMPTY and l.reason == "zero" and l.after == want and l.attacked == false,
-                    ("+%s, 0 -> %s, zero, attacked=false"):format(s(B.TRICKS_TEMPO_EMPTY), s(want)),
-                    ("+%s, %s -> %s, %s, attacked=%s"):format(s(l.gain), s(l.before), s(l.after), s(l.reason), s(l.attacked)))
+                    l.gain == B.TRICKS_TEMPO_EMPTY and l.reason == "zero" and l.after == want and l.atkStatus == false,
+                    ("+%s, 0 -> %s, zero, atkStatus=false"):format(s(B.TRICKS_TEMPO_EMPTY), s(want)),
+                    ("+%s, %s -> %s, %s, atkStatus=%s"):format(s(l.gain), s(l.before), s(l.after), s(l.reason), s(l.atkStatus)))
             end),
             step("L1.TEMPO.MAX", "pelna pula: bez przekroczenia", function()
                 U.SetResource(ctx.char, max)

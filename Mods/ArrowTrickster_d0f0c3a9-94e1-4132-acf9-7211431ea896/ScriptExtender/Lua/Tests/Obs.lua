@@ -300,18 +300,30 @@ end
 local MODULES = {"Tempo", "DebuffRoll", "ShockFallback", "Shock", "TurnCounter", "Power", "Ace", "AimedReset", "Splitting", "Shield",
     "QuickTricks", "Showman", "Ladder", "UmbralStep", "Bow", "Audience", "Sentinel", "Vanish", "Teleporting", "Detonator", "Piercing",
     "Maimed", "Volley", "LongShow", "LastTrick", "GrandFinale", "TurnSummary"}
+-- Ext.Require dziala tylko przy ladowaniu pliku (pulapka silnika, docs/zasady/00): w czasie dzialania gry pcall(Ext.Require) zwraca blad,
+-- wiec doc.modules mial tylko _switches i ST.OBS.COLLECT (modules.Shield) padal w grze (blad Obs, nie moda; raporty 2026-12-11 R2.2).
+-- Moduly laduje sie wiec raz, tutaj, przy wczytaniu pliku.
+local LOADED = {}
+for _, name in ipairs(MODULES) do
+    local ok, m = pcall(Ext.Require, "Mechanics/" .. name .. ".lua")
+    if ok and type(m) == "table" then LOADED[name] = m end
+end
+do
+    local ok, m = pcall(Ext.Require, "Mechanics/Bridge.lua")
+    if ok and type(m) == "table" then LOADED.Bridge = m end
+end
 local function modules()
     local out = {}
     for _, name in ipairs(MODULES) do
-        local ok, m = pcall(Ext.Require, "Mechanics/" .. name .. ".lua")
-        if ok and type(m) == "table" and type(m.Stats) == "function" then
+        local m = LOADED[name]
+        if type(m) == "table" and type(m.Stats) == "function" then
             local ok2, st = pcall(m.Stats)
             out[name] = ok2 and copy(st) or ("blad Stats: " .. tostring(st))
         end
     end
     local function get(path, key)
-        local ok, m = pcall(Ext.Require, path)
-        if ok and type(m) == "table" then
+        local m = LOADED[(path:match("Mechanics/(%w+)%.lua"))]
+        if type(m) == "table" then
             local v = m[key]
             if type(v) == "function" then local ok2, r = pcall(v) return ok2 and plain(r) or nil end
             return plain(v)
@@ -324,8 +336,8 @@ local function modules()
         detoTpSide = get("Mechanics/Detonator.lua", "TP_SIDE"), detoTrace = get("Mechanics/Detonator.lua", "TRACE"),
         logEnabled = Log.Enabled(),
     }
-    local okB, Br = pcall(Ext.Require, "Mechanics/Bridge.lua")
-    if okB and type(Br) == "table" and Br.Status then out._bridge = copy(Br.Status()) end
+    local Br = LOADED.Bridge
+    if type(Br) == "table" and Br.Status then out._bridge = copy(Br.Status()) end
     return out
 end
 

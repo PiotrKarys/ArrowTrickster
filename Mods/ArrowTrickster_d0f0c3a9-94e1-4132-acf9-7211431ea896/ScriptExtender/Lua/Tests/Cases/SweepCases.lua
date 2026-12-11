@@ -32,6 +32,9 @@ M.SAMPLE_MS = 100
 M.LAST = {AT_GrandFinale = true}          -- zmienia progi Szybkich sztuczek: na koniec
 M.POSITION = {AT_UmbralStep = true}       -- rzut w punkt (CanStand), 2 m w bok
 M.TELEPORT = {AT_UmbralStep = true, AT_Detonator = true}
+-- Pomijane w przegladzie: AT_Teleporting (Teleportation) ma dwa cele (postac + punkt) i Osi.UseSpell z jednym celem go nie rzuca
+-- (".CAST: brak", casted 97 -> 97; raporty 2026-12-11 R2.2, blad testu). Pokrywa go L6.TELE (UseSpell z celem i znacznikiem).
+M.SKIP = {AT_Teleporting = true}
 
 -- Skill na siebie (SpellType Shout). Ext.Stats tylko w trakcie gry (przy ladowaniu pliku staty moga nie byc gotowe).
 function M.IsSelf(spell)
@@ -49,7 +52,7 @@ function M.Plan(has, withStats)
     end
     local out = {}
     for name, sp in pairs(R.spells or {}) do
-        if not sp.wewnetrzny and has(name) and not replaced[name] then
+        if not sp.wewnetrzny and not M.SKIP[name] and has(name) and not replaced[name] then
             local list = (sp.warianty and #sp.warianty > 0) and sp.warianty or {name}
             for _, v in ipairs(list) do
                 out[#out + 1] = {spell = v, base = name, poziom = sp.poziom or 0,

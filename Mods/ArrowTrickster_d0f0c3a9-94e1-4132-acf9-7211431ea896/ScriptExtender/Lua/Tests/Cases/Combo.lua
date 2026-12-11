@@ -97,7 +97,10 @@ local function containerOf(name)
     return nil
 end
 
-local QUICK_SKIP = {}
+-- AT_Teleporting (Teleportation: cel = przenoszona postac + punkt docelowy) nie rzuca sie Osi.UseSpell z jednym celem: CastedSpell nie
+-- przychodzi, wiec ".COUNTED" padal (1 zamiast 2; raporty 2026-12-11 R2.2, blad testu). Szybkie sztuczki x Teleport: L6.TELE (UseSpell z celem i znacznikiem)
+-- i !at_watch w grze.
+local QUICK_SKIP = {AT_Teleporting = true}
 for _, name in ipairs((R.lists or {}).QUICK or {}) do
     local reg = R.spells[name]
     if not (reg and #(reg.warianty or {}) > 0) and not QUICK_SKIP[name] then

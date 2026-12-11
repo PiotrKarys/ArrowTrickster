@@ -793,7 +793,11 @@ T.Add("live", {id = "C2.SPLIT_MOC", name = "Rozszczepiony: Moc pelna na starcie,
                 max = m or 0
                 nxt() end) end,
             function(nxt)
-                for _, d in ipairs(ds) do ctx:CleanDummy(d) ctx:Apply(d, FAM.POISONED.I, 3) end
+                -- Flaky (R2.2 2026-12-11: "jest 2, oczekiwane 1", lancuch 3 celow): cache ctx.dummies ma wiecej manekinow niz ds, a odbicie moze
+                -- trafic w taki z resztka mojego debuffu z wczesniejszego testu (liczy sie w dHalf, a nie w hopsOnDummies). Czyscimy wszystkie.
+                -- Reszta niestabilnosci to los lancucha (losowe odbicia, trafienia): przy < 2 trafieniach SKIP.
+                for _, d in ipairs(ctx.dummies) do ctx:CleanDummy(d) end
+                for _, d in ipairs(ds) do ctx:Apply(d, FAM.POISONED.I, 3) end
                 ctx:PrepTricks()
                 U.SetResource(ctx.char, math.min(max, 5))
                 SH.Rebase(ctx.char)

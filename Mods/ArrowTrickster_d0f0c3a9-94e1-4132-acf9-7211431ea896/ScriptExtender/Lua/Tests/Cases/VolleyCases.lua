@@ -311,23 +311,35 @@ T.Add("live", {id = "L2.VOLLEY3", name = "Salwa: 3 strzaly w cel, Krwawienie i R
                 Volley.Force({3, 1, 2, 1})
                 DR.ForceRolls({20, 20, 20})
                 Volley.ForceHits({20, 20})   -- trafienia 2. i 3. strzaly (audyt B3): 20 = zawsze trafia
-                local s0, p0 = Volley.Stats(), Volley.Last(d)
+                -- Kolejka Volley.Force jest globalna i idzie do PIERWSZEGO celu, ktory silnik obsluzy; ctx.dummies trzyma wszystkie manekiny
+                -- przebiegu (cache), a strefa Deszczu obejmuje kilka. Raporty 2026-12-11 R2.2: forsowany plan (3 strzaly, Krwawienie+Rozzarzenie)
+                -- dostal sasiedni manekin, a d dostal losowy (2 strzaly BURNING,BURNING) = FAIL SHOTS i DOTS (blad testu, Salwa dziala
+                -- wg danych: Embers = BLEEDING+BURNING). Szukamy wiec NOWEGO planu 3-strzalowego na dowolnym manekinie i na nim sprawdzamy DoT-y.
+                local s0 = Volley.Stats()
+                local before = {}
+                for _, m in ipairs(ctx.dummies) do before[m] = Volley.Last(m) end
                 ctx:Cast("AT_Volley_Embers", d, CAST_MS, function(ok, why)
                     if not ok then ctx:Skip("L2.VOLLEY3", "rzut", why) return done() end
                     ctx:Wait(1500, function()
                         local s1 = Volley.Stats()
-                        -- V5 (test 2026-12-04: "+5, 2 cele"): strefa Deszczu moze objac inny manekin, wiec liczymy plan TEGO celu
-                        local p1 = Volley.Last(d)
-                        local fresh = p1 ~= nil and p1 ~= p0
-                        ctx:Check("L2.VOLLEY3.SHOTS", "3 strzaly na cel (wymuszone; inne cele w strefie nie licza sie)", fresh and p1.shots == 3, "nowy plan, 3",
-                            ("%s, %s (lacznie +%d strzal, %d cel z 3)"):format(fresh and "nowy plan" or "brak planu", tostring(p1 and p1.shots),
+                        local hit, fresh = nil, 0
+                        for _, m in ipairs(ctx.dummies) do
+                            local pm = Volley.Last(m)
+                            if pm ~= nil and pm ~= before[m] then
+                                fresh = fresh + 1
+                                if pm.shots == 3 and hit == nil then hit = m end
+                            end
+                        end
+                        local p1 = hit and Volley.Last(hit) or Volley.Last(d)
+                        ctx:Check("L2.VOLLEY3.SHOTS", "3 strzaly na cel (wymuszone; kolejke bierze pierwszy cel strefy, inne losuja)", hit ~= nil, "nowy plan 3-strzalowy na jednym z manekinow",
+                            ("%d nowych planow, %s (lacznie +%d strzal, %d cel z 3)"):format(fresh, tostring(p1 and p1.shots),
                                 s1.shots - s0.shots, s1.shots3 - s0.shots3), "brak planu = pudlo albo zadanie AT_VREQ_* nie doszlo")
                         -- V2 (test 2026-12-04): z Bisem dwa Krwawienia daja od razu II, wiec dowolny poziom rodziny (I-V)
                         local function famOn(fam)
-                            for _, st in ipairs((FAMS[fam] or {}).poziomy or {}) do if U.HasStatus(d, st) then return true end end
+                            for _, st in ipairs((FAMS[fam] or {}).poziomy or {}) do if U.HasStatus(hit or d, st) then return true end end
                             return false
                         end
-                        ctx:Check("L2.VOLLEY3.DOTS", "Krwawienie i Rozzarzenie na celu (dowolny poziom)", famOn("BLEEDING") and famOn("BURNING"),
+                        ctx:Check("L2.VOLLEY3.DOTS", "Krwawienie i Rozzarzenie na celu 3-strzalowym (dowolny poziom)", hit ~= nil and famOn("BLEEDING") and famOn("BURNING"),
                             "oba", ("%s/%s"):format(yn(famOn("BLEEDING")), yn(famOn("BURNING"))))
                         Volley.Force(nil) Volley.ForceHits(nil)
                         ctx:Unforce()

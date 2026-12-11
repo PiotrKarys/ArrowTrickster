@@ -486,16 +486,29 @@ T.Add("live", {id = "L6.SHOCK", name = "Porazenie: rzut w danych (+30/-30), rozb
             function(nxt)   -- zapas Lua (bez wlaczania przelacznika): wymuszony k20 1 i 20
                 ctx:CleanDummy(d)
                 local r1 = FB.Roll(ctx.char, d, {d20 = 1})
+                -- 2026-12-11 (R2.2): wynik Roll jest dobry (applied = true, k20 1 < ST 19), a po 1 s brak statusu u manekina. AT_SHOCK_FAILED ma czas 0
+                -- (znika od razu), trwa dopiero AT_SHOCK_DISADV (1 tura, tylko bez broni w glownej rece) albo DISARM (dla manekina z bronia).
+                -- Pomiar dodatkowy: statusy po 300 ms, bron w rece i kontrola, czy AT_SHOCK_DISADV nalozony wprost w ogole widac (HasStatus).
+                local stEarly = nil
+                ctx:Wait(300, function() stEarly = selected(d, {"DISARM", "AT_SHOCK_DISADV", "AT_SHOCK_FAILED"}) end)
                 ctx:Wait(1000, function()
                     local st1 = selected(d, {"DISARM", "AT_SHOCK_DISADV", "AT_SHOCK_FAILED"})
+                    local weapon1 = mainWeapon(d)
+                    ctx:CleanDummy(d)
+                    U.Osi("ApplyStatus", d, "AT_SHOCK_DISADV", 6.0, 1, ctx.char)   -- kontrola widocznosci statusu
+                    ctx:Wait(300, function()
+                    local control = selected(d, {"AT_SHOCK_DISADV"})
                     ctx:CleanDummy(d)
                     local r20 = FB.Roll(ctx.char, d, {d20 = 20})
                     ctx:Wait(1000, function()
                         local st20 = selected(d, {"DISARM", "AT_SHOCK_DISADV", "AT_SHOCK_FAILED"})
-                        ctx:Measure("L6.SHOCK", {label = "zapas Lua", roll1 = O.Copy(r1), statuses1 = st1, roll20 = O.Copy(r20), statuses20 = st20})
+                        ctx:Measure("L6.SHOCK", {label = "zapas Lua", roll1 = O.Copy(r1), statuses1 = st1, statusesEarly = stEarly, weapon1 = weapon1,
+                            controlDisadv = control, roll20 = O.Copy(r20), statuses20 = st20})
                         ctx:Check("L6.SHOCK.FALLBACK", "zapas Lua: k20 = 1 -> AT_SHOCK_FAILED -> efekt na manekinie", r1.applied and #st1 > 0, "efekt",
-                            K.join(st1), ("k20 1: suma %s vs ST %s"):format(s(r1.total), s(r1.dc)))
+                            K.join(st1), ("k20 1: suma %s vs ST %s, bron %s, po 300 ms %s, kontrola DISADV %s"):format(s(r1.total), s(r1.dc), s(weapon1),
+                                K.join(stEarly or {}), K.join(control)))
                         nxt()
+                    end)
                     end)
                 end)
             end,
@@ -686,7 +699,15 @@ T.Add("combo", {id = "L6.TELE", name = "Teleportujacy strzal: wrog ST 1 / 99, so
             function(nxt)
                 local ok, why = Tele.ApplyDC(1)
                 pendingClean.teleDC = ok
-                ctx:Measure("L6.TELE", {label = "ST 1", ok = ok, roll = why, mode = Tele.Mode()})
+                -- Odczyt zwrotny (R2.2 2026-12-11): ApplyDC oddaje NOWA tablice, a nie to, co jest w Ext.Stats; log gry pokazal AT_TELE_GO (sukces
+                -- rzutu = wrog oblal) takze przy ST 1, wiec zapisu ST nie bylo widac. Mierzymy, co faktycznie siedzi w spellu po zapisie.
+                local okR, stR = pcall(Ext.Stats.Get, Tele.SPELL)
+                local readback = nil
+                if okR and stR ~= nil then
+                    local okF, v = pcall(function() return stR.OriginSpellRoll end)
+                    readback = okF and O.Copy(v) or ("blad odczytu: " .. s(v))
+                end
+                ctx:Measure("L6.TELE", {label = "ST 1", ok = ok, roll = why, readback = readback, mode = Tele.Mode()})
                 if not ok then ctx:Skip("L6.TELE.DC1", "ST 1", "zmiana ST w Ext.Stats nieudana: " .. s(why)) return nxt() end
                 ctx:CleanDummy(enemy)
                 one("L6.TELE.DC1", enemy, "wrog ST 1 (zawsze zdaje)", function(m)

@@ -402,6 +402,9 @@ T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki
             function(nxt)
                 ctx:CleanDummy(probe)
                 U.Osi("SetHitpointsPercentage", probe, 100.0)
+                -- Blad testu (raporty 2026-12-11 R2.2: "spadek PW: -258 / -240" = PW WZROSLY): SetHitpointsPercentage zapisuje sie w encji
+                -- z opoznieniem, a PW czytano od razu, wiec "przed" bylo stare (niskie) i dopiero potem PW skoczyly do 100%. Czekamy na zapis.
+                ctx:Poll(3000, function() local h, m = U.HP(probe) return h ~= nil and m ~= nil and h >= m end, function()
                 local hpBefore = hp(probe)
                 local lastBefore = DET.Last()
                 if hpBefore == nil then
@@ -421,6 +424,7 @@ T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki
                             ("cios %s, spadek PW: %s"):format(yn(hitSeen), s(delta)))
                         nxt()
                     end)
+                end)
                 end)
             end,
             function(nxt)
@@ -540,15 +544,21 @@ T.Add("live", {id = "L4.PIERCE", name = "Przebijajacy strzal: obrazenia w linii,
                         -- (Base 2 = szerokosc 2 m, Range 20, FrontOffset 1: Spell_Zone.txt AT_Piercing_Base) + zapas 0.5 m na obrys
                         local want, inside = 0, {}
                         -- strefa Base 2 = +-1,0 m od osi (gra 2026-12-05: manekin 1,03 m w bok bez obrazen)
-                        for i, d in ipairs(l) do inside[i] = U.InZoneLine and U.InZoneLine(ctx.char, l[2], d, 1.0, 1, 21) or nil end
+                        -- Blad testu (raporty 2026-12-11 R2.2, oba przebiegi): "f(...) and false or nil" w Lua daje nil, wiec manekin POZA strefa
+                        -- (m3 1,18 m w bok) wpadal w "brak pozycji" (want = wszystkie); do tego m2 mial PW 0 (martwy manekin z cache przebiegu,
+                        -- nie moze dostac obrazen). Zmierzone ostroznie: wynik false zostaje false, a manekin z PW <= 0 przed strzalem nie liczy sie.
                         for i, d in ipairs(l) do
-                            if inside[i] == nil then want = #l break end   -- brak pozycji: stare zalozenie
-                            if inside[i] then want = want + 1 end
+                            if U.InZoneLine then inside[i] = U.InZoneLine(ctx.char, l[2], d, 1.0, 1, 21) end
+                        end
+                        local function alive(i) return hp0[i] ~= nil and hp0[i] > 0 end
+                        for i, d in ipairs(l) do
+                            if inside[i] == nil then want = 0 for j = 1, #l do if alive(j) then want = want + 1 end end break end   -- brak pozycji: stare zalozenie
+                            if inside[i] and alive(i) then want = want + 1 end
                         end
                         local hitIn = 0
                         for i, d in ipairs(l) do
                             local h = hp(d)
-                            if (inside[i] ~= false) and h and hp0[i] and h < hp0[i] then hitIn = hitIn + 1 end
+                            if (inside[i] ~= false) and alive(i) and h and hp0[i] and h < hp0[i] then hitIn = hitIn + 1 end
                             -- diagnostyka strefy (2026-12-05: 2 z 4 w strefie trafione): odleglosc wzdluz linii i w bok od osi
                             local ax, _, az = U.Position(ctx.char)
                             local bx, _, bz = U.Position(l[2])
