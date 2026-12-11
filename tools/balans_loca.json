@@ -566,50 +566,60 @@
       "uchwyt": "h85923233g32fdg4957g9696g2eb52c8bbe9f",
       "opis": "Porazenie I: kubek",
       "en": [
-        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns",
+        "When applied, the target makes a Constitution Saving Throw; on a failure it drops its weapon, or, if it has none, has Disadvantage on Attack Rolls for {SHOCK_DISADV_TURNS} turn"
       ],
       "pl": [
-        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury",
+        "Przy nałożeniu cel wykonuje rzut obronny na Kondycję; przy porażce upuszcza broń, a bez broni ma utrudnienie w testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     },
     {
       "uchwyt": "hfcd04cfcg483cg4495g8b71gea9d500cd18d",
       "opis": "Porazenie II: kubek",
       "en": [
-        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns",
+        "When applied, the target makes a Constitution Saving Throw; on a failure it drops its weapon, or, if it has none, has Disadvantage on Attack Rolls for {SHOCK_DISADV_TURNS} turn"
       ],
       "pl": [
-        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury",
+        "Przy nałożeniu cel wykonuje rzut obronny na Kondycję; przy porażce upuszcza broń, a bez broni ma utrudnienie w testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     },
     {
       "uchwyt": "he8859883g0474g4cddg927cg6dbc826507e0",
       "opis": "Porazenie III: kubek",
       "en": [
-        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns",
+        "When applied, the target makes a Constitution Saving Throw; on a failure it drops its weapon, or, if it has none, has Disadvantage on Attack Rolls for {SHOCK_DISADV_TURNS} turn"
       ],
       "pl": [
-        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury",
+        "Przy nałożeniu cel wykonuje rzut obronny na Kondycję; przy porażce upuszcza broń, a bez broni ma utrudnienie w testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     },
     {
       "uchwyt": "h5f2c3e8bgcb3cg4cb9g8992gafb95dcde17c",
       "opis": "Porazenie IV: kubek",
       "en": [
-        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
+        "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns",
+        "When applied, the target makes a Constitution Saving Throw; on a failure it drops its weapon, or, if it has none, has Disadvantage on Attack Rolls for {SHOCK_DISADV_TURNS} turn"
       ],
       "pl": [
-        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
+        "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury",
+        "Przy nałożeniu cel wykonuje rzut obronny na Kondycję; przy porażce upuszcza broń, a bez broni ma utrudnienie w testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     },
     {
       "uchwyt": "h9bfa6f28gd94dg4a72g95c5g1d5331895e32",
       "opis": "Porazenie V: kubek",
       "en": [
-        "up to {CUP_MAX_TURNS}."
+        "up to {CUP_MAX_TURNS}.",
+        "When applied, the target makes a Constitution Saving Throw; on a failure it drops its weapon, or, if it has none, has Disadvantage on Attack Rolls for {SHOCK_DISADV_TURNS} turn"
       ],
       "pl": [
-        "maksymalnie do {CUP_MAX_TURNS}."
+        "maksymalnie do {CUP_MAX_TURNS}.",
+        "Przy nałożeniu cel wykonuje rzut obronny na Kondycję; przy porażce upuszcza broń, a bez broni ma utrudnienie w testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     },
     {
@@ -622,26 +632,6 @@
       "pl": [
         "spada do {MAIMED_SLOW_PERCENT}%",
         "maksymalnie do {CUP_MAX_TURNS}."
-      ]
-    },
-    {
-      "uchwyt": "h6a2afa4ege6a4g420aga457g8ec1aae371f5",
-      "opis": "Rozdanie: Porazenie - tury utrudnienia po porazce rzutu",
-      "en": [
-        "Attack Rolls for {SHOCK_DISADV_TURNS} turn"
-      ],
-      "pl": [
-        "testach ataku na {SHOCK_DISADV_TURNS} turę"
-      ]
-    },
-    {
-      "uchwyt": "h4cdef715gb3b6g4b20g846fg09937cf34f41",
-      "opis": "Deszcz sztuczek: Porazenie - tury utrudnienia po porazce rzutu",
-      "en": [
-        "Attack Rolls for {SHOCK_DISADV_TURNS} turn"
-      ],
-      "pl": [
-        "testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
     }
   ],
