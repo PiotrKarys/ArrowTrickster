@@ -1,5 +1,5 @@
 -- OWNS: Maimed
--- Okaleczenie (AT_MAIMED): -MAIMED_SLOW_PERCENT% ruchu, jeden poziom, czas z kubka (pakiet 2, decyzje autora 2026-12-11).
+-- Okaleczenie (AT_MAIMED): ruch spada DO MAIMED_SLOW_PERCENT% normalnego, jeden poziom, czas z kubka (pakiet 2, decyzje autora 2026-12-11).
 -- Dane (tools/stats_src): SpellSuccess Gwozdzia programu (I-III) i galezi porazki rzutu Przebicia naklada znacznik AT_MAIM_REQ
 -- (czas 0, zrodlo = strzelec; Przebicie: decyzja autora 2026-12-11 (D8)). Tu: StatusApplied(cel, AT_MAIM_REQ) -> DebuffRoll.RollAndApply bez k20
 -- (decyzja autora 2026-12-11 (D3): zawsze, gdy trafienie przeszlo) dla rodziny MAIMED. Kubek dla rodziny z 1 poziomem (DebuffRoll.Cup, maxLevel 1):

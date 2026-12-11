@@ -225,7 +225,7 @@ data "TickFunctors" "DealDamage(5d{{VAL:DOT_DIE}},Fire)"
 
 // Rodziny pakietu 2 (aktywne od 2026-12-11; rejestr rodziny_debuffow): Korozja I-V (kwas, kosc DOT_DIE_CORROSION, liczba kosci DOT_DICE_CORROSION[n], kara KP CORROSION_AC_PENALTY[n]; decyzja autora 5A),
 // Porazenie I-V (elektrycznosc, kosc DOT_DIE_SHOCK, liczba kosci = poziom; decyzja autora 6; upuszczenie broni osobno: AT_SHOCK_SAVE / AT_SHOCK_FAILED / AT_SHOCK_DISADV nizej),
-// Okaleczenie (-MAIMED_SLOW_PERCENT% ruchu, bez poziomow, czas z kubka w Lua). Ikony: Korozja AT_Icon_Lacerating_Corrosion, Porazenie AT_Icon_Lacerating_Shock (autor 2026-12-10); Okaleczenie AT_Icon_Maimed.
+// Okaleczenie (ruch spada DO MAIMED_SLOW_PERCENT% normalnego, bez poziomow, czas z kubka w Lua). Ikony: Korozja AT_Icon_Lacerating_Corrosion, Porazenie AT_Icon_Lacerating_Shock (autor 2026-12-10); Okaleczenie AT_Icon_Maimed.
 
 new entry "AT_CORROSION_I"
 type "StatusData"
