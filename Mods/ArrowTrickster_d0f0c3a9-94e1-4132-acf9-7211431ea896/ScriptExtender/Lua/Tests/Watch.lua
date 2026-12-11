@@ -59,7 +59,8 @@ end
 function W.CostOf(spell)
     local s = T.Spell(spell)
     local it = (R.interrupts or {})[spell]
-    local koszt = (s and s.koszt) or (it and it.koszt) or ""
+    -- koszt per wariant (pakiet 2, rejestr koszt_wariantow: Rozdanie/Deszcz z Porazeniem) przed kosztem kontenera
+    local koszt = (s and (s.koszt_wariantow or {})[spell]) or (s and s.koszt) or (it and it.koszt) or ""
     local c = W.ParseCost(koszt)
     c.raw, c.known, c.internal = koszt, s ~= nil or it ~= nil, (s and s.wewnetrzny) == true
     return c

@@ -151,7 +151,8 @@ for _, n in ipairs({"UseSpell", "UseSpellAtPosition", "TogglePassive", "ApplyDam
     "RequestDelete", "RequestDeleteTemporary", "SetRelationTemporaryHostile", "TeleportToPosition", "EnterCombat", "EndTurn",
     "SetHitpointsPercentage", "AddSpell", "RemoveSpell", "AddPassive", "Equip", "CreateAt", "GetEquippedItem",
     "GetItemByTemplateInInventory", "ResolveTranslatedString", "GetDisplayName", "IsInDialog", "SpeakerIsInDialog",
-    "FindValidPosition", "GetRotation", "SteerTo", "IsInDangerousSurfaceFor", "EnterChasmProcessed", "PlayEffectAtPosition"}) do OSI_NOOP[n] = true end
+    "FindValidPosition", "GetRotation", "SteerTo", "IsInDangerousSurfaceFor", "EnterChasmProcessed", "PlayEffectAtPosition",
+    "GetLevel", "GetRace", "GetActionResourceValuePersonal", "GetTemplate", "TemplateAddTo", "SetHitpoints"}) do OSI_NOOP[n] = true end
 
 Osi = setmetatable({}, {__index = function(_, name)
     if OSI[name] then return OSI[name] end

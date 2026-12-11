@@ -3,6 +3,7 @@
 Uzycie:
   python -I tools/bridge.py status                       czy gra odpowiada (puls + at_bridge status)
   python -I tools/bridge.py send <komenda> [arg ...] [--timeout S] [--safe] [--json]
+  (pelny przebieg testow na wlaczonej grze: python -I tools/live_suite.py, docs/projekt_most.md)
 
 Pliki w %LocalAppData%\\Larian Studios\\Baldur's Gate 3\\Script Extender\\:
   AT_Cmd.json (pisze agent), AT_CmdResult.json, AT_CmdDone.json, AT_BridgeAlive.json (pisze mod).
@@ -11,6 +12,7 @@ Kod wyjscia: 0 ok, 1 blad / odrzucona, 2 brak odpowiedzi (limit czasu), 3 odmowa
 Warunek autora (CLAUDE.md, Workflow): komendy, ktore tworza wrogow w swiecie (at_spawn bez "clear", at_test z manekinami:
 bez argumentow = static+state, a takze state/live/combo/all), wymagaja --safe. --safe wolno dodac tylko wtedy,
 gdy autor w czacie potwierdzil, ze stoi w bezpiecznym miejscu na save'ie testowym.
+at_obs (zrzut stanu, tylko odczyt) i at_test static nie wymagaja --safe.
 """
 import json
 import os
@@ -23,7 +25,7 @@ CMD = os.path.join(SE_DIR, 'AT_Cmd.json')
 RESULT = os.path.join(SE_DIR, 'AT_CmdResult.json')
 ALIVE = os.path.join(SE_DIR, 'AT_BridgeAlive.json')
 ALIVE_FRESH_S = 15          # puls co ok. 5 s
-DEFAULT_TIMEOUT = {'at_test': 330, 'at_shield': 30, 'at_spawn': 20}
+DEFAULT_TIMEOUT = {'at_test': 330, 'at_shield': 30, 'at_spawn': 20, 'at_obs': 20}
 TIER_WITH_DUMMIES = {'state', 'live', 'combo', 'all'}
 TIERS = TIER_WITH_DUMMIES | {'static'}
 
@@ -65,15 +67,17 @@ def alive_info():
     return age, read_json(ALIVE)
 
 
-def send(cmd, args, timeout, safe, as_json):
+def send_wait(cmd, args, timeout, safe):
+    """Wyslij komende i czekaj na wynik. Zwraca (kod, wynik|None, komunikat): kod jak send (0/1/2/3).
+    Uzywa tools/live_suite.py; te same odmowy po stronie agenta co send."""
     why = local_refusal(cmd, args, safe)
     if why:
-        print('ODMOWA (agent):', why)
-        return 3
+        return 3, None, 'ODMOWA (agent): ' + why
     age, info = alive_info()
+    note = ''
     if age is None or age > ALIVE_FRESH_S or not (info or {}).get('on'):
-        print(f'UWAGA: brak swiezego pulsu mostu (wiek {age if age is None else round(age, 1)} s, on={(info or {}).get("on")}). '
-              'Gra wylaczona, save niewczytany albo most wylaczony (!at_bridge on). Wysylam mimo to.')
+        note = (f'UWAGA: brak swiezego pulsu mostu (wiek {age if age is None else round(age, 1)} s, on={(info or {}).get("on")}). '
+                'Gra wylaczona, save niewczytany albo most wylaczony (!at_bridge on). Wysylam mimo to.')
     cid = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:8]
     doc = {'id': cid, 'cmd': cmd, 'args': args, 'sent': time.strftime('%Y-%m-%d %H:%M:%S')}
     os.makedirs(SE_DIR, exist_ok=True)
@@ -85,10 +89,18 @@ def send(cmd, args, timeout, safe, as_json):
     while time.time() < deadline:
         r = read_json(RESULT)
         if r and r.get('id') == cid:
-            return report(r, as_json)
+            return (0 if r.get('status') == 'ok' else 1), r, note
         time.sleep(0.5)
-    print(f'BRAK ODPOWIEDZI po {timeout} s (id {cid}, {cmd} {" ".join(args)}).')
-    return 2
+    return 2, None, (note + ' ' if note else '') + f'BRAK ODPOWIEDZI po {timeout} s (id {cid}, {cmd} {" ".join(args)}).'
+
+
+def send(cmd, args, timeout, safe, as_json):
+    code, r, msg = send_wait(cmd, args, timeout, safe)
+    if msg:
+        print(msg)
+    if r is None:
+        return code
+    return report(r, as_json)
 
 
 def report(r, as_json):

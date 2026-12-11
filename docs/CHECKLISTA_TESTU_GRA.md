@@ -12,6 +12,27 @@ Stan na 2026-12-10 (pola wyczyszczone przed następnym testem; wyniki poprzednie
 
 Uwaga: walki w prologu i na statku są **skryptowane**. Tempo +3/+2 na starcie (walka otwarta własnym atakiem, R6) da się sprawdzić dopiero po wyjściu ze statku. Walka dołączona do cudzej: `!at_turn`.
 
+## Automatyczny przebieg (most + `tools/live_suite.py`, 2026-12-11)
+Autor:
+- [ ] Build testowy zainstalowany, gra włączona, save testowy wczytany (postać AT poza walką i dialogiem, wolne miejsce przed postacią na 3 manekiny).
+- [ ] W konsoli SE `!at_bridge on`.
+- [ ] W czacie: „most włączony” (agent puszcza tylko obs + static) albo „safe” (stoisz bezpiecznie na save'ie testowym: agent puszcza też state/live/combo z manekinami).
+
+Agent:
+- [ ] `python -I tools/live_suite.py` (bez zgody na manekiny): `at_bridge status` → `!at_obs` (zrzut stanu do `AT_Obs.json`, ostrzeżenia spójności) → `at_test static`.
+- [ ] Po „safe”: `python -I tools/live_suite.py --safe` (obs, static, state, live, combo; sam `L6`: `--tiers live,combo --filter L6`). Raport `tmp/live/raport_<data_godz>.md` + `.json`, kopie plików gry w `tmp/live/<data_godz>/`.
+- [ ] W raporcie: FAIL z liniami logu, SKIP z powodem (część to punkty ręczne niżej), sekcja „Surowe pomiary” (ruch na starcie tury z Gwoździem i bez, warstwy kosztu przy Ukłonie, bis, Porażenie, Teleport), porównanie z poprzednim przebiegiem.
+
+Przypadki `L6.*` (`Tests/Cases/LiveEngine.lua`) i co zostaje ręczne:
+- `L6.MOVE` ruch na starcie tury bez Gwoździa i po Gwoździu I/II/III (hipoteza H1, `docs/plan/nocne_ruch_diagnoza.md`): FAIL `L6.MOVE.AT_Aimed*.H1` = status ruchu żyje jeszcze przy odnowieniu ruchu. `Osi.UseSpell` może nie pobierać ruchu: **ręcznie** sprawdź ruch po zwykłym Gwoździu z paska.
+- `L6.BOW_ZERO` Ukłon przy 0 Trików (akcja dostępna / zużyta): warstwy kosztu i rzut przez silnik. **Ręcznie:** czy skill jest aktywny na pasku po Ukłonie przy 0 Trików (UseSpell omija koszt i warunki, stanu przycisku nie widać z serwera).
+- `L6.ENCORE` bis Wielkiego finału: cel niegotowy (2 DoT + Zguba) bez bisu, gotowy (3 DoT) z darmowym Prestiżem.
+- `L6.AIMED_KILL` zabójstwo Gwoździem: cooldown zdjęty (tryb remove), ruch po resecie i po drugim rzucie. N/A = UseSpell nie zapisał cooldownu: **ręcznie** drugi Gwóźdź w turze po zabójstwie.
+- `L6.SHOCK` Porażenie z premią do rzutu obronnego +30/-30: zdany bez efektu, rozbrojenie manekina z bronią (miecz z `TemplateAddTo` + `Equip`; SKIP = manekin nie przyjął broni: **ręcznie** G2), utrudnienie bez broni, zapas Lua z wymuszonym k20.
+- `L6.CORROSION` (kara KP poziomu I), `L6.MAIM` (Okaleczenie: tury z kubka, przedłużenie), `L6.OVATION` (Owacja na stojąco albo odmowa przy Tempie), `L6.CURTAIN` (Podniesienie kurtyny z Oklasków: odblokowanie i rzut), `L6.FASTHANDS` (poz. 6+: akcje dodatkowe maks. ≥ 2).
+- `L6.TELE` Teleportujący strzał (spell nadawany i zdejmowany przez test, ST 1 i 99 przez `Teleporting.ApplyDC`, reset w sprzątaniu): SKIP „brak przeniesienia” = `Osi.UseSpell` z celem-znacznikiem nie wykonuje przeniesienia; wtedy **ręcznie** P1/P3 z sekcji T.
+- `L6.ACE_MISS` As w rękawie ze statusem pudła `AT_TEST_MISS`: pudło → znacznik, trafienie → zwrot.
+
 ## B. Poziomy
 Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; potem automaty `!at_test state`, `static`, `live --safe`, `combo --safe`. Kolejność: 1 → 3 → 5 → 7 → 8 → 10 → 11 → 20.
 

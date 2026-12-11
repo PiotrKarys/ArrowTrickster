@@ -69,6 +69,9 @@ if BuildInfo.release ~= true then
     Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
     Ext.Require("Tests/Cases/TurnSummaryCases.lua") -- state/static: podsumowanie tury (2026-12-10)
     Ext.Require("Tests/Cases/TeleportingCases.lua") -- state/static: Teleportujacy strzal (pakiet C, 2026-12-11)
+    Ext.Require("Tests/Obs.lua")            -- !at_obs: zrzut stanu postaci i moda do AT_Obs.json (tylko odczyt, 2026-12-11)
+    Ext.Require("Tests/Cases/LiveEngine.lua")   -- live/combo L6: surowe pomiary silnika (ruch/H1, Uklon 0 Trikow, bis, Porazenie...)
+    Ext.Require("Tests/Cases/ObsCases.lua")     -- state: !at_obs zbiera zrzut bez bledu
     Ext.Require("Tests/Spawn.lua")
     Ext.Require("Tests/Force.lua")          -- !at_force: wymuszone pudlo (As w rekawie) i proba ataku okazyjnego (2026-12-11)
     Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)

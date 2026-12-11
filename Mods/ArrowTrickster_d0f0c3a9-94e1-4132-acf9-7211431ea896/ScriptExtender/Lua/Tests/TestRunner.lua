@@ -37,7 +37,13 @@ function T.SetCostProbe(def) costProbe = def end
 T.TIERS = {"static", "state", "live", "combo"}
 local cases = {static = {}, state = {}, live = {}, combo = {}}
 local running = false
-function T.IsRunning() return running end   -- Watch: rzuty z testow bez werdyktu kosztu (U3)
+function T.IsRunning() return running end
+-- Id przypadkow poziomu (testy state: rejestracja przypadkow live/combo bez gry)
+function T.CaseIds(tier)
+    local out = {}
+    for _, c in ipairs(cases[tier] or {}) do out[#out + 1] = c.id end
+    return out
+end   -- Watch: rzuty z testow bez werdyktu kosztu (U3)
 
 local COMBAT_START_MS = 8000     -- czekanie na IsInCombat po EnterCombat
 local MY_TURN_MS = 45000         -- czekanie na ture postaci
@@ -111,7 +117,8 @@ function T.TrickCost(costs)
     return tonumber(n) or 0
 end
 
-function T.SpellTricks(name) return T.TrickCost((T.Spell(name) or {}).koszt) end
+-- Koszt per wariant (pakiet 2: Rozdanie/Deszcz z Porazeniem maja wlasny koszt, rejestr koszt_wariantow): U.TricksCost.
+function T.SpellTricks(name) return U.TricksCost(name) end
 
 -- Zdarzenia UsingSpellOnTarget danego spella (z listy z RawCast)
 function T.Fired(fired, spell)
@@ -167,7 +174,7 @@ local function newCtx(char)
     local st = U.ListATStatuses(char)
     return setmetatable({
         char = char, g = guid(char), classLevel = U.GetClassLevel(char), results = {}, dummies = {}, boosts = {},
-        forced = {}, toggled = {}, used = {}, diag = {},
+        forced = {}, toggled = {}, used = {}, diag = {}, measures = {},
         costPath = nil, apPath = nil, eventsWork = nil,
         snapshot = {tricks = amount, ap = ap, bap = bap, statuses = st},
     }, Ctx)
@@ -177,6 +184,16 @@ function Ctx:Diag(fmt, ...)
     local s = select("#", ...) > 0 and fmt:format(...) or fmt
     table.insert(self.diag, s)
     Log.Info("test:", s)
+end
+
+-- Surowe pomiary silnika (2026-12-11, testy na wlaczonej grze): tabela danych pod id przypadku, do raportu (pole measurements)
+-- i do logu [AT] (jedna linia JSON). Kolejne pomiary pod tym samym id dopisywane jako lista.
+function Ctx:Measure(id, data)
+    local ok, j = pcall(Ext.Json.Stringify, data)
+    Log.Info("measure", id, ok and j or tostring(data))
+    local list = self.measures[id] or {}
+    list[#list + 1] = data
+    self.measures[id] = list
 end
 
 function Ctx:Report(id, name, status, expected, actual, message)
@@ -677,7 +694,7 @@ local function finish(ctx, tiers)
         build = B.build, buildInfo = B, timestamp = timestamp(),
         seVersion = seVersion(), character = ctx.char, classLevel = ctx.classLevel, tiers = tiers,
         costPath = ctx.costPath, apPath = ctx.apPath, eventsWork = ctx.eventsWork, diagnostics = ctx.diag,
-        summary = sum, results = ctx.results,
+        summary = sum, results = ctx.results, measurements = ctx.measures,
     }
     local ok, err = pcall(Ext.IO.SaveFile, C.REPORT_FILE, Ext.Json.Stringify(report))
     Log.Info(("TEST %s: PASS %d, FAIL %d, SKIP %d, N/A %d"):format(table.concat(tiers, "+"), sum.pass, sum.fail, sum.skip, sum.na))

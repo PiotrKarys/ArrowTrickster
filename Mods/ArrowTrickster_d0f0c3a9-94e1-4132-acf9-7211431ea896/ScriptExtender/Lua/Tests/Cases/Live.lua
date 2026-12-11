@@ -438,8 +438,9 @@ T.Add("live", {id = "L4.DETO", name = "Detonator: 3 rozne DoT-y, cios, Moc, tiki
                     ctx:Check("L4.DETO.TWO_DOTS", "2 DoT-y: bez Gotowy do detonacji", not primed(), "brak", yn(primed()))
                     ctx:Apply(d, FAM.BANE.I, 3)
                     ctx:Wait(800, function()
-                        -- Z4 (decyzja autora 2026-12-05): Zguba liczy sie do gotowosci Prestizu (3 z 4 rodzin)
-                        ctx:Check("L4.DETO.BANE_COUNTS", "2 DoT-y + Zguba: Gotowy do detonacji (Z4)", primed(), "jest", yn(primed()))
+                        -- Pakiet 2 (decyzja autora 2026-12-11): do gotowosci licza sie tylko rodziny DoT (3 z 5); Zguba i Okaleczenie nie
+                        -- (Mechanics/Detonator.lua:91 READY_FAMILIES). Wczesniej Z4 (2026-12-05) wlaczala Zgube.
+                        ctx:Check("L4.DETO.BANE_COUNTS", "2 DoT + Zguba: bez gotowosci (pakiet 2)", not primed(), "brak", yn(primed()))
                         ctx:Apply(d, FAM.BURNING.I, 3)
                         ctx:Poll(3000, primed, function(ok)
                             ctx:Check("L4.DETO.PRIMED", "3 rozne DoT-y: Gotowy do detonacji", ok, "jest", yn(ok))

@@ -76,6 +76,8 @@ M.WHITELIST = {
     at_snap   = {files = {LOGF}},                      -- Tests/Diag.lua (migawka postaci)
     at_diag   = {files = {LOGF}},                      -- Tests/Diag.lua (przelacznik diagnostyki)
     at_watch  = {files = {"AT_WatchLog.json", LOGF}},   -- Tests/Watch.lua (diagnostyka zdarzen, stara klasa)
+    -- Tests/Obs.lua: zrzut stanu postaci i moda, tylko odczyt (bez --safe; pierwsza komenda po wczytaniu gry, tools/live_suite.py)
+    at_obs    = {wait = 5000, done = "%[AT%] OBS zapisany", files = {"AT_Obs.json", LOGF}},
 }
 
 -- ---------------------------------------------------------------- funkcje czyste (testy state bez gry)

@@ -226,7 +226,7 @@ T.AddSync("state", {id = "ST.SENTINEL.PLAN", name = "Straznik mroku (jedna ranga
 end})
 
 -- ---------------------------------------------------------------- state: Detonator
-T.AddSync("state", {id = "ST.DETO.READY", name = "Detonator: 3 rozne z Krwawienie/Zatrucie/Rozzarzenie/Zguba (Z4), przewrocenie sie nie liczy", layer = "L3", check = function()
+T.AddSync("state", {id = "ST.DETO.READY", name = "Detonator: 3 rozne rodziny DoT (pakiet 2: 3 z 5, Zguba i Okaleczenie sie nie licza), przewrocenie sie nie liczy", layer = "L3", check = function()
     local function has(list)
         local set = {}
         for _, x in ipairs(list) do set[x] = true end
