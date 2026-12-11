@@ -25,7 +25,7 @@ Doprowadzić stan źródeł z 6–10 grudnia (formuły obrażeń broni, cooldown
 
 ## 2. Stan wyjściowy (punkt odniesienia)
 
-- Gałąź robocza: na bazie `origin/main` = `98a8f1d` + commit `56d44bf` (port P4/P5/P6/P7A/P8/P11). Sprawdź: `git log --oneline -5`.
+- `main` zawiera port `56d44bf` (P4/P5/P6/P7A/P8/P11) i dokumentację `docs/agent/` (scalone 2026-12-11). Sprawdź: `git log --oneline -5`.
 - Ostatni build deweloperski: 2026-12-06 22:29:22 (`M/Core/BuildInfo.lua`). Ostatnie wydanie: v2.1 (2026-12-05). Ostatni udokumentowany test w grze: 2026-12-05, build 16:41.
 - Offline 2026-12-11: `check_mod` PASS; `static` PASS 1324 / FAIL 0 / SKIP 2; `state` PASS 1242 / FAIL 0 / SKIP 3. **Nowy agent: uruchom ponownie i porównaj** — inna liczba = ktoś zmienił kod/testy po 11.12 (sprawdź `git log`).
 
@@ -122,4 +122,4 @@ Format: `### RRRR-MM-DD HH:MM — kto (chmura/Windows), czego dotyczy` + co zrob
 - Przygotowanie kontenera: `pip install --user lupa pillow numpy`, wygenerowanie ikon (`docs/agent/START_AGENTA.md` pkt 5).
 - Zostało: E1.4, cały E2–E6.
 - Pytania do autora: E4.2 (nazwy w dokumentach), E4.4 (komentarze „DO AUDYTU” w Ace/Audience).
-- Gałąź: `claude/hopeful-faraday-0yjntx`; dokumentacja zacommitowana i wypchnięta na polecenie autora (`8181d6b`, potem ten wpis). Gałąź nie jest scalona z `main` (PR tylko na polecenie autora).
+- Gałąź: `claude/hopeful-faraday-0yjntx`; dokumentacja zacommitowana i wypchnięta na polecenie autora (`8181d6b`, potem ten wpis). Na polecenie autora scalone z `main` (fast-forward, bez konfliktów).
