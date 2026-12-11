@@ -173,4 +173,4 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **Okaleczenie i utrudnienie z Porażenia:** bez zmian do testów balansu.
 - **Numeracja Rytmu:** liczona od pierwszej zdolności w turze; opis Rytmu mówi to wprost („Pierwsza zdolność w turze zaczyna Rytm”).
 - **Kara za powtarzanie skilla:** nie wprowadzamy (Rytm i Drabinka już nagradzają różne zdolności, jest stałe −1).
-- **Start walki z Trikami:** autor: „kompromis — 4” (do doprecyzowania, co oznacza).
+- **Start walki z Trikami:** pominięte (autor 2026-12-11), bez zmian w mechanice.
