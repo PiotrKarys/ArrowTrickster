@@ -7,7 +7,7 @@ Tabela poziomów zgodna z danymi: `Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9
 | 1 | Rozdanie (`AT_Lacerating`) | Trik z ataku, Pula trików, Oddech (krótki odpoczynek), Atut (`AT_Moc`), As w rękawie, Odskok | 4 umiejętności, premia cech (tylko single-class) | +`TRICKS_PER_LEVEL` | — |
 | 2 | Deszcz sztuczek (`AT_Volley`), Mignięcie (`AT_UmbralStep`) | — | — | — | — |
 | 3 | — | Mistrz ceremonii (`AT_ShieldOfTricks`) | Styl występu: Tempo / Rytm; Numer sceniczny: Oklaski (odblokowują Podniesienie kurtyny) / Bis (odblokowuje Ukłon) | — | — |
-| 4 | Seria (`AT_Split`) | Szybkie sztuczki (przełącznik) | — | +`TRICKS_PER_LEVEL` | ✓ |
+| 4 | Seria (`AT_Split`) | Szybkie sztuczki (pasywka, bez przełącznika) | — | +`TRICKS_PER_LEVEL` | ✓ |
 | 5 | Gwóźdź programu, Przetasowanie (przez Mistrzostwo) | Mistrzostwo trików I | — | — | — |
 | 6 | — | Szybkie dłonie (`FastHands`, vanilla Złodzieja, 1:1; druga akcja dodatkowa) | — | — | — |
 | 7 | rangi II obu zdolności | Mistrzostwo trików II (zastępuje I), Zgaszone światło (`AT_ShadowArcher`) | — | — | — |
