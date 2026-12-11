@@ -132,3 +132,11 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - Nie nakłada już unieruchomienia (`AT_AIMED_ROOTED`) ani spowolnienia (`AT_AIMED_SLOWED`). Oba wpisy zostają jako puste wpisy zgodności starych save'ów.
 - Skutek uboczny: Krok w cień nie jest już blokowany po Gwoździu.
 - Rekomendacje nocne R1 (kara do końca tury) i R2 w części „zdejmuje karę ruchu” są przez to nieaktualne. Otwarte zostaje tylko: czy reset po zabójstwie ma zwracać 3 m ruchu.
+
+## 2026-12-11: odpowiedzi autora 1–9
+- **2. Reset Gwoździa:** reset po zabójstwie bez zwrotu 3 m ruchu.
+- **3. Teleportujący strzał:** przyznany na poz. 9 (lista L9, `AddSpells`).
+- **4. Teleport zostaje darmowy po Ukłonie.**
+- **8. `SG_Condition` dla starych DoT-ów:** Krwawienie, Zatrucie (już miały) i Rozżarzenie dostają `StatusGroups SG_Condition`, jak nowe rodziny (Korozja, Porażenie, Okaleczenie, AT_SHOCK_DISADV).
+- **9. Opisy biegłości moda usunięte:** wpisy ProgressionDescriptions dla `Proficiency(Shortbows)` i `Proficiency(LightCrossbows)` (uchwyty `h5b400f44`, `hbfa298a6`) wraz z loca EN/PL; zostają opisy vanilli. Biegłość nadawana bez zmian.
+- **1, 5, 6, 7 w toku:** 1 propozycje rang Gwoździa; 5 nowa nazwa statusu `AT_SLEIGHT_CHEER`; 6 Wyparowanie do omówienia; 7 kara za powtarzanie: wdrażać dopiero po pokazaniu szans trafienia.

@@ -103,11 +103,11 @@ Autor wchodzi w zwykłą walkę albo w walkę z manekinem (agent: `send at_spawn
 
 ## Faza 4: Teleportujący strzał
 Sekcja T w `docs/CHECKLISTA_TESTU_GRA.md`, próby P1–P6.
-- Spell nie jest przyznany w progresji, więc na start agent wysyła `send at_tele give`.
+- Spell jest przyznany w progresji na poz. 9 (commit b1632ea). `send at_tele give` tylko gdy postać ma poziom < 9.
 - Kolejność: P5, P6 (bez manekinów), P3 (potrzebny save z martwym i powalonym towarzyszem; jeśli go nie ma, pomiń), na końcu P1, P2, P4 z manekinami (wymaga „safe”).
 - **Automatycznie:** agent sam wysyła `at_tele spot`, `at_tele dc 1|99|reset`, `at_tele mode a|b`, `at_tele status` i czyta linie `tele:` z logu. Autor tylko celuje i klika.
 - Tryb `c` wymaga zgody autora w czacie.
-- Na końcu: `at_tele mode a`, `at_tele dc reset`, `at_tele remove`.
+- Na końcu: `at_tele mode a`, `at_tele dc reset`; `at_tele remove` tylko jeśli użyto `give`.
 
 ## Faza 5: przegląd opisów (autor, ok. 3 min)
 Autor najeżdża na tooltipy i potwierdza, że teksty są czytelne i bez `[1]` czy surowych tagów:

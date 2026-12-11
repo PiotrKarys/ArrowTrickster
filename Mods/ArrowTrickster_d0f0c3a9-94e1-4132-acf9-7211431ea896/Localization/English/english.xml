@@ -64,7 +64,6 @@
     <content contentuid="h56d79afdgd62ag4a1bg98e4g58b194f07321" version="2">Rhythm 4+</content>
     <content contentuid="h56f6335cge09ag4aefga502g747d592193d4" version="2">Watching over allies within [1] and ready to intercept an enemy's attack against them.</content>
     <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="3">Regain [1] Tricks. You and allies within 6m gain +1d4 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; for 2 turns. Only in combat, once per turn.</content>
-    <content contentuid="h5b400f44gb75cg4f4bg9f3fgbdc18df4efff" version="1">Bow Proficiency</content>
     <content contentuid="h5b82d0f3ga1ebg49aag8035g0faea853807f" version="1">Ignited II</content>
     <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="3">Misdirection: Next Costs 4</content>
     <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="1">Quick Hands</content>
@@ -129,7 +128,6 @@
     <content contentuid="hbee4b46cgd001g47e9g9066g7f3183402bf6" version="4">Teleport to an unoccupied space you can see within [1]. After the first use each turn, further uses cost 2 Tricks instead of a bonus action.</content>
     <content contentuid="hbeea0776g56b1g461aga36fg8c1d9b3e3256" version="2">Allies within [1] gain +1 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; until the start of your next turn.</content>
     <content contentuid="hbf2a47e3g5ceag4ebfgb3d6g6817becd70eb" version="3">No more interceptions this combat.</content>
-    <content contentuid="hbfa298a6ga166g4e12g8b9cg79a405334d67" version="1">Crossbow Proficiency</content>
     <content contentuid="hc2ec476bgf6bdg4fb0gb473gc651506bc736" version="2">Bane II</content>
     <content contentuid="hc46395fbg3896g42begae98g3240ab502861" version="3">Your first ability this turn has &lt;LSTag Tooltip="Advantage"&gt;Advantage&lt;/LSTag&gt;.</content>
     <content contentuid="hc5bae0b2gd5b4g4421g964bg762f570b6f49" version="1">Trick Pool</content>

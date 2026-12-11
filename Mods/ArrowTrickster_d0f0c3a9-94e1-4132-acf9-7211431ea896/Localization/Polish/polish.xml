@@ -64,7 +64,6 @@
     <content contentuid="h56d79afdgd62ag4a1bg98e4g58b194f07321" version="2">Rytm 4+</content>
     <content contentuid="h56f6335cge09ag4aefga502g747d592193d4" version="2">Pilnuje sojuszników w promieniu [1] i może przechwycić atak wroga na nich.</content>
     <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="3">Odzyskaj triki: [1]. Ty i sojusznicy w promieniu 6 m zyskujecie +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury. Tylko w walce, raz na turę.</content>
-    <content contentuid="h5b400f44gb75cg4f4bg9f3fgbdc18df4efff" version="1">Biegłość w łukach</content>
     <content contentuid="h5b82d0f3ga1ebg49aag8035g0faea853807f" version="1">Rozżarzenie II</content>
     <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="3">Odwrócenie uwagi: następne 4</content>
     <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="1">Zręczne dłonie</content>
@@ -129,7 +128,6 @@
     <content contentuid="hbee4b46cgd001g47e9g9066g7f3183402bf6" version="4">Teleportuj się na wolne miejsce w polu widzenia w zasięgu [1]. Po pierwszym użyciu w turze kolejne kosztują 2 triki zamiast akcji dodatkowej.</content>
     <content contentuid="hbeea0776g56b1g461aga36fg8c1d9b3e3256" version="2">Sojusznicy w promieniu [1] mają +1 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; do początku twojej następnej tury.</content>
     <content contentuid="hbf2a47e3g5ceag4ebfgb3d6g6817becd70eb" version="3">W tej walce nie można już przechwytywać ataków.</content>
-    <content contentuid="hbfa298a6ga166g4e12g8b9cg79a405334d67" version="1">Biegłość w kuszach</content>
     <content contentuid="hc2ec476bgf6bdg4fb0gb473gc651506bc736" version="2">Zguba II</content>
     <content contentuid="hc46395fbg3896g42begae98g3240ab502861" version="3">Twoja pierwsza zdolność w tej turze ma &lt;LSTag Tooltip="Advantage"&gt;ułatwienie&lt;/LSTag&gt;.</content>
     <content contentuid="hc5bae0b2gd5b4g4421g964bg762f570b6f49" version="1">Pula trików</content>
