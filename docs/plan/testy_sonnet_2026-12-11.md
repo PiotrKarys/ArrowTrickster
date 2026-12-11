@@ -82,6 +82,7 @@ Agent:
     - rozbrojenie manekina z bronią, albo SKIP i wtedy punkt 3.5;
     - utrudnienie, gdy cel jest bez broni.
   - **`L6.CORROSION`, `L6.MAIM`, `L6.OVATION`, `L6.CURTAIN`, `L6.FASTHANDS`, `L6.ACE_MISS`:** wynik i liczby.
+  - **Uruchomienie:** `live_suite.py --safe` puszczaj w tle bez własnego limitu czasu (przebieg trwa 10–25 min). Runner zapisuje raport częściowy po każdym poziomie (`tmp/live/raport_*.md`), więc przerwanie nie gubi wyników.
   - **`L7.*` (nowe zmiany):** `L7.VANISH` (status, tury, Skradanie się, zdjęcie atakiem, teleport), `L7.PENALTY` (kara −1 w boostach i w rzucie), `L7.DOT_GROUPS` (`SG_Condition`, grupa Wyparowania), `L7.TELE_PROG` (spell na poz. ≥ 9), `L7.BRAVADO` (status po Przetasowaniu na postaci i sojusznikach), `L7.AIMED_MOVE` jeśli jest. Szczegóły i SKIP: sekcja „Automatyczny przebieg” w `docs/CHECKLISTA_TESTU_GRA.md`.
   - **`L6.TELE`:**
     - ST 1: wróg zostaje;

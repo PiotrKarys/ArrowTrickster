@@ -190,7 +190,19 @@ T.AddSync("state", {id = "ST.TELE.MODES", name = "Teleportujacy strzal: przelacz
     if TL.Derive("x", base) ~= nil or TL.Derive("a", nil) ~= nil then bad[#bad + 1] = "Derive: zly tryb / brak bazy" end
     local w1 = TL.WithDC(base.OriginSpellRoll, 1)
     local w99 = TL.WithDC(base.OriginSpellRoll, 99)
-    if not (w1 and w1:find("Ability.Charisma,1,true)", 1, true) and w99 and w99:find("Ability.Charisma,99,true)", 1, true)) then bad[#bad + 1] = "WithDC: ST 1 / 99" end
+    -- w grze roll bywa tablica ({Default = "..."}), offline napisem: splaszczamy wynik do napisu
+    local function flatRoll(v)
+        if type(v) == "string" then return v end
+        if type(v) ~= "table" then return nil end
+        local t = {}
+        for _, x in pairs(v) do if type(x) == "string" then t[#t + 1] = x end end
+        return table.concat(t, " | ")
+    end
+    local f1, f99 = flatRoll(w1), flatRoll(w99)
+    if not (f1 and f1:find("Ability.Charisma,1,true)", 1, true) and f99 and f99:find("Ability.Charisma,99,true)", 1, true)) then
+        bad[#bad + 1] = "WithDC: ST 1 / 99 (roll " .. type(base.OriginSpellRoll) .. ": " .. tostring(flatRoll(base.OriginSpellRoll)) .. ")" end
+    local wt = flatRoll(TL.WithDC({Default = "SavingThrow(Ability.Charisma,8,true)"}, 3))
+    if not (wt and wt:find("Ability.Charisma,3,true)", 1, true)) then bad[#bad + 1] = "WithDC: roll jako tablica" end
     if TL.WithDC("SavingThrow(Ability.Strength,8)", 5) ~= nil or TL.WithDC(base.OriginSpellRoll, "x") ~= nil or TL.WithDC(nil, 5) ~= nil then bad[#bad + 1] = "WithDC: zly roll / ST" end
     local okm = TL.ApplyMode("zly")
     if okm ~= false then bad[#bad + 1] = "ApplyMode(zly) powinno odmowic" end

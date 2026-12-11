@@ -311,6 +311,18 @@ def main(argv):
             data['cases'].append(c)
         s = doc.get('summary') or {}
         log(f"  {tier}: PASS {s.get('pass')}, FAIL {s.get('fail')}, SKIP {s.get('skip')}, N/A {s.get('na')}")
+        # raport czesciowy po kazdym poziomie (test 2026-12-11: przerwany runner nie zostawil raportu)
+        if tier != tiers[-1]:
+            data['partial'] = f'po poziomie {tier}'
+            try:
+                finish(o, stamp, start, data, log, quiet=True)
+            except Exception as e:   # raport czesciowy nie moze przerwac przebiegu
+                log(f'  (raport czesciowy nieudany: {e})')
+    data.pop('partial', None)
+    return finish(o, stamp, start, data, log)
+
+
+def finish(o, stamp, start, data, log, quiet=False):
     # 4. pliki, FAIL z logiem, porownanie
     files_dir = os.path.join(o['out'], stamp)
     data['files'] = copy_files(files_dir, start)
@@ -329,6 +341,9 @@ def main(argv):
     data['previous'] = prev_path
     data['diff'] = compare(prev, data['cases'])
     mpath, jpath = write_report(o['out'], stamp, data)
+    if quiet:
+        log(f'  raport czesciowy: {mpath}')
+        return None
     log(f"Raport: {mpath} (+ .json). PASS {data['summary']['PASS']}, FAIL {data['summary']['FAIL']}, SKIP {data['summary']['SKIP']}, "
         f"zmian wzgledem poprzedniego {len(data['diff'])}")
     return 1 if data['summary']['FAIL'] or data['errors'] else 0

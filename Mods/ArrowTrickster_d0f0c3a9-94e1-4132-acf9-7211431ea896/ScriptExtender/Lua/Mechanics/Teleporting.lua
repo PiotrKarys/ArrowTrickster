@@ -142,12 +142,32 @@ function M.Derive(mode, base)
 end
 
 -- OriginSpellRoll z innym ST (test P1: ST 1 = wrog zawsze zdaje, ST 99 = zawsze oblewa). nil = nie da sie zmienic.
-function M.WithDC(roll, dc)
-    dc = tonumber(dc)
-    if dc == nil or type(roll) ~= "string" then return nil end
+-- W grze SE zwraca pole roll jako tablice (test 2026-12-11: "nie umiem zmienic ST w: table"), np. {Default = "..."}:
+-- wtedy zmieniamy ST w kazdym napisie tablicy i oddajemy nowa tablice z tymi samymi kluczami.
+local function withDCString(roll, dc)
     local head, tail = roll:match("^(.-Ability%.Charisma,).*(,true%))$")
     if head == nil then return nil end
     return head .. U.Num(dc) .. tail
+end
+function M.WithDC(roll, dc)
+    dc = tonumber(dc)
+    if dc == nil then return nil end
+    if type(roll) == "string" then return withDCString(roll, dc) end
+    if type(roll) ~= "table" and type(roll) ~= "userdata" then return nil end
+    local out, n = {}, 0
+    local ok = pcall(function()
+        for k, v in pairs(roll) do
+            if type(v) == "string" then
+                local w = withDCString(v, dc)
+                if w ~= nil then n = n + 1 end
+                out[k] = w or v
+            else
+                out[k] = v
+            end
+        end
+    end)
+    if not ok or n == 0 then return nil end
+    return out
 end
 
 -- ---------------------------------------------------------------- ladowanie (wstrzykiwalne IO dla testow)
