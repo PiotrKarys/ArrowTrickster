@@ -66,7 +66,7 @@
     <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="3">Odzyskaj triki: [1]. Ty i sojusznicy w promieniu 6 m zyskujecie +1k4 do &lt;LSTag Tooltip="AttackRoll"&gt;testów ataku&lt;/LSTag&gt; na 2 tury. Tylko w walce, raz na turę.</content>
     <content contentuid="h5b82d0f3ga1ebg49aag8035g0faea853807f" version="1">Rozżarzenie II</content>
     <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="3">Odwrócenie uwagi: następne 4</content>
-    <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="1">Zręczne dłonie</content>
+    <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="2">Brawura</content>
     <content contentuid="h60fe1689gfa34g443bg89c3g0711fd8a9545" version="5">Gdy wróg zada ci obrażenia, stań się &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;niewidzialny&lt;/LSTag&gt; i teleportuj się 3 m od atakującego. Raz na walkę.</content>
     <content contentuid="h61f2891dg30d5g4427gab65g1bbf9515d4c5" version="6">Na początku tury w walce odzyskujesz 2 triki, a 3 triki, jeśli poprzednią turę skończyłeś bez trików. Nic nie odzyskujesz, jeśli w poprzedniej turze wykonałeś zwykły atak. W pierwszej turze walki odzyskujesz 1 trik.</content>
     <content contentuid="h62ab8ff0gebf7g4fadg9db0g8c41154aab96" version="2">Mistrz ceremonii</content>

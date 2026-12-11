@@ -66,7 +66,7 @@
     <content contentuid="h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9" version="3">Regain [1] Tricks. You and allies within 6m gain +1d4 to &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt; for 2 turns. Only in combat, once per turn.</content>
     <content contentuid="h5b82d0f3ga1ebg49aag8035g0faea853807f" version="1">Ignited II</content>
     <content contentuid="h5ea4cbb5g77f4g4f2eg94bfga9017291e261" version="3">Misdirection: Next Costs 4</content>
-    <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="1">Quick Hands</content>
+    <content contentuid="h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd" version="2">Bravado</content>
     <content contentuid="h60fe1689gfa34g443bg89c3g0711fd8a9545" version="5">When an enemy damages you, turn &lt;LSTag Type="Status" Tooltip="AT_VANISHED"&gt;Invisible&lt;/LSTag&gt; and teleport 3m away from the attacker. Once per combat.</content>
     <content contentuid="h61f2891dg30d5g4427gab65g1bbf9515d4c5" version="6">At the start of your turn in combat, regain 2 Tricks, or 3 if you ended your previous turn with none. You regain nothing if you made a basic attack in your previous turn. On your first turn in combat, regain 1 Trick.</content>
     <content contentuid="h62ab8ff0gebf7g4fadg9db0g8c41154aab96" version="2">Master of Ceremonies</content>

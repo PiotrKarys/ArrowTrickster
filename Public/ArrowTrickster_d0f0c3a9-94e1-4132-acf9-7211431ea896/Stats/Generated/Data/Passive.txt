@@ -51,6 +51,9 @@ data "StatsFunctors" "ApplyStatus(SELF,AT_TRICK_SPENT,100,0)"
 
 // Atut sztukmistrza: znacznik + opis (Moc 1k4/2k4/3k4 z AT_Moc; As w rekawie). Logika: Mechanics/Power.lua, Mechanics/Ace.lua.
 
+// Twarda kara skilli z rzutem na trafienie (SKILL_ATTACK_PENALTY, decyzja autora 2026-12-11). Boost w pasywce dziala per rzut (wzorzec AT_Mastery_I);
+// AT_Moc jest od poz. 1, wiec stare save'y dzialaja bez nowej pasywki. Lista ACE_ALL = skille z rzutem + skoki Splittinga. Zwykly atak bez kary.
+// Gwozdz I ma dodatkowo AIMED_I_ATTACK_PENALTY (lacznie -2).
 new entry "AT_Moc"
 type "PassiveData"
 data "DisplayName" "hac5b9d17g3eb0g4b8cg9b78gb95a0873aed2;3"
@@ -58,6 +61,7 @@ data "Description" "h25c7c972ge654g5fceg9818gfaffc7225c14;6"
 data "DescriptionParams" "DealDamage(LevelMapValue(AT_Moc), Force)"
 data "Icon" "AT_Icon_Moc"
 data "Properties" "Highlighted"
+data "Boosts" "IF(SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Split') or SpellId('AT_Split_Hop') or SpellId('AT_Split_Hop3') or SpellId('AT_Split_Hop4') or SpellId('AT_Split_Hop5') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')):RollBonus(RangedWeaponAttack,-1)"
 
 // As w rekawie, hak trafienia (OnAttack): skill (lista ACE_ALL, z odbiciami Splittinga) trafia oznaczony cel -> AT_ACE_EV (zwrot w Lua
 // przy moim debuffie) i zdjecie znacznika; zwykly atak zdejmuje znacznik takze pudlem (jak TRUE_STRIKE, Shared Passive.txt:1922-1931).

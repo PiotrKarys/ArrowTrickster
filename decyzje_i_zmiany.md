@@ -140,3 +140,9 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **8. `SG_Condition` dla starych DoT-ów:** Krwawienie, Zatrucie (już miały) i Rozżarzenie dostają `StatusGroups SG_Condition`, jak nowe rodziny (Korozja, Porażenie, Okaleczenie, AT_SHOCK_DISADV).
 - **9. Opisy biegłości moda usunięte:** wpisy ProgressionDescriptions dla `Proficiency(Shortbows)` i `Proficiency(LightCrossbows)` (uchwyty `h5b400f44`, `hbfa298a6`) wraz z loca EN/PL; zostają opisy vanilli. Biegłość nadawana bez zmian.
 - **1, 5, 6, 7 w toku:** 1 propozycje rang Gwoździa; 5 nowa nazwa statusu `AT_SLEIGHT_CHEER`; 6 Wyparowanie do omówienia; 7 kara za powtarzanie: wdrażać dopiero po pokazaniu szans trafienia.
+
+## 2026-12-11: odpowiedzi autora (2)
+- **1. Rangi Gwoździa bez zmian (wariant A):** różnią się obrażeniami 2k8/3k8/4k8 i karą -1 na I.
+- **5. Nazwa statusu `AT_SLEIGHT_CHEER`:** „Brawura” / „Bravado” (dawniej „Zręczne dłonie” / „Quick Hands”).
+- **7. Najpierw twarde -1 do trafienia skilli z rzutem** (`SKILL_ATTACK_PENALTY`, pasywka `AT_Moc`, lista `ACE_ALL`); kara za powtarzanie odłożona do obejrzenia liczb w grze. Gwóźdź I ma łącznie -2 (z `AIMED_I_ATTACK_PENALTY`).
+- **6. Wyparowanie w analizie:** autor: obecne nic nie daje, bo wróg podchodzi i wykrywa. Warianty: 100% uniku obrażeń albo twarda niewidzialność do następnego ataku.

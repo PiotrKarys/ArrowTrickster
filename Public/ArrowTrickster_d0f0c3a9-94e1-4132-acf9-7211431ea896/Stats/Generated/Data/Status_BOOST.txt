@@ -543,7 +543,7 @@ data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndi
 new entry "AT_SLEIGHT_CHEER"
 type "StatusData"
 data "StatusType" "BOOST"
-data "DisplayName" "h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd;1"
+data "DisplayName" "h5f1aa1f5g8c25g4501gaca2gf0e2a524f8dd;2"
 data "Description" "h0b41fde0g7d58g4474ga52egdcc39d327c04;2"
 data "DescriptionParams" "1d4"
 data "Icon" "AT_Icon_Sleight"

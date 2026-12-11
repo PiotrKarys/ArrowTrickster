@@ -114,6 +114,7 @@ Nazwy PL i EN z `DisplayName` w loca moda (stan 2026-12-10). W tekstach dla grac
 | Moc, Atut sztukmistrza | Atut | Trump Card | `AT_Moc` |
 | Ace | As w rękawie | Ace | `AT_Ace` |
 | Evasion | Odskok | Evasion | `AT_Evasion` |
+| Sleight Cheer (status premii po Przetasowaniu) | Brawura | Bravado | `AT_SLEIGHT_CHEER` |
 | Tarcza, Tarcza ze sztuczek | Mistrz ceremonii | Master of Ceremonies | `AT_ShieldOfTricks` |
 | Showman | Rytm | Rhythm | `AT_Showman` |
 | Tempo | Tempo | Tempo | `AT_Tempo` |

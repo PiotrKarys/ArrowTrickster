@@ -237,4 +237,23 @@ T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez o
     done()
 end})
 
+-- Twarda kara do trafienia skilli (decyzja autora 2026-12-11): pasywka AT_Moc (od poz. 1), IF(SpellId(...)) per rzut, wartosc z balansu
+T.Add("static", {id = "S.BAL.SKILL_PENALTY", name = "Kara SKILL_ATTACK_PENALTY: wszystkie skille z rzutem na trafienie w AT_Moc", layer = "BV2", run = function(ctx, done)
+    local I = "S.BAL.SKILL_PENALTY."
+    local val = R.balance.SKILL_ATTACK_PENALTY
+    ctx:Check(I .. "VALUE", "SKILL_ATTACK_PENALTY w balansie (liczba <= 0)", type(val) == "number" and val <= 0, "liczba <= 0", s(val))
+    ctx:Check(I .. "LEVEL1", "AT_Moc od poz. 1", K.passiveAt(1, "AT_Moc"), "jest", table.concat((PD.levels[1] or {}).passivesAdded or {}, ","))
+    local boosts = s(K.field("AT_Moc", "Boosts"))
+    ctx:Check(I .. "BONUS", "AT_Moc: RollBonus(RangedWeaponAttack," .. s(val) .. ")", boosts:find("RollBonus(RangedWeaponAttack," .. s(val) .. ")", 1, true) ~= nil, "jest", boosts)
+    local inList = {}
+    for _, n in ipairs((R.lists or {}).ACE_ALL or {}) do inList[n] = true end
+    for name, sp in pairs(R.spells) do
+        if sp.ma_rzut_na_trafienie then
+            ctx:Check(I .. "LIST." .. name, name .. " na liscie kary (ACE_ALL)", inList[name] == true, "jest", inList[name] and "jest" or "brak")
+            ctx:Check(I .. "BOOST." .. name, name .. " w warunku Boostu AT_Moc", boosts:find("SpellId('" .. name .. "')", 1, true) ~= nil, "jest", "brak")
+        end
+    end
+    done()
+end})
+
 return true

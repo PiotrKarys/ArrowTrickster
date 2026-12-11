@@ -135,6 +135,7 @@ return {
         SHOCK_DISADV_TURNS = 1,
         SHOCK_SAVE_DC_BASE = 8,
         SHOW_FINALE_AT = 4,
+        SKILL_ATTACK_PENALTY = -1,
         SKILL_BONUS_BY_LEVEL = {
             0,
             0,
