@@ -232,8 +232,14 @@ T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez o
     local oldCurtain = "AT_" .. "Curtain"   -- usunieta pasywka (decyzja 2026-12-11; nazwa skladana jak wyzej)
     -- Od 2026-12-11 wieczorem: pusty, ukryty wpis zgodnosci ze starymi save'ami (save z ta pasywka wysypywal gre); bez Boosts.
     local oc = Ext.Stats.Get(oldCurtain)
-    local stub = oc == nil or ((oc.Boosts == nil or tostring(oc.Boosts) == "") and tostring(oc.Properties or ""):find("IsHidden") ~= nil)
-    ctx:Check("S.BAL.BIS.NO_CURTAIN_PASSIVE", "stara pasywka " .. oldCurtain .. " tylko jako pusty ukryty wpis", stub, "pusty/ukryty", oc and ("Boosts=" .. tostring(oc.Boosts) .. " Properties=" .. tostring(oc.Properties)) or "brak")
+    -- w grze Properties to tablica flag (np. {"IsHidden"}), offline tekst: splaszczamy oba
+    local function flat(v)
+        if type(v) ~= "table" and type(v) ~= "userdata" then return tostring(v or "") end
+        local t, ok = {}, pcall(function() for _, x in ipairs(v) do t[#t + 1] = tostring(x) end end)
+        return ok and table.concat(t, ";") or tostring(v)
+    end
+    local stub = oc == nil or ((oc.Boosts == nil or flat(oc.Boosts) == "") and flat(oc.Properties):find("IsHidden") ~= nil)
+    ctx:Check("S.BAL.BIS.NO_CURTAIN_PASSIVE", "stara pasywka " .. oldCurtain .. " tylko jako pusty ukryty wpis", stub, "pusty/ukryty", oc and ("Boosts=" .. flat(oc.Boosts) .. " Properties=" .. flat(oc.Properties)) or "brak")
     done()
 end})
 
