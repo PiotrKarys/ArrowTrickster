@@ -36,7 +36,7 @@ Doprowadzić stan źródeł z 6–10 grudnia (formuły obrażeń broni, cooldown
 |---|---|---|---|---|
 | E0.1 | Folder `docs/agent/` (start, słownik, plan, szablon przekazania), wskazania w `CLAUDE.md` i README | C | ✅ | 2026-12-11 |
 | E0.2 | `STAN_PROJEKTU.md` uzupełniony o port z 10.12 | C | ✅ | 2026-12-11 |
-| E0.3 | Commit + push dokumentacji | A decyduje | ⬜ | tylko na polecenie autora |
+| E0.3 | Commit + push dokumentacji | C (na polecenie A) | ✅ | 2026-12-11, `8181d6b` na `claude/hopeful-faraday-0yjntx` |
 
 ### E1. Weryfikacja offline źródeł (przed buildem)
 | ID | Zadanie | Kto | Status | Uwagi |
@@ -120,6 +120,6 @@ Format: `### RRRR-MM-DD HH:MM — kto (chmura/Windows), czego dotyczy` + co zrob
 ### 2026-12-11 — agent w chmurze, przygotowanie dokumentacji
 - Zrobione: E0.1, E0.2, E1.1–E1.3. Sprawdzone: `check_mod` PASS, offline static 1324/0, state 1242/0.
 - Przygotowanie kontenera: `pip install --user lupa pillow numpy`, wygenerowanie ikon (`docs/agent/START_AGENTA.md` pkt 5).
-- Zostało: E0.3 (commit na polecenie autora), cały E2–E6.
+- Zostało: E1.4, cały E2–E6.
 - Pytania do autora: E4.2 (nazwy w dokumentach), E4.4 (komentarze „DO AUDYTU” w Ace/Audience).
-- Gałąź: `claude/hopeful-faraday-0yjntx`, HEAD `56d44bf`, zmiany dokumentacji niezacommitowane w chwili zapisu.
+- Gałąź: `claude/hopeful-faraday-0yjntx`; dokumentacja zacommitowana i wypchnięta na polecenie autora (`8181d6b`, potem ten wpis). Gałąź nie jest scalona z `main` (PR tylko na polecenie autora).
