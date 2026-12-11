@@ -185,7 +185,7 @@ data "Icon" "AT_Icon_Aimed_R3"
 data "SpellProperties" "ApplyStatus(SELF,AT_AIMED_SLOWED,100,1)"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage(MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType);ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_MAIM_REQ,100,0)"
 data "DisplayName" "hbb4211e9gd9a8g4d01gb292gd926b8805909;3"
-data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;6"
+data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;7"
 data "DescriptionParams" "DealDamage(MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType)"
 data "TooltipDamageList" "DealDamage(MainRangedWeapon+Level+4d8,MainRangedWeaponDamageType)"
 

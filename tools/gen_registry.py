@@ -534,7 +534,7 @@ def gen_tricks_per_level(reg, errors):
                 f"{polish_tricks(basic_gain)}."
             )
             ace_text = (
-                "Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich negatywnych efektów."
+                "Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich efektów."
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, "
                 "następny atak przeciwko niemu ma &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;ułatwienie&lt;/LSTag&gt;. "
                 "Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz "
@@ -542,7 +542,7 @@ def gen_tricks_per_level(reg, errors):
                 "&lt;LSTag Tooltip=&quot;OpportunityAttack&quot;&gt;Ataki okazyjne&lt;/LSTag&gt; go nie zużywają."
             )
             audience_text = (
-                "Gdy zabijesz wroga z twoim negatywnym efektem, odzyskujesz "
+                "Gdy zabijesz wroga z jednym z twoich efektów, odzyskujesz "
                 f"{audience_refund} {polish_tricks(audience_refund)}. Raz na rundę. "
                 "Zyskujesz też zdolność &lt;LSTag Type=&quot;Spell&quot; Tooltip=&quot;AT_Curtain_Active&quot;&gt;Podniesienie kurtyny&lt;/LSTag&gt;."
             )

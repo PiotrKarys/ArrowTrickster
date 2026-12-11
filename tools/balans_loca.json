@@ -448,10 +448,10 @@
       "uchwyt": "h1435c733g0048g5b92gb9fdgc6c90b19c69c",
       "opis": "Salwa: promien obszaru",
       "en": [
-        "on a {VOLLEY_AREA_RADIUS}m area"
+        "in a {VOLLEY_AREA_RADIUS}m radius"
       ],
       "pl": [
-        "obszar {VOLLEY_AREA_RADIUS} m"
+        "obszar o promieniu {VOLLEY_AREA_RADIUS} m"
       ]
     },
     {
