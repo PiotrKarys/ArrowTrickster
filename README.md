@@ -74,6 +74,7 @@ Wydanie buduj parametrem `-Release <wersja>`. Build wydaniowy pomija testy i mos
 
 ## Dokumentacja
 
+- [Folder dla agenta](./docs/agent/README.md) — przejęcie pracy przez nowego agenta: wprowadzenie, bieżący plan ze statusami, słownik nazw (kod ↔ gra PL ↔ EN), szablon przekazania.
 - [Stan projektu](./docs/STAN_PROJEKTU.md) — aktualny etap, otwarte testy i build.
 - [Koncept klasy](./Arrow_Trickster_koncept_v6.md) — mechaniki, techniczne szczegóły i mapa nazw.
 - [Progresja v6](./docs/projekt_progresji.md) — tabela poziomów 1–20.
