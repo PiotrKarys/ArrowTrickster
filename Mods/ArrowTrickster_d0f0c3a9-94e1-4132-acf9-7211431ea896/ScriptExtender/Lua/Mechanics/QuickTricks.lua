@@ -300,9 +300,18 @@ end
 
 -- LevelGameplayStarted (Core/Events.lua:12): stan z save'a juz zsynchronizowany przez Changed z licznika; tu drugi raz po
 -- dodaniu pasywek przez QoL_ProgressionSync. LeveledUp / RespecCompleted: pasywka mogla dojsc albo zniknac.
+-- Zgodnosc ze starymi save'ami (2026-12-11): status AT_QUICK_ON (dawny przelacznik) zostal w statach jako pusty wpis
+-- (tools/stats_src/Status_BOOST.txt), bo save z nim na postaci wysypywal gre przy wczytaniu; tu go zdejmujemy.
+M.LEGACY_STATUS = "AT_QUICK_ON"
 Events.On("LevelGameplayStarted", function()
     inFlight = {}
     armed = {}
+    eachAT(function(p)
+        if U.HasStatus(U.Guid(p), M.LEGACY_STATUS) then
+            U.Osi("RemoveStatus", p, M.LEGACY_STATUS)
+            Log.Info("quick: zdjety stary status", M.LEGACY_STATUS, "(save sprzed pakietu 1)")
+        end
+    end)
     Events.After(M.LATE_SYNC_MS, function() eachAT(function(p) M.Refresh(p, "wczytanie (po sync)") end) end)
 end)
 Events.On("LeveledUp", function(char) syncLater(char, "awans") end)

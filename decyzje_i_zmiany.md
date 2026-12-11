@@ -119,3 +119,9 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **Porażenie, wersja zapasowa:** rzut obronny w Lua w osobnym pliku, domyślnie wyłączona; włączana tylko, gdy rzut w statusie (`AT_SHOCK_SAVE`, VERIFY G2) nie zadziała w grze.
 - **Druga akcja dodatkowa:** poziom 6, osobna pasywka (wzorzec vanilla `FastHands`, Shared `Passive.txt:768`). Przeliczenie balansu dopiero po testach w grze.
 - **Doprecyzowanie (autor):** druga akcja dodatkowa to 1:1 vanillowa pasywka Złodzieja `FastHands` dodana w progresji na 6. poziomie (bez własnej pasywki AT).
+
+## 2026-12-11 (02:40): decyzje autora po testach w grze
+- **Bis Wielkiego finału:** Prestiż odpala się tylko na celu gotowym do detonacji (AT_DETONABLE, 3 z 5 rodzin), wariant A. Dotąd wybierał wroga z największą liczbą efektów.
+- **Gwóźdź programu po zabójstwie:** domyślny tryb resetu to `remove` (`!at_aimed remove` zadziałało w grze, tryb zero nie). Po resecie postaci zabrakło ruchu, do zbadania.
+- **Ruch postaci:** 5 m bazowego ruchu to za mało. Jeśli to wina klasy, ma być co najmniej 7 albo 9 m. Wybór wartości: rekomendacja na gałęzi `nocne/rekomendacje`.
+- **Zgodność starych save'ów:** puste, ukryte wpisy `AT_Curtain` (pasywka) i `AT_QUICK_ON` (status), zdejmowane przez Lua po wczytaniu. Save z tymi wpisami wysypywał grę przy wczytaniu (pętla CrashDump).

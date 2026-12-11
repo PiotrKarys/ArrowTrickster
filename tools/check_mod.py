@@ -546,7 +546,8 @@ def _shield_in_data():
         return True
     # Podniesienie kurtyny (2026-12-11): zdolnosc odblokowuja Oklaski (AT_Audience); jedyne dozwolone pole logiki pasywki to nosnik zdolnosci
     # (PW nadaje Lua, Shield.OnCurtain). Osobnej pasywki AT_Curtain nie ma (decyzja autora 2026-12-11).
-    if 'AT_Curtain' in ENTRIES:
+    # Wyjatek 2026-12-11: AT_Curtain istnieje wylacznie jako pusty wpis zgodnosci ze starymi save'ami (bez zadnego pola logiki).
+    if 'AT_Curtain' in ENTRIES and _fields('AT_Curtain', _LOGIC_KEYS):
         return True
     if any((resolved('AT_Audience', k) or '').strip() for k in _LOGIC_KEYS if k != 'Boosts'):
         return True

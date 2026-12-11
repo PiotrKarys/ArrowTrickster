@@ -230,7 +230,10 @@ T.Add("static", {id = "S.BAL.BIS", name = "Bis: pasywka z Uklonem, wybor B bez o
     local pl = table.concat((R.choices.B or {}).poziomy or {}, ",")
     ctx:Check("S.BAL.BIS.CHOICE_B_LEVELS", "wybor B: poziomy 3 i 9 (bez 13)", pl == "3,9", "3,9", pl)
     local oldCurtain = "AT_" .. "Curtain"   -- usunieta pasywka (decyzja 2026-12-11; nazwa skladana jak wyzej)
-    ctx:Check("S.BAL.BIS.NO_CURTAIN_PASSIVE", "brak pasywki " .. oldCurtain, Ext.Stats.Get(oldCurtain) == nil, "brak", Ext.Stats.Get(oldCurtain) and "jest" or "brak")
+    -- Od 2026-12-11 wieczorem: pusty, ukryty wpis zgodnosci ze starymi save'ami (save z ta pasywka wysypywal gre); bez Boosts.
+    local oc = Ext.Stats.Get(oldCurtain)
+    local stub = oc == nil or ((oc.Boosts == nil or tostring(oc.Boosts) == "") and tostring(oc.Properties or ""):find("IsHidden") ~= nil)
+    ctx:Check("S.BAL.BIS.NO_CURTAIN_PASSIVE", "stara pasywka " .. oldCurtain .. " tylko jako pusty ukryty wpis", stub, "pusty/ukryty", oc and ("Boosts=" .. tostring(oc.Boosts) .. " Properties=" .. tostring(oc.Properties)) or "brak")
     done()
 end})
 
