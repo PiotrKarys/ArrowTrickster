@@ -26,6 +26,11 @@ Instrukcja zmiany wartości: `tools/BALANS_README.md`.
 - **Loca i dokumenty:** fragmenty tekstu z liczbami są powiązane z kluczami w `tools/balans_loca.json` (`powiazania` = loca, `dokumenty` = pliki `.md`). Po zmianie wartości `check_mod` podaje brakujący fragment; tekst poprawia się ręcznie.
 - **Pominięte celowo** (decyzja autora 9): krytyk 19/20, KP awaryjne 13, `TURNS_UNREAD`, okna czasowe w ms.
 
+## Opisy zdolności i statusów (decyzja autora 2026-12-11, PL i EN)
+- **Treść (opcja 1A):** `Description` opisuje tylko bazowy efekt zdolności, jak w vanilli. Interakcje z mechanikami moda (Szybkie sztuczki, Ukłon, Gwóźdź, Prestiż, Tarcza/Kurtyna, Teleport, Rytm) wynikają z opisu statusu lub pasywki podpiętej tagiem `<LSTag Type="Status|Passive" Tooltip="...">`. `ExtraDescription` tylko dla wyjątków, których nie da się wywnioskować z opisu tej pasywki lub statusu (jedno stałe zdanie).
+- **Bez dublowania karty:** liczb, kości obrażeń, wzorów i ST, które gra pokazuje sama (`TooltipDamageList`, `TooltipAttackSave`, `TooltipStatusApply`, nagłówek obrażeń), nie wpisujemy do tekstu. Liczba w tekście tylko przez `DescriptionParams`/`[N]` i ze wskazaniem źródła („równe modyfikatorowi Charyzmy: [1]”).
+- **Stats i loca razem (opcja 2A):** zmiana opisu zawsze z przeglądem pól `Tooltip*` i `DescriptionParams` w `tools/stats_src` tego samego wpisu (np. usunięcie liczby z tekstu = usunięcie zbędnego `DescriptionParams`, brak obrażeń na karcie = uzupełnienie `TooltipDamageList`). PL i EN zawsze równolegle, wersja uchwytu +1 i odwołania `;N` (pilnuje `check_mod`), liczby z balansu przez `tools/balans_loca.json`.
+
 ## Generatory: co z czego powstaje
 | Źródło | Generator | Wynik (nie edytować ręcznie) |
 |---|---|---|
