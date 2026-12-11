@@ -106,7 +106,7 @@ BALANCE_INTS = {
     'DOT_DIE': (2, None), 'DOT_DIE_CORROSION': (2, None), 'DOT_DIE_SHOCK': (2, None), 'BANE_I_DIE': (2, None), 'BANE_II_DIE': (2, None), 'DETONATOR_DIE': (2, None),
     'DETONATOR_DICE_PER_DEBUFF': (1, None), 'SLEIGHT_CHEER_DIE': (2, None), 'SLEIGHT_CHEER_TURNS': (1, None),
     'SHOCK_SAVE_DC_BASE': (0, None), 'SHOCK_DISADV_TURNS': (1, None), 'MAIMED_SLOW_PERCENT': (1, 99),
-    'ACE_MARK_TURNS': (1, None), 'AIMED_I_ATTACK_PENALTY': (None, 0), 'SKILL_ATTACK_PENALTY': (None, 0),
+    'ACE_MARK_TURNS': (1, None), 'SKILL_ATTACK_PENALTY': (None, 0),
     'GRAND_SHOW_ALLY_ATTACK': (0, None), 'PIERCING_SAVE_DC_BASE': (0, None), 'TELE_AREA': (1, None), 'TELE_SAVE_DC_BASE': (0, None),
     'VOLLEY_SHOTS_MIN': (1, None), 'VOLLEY_SHOTS_MAX': (1, None), 'SHOW_FINALE_AT': (1, None),
     'HP_BASE': (1, None), 'HP_PER_LEVEL': (1, None),
@@ -495,7 +495,8 @@ def gen_tricks_per_level(reg, errors):
                 f"{'Trick' if basic_gain == 1 else 'Tricks'}."
             )
             ace_text = (
-                "Your abilities deal an extra [1] to targets that already have one of your conditions."
+                "Your abilities deal an extra [1] to targets that already have one of your conditions. "
+                f"Abilities that make an Attack Roll have {balance['SKILL_ATTACK_PENALTY']} to the &lt;LSTag Tooltip=&quot;AttackRoll&quot;&gt;Attack Roll&lt;/LSTag&gt;."
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;Ace in the Hole&lt;/LSTag&gt;: when you miss a target "
                 "with an ability, your next attack against it has &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;Advantage&lt;/LSTag&gt;. "
                 "If that attack is an ability that hits a target with one of your conditions, "
@@ -534,7 +535,8 @@ def gen_tricks_per_level(reg, errors):
                 f"{polish_tricks(basic_gain)}."
             )
             ace_text = (
-                "Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich efektów."
+                "Twoje zdolności zadają dodatkowo [1] celom, które mają już jeden z twoich efektów. "
+                f"Zdolności z testem ataku mają {balance['SKILL_ATTACK_PENALTY']} do &lt;LSTag Tooltip=&quot;AttackRoll&quot;&gt;testu ataku&lt;/LSTag&gt;."
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, "
                 "następny atak przeciwko niemu ma &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;ułatwienie&lt;/LSTag&gt;. "
                 "Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz "

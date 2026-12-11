@@ -64,7 +64,7 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] Poz. 5: Mistrzostwo trików I, w oknie awansu dwie akcje obok siebie: Gwóźdź programu i Przetasowanie. Pula 2 × `TRICKS_PER_LEVEL` (3) + premia.
 - [ ] Seria (poz. 4, `AT_Split`): odbicia do 5 celów w promieniu `SPLIT_HOP_RADIUS` (9) m, dopłaty `SPLIT_HOP_COSTS` (0/1/2/2/0), przeniesienie efektu z 1. celu przy k20 ≥ `K20_SPLIT_CARRY_DC` (10) (jeden rzut, bez ułatwienia), napis rzutu nad celem skoku; log `split#2`. `!at_split`, `!at_droll`
 - [ ] Seria a martwy cel (P4, 2026-12-10): skok pomija trupa (`not Dead()`); cel zabity w trakcie łańcucha nie dostaje obrażeń ani Atutu. `!at_split`
-- [ ] Gwóźdź programu (I): `COST_AIMED` (2) Tricki + `COST_AIMED_MOVEMENT` (3) m ruchu, kara `AIMED_I_ATTACK_PENALTY` (-1); ruch bieżący po rzucie = przed − 3 m, maksimum bez zmian (np. 9 m/9 m -> 6 m/9 m), brak statusów ruchu na postaci, następna tura od pełnego ruchu; tooltip: zakres obrażeń + wzór.
+- [ ] Gwóźdź programu (I): `COST_AIMED` (2) Tricki + `COST_AIMED_MOVEMENT` (3) m ruchu, stałe `SKILL_ATTACK_PENALTY` (-1) do trafienia na każdej randze (bez kary rangi I); ruch bieżący po rzucie = przed − 3 m, maksimum bez zmian (np. 9 m/9 m -> 6 m/9 m), brak statusów ruchu na postaci, następna tura od pełnego ruchu; tooltip: zakres obrażeń + wzór.
 - [ ] Przetasowanie (I): akcja dodatkowa, odzyskanie Tricków.
 - Otwarte uwagi: V5 (`L2.VOLLEY.MOC`), V6 (`C.QUICK_X.*.COUNTED`).
 

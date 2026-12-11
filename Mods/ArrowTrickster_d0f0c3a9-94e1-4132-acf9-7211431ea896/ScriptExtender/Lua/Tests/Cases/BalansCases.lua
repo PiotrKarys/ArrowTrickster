@@ -157,7 +157,7 @@ end})
 local ADDSPELLS = {[1] = {"AT_Lacerating"}, [2] = {"AT_Volley", "AT_UmbralStep"}, [4] = {"AT_Split"}, [8] = {"AT_Piercing_I"}, [9] = {"AT_Teleporting"},
     [10] = {"AT_Detonator"}, [20] = {"AT_GrandFinale"}}
 local MASTERY = {
-    {name = "AT_Mastery_I", add = 5, rem = 7, unlock = {"UnlockSpell(AT_Aimed)", "UnlockSpell(AT_Sleight)", "IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack," .. R.balance.AIMED_I_ATTACK_PENALTY .. ")"}},
+    {name = "AT_Mastery_I", add = 5, rem = 7, unlock = {"UnlockSpell(AT_Aimed)", "UnlockSpell(AT_Sleight)"}},
     {name = "AT_Mastery_II", add = 7, rem = 11, unlock = {"UnlockSpell(AT_Aimed_II)", "UnlockSpell(AT_Sleight_II)"}},
     {name = "AT_Mastery_III", add = 11, rem = nil, unlock = {"UnlockSpell(AT_Aimed_III)", "UnlockSpell(AT_Sleight_III)"}},
 }

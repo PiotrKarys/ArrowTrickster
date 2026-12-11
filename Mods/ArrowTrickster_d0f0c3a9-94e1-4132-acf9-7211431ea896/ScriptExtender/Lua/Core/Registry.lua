@@ -3,7 +3,6 @@
 return {
     balance = {
         ACE_MARK_TURNS = 2,
-        AIMED_I_ATTACK_PENALTY = -1,
         BANE_II_DIE = 6,
         BANE_I_DIE = 4,
         CORROSION_AC_PENALTY = {

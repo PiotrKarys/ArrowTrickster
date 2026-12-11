@@ -146,3 +146,6 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **5. Nazwa statusu `AT_SLEIGHT_CHEER`:** „Brawura” / „Bravado” (dawniej „Zręczne dłonie” / „Quick Hands”).
 - **7. Najpierw twarde -1 do trafienia skilli z rzutem** (`SKILL_ATTACK_PENALTY`, pasywka `AT_Moc`, lista `ACE_ALL`); kara za powtarzanie odłożona do obejrzenia liczb w grze. Gwóźdź I ma łącznie -2 (z `AIMED_I_ATTACK_PENALTY`).
 - **6. Wyparowanie w analizie:** autor: obecne nic nie daje, bo wróg podchodzi i wykrywa. Warianty: 100% uniku obrażeń albo twarda niewidzialność do następnego ataku.
+
+## 2026-12-11: Gwóźdź programu bez rang kary
+- **Stałe -1 do trafienia (`SKILL_ATTACK_PENALTY`, pasywka `AT_Moc`) na wszystkich rangach Gwoździa; rangi różnią się tylko obrażeniami (2k8/3k8/4k8).** Klucz `AIMED_I_ATTACK_PENALTY` usunięty (dodatkowa kara rangi I wycięta z `AT_Mastery_I`). Kara jest widoczna w opisie Atutu.

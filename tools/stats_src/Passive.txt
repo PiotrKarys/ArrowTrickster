@@ -52,11 +52,11 @@ data "StatsFunctors" "ApplyStatus(SELF,AT_TRICK_SPENT,100,0)"
 
 // Twarda kara skilli z rzutem na trafienie (SKILL_ATTACK_PENALTY, decyzja autora 2026-12-11). Boost w pasywce dziala per rzut (wzorzec AT_Mastery_I);
 // AT_Moc jest od poz. 1, wiec stare save'y dzialaja bez nowej pasywki. Lista ACE_ALL = skille z rzutem + skoki Splittinga. Zwykly atak bez kary.
-// Gwozdz I ma dodatkowo AIMED_I_ATTACK_PENALTY (lacznie -2).
+// Gwozdz programu: stale -1 na wszystkich rangach (rangi roznia sie tylko obrazeniami), brak dodatkowej kary rangi I.
 new entry "AT_Moc"
 type "PassiveData"
 data "DisplayName" "hac5b9d17g3eb0g4b8cg9b78gb95a0873aed2;3"
-data "Description" "h25c7c972ge654g5fceg9818gfaffc7225c14;6"
+data "Description" "h25c7c972ge654g5fceg9818gfaffc7225c14;7"
 data "DescriptionParams" "DealDamage(LevelMapValue(AT_Moc), Force)"
 data "Icon" "AT_Icon_Moc"
 data "Properties" "Highlighted"
@@ -215,12 +215,12 @@ data "Description" "h5c8a2f17gd3e6g4b9agb041g2e7f96c1a8d5;4"
 data "DescriptionParams" "{{VAL:SLEIGHT_RESTORE}}"
 data "Icon" "AT_Icon_Mastery"
 data "Properties" "Highlighted"
-data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Sleight);IF(SpellId('AT_Aimed')):RollBonus(RangedWeaponAttack,{{VAL:AIMED_I_ATTACK_PENALTY}})"
+data "Boosts" "UnlockSpell(AT_Aimed);UnlockSpell(AT_Sleight)"
 
 new entry "AT_Mastery_II"
 type "PassiveData"
 data "DisplayName" "h0edd40a2gbeafg4b21g956ag056916acb53c;1"
-data "Description" "h62496e16g0088g561agb014g47a94d7a0bbe;6"
+data "Description" "h62496e16g0088g561agb014g47a94d7a0bbe;7"
 data "DescriptionParams" "{{VAL:SLEIGHT_RESTORE}}"
 data "Icon" "AT_Icon_Mastery_R2"
 data "Properties" "Highlighted"

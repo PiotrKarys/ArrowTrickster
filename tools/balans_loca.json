@@ -331,13 +331,13 @@
     },
     {
       "uchwyt": "h62496e16g0088g561agb014g47a94d7a0bbe",
-      "opis": "Mistrzostwo I: Gwozdz programu II/I + kara; Przetasowanie (Ukłon) promien/kosc/czas",
+      "opis": "Mistrzostwo I: Gwozdz programu II/I; Przetasowanie (Ukłon) promien/kosc/czas",
       "en": [
-        "{DMG_AIMED_II.dice} instead of {DMG_AIMED_I.dice}, and no {AIMED_I_ATTACK_PENALTY} penalty",
+        "{DMG_AIMED_II.dice} instead of {DMG_AIMED_I.dice}",
         "within {SLEIGHT_CHEER_RADIUS}m also gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
       ],
       "pl": [
-        "{DMG_AIMED_II.dice} zamiast {DMG_AIMED_I.dice} i bez kary {AIMED_I_ATTACK_PENALTY} do testu ataku",
+        "{DMG_AIMED_II.dice} zamiast {DMG_AIMED_I.dice}",
         "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie też +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
       ]
     },
@@ -383,13 +383,13 @@
       ]
     },
     {
-      "uchwyt": "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021",
-      "opis": "Gwozdz programu I: kara do ataku",
+      "uchwyt": "h25c7c972ge654g5fceg9818gfaffc7225c14",
+      "opis": "Atut sztukmistrza (AT_Moc): twarda kara do trafienia skilli z rzutem",
       "en": [
-        "{AIMED_I_ATTACK_PENALTY} to the Attack Roll"
+        "{SKILL_ATTACK_PENALTY} to the Attack Roll"
       ],
       "pl": [
-        "{AIMED_I_ATTACK_PENALTY} do testu ataku"
+        "{SKILL_ATTACK_PENALTY} do testu ataku"
       ]
     },
     {
