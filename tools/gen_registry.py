@@ -500,8 +500,7 @@ def gen_tricks_per_level(reg, errors):
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;Ace in the Hole&lt;/LSTag&gt;: when you miss a target "
                 "with an ability, your next attack against it has &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;Advantage&lt;/LSTag&gt;. "
                 "If that attack is an ability that hits a target with one of your conditions, "
-                f"regain {ace_refund} {'Trick' if ace_refund == 1 else 'Tricks'}. "
-                "&lt;LSTag Tooltip=&quot;OpportunityAttack&quot;&gt;Opportunity Attacks&lt;/LSTag&gt; don't use it up."
+                f"regain {ace_refund} {'Trick' if ace_refund == 1 else 'Tricks'}."
             )
             audience_text = (
                 "When you kill an enemy that has one of your conditions, "
@@ -540,8 +539,7 @@ def gen_tricks_per_level(reg, errors):
                 "&lt;br&gt;&lt;LSTag Type=&quot;Status&quot; Tooltip=&quot;AT_ACE_MARK&quot;&gt;As w rękawie&lt;/LSTag&gt;: gdy chybisz cel zdolnością, "
                 "następny atak przeciwko niemu ma &lt;LSTag Tooltip=&quot;Advantage&quot;&gt;ułatwienie&lt;/LSTag&gt;. "
                 "Jeśli to zdolność, która trafi cel z twoim efektem, odzyskujesz "
-                f"{ace_refund} {polish_tricks(ace_refund)}. "
-                "&lt;LSTag Tooltip=&quot;OpportunityAttack&quot;&gt;Ataki okazyjne&lt;/LSTag&gt; go nie zużywają."
+                f"{ace_refund} {polish_tricks(ace_refund)}."
             )
             audience_text = (
                 "Gdy zabijesz wroga z jednym z twoich efektów, odzyskujesz "

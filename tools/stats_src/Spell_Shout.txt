@@ -41,7 +41,8 @@ data "AreaRadius" "{{VAL:SLEIGHT_CHEER_RADIUS}}"
 data "TargetConditions" "Self() or (Ally() and not Dead())"
 data "SpellProperties" "IF(Self()):RestoreResource(SELF,AT_Tricks,{{VAL:SLEIGHT_RESTORE}},0);ApplyStatus(AT_SLEIGHT_CHEER,100,{{VAL:SLEIGHT_CHEER_TURNS}})"
 data "DisplayName" "hac82c0a6g7c4bg45f2g83b0g91162b100223;3"
-data "Description" "h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9;4"
+data "Description" "h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9;5"
+data "TooltipStatusApply" "ApplyStatus(AT_SLEIGHT_CHEER,100,{{VAL:SLEIGHT_CHEER_TURNS}})"
 
 new entry "AT_Sleight_III"
 type "SpellData"
@@ -49,7 +50,7 @@ data "SpellType" "Shout"
 using "AT_Sleight_II"
 data "Icon" "AT_Icon_Sleight_R3"
 data "DisplayName" "h06bb6631gdf78g4482gbdddga908c9effd3e;3"
-data "Description" "h4713654dgfbb0g4623ga819gd0dfd0818700;6"
+data "Description" "h4713654dgfbb0g4623ga819gd0dfd0818700;7"
 
 // Uklon (wybor B, poz. 3/9/13): akcja dodatkowa, raz na walke, nastepny skill w tej turze bez kosztu Trickow (poza Detonatorem, A4). Status AT_BOW_FREE
 // (warianty kosztu w Status_BOOST.txt); zdejmuje go Mechanics/Bow.lua po nastepnym skillu albo na koniec tury. Wspoldzieli akcje

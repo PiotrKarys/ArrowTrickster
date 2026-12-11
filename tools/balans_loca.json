@@ -125,25 +125,21 @@
     },
     {
       "uchwyt": "ha0048112g3603g47dbg984eg75ddfa84f13d",
-      "opis": "Zguba I: kosc kary i kubek",
+      "opis": "Zguba I: kubek",
       "en": [
-        "Subtracts 1d{BANE_I_DIE} from Attack Rolls",
         "at {CUP_LEVEL_UP_TURNS} turns, it intensifies for {CUP_RESET_TURNS} turns"
       ],
       "pl": [
-        "Odejmuje 1k{BANE_I_DIE} od testów ataku",
         "przy {CUP_LEVEL_UP_TURNS} turach efekt nasila się na {CUP_RESET_TURNS} tury"
       ]
     },
     {
       "uchwyt": "h4541b3a2gace4g4175g932bg08231f803841",
-      "opis": "Zguba II: kosc kary i maks. tur kubka",
+      "opis": "Zguba II: maks. tur kubka",
       "en": [
-        "Subtracts 1d{BANE_II_DIE} from Attack Rolls",
         "up to {CUP_MAX_TURNS}."
       ],
       "pl": [
-        "Odejmuje 1k{BANE_II_DIE} od testów ataku",
         "maksymalnie do {CUP_MAX_TURNS}."
       ]
     },
@@ -257,32 +253,30 @@
       "uchwyt": "hdb528253ge160g42edga53dg7b5e8666be07",
       "opis": "Znikniecie: koszt w trikach",
       "en": [
-        "reaction and {COST_VANISH} Trick to",
-        "+{VANISH_STEALTH_BONUS} to Stealth"
+        "reaction and {COST_VANISH} Trick to"
       ],
       "pl": [
-        "reakcji i {COST_VANISH} triku, by",
-        "+{VANISH_STEALTH_BONUS} do Skradania się"
+        "reakcji i {COST_VANISH} triku, by"
       ]
     },
     {
       "uchwyt": "h4713654dgfbb0g4623ga819gd0dfd0818700",
-      "opis": "Sztuczka (Ukłon): promien, kosc i czas premii",
+      "opis": "Przetasowanie II/III (Ukłon): promien premii",
       "en": [
-        "within {SLEIGHT_CHEER_RADIUS}m gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
+        "within {SLEIGHT_CHEER_RADIUS}m gain Bravado"
       ],
       "pl": [
-        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
+        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie Brawurę"
       ]
     },
     {
       "uchwyt": "h57ca76e7gdee7g4521g99f6g9fb1da8fa7f9",
-      "opis": "Sztuczka (Ukłon): promien, kosc i czas premii",
+      "opis": "Przetasowanie II/III (Ukłon): promien premii",
       "en": [
-        "within {SLEIGHT_CHEER_RADIUS}m gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
+        "within {SLEIGHT_CHEER_RADIUS}m gain Bravado"
       ],
       "pl": [
-        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
+        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie Brawurę"
       ]
     },
     {
@@ -347,14 +341,14 @@
     },
     {
       "uchwyt": "h62496e16g0088g561agb014g47a94d7a0bbe",
-      "opis": "Mistrzostwo I: Gwozdz programu II/I; Przetasowanie (Ukłon) promien/kosc/czas",
+      "opis": "Mistrzostwo I: Gwozdz programu II/I; Przetasowanie (Ukłon) promien/czas",
       "en": [
         "{DMG_AIMED_II.dice} instead of {DMG_AIMED_I.dice}",
-        "within {SLEIGHT_CHEER_RADIUS}m also gain +1d{SLEIGHT_CHEER_DIE} to Attack Rolls for {SLEIGHT_CHEER_TURNS} turns"
+        "within {SLEIGHT_CHEER_RADIUS}m also gain Bravado for {SLEIGHT_CHEER_TURNS} turns"
       ],
       "pl": [
         "{DMG_AIMED_II.dice} zamiast {DMG_AIMED_I.dice}",
-        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie też +1k{SLEIGHT_CHEER_DIE} do testów ataku na {SLEIGHT_CHEER_TURNS} tury"
+        "w promieniu {SLEIGHT_CHEER_RADIUS} m zyskujecie też Brawurę na {SLEIGHT_CHEER_TURNS} tury"
       ]
     },
     {
