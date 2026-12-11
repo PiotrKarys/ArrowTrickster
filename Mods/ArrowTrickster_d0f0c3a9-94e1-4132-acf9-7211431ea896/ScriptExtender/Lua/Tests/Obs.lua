@@ -4,7 +4,8 @@
 --   poziom klasy/postaci, klasy (multiklasa), rasa, HP/KP/cechy, wszystkie ActionResources (biezace/maks.), ruch (zasob Movement,
 --   Osi.GetActionResourceValuePersonal, Obciazenie, boosty ruchu), pasywki, spelle (koszt z Ext.Stats, cooldown), statusy (tury,
 --   zrodlo, pola StatusManager), boosty (typy i liczby, szczegoly ruchu/kosztow), stan modulow (Stats() mechanik, licznik tury,
---   przelaczniki), ModVars AT_State, build, ostrzezenia spojnosci (stare wpisy, brakujace spelle/pasywki z progresji, pula, ruch).
+--   przelaczniki), Wyparowanie (status, tury, grupa SG_Invisible, boosty Stealth), kara skilli (AT_Moc: boosty RollBonus),
+--   ModVars AT_State, build, ostrzezenia spojnosci (stare wpisy, brakujace spelle/pasywki z progresji, pula, ruch).
 -- Funkcje O.Movement / O.Statuses / O.Layers wolaja tez testy live (Tests/Cases/LiveEngine.lua) do surowych pomiarow.
 local C = Ext.Require("Core/Constants.lua")
 local Log = Ext.Require("Core/Log.lua")
@@ -152,6 +153,43 @@ function O.Movement(char, withBoosts)
         for ty, n in pairs(b.counts) do if ty:find("ActionResource") or ty:find("Movement") then m.boostTypes[ty] = n end end
     end
     return m
+end
+
+-- Wyparowanie (W2): status AT_VANISHED, tury (Osi.GetStatusTurns), grupa SG_Invisible (VERIFY: Osi.HasActiveStatusWithGroup(obj, grupa) -> 1/0,
+-- nazwa zdarzenia z BG3 Osiris; blad = nil), boosty Skill z encji (stealthBoosts = ile z nich wspomina Stealth; VERIFY: format BoostInfo)
+-- i surowa tablica Stats.Skills (VERIFY: indeks = enum umiejetnosci). Tylko odczyt; uzywa tez L7.VANISH (Tests/Cases/LiveL7.lua).
+O.VANISHED = "AT_VANISHED"
+function O.Vanish(char)
+    local has = U.HasStatus(char, O.VANISHED)
+    local okG, g = U.Osi("HasActiveStatusWithGroup", char, "SG_Invisible")
+    local b = O.Boosts(char, "Skill", 30)
+    local n, det = 0, {}
+    for _, d in ipairs(b.details) do
+        if tostring(d.info):find("Stealth", 1, true) or tostring(d.params or ""):find("Stealth", 1, true) then
+            n = n + 1
+            det[#det + 1] = d
+        end
+    end
+    local skills = nil
+    pcall(function()
+        local arr = U.Entity(char).Stats.Skills
+        skills = {}
+        for i = 1, 20 do local v = arr[i] if v ~= nil then skills[tostring(i)] = plain(v) end end
+    end)
+    return {has = has, turns = has and osi1("GetStatusTurns", char, O.VANISHED) or nil, group = okG and U.Truthy(g) or nil,
+            stealthBoosts = n, stealthDetails = det, boostsReadable = b.readable, skills = skills}
+end
+
+-- Kara skilli (AT_Moc: RollBonus(RangedWeaponAttack, SKILL_ATTACK_PENALTY)): pasywka na postaci i boosty RollBonus z encji
+-- (fromMoc = wpisy, ktorych BoostInfo wspomina AT_Moc). VERIFY: nazwa typu boostu warunkowego; brak wpisu przy pasywce to nie blad.
+function O.SkillPenalty(char)
+    local b = O.Boosts(char, "Roll", 40)
+    local mine = {}
+    for _, d in ipairs(b.details) do
+        if tostring(d.info):find("AT_Moc", 1, true) or tostring(d.passive or ""):find("AT_Moc", 1, true) then mine[#mine + 1] = d end
+    end
+    return {passive = U.HasPassive(char, "AT_Moc"), expected = R.balance.SKILL_ATTACK_PENALTY, rollDetails = #b.details, fromMoc = mine,
+            readable = b.readable}
 end
 
 -- Warstwy kosztu (Szybkie sztuczki, Uklon, cien): jak !at_bow (Mechanics/Bow.lua:47). Zwraca lista nazw statusow.
@@ -333,7 +371,23 @@ local function warnings(char, d, info)
     end
     if mv and mv.encumbrance ~= "brak" then add("Obciazenie: " .. mv.encumbrance .. " (zuzycie ruchu x1,5 albo wiecej)") end
     if U.HasStatus(char, "AT_TEST_MISS") then add("status testowy AT_TEST_MISS na postaci (!at_force miss off)") end
-    if U.HasSpell(char, "AT_Teleporting") then add("AT_Teleporting na postaci (nieprzyznany w progresji; !at_tele remove po probach)") end
+    if info.classLevel >= 9 and not U.HasSpell(char, "AT_Teleporting") then
+        add("poz. AT >= 9 bez AT_Teleporting w spellbooku (progresja AddSpells poz. 9; sync progresji / awans / respec)")
+    end
+    local vn = info.vanish
+    if vn and vn.has and not U.InCombat(char) then add("AT_VANISHED poza walka (OnCombatEnded powinno go zdjac)") end
+    if vn and vn.has and tonumber(vn.turns) and tonumber(vn.turns) > R.balance.VANISH_TURNS then
+        add(("AT_VANISHED %s tur > VANISH_TURNS %s"):format(tostring(vn.turns), tostring(R.balance.VANISH_TURNS)))
+    end
+    local sp = info.skillPenalty
+    if sp and not sp.passive then add("brak pasywki AT_Moc (twarda kara -1 skilli z rzutem nie dziala)") end
+    if sp and sp.passive and sp.readable and #sp.fromMoc > 0 then
+        local neg = false
+        for _, d in ipairs(sp.fromMoc) do
+            if tostring(d.info):find(tostring(sp.expected), 1, true) or tostring(d.params or ""):find(tostring(sp.expected), 1, true) then neg = true end
+        end
+        if not neg then add("boost RollBonus od AT_Moc bez wartosci " .. tostring(sp.expected) .. " w BoostInfo (VERIFY format)") end
+    end
     if not U.InCombat(char) then
         for _, n in ipairs({"AT_BOW_FREE", "AT_GRAND_FINALE"}) do
             if U.HasStatus(char, n) then add(n .. " poza walka") end
@@ -364,6 +418,7 @@ function O.Character(char)
         tricks = {amount = plain(tr), max = plain(trMax)}, resources = O.Resources(char), movement = O.Movement(char, true),
         inCombat = U.InCombat(char), myTurn = U.IsMyTurn(char), turnState = copy(TC.Get(char)),
         passives = passives(char), spellsAT = mine, spellsOther = other, hotbar = hot, statuses = O.Statuses(char),
+        vanish = O.Vanish(char), skillPenalty = O.SkillPenalty(char),
         layers = O.Layers(char), boosts = O.Boosts(char, "ActionResource|UnlockSpellVariant", O.MAX_BOOST_DUMP),
         weapons = {melee = weapon(char, "Melee Main Weapon"), offhand = weapon(char, "Melee Offhand Weapon"), ranged = weapon(char, C.SLOT_RANGED)},
         quick = {currentCost = plain(QT.CurrentCost(char)), armed = plain(QT.Armed(char))},

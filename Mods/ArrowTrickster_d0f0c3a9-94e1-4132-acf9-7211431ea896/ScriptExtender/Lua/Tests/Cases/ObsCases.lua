@@ -55,4 +55,16 @@ T.AddSync("state", {id = "ST.L6.REGISTERED", name = "przypadki L6 (Tests/Cases/L
     return #miss == 0 and "PASS" or "FAIL", "12 przypadkow", #miss == 0 and "wszystkie" or table.concat(miss, ",")
 end})
 
+T.AddSync("state", {id = "ST.L7.REGISTERED", name = "przypadki L7 (Tests/Cases/LiveL7.lua) zarejestrowane na swoich poziomach", layer = "L1",
+    check = function()
+    local want = {static = {"L7.DOT_GROUPS", "L7.AIMED_MOVE"}, state = {"L7.PENALTY", "L7.TELE_PROG"}, live = {"L7.VANISH", "L7.BRAVADO"}}
+    local miss = {}
+    for tier, ids in pairs(want) do
+        local have = U.SetOf(T.CaseIds(tier))
+        for _, id in ipairs(ids) do if not have[id] then miss[#miss + 1] = tier .. ":" .. id end end
+    end
+    table.sort(miss)
+    return #miss == 0 and "PASS" or "FAIL", "6 przypadkow", #miss == 0 and "wszystkie" or table.concat(miss, ",")
+end})
+
 return true

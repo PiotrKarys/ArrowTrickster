@@ -33,6 +33,15 @@ Przypadki `L6.*` (`Tests/Cases/LiveEngine.lua`) i co zostaje ręczne:
 - `L6.TELE` Teleportujący strzał (spell nadawany i zdejmowany przez test, ST 1 i 99 przez `Teleporting.ApplyDC`, reset w sprzątaniu): SKIP „brak przeniesienia” = `Osi.UseSpell` z celem-znacznikiem nie wykonuje przeniesienia; wtedy **ręcznie** P1/P3 z sekcji T.
 - `L6.ACE_MISS` As w rękawie ze statusem pudła `AT_TEST_MISS`: pudło → znacznik, trafienie → zwrot.
 
+Przypadki `L7.*` (`Tests/Cases/LiveL7.lua`, zmiany z 2026-12-11; sam `L7`: `--filter L7`, tiery static, state, live) i co zostaje ręczne:
+- `L7.DOT_GROUPS` (static): każda rodzina DoT z rejestru (Krwawienie, Zatrucie, Rozżarzenie, Zguba, Korozja, Porażenie, Okaleczenie) ma `SG_Condition`; `AT_VANISHED` w `SG_Invisible`, z `Skill(Stealth, VANISH_STEALTH_BONUS)` i `RemoveEvents` OnAttack/OnSpellCast/OnCombatEnded.
+- `L7.AIMED_MOVE` (static): Gwóźdź = `Movement:COST_AIMED_MOVEMENT` w `UseCosts`, puste statusy zgodności. Zachowanie w grze (ruch przed/po, maks. bez zmian, brak statusów) mierzy `L6.MOVE` (bez dublowania).
+- `L7.TELE_PROG` (state): postać poz. ≥ 9 ma `AT_Teleporting` w spellbooku (Osi i `entity.SpellBook`); poniżej 9 SKIP. FAIL = zapis sprzed zmiany progresji: `!at_sync`, awans albo respec. `!at_obs` ostrzega o tym samym.
+- `L7.PENALTY` (state): dane `AT_Moc` (RollBonus −1 z balansu) i boost od `AT_Moc` w encji (`BoostsContainer`, VERIFY nazwa typu boostu warunkowego). SKIP „brak boostu w liście” jest dopuszczalny. **Ręcznie:** modyfikator testu ataku w dzienniku walki: Rozdanie/Gwóźdź ma o 1 mniej niż zwykły atak (rzutu nie czyta serwer).
+- `L7.VANISH` (live): `AT_VANISHED` nałożony jak przez `AT_Vanish_Step`: status, tury ≤ VANISH_TURNS, grupa SG_Invisible (`Osi.HasActiveStatusWithGroup`, VERIFY), boost Stealth w encji (VERIFY; SKIP = format boostu niepotwierdzony, wtedy dane z `L7.DOT_GROUPS`), teleport 3 m od atakującego (SKIP gdy `Vanish.Stats` bez teleportu); nieszkodliwy czar (Przetasowanie) zostawia status, atak skillem zdejmuje. **Ręcznie:** zdjęcie statusu na końcu walki (`.COMBAT_END` zawsze SKIP: runner nie kończy walki w środku przebiegu), wykrycie przez wroga tylko na nat. 20, prawdziwa reakcja z paska (Interrupt) zamiast symulacji.
+- `L7.BRAVADO` (live): Przetasowanie II/III (`UseSpell`) nakłada `AT_SLEIGHT_CHEER` na postać (tury ≤ SLEIGHT_CHEER_TURNS) i sojuszników w SLEIGHT_CHEER_RADIUS, nie na wroga. Ranga I = SKIP; brak sojusznika w promieniu = SKIP (test nie przesuwa drużyny). **Ręcznie:** premia 1k4 do własnego rzutu ataku w walce i opis statusu „Brawura”/„Bravado” w UI.
+- `!at_obs` ma nowe sekcje `vanish` (status, tury, grupa, boosty Stealth), `skillPenalty` (boosty od `AT_Moc`) i ostrzeżenia: poz. ≥ 9 bez `AT_Teleporting`, `AT_VANISHED` poza walką lub ponad VANISH_TURNS, brak `AT_Moc`.
+
 ## B. Poziomy
 Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; potem automaty `!at_test state`, `static`, `live --safe`, `combo --safe`. Kolejność: 1 → 3 → 5 → 7 → 8 → 10 → 11 → 20.
 

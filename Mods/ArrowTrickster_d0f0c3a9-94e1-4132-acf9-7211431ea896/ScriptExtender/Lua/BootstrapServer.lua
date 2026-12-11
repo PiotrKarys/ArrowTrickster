@@ -71,6 +71,7 @@ if BuildInfo.release ~= true then
     Ext.Require("Tests/Cases/TeleportingCases.lua") -- state/static: Teleportujacy strzal (pakiet C, 2026-12-11)
     Ext.Require("Tests/Obs.lua")            -- !at_obs: zrzut stanu postaci i moda do AT_Obs.json (tylko odczyt, 2026-12-11)
     Ext.Require("Tests/Cases/LiveEngine.lua")   -- live/combo L6: surowe pomiary silnika (ruch/H1, Uklon 0 Trikow, bis, Porazenie...)
+    Ext.Require("Tests/Cases/LiveL7.lua")      -- L7: Wyparowanie W2, kara skilli, Brawura, Teleport poz. 9, SG_Condition (2026-12-11)
     Ext.Require("Tests/Cases/ObsCases.lua")     -- state: !at_obs zbiera zrzut bez bledu
     Ext.Require("Tests/Spawn.lua")
     Ext.Require("Tests/Force.lua")          -- !at_force: wymuszone pudlo (As w rekawie) i proba ataku okazyjnego (2026-12-11)

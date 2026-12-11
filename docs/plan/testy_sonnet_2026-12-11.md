@@ -1,6 +1,6 @@
 # Testy w grze, 2026-12-11: brief dla sesji Sonnet
 
-Wklej ten plik (albo ścieżkę do niego) jako pierwszą wiadomość w nowym czacie Sonnet. Repo `C:\Users\piotr\Documents\BG3Mods\ArrowTrickster_new`, gałąź `update/nowe-doty`. Zainstalowany pak pochodzi z ostatniego buildu tej gałęzi; główna sesja zbuduje go jeszcze raz po zmianie Gwoździa (patrz „Stan buildu”).
+Wklej ten plik (albo ścieżkę do niego) jako pierwszą wiadomość w nowym czacie Sonnet. Repo `C:\Users\piotr\Documents\BG3Mods\ArrowTrickster_new`, gałąź `update/nowe-doty`. Zainstalowany pak pochodzi z ostatniego buildu tej gałęzi (patrz „Stan buildu”).
 
 ## Rola agenta testowego (Sonnet)
 - **Prowadzisz test, zbierasz dane i zapisujesz wyniki.** Nie naprawiasz kodu, nie commitujesz, nie budujesz (`build.ps1`), nie zmieniasz plików moda. Wszystkie uwagi idą do pliku wyników, a poprawki zrobi główna sesja (Opus).
@@ -19,7 +19,25 @@ Wklej ten plik (albo ścieżkę do niego) jako pierwszą wiadomość w nowym cza
 - **Na koniec** przekaż autorowi krótkie podsumowanie i listę rzeczy do poprawki dla głównej sesji.
 
 ## Stan buildu (sprawdź przed startem)
-- `git log --oneline -3` powinien pokazać commit „Gwozdz tylko koszt 3 m ruchu” albo nowszy. Jeśli go nie ma, napisz autorowi, że główna sesja musi najpierw zbudować pak, i nie zaczynaj.
+- `git log --oneline -3` powinien pokazać commit „testy: przypadki L7” albo nowszy. Jeśli go nie ma, napisz autorowi, że główna sesja musi najpierw zbudować pak, i nie zaczynaj.
+- `git status` czysty (poza nieśledzonymi plikami w `docs/plan`, `.opencode`, `docs/opencode`).
+
+## Co jest nowe od wczoraj (wszystko do sprawdzenia)
+| Zmiana | Gdzie testujemy |
+|---|---|
+| Zgodność starych save'ów: puste `AT_Curtain`, `AT_QUICK_ON`, `AT_AIMED_ROOTED/SLOWED`, zdejmowane po wczytaniu | 0.1 |
+| Kurtyna jako akcja z Oklasków, Owacja, Szybkie dłonie na poz. 6, Korozja / Porażenie / Okaleczenie | 1.2, 2.2 (L6), 3.5 |
+| Bis Wielkiego finału tylko na cel gotowy do detonacji | 2.2 (L6.ENCORE), 3.6 |
+| Gwóźdź: tylko 3 m bieżącego ruchu (9/9 → 6/9), bez unieruchomienia i spowolnienia; reset po zabójstwie trybem `remove`, bez zwrotu ruchu; Krok w cień nie jest już blokowany po Gwoździu | 2.2 (L6.MOVE, L6.AIMED_KILL), 3.3, 3.4 |
+| Twarde −1 do trafienia skilli z rzutem (`SKILL_ATTACK_PENALTY`, w pasywce Atut); Gwóźdź na każdej randze −1, rangi różnią się tylko obrażeniami 2k8/3k8/4k8 | 2.2 (L7.PENALTY), 3.11 |
+| Status po Przetasowaniu nazywa się „Brawura” | 2.2 (L7.BRAVADO), 5 |
+| Wyparowanie: niewidzialność do następnego ataku (maks. 2 tury), +50 do Skradania się (wykrycie tylko na nat. 20), w zwykłej grupie niewidzialności, reakcje działają przy niewidzialności | 2.2 (L7.VANISH), 3.10 |
+| `SG_Condition` dla wszystkich rodzin efektów | 2.2 (L7.DOT_GROUPS) |
+| Teleportujący strzał przyznany na poz. 9 | 0.2 (obs), 2.2 (L7.TELE_PROG), Faza 4 |
+| Usunięte opisy biegłości łuków/kusz moda (zostają vanilli) | 5 |
+| Poprawki z przeglądu kodu: próg Szybkich sztuczek po zwrocie akcji z Drabinki, Teleport po wczytaniu save'a | 3.7, Faza 4 |
+| Ukłon przy 0 Trikach (otwarty błąd, diagnoza) | 2.2 (L6.BOW_ZERO), 3.1, 3.2 |
+| 15 poprawek opisów i tooltipów | 5 |
 - Pak zbudowany po tym commicie: sprawdź datę `ArrowTrickster.pak` w `%LocalAppData%\Larian Studios\Baldur's Gate 3\Mods` względem daty commita.
 
 ---
@@ -55,7 +73,7 @@ Agent:
     - na starcie następnej tury pełny ruch;
     - brak statusów `AT_AIMED_ROOTED/SLOWED` (decyzja autora 2026-12-11).
 
-    `Osi.UseSpell` może nie pobierać ruchu. Wtedy pomiar kosztu jest ręczny (punkt 3.2).
+    `Osi.UseSpell` może nie pobierać ruchu. Wtedy pomiar kosztu jest ręczny (punkt 3.3).
   - **`L6.BOW_ZERO` (Ukłon przy 0 Trikach):** jakie warstwy kosztu są na postaci po Ukłonie, osobno przy wolnej i przy zużytej akcji. Hipoteza z przeglądu danych: obok `AT_BOW_FREE` wiszą jeszcze `AT_QUICK_COST_N` albo `AT_IN_SHADOW`, bo ich warunek `not HasStatus('AT_BOW_FREE')` liczy się tylko przy nałożeniu. Zapisz dokładną listę statusów `AT_*` i ich kolejność.
   - **`L6.ENCORE`:** brak bisu przy celu niegotowym, darmowy Prestiż przy gotowym.
   - **`L6.AIMED_KILL`:** cooldown Gwoździa zdjęty po zabójstwie.
@@ -64,6 +82,7 @@ Agent:
     - rozbrojenie manekina z bronią, albo SKIP i wtedy punkt 3.5;
     - utrudnienie, gdy cel jest bez broni.
   - **`L6.CORROSION`, `L6.MAIM`, `L6.OVATION`, `L6.CURTAIN`, `L6.FASTHANDS`, `L6.ACE_MISS`:** wynik i liczby.
+  - **`L7.*` (nowe zmiany):** `L7.VANISH` (status, tury, Skradanie się, zdjęcie atakiem, teleport), `L7.PENALTY` (kara −1 w boostach i w rzucie), `L7.DOT_GROUPS` (`SG_Condition`, grupa Wyparowania), `L7.TELE_PROG` (spell na poz. ≥ 9), `L7.BRAVADO` (status po Przetasowaniu na postaci i sojusznikach), `L7.AIMED_MOVE` jeśli jest. Szczegóły i SKIP: sekcja „Automatyczny przebieg” w `docs/CHECKLISTA_TESTU_GRA.md`.
   - **`L6.TELE`:**
     - ST 1: wróg zostaje;
     - ST 99: wróg przeniesiony;
@@ -99,6 +118,12 @@ Autor wchodzi w zwykłą walkę albo w walkę z manekinem (agent: `send at_spawn
   - Oczekiwane: skill idzie **za akcję**, bez dopłaty Trików.
   - Agent: `AT_WatchLog.json` (koszt) i linia `zwrot akcji (drabinka)` w logu.
 - [ ] **3.8 As w rękawie.** Agent `send at_force miss once`, autor używa skilla w manekina i chybia. Potem trafia w ten sam cel. Oczekiwane: +1 Trik. Agent: `send at_ace`.
+- [ ] **3.10 Wyparowanie** (poz. ≥ 14). Postać w zasięgu wroga, reakcja włączona.
+  - Wróg trafia postać: reakcja się pojawia, postać znika i teleportuje się ok. 3 m. Agent czyta `vanish` w logu i status `AT_VANISHED` (`send at_snap`).
+  - Wróg w swojej turze podchodzi: autor odpisuje, czy postać została wykryta (oczekiwane: tylko przy naturalnej 20 wroga; agent szuka rzutu Percepcji w dzienniku walki).
+  - Autor pije miksturę albo się rusza: niewidzialność zostaje. Potem strzela: pierwszy strzał z ułatwieniem (agent: dziennik walki), status znika.
+  - Bez ataku: status znika po 2 turach (agent: `at_snap` na starcie każdej tury).
+- [ ] **3.11 Kara −1 do trafienia.** Autor najeżdża na rzut ataku Rozdania w dzienniku walki: jest −1 ze źródłem Atut. Zwykły atak bronią bez tej kary. Agent porównuje modyfikatory w `AT_CombatLog.json`.
 - [ ] **3.9 Atak okazyjny** (opcjonalnie). Autor ma broń wręcz w ręce. Agent `send at_force oa --safe`. Jeśli reakcji nie ma, zapisz NIE DA SIĘ. Ręczny sposób jest w sekcji U checklisty.
 
 ## Faza 4: Teleportujący strzał
@@ -117,7 +142,11 @@ Autor najeżdża na tooltipy i potwierdza, że teksty są czytelne i bez `[1]` c
 - Deszcz sztuczek;
 - Przebicie;
 - Zgaszone światło;
-- Podniesienie kurtyny.
+- Podniesienie kurtyny;
+- Atut (zdanie o −1 do testu ataku);
+- Brawura (status po Przetasowaniu);
+- Wyparowanie (pasywka, reakcja, status: +50 do Skradania się, „Wykryje cię tylko naturalna 20”);
+- ekran biegłości postaci: łuki i kusze z opisem z gry, bez wpisów moda.
 
 Agent może sam sprawdzić w `AT_ScriptLog.txt`, czy przy starcie nie było błędów wczytywania loca ani statów (szukaj `error`, `Failed`, `Unknown`).
 
