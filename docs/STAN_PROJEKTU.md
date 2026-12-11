@@ -1,7 +1,7 @@
 # Stan projektu Arrow Trickster — budowa od zera
 
-Stan źródeł: 2026-12-07, gałąź `main`.
-Dokument należy aktualizować po każdej większej zmianie projektu.
+Stan źródeł: 2026-12-07, gałąź `main`; uzupełnienie 2026-12-11: port z 2026-12-10 (commit `56d44bf`, niżej).
+Dokument należy aktualizować po każdej większej zmianie projektu. Bieżący plan pracy ze statusami zadań: [`docs/agent/PLAN_I_POSTEP.md`](./agent/PLAN_I_POSTEP.md).
 
 ## Stan bieżący
 
@@ -27,6 +27,11 @@ Stan buildu: sekcja „Build i wydanie” niżej.
 - Testy offline i testy BG3SE są obecne w repozytorium. Zgodnie z ustaleniem autora w tym dokumencie opisujemy je zbiorczo, bez katalogu przypadków.
 - Zasady architektury i pułapki silnika: [`docs/opencode/00_ZASADY_I_PULAPKI.md`](./opencode/00_ZASADY_I_PULAPKI.md); odrzucone pomysły, otwarte pytania i VERIFY: [`docs/opencode/01_ODRZUCONE_I_OTWARTE.md`](./opencode/01_ODRZUCONE_I_OTWARTE.md).
 
+### Zmiany z 2026-12-10 (port z `na-potem/porzadki-planu`, commit `56d44bf`)
+
+- Przeniesione P4 (skok Serii na martwy cel bez obrażeń i Mocy), P5 (koszty i promień Serii z rejestru, liczby bez zmian), P6 (czyszczenie po walce: Szybkie sztuczki, Wyparowanie; ostrzeżenie Strażnika przy braku Tricków), P7A (bez wpisu k20 w dzienniku walki), P8 (`gen_progression_lua.py --check` w `check_mod`), P11 (komentarze v6); Seria nie wybiera martwego celu skoku (`not Dead()` w `AT_Split_Base`). Szczegóły: `decyzje_i_zmiany.md`, sekcja 2026-12-10.
+- Weryfikacja offline 2026-12-11 (kontener Linux): `check_mod` PASS, offline `static` PASS 1324 / FAIL 0, `state` PASS 1242 / FAIL 0. Brak builda i testu w grze po tych zmianach.
+
 ## Build i wydanie
 
 - [`BuildInfo.lua`](../Mods/ArrowTrickster_d0f0c3a9-94e1-4132-acf9-7211431ea896/ScriptExtender/Lua/Core/BuildInfo.lua) wskazuje ostatni build deweloperski: 2026-12-06 22:29:22, `release = false`, wewnętrzna wersja 2.0.0.0.
@@ -40,7 +45,8 @@ Stan buildu: sekcja „Build i wydanie” niżej.
 3. Sprawdzić ekonomię Tricks i Tempo po poprawkach; w szczególności aktualną zmianę cooldownu Przetasowania oraz działanie odzysku Tempa w sytuacji ataku okazyjnego poza własną turą.
 4. W świeżym buildzie potwierdzić zmianę cooldownu Przetasowania na raz na turę; źródłowe dane i lokalizacja zostały już zmienione, ale nie ma potwierdzenia testu po ostatnim commicie.
 5. Ponownie ocenić historyczne uwagi z testów 2026-12-05 dotyczące pełnego przebiegu Salwy i Asa w rękawie przy zabójstwie. Nie są potwierdzone jako aktualne błędy.
-6. Po weryfikacji obrażeń w grze zaktualizować `tools/balance_v6.py` i `docs/BALANS_v6.md`, by uwzględniały bieżące formuły z `tools/balans.json`; dopiero potem zamknąć porównanie balansu.
+6. W grze sprawdzić zmiany z 2026-12-10: Seria nie skacze na martwy cel i nie zadaje obrażeń celowi zabitemu w trakcie łańcucha (VERIFY 10–11 w `docs/opencode/01_ODRZUCONE_I_OTWARTE.md`).
+7. Po weryfikacji obrażeń w grze zaktualizować `tools/balance_v6.py` i `docs/BALANS_v6.md`, by uwzględniały bieżące formuły z `tools/balans.json`; dopiero potem zamknąć porównanie balansu.
 
 Testy wymagające manekinów lub trybów `live`/`combo` uruchamiać wyłącznie na bezpiecznym save’ie testowym i po potwierdzeniu autora.
 

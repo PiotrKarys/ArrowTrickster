@@ -4,8 +4,11 @@
 - Katalog roboczy: `C:\Users\piotr\Documents\BG3Mods\ArrowTrickster_main` — gałąź robocza oparta na `main` (`89c5915`, tag `v2.1-dziala`), obecnie `docs/audyt-main`. Repo prywatne `PiotrKarys/ArrowTrickster`.
 - **Zakaz:** nie czytaj i nie zapisuj `C:\Users\piotr\Documents\BG3Mods\ArrowTrickster_new` ani zamrożonej gałęzi `na-potem/porzadki-planu`. Stara klasa (`ArrowTrickster_old`, tag `bv2-final`) tylko do odczytu jako źródło wzorców.
 - Kod na bazie gałęzi jest źródłem prawdy o stanie obecnym; gdy dokument przeczy kodowi, zgłoś to autorowi.
+- **Sesja w chmurze (Linux, Claude Code):** klon w `/home/user/ArrowTrickster`, gałąź `claude/*` nadana przez sesję; brak gry, `build.ps1`, Divine.exe i mostu. Przygotowanie kontenera i komendy: `docs/agent/START_AGENTA.md` pkt 5.
 
 ## Czytaj przed pracą
+- **Nowy agent bez kontekstu / przejęcie pracy: najpierw `docs/agent/README.md`** (procedura przejęcia), potem `docs/agent/START_AGENTA.md` (workflow z autorem, mapa repo, pułapki), `docs/agent/PLAN_I_POSTEP.md` (bieżący plan i statusy) i `docs/agent/SLOWNIK_NAZW.md` (nazwy kod ↔ gra PL ↔ EN).
+- Po każdym kroku pracy: status i wpis w dzienniku `docs/agent/PLAN_I_POSTEP.md`.
 - `docs/STAN_PROJEKTU.md` — stan, build, zadania.
 - `Arrow_Trickster_koncept_v6.md` — aktualny koncept i implementacja klasy.
 - `docs/projekt_progresji.md` — progresja v6.
@@ -16,7 +19,7 @@
 - Balans: `docs/BALANS_v6.md`, `docs/BAZY_PORÓWNAWCZE.md`. UUID: `uuid_registry.md`. Historia: `docs/archiwum/` (nie jest wymaganiem).
 
 ## Twarde zasady
-- Wszystkie decyzje projektowe podejmuje autor (Piotrek). Luźny pomysł to nie decyzja: warianty i pytanie, potem kod.
+- Wszystkie decyzje projektowe podejmuje autor (Piotrek). Luźny pomysł to nie decyzja: warianty (z wpływem na inne systemy) i pytanie, potem kod. Kolejność: zależności → plan → kod.
 - Staty edytuj **wyłącznie** w `tools/stats_src/*.txt`; nigdy w `Public/*/Stats/Generated/*` (generowane, także komentarze).
 - `tools/at_registry.json` = jedyne źródło prawdy o spellach, pasywkach, statusach i listach.
 - Waliduj przez `python -I tools/check_mod.py` (bramka `build.ps1`).

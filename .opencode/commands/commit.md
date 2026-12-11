@@ -3,7 +3,7 @@ description: Zrób commit zmian w repo Arrow Trickster
 agent: build
 ---
 
-Zrób commit wszystkich istotnych zmian w repo `PiotrKarys/ArrowTrickster` (branch `main`).
+Commit tylko na wyraźne polecenie autora. Zrób commit wszystkich istotnych zmian w repo `PiotrKarys/ArrowTrickster` (bieżąca gałąź robocza; nie commituj na `main` bez polecenia autora).
 
 1. Sprawdź `git status` i `git diff --stat`.
 2. Złap wszystkie zmiany: `git add -A` (wyklucz `.pak`, `.loca`, wygenerowane DDS — są w `.gitignore`).
