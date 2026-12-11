@@ -77,12 +77,12 @@ T.Add("static", {id = "S.TELE.DATA", name = "Teleportujacy strzal: dane (typ, ko
     done()
 end})
 
-T.AddSync("static", {id = "S.TELE.REG", name = "Teleportujacy strzal: rejestr (jeden spell, nieprzyznany, akcja + Triki, raz na walke, Showman TELEPORT, listy)", layer = "L2", check = function()
+T.AddSync("static", {id = "S.TELE.REG", name = "Teleportujacy strzal: rejestr (jeden spell, przyznany, akcja + Triki, raz na walke, Showman TELEPORT, listy)", layer = "L2", check = function()
     local sp = R.spells[SP]
     local bad = {}
     if sp == nil then return "FAIL", "AT_Teleporting w rejestrze", "brak" end
     if #(sp.warianty or {}) ~= 0 then bad[#bad + 1] = "ma warianty" end
-    if sp.nieprzyznany ~= true then bad[#bad + 1] = "nie jest oznaczony nieprzyznany (poziom do decyzji autora)" end
+    if sp.nieprzyznany then bad[#bad + 1] = "oznaczony nieprzyznany (od R3 nadawany na poz. 9)" end
     if sp.raz_na_walke ~= true or sp.raz_na_ture then bad[#bad + 1] = "raz na walke" end
     if sp.kosztuje_akcje ~= true then bad[#bad + 1] = "kosztuje_akcje" end
     if tonumber(sp.koszt_trikow) ~= R.balance.COST_TELEPORTING then bad[#bad + 1] = "koszt_trikow " .. s(sp.koszt_trikow) end
@@ -93,18 +93,18 @@ T.AddSync("static", {id = "S.TELE.REG", name = "Teleportujacy strzal: rejestr (j
     end
     if K.has(R.lists.DMG, SP) then bad[#bad + 1] = "na liscie DMG" end
     if K.has(R.lists.ACE, SP) then bad[#bad + 1] = "na liscie ACE" end
-    return #bad == 0 and "PASS" or "FAIL", "jeden spell, nieprzyznany, akcja + " .. R.balance.COST_TELEPORTING .. " Triki, raz na walke, TELEPORT", #bad == 0 and "ok" or table.concat(bad, " | ")
+    return #bad == 0 and "PASS" or "FAIL", "jeden spell, przyznany, akcja + " .. R.balance.COST_TELEPORTING .. " Triki, raz na walke, TELEPORT", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
-T.AddSync("static", {id = "S.TELE.NOT_GRANTED", name = "Teleportujacy strzal: progresja go nie nadaje (decyzja o poziomie: autor)", layer = "L2", check = function()
-    local where = {}
+T.AddSync("static", {id = "S.TELE.GRANTED", name = "Teleportujacy strzal: progresja nadaje go na poziomie z rejestru (poz. 9, rekomendacja nocna R3)", layer = "L2", check = function()
+    local where, want = {}, "poz. " .. s((R.spells[SP] or {}).poziom)
     for lv, row in pairs(PD.levels) do
         if K.has(row.spells, SP) or K.has(row.passivesAdded, SP) then where[#where + 1] = "poz. " .. lv end
     end
     for i, row in ipairs(PD.multiclass or {}) do
         if K.has(row.spells, SP) then where[#where + 1] = "multiclass " .. i end
     end
-    return #where == 0 and "PASS" or "FAIL", "poza progresja", #where == 0 and "ok" or table.concat(where, ",")
+    return #where == 1 and where[1] == want and "PASS" or "FAIL", want, table.concat(where, ",")
 end})
 
 T.AddSync("static", {id = "S.TELE.MODULE", name = "Teleportujacy strzal: stale modulu z balansu, zdarzenia Osiris i komenda mostu", layer = "L2", check = function()

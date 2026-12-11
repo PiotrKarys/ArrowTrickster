@@ -101,7 +101,7 @@
                     <attribute id="Level" type="uint8" value="9"/>
                     <attribute id="Name" type="LSString" value="AT_ArrowTrickster"/>
                     <attribute id="ProgressionType" type="uint8" value="0"/>
-                    <attribute id="Selectors" type="LSString" value="SelectPassives(9bc7cdb2-1dd5-5365-89c7-63875f0d39e1,1,AT_PerformanceStyle);SelectPassives(a9d677f5-0eb0-554a-8f20-99debc6c263f,1,AT_StageAct)"/>
+                    <attribute id="Selectors" type="LSString" value="AddSpells(a67e45f5-3e52-41c2-8937-a3ee81b5fac1);SelectPassives(9bc7cdb2-1dd5-5365-89c7-63875f0d39e1,1,AT_PerformanceStyle);SelectPassives(a9d677f5-0eb0-554a-8f20-99debc6c263f,1,AT_StageAct)"/>
                     <attribute id="TableUUID" type="guid" value="1721cc40-8607-4cb9-bc82-ca69110ea8df"/>
                     <attribute id="UUID" type="guid" value="9e1c7330-b08f-5f1c-a2f8-df104ecbaf62"/>
                 </node>

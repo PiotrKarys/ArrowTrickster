@@ -12,7 +12,7 @@ Tabela poziomów zgodna z danymi: `Public/ArrowTrickster_d0f0c3a9-94e1-4132-acf9
 | 6 | — | Szybkie dłonie (`FastHands`, vanilla Złodzieja, 1:1; druga akcja dodatkowa) | — | — | — |
 | 7 | rangi II obu zdolności | Mistrzostwo trików II (zastępuje I), Zgaszone światło (`AT_ShadowArcher`) | — | — | — |
 | 8 | Przebicie (`AT_Piercing_I`) | Owacja na stojąco (`AT_Ladder`) | — | +`TRICKS_PER_LEVEL` | ✓ |
-| 9 | — | — | Styl występu (druga opcja); Numer sceniczny (druga opcja) | — | — |
+| 9 | Teleportujący strzał (`AT_Teleporting`) | — | Styl występu (druga opcja); Numer sceniczny (druga opcja) | — | — |
 | 10 | Prestiż (`AT_Detonator`) | Odwrócenie uwagi (`AT_Sentinel`, przechwycenie) | — | — | — |
 | 11 | rangi III obu zdolności | Mistrzostwo trików III (zastępuje II) | — | — | — |
 | 12 | — | Sokole oko (`AT_FabledHuntress`) | — | +`TRICKS_PER_LEVEL` | ✓ |

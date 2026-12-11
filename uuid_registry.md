@@ -24,6 +24,7 @@ Wszystkie UUID nowe (decyzja autora D1, 2026-12-01). Stary rejestr: repo `ArrowT
 UUID deterministyczne ze skryptu rusztowania (uuid5); wszystkie nowe.
 | UUID | Co | Gdzie | Od |
 |---|---|---|---|
+| a67e45f5-3e52-41c2-8937-a3ee81b5fac1 | SpellList "AT Arrow Trickster L9 Teleporting Shot" (AddSpells poz. 9: AT_Teleporting; rekomendacja nocna R3) | `Public/…/Lists/SpellLists.lsx` | poz. 9 |
 | 9c2258d5-419f-594b-8da8-c371853cb83d | SpellList "AT Arrow Trickster L10 Detonator" (AddSpells poz. 10: AT_Detonator) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 8b37b036-f768-5a78-a943-914d5457953f | SpellList "AT Arrow Trickster L20 Grand Finale" (AddSpells poz. 20: AT_GrandFinale) | `Public/…/Lists/SpellLists.lsx` | poz. 1-20 |
 | 9bc7cdb2-1dd5-5365-89c7-63875f0d39e1 | PassiveList "AT Arrow Trickster Choice A (Performance Style)" (SelectPassives: AT_Tempo,AT_Showman) | `Public/…/Lists/PassiveLists.lsx` | poz. 1-20 |

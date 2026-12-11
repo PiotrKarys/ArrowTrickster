@@ -25,6 +25,11 @@
                     <attribute id="UUID" type="guid" value="4c8b5c63-6f47-4ff0-b925-5eec4cbceb10"/>
                 </node>
                 <node id="SpellList">
+                    <attribute id="Name" type="FixedString" value="AT Arrow Trickster L9 Teleporting Shot"/>
+                    <attribute id="Spells" type="LSString" value="AT_Teleporting"/>
+                    <attribute id="UUID" type="guid" value="a67e45f5-3e52-41c2-8937-a3ee81b5fac1"/>
+                </node>
+                <node id="SpellList">
                     <attribute id="Name" type="FixedString" value="AT Arrow Trickster L10 Detonator"/>
                     <attribute id="Spells" type="LSString" value="AT_Detonator"/>
                     <attribute id="UUID" type="guid" value="9c2258d5-419f-594b-8da8-c371853cb83d"/>

@@ -897,7 +897,6 @@ return {
             koszt_trikow = 2,
             kosztuje_akcje = true,
             moc = nil,
-            nieprzyznany = true,
             poziom = 9,
             raz_na_walke = true,
             warianty = {},

@@ -40,7 +40,7 @@
     {"name": "AT_Split_Hop4", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Split_Hop5", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Piercing_I", "poziom": 8, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_PIERCING}}", "grupa_showmana": "PIERCING", "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
-    {"name": "AT_Teleporting", "poziom": 9, "nieprzyznany": true, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_TELEPORTING}}", "grupa_showmana": "TELEPORT", "kosztuje_akcje": true, "raz_na_walke": true, "moc": null},
+    {"name": "AT_Teleporting", "poziom": 9, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_TELEPORTING}}", "grupa_showmana": "TELEPORT", "kosztuje_akcje": true, "raz_na_walke": true, "moc": null},
     {"name": "AT_Detonator", "poziom": 10, "warianty": [], "koszt": "AT_Tricks:{{VAL:COST_DETONATOR}}", "grupa_showmana": "DETONATOR", "raz_na_ture": true, "zadaje_obrazenia": true, "moc": null, "bez_uklonu": true},
     {"name": "AT_Detonator_Strike", "poziom": 10, "warianty": [], "koszt": "", "wewnetrzny": true},
     {"name": "AT_Sentinel_Shot", "poziom": 10, "warianty": [], "koszt": "", "wewnetrzny": true},
