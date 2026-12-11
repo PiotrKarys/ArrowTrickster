@@ -60,7 +60,7 @@ Opis zbiorczy, bez katalogu przypadków (ustalenie autora).
 ## Build i wydanie
 
 - Ostatni build testowy: 2026-12-10, zainstalowany w `Mods\`. Data buildu jest tylko w paku (`BuildInfo.build` w raportach testów i w `!at_bridge status`); w repo `build = "dev"`.
-- Ostatni pak wydaniowy to v2.1 z 2026-12-05. Nie zawiera zmian z 6–10 grudnia.
+- Ostatni pak wydaniowy to v2.2 z 2026-12-11 (gałąź update/nowe-doty, `release\ArrowTrickster_v2.2.pak`, zainstalowany w `Mods\`): bez testów i mostu. Zawiera zmiany z 6–11 grudnia, w tym Wielki finał B, przegląd opisów 1A/2A, dziennik walki Teleportu i usunięte sprzątanie starych save'ów. Niezaliczone lub niesprawdzone w grze punkty z rund 1–2 (`docs/plan/wyniki_testow_2026-12-11.md`) autor sprawdza w trakcie gry.
 - Ostatni udokumentowany test w grze odbył się 2026-12-05 na buildzie 16:41. Testy oraz build istnieją, ale ich wyników nie przenosimy na późniejsze zmiany bez nowej weryfikacji.
 
 ## Do zrobienia
