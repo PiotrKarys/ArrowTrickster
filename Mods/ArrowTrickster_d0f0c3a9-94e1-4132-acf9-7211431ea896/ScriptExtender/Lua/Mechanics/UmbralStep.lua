@@ -1,6 +1,6 @@
 -- OWNS: UmbralStep
 -- Migniecie (Umbral Step): licznik uzyc w turze (pakiet 3, build 3; od 2026-12-04 jeden spell bez rang, PRZEBUDOWA_BEZ_RANG.md zad. 4).
--- Dane: AT_UmbralStep (koszt 1. uzycia = akcja dodatkowa, zasieg, blokada tylko AT_AIMED_ROOTED) i status AT_STEP_USED_1
+-- Dane: AT_UmbralStep (koszt 1. uzycia = akcja dodatkowa, zasieg, bez blokady; od 2026-12-11 Gwozdz nie unieruchamia) i status AT_STEP_USED_1
 -- (wariant kosztu: kazde nastepne uzycie w turze 2 Tricki bez akcji dodatkowej, w cieniu 1 przez AT_STEP_SHADOW_1; bez limitu).
 -- Tu: po rzucie (licznik tury, SkillDone) nakladamy AT_STEP_USED_1, jesli go nie ma; poczatek i koniec tury, koniec walki
 -- oraz wczytanie save'a poza walka (audyt C5) zdejmuja.
@@ -107,7 +107,7 @@ Events.Command("at_step", function(arg)
     table.sort(ranks)
     local amount, max = U.GetResource(char)
     Log.Info("step: postac", U.Guid(char), "spelle", table.concat(ranks, ","), "uzycia w turze", turnUses[U.Guid(char)] or 0, "prog kosztu", M.Count(have(char)),
-        "unieruchomienie", U.HasStatus(char, "AT_AIMED_ROOTED"), "walka", U.InCombat(char), "Tricki", tostring(amount) .. "/" .. tostring(max))
+        "walka", U.InCombat(char), "Tricki", tostring(amount) .. "/" .. tostring(max))
     Log.Info("step: liczniki", M.Stats())
 end)
 

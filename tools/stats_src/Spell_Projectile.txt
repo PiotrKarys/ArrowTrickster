@@ -139,8 +139,8 @@ data "SpellFlags" "HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;IsHa
 // ============================================================
 // Wymierzony strzal / Gwozdz programu (poz. 5; rangi I/II/III przez Mistrzostwo trikow I/II/III na 5/7/11). Koszt akcja + 2 Tricki + 3 m ruchu,
 // raz na ture (Cooldown: vanilla Projectile_SneakAttack Shared Spell_Projectile.txt:128). Obrazenia: bron + poziom + 2k8/3k8/4k8.
-// DexterityModifier nie jest dodawany ponownie, bo zawiera go MainRangedWeapon. Unieruchomienie strzelca: SpellProperties + SELF (wzorzec RECKLESS_ATTACK Shared
-// Spell_Target.txt:532). Animacja i efekty: vanilla Projectile_SneakAttack (:135-153). Kara -1 (ranga I): AT_Mastery_I (Passive.txt).
+// DexterityModifier nie jest dodawany ponownie, bo zawiera go MainRangedWeapon. Bez statusow ruchu na strzelcu (decyzja autora 2026-12-11: tylko koszt 3 m biezacego ruchu, maksimum bez zmian;
+// AT_AIMED_ROOTED/SLOWED zostaly jako puste wpisy zgodnosci, Status_BOOST.txt). Animacja i efekty: vanilla Projectile_SneakAttack (:135-153). Kara -1 (ranga I): AT_Mastery_I (Passive.txt).
 // ============================================================
 
 new entry "AT_Aimed"
@@ -148,13 +148,12 @@ type "SpellData"
 data "SpellType" "Projectile"
 using "AT_Lacerating_Base"
 data "Cooldown" "OncePerTurn"
-data "SpellProperties" "ApplyStatus(SELF,AT_AIMED_ROOTED,100,1)"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage({{VAL:DMG_AIMED_I}});ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_MAIM_REQ,100,0)"
 data "SpellFail" ""
 data "Trajectories" "52f94ae8-7b9d-4410-9290-91a8a909b612,b50a1c9f-0414-6136-3910-4579d6f162f9,5d0c3de8-d2cd-0f2f-1274-821d99ad1dcf"
 data "Icon" "AT_Icon_Aimed"
 data "DisplayName" "h467cfeeega9a8g41cag9ca8gdac0ef0602b4;3"
-data "Description" "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021;5"
+data "Description" "ha56021a1ga4d3g5ba6g8fe6g472cd5f1c021;6"
 data "DescriptionParams" "DealDamage({{VAL:DMG_AIMED_I}})"
 data "TooltipDamageList" "DealDamage({{VAL:DMG_AIMED_I}})"
 data "CastSound" "Action_Cast_SneakAttackProjectile"
@@ -172,7 +171,7 @@ using "AT_Aimed"
 data "Icon" "AT_Icon_Aimed_R2"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage({{VAL:DMG_AIMED_II}});ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_MAIM_REQ,100,0)"
 data "DisplayName" "he55666b6g56a2g49fagb6f2gd28ab6c8c7a0;3"
-data "Description" "hbd2e35e6g6686g5075gaaa7gedeafa84cc9d;5"
+data "Description" "hbd2e35e6g6686g5075gaaa7gedeafa84cc9d;6"
 data "DescriptionParams" "DealDamage({{VAL:DMG_AIMED_II}})"
 data "TooltipDamageList" "DealDamage({{VAL:DMG_AIMED_II}})"
 
@@ -181,10 +180,9 @@ type "SpellData"
 data "SpellType" "Projectile"
 using "AT_Aimed_II"
 data "Icon" "AT_Icon_Aimed_R3"
-data "SpellProperties" "ApplyStatus(SELF,AT_AIMED_SLOWED,100,1)"
 data "SpellSuccess" "ApplyStatus(AT_MOC_EV,100,0);DealDamage({{VAL:DMG_AIMED_III}});ExecuteWeaponFunctors(MainHand);ApplyStatus(AT_MAIM_REQ,100,0)"
 data "DisplayName" "hbb4211e9gd9a8g4d01gb292gd926b8805909;3"
-data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;7"
+data "Description" "hafb5c594ga9c0g5d16g8b5egd1fc9e80ffd8;8"
 data "DescriptionParams" "DealDamage({{VAL:DMG_AIMED_III}})"
 data "TooltipDamageList" "DealDamage({{VAL:DMG_AIMED_III}})"
 

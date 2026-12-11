@@ -21,11 +21,6 @@ local function best(char, list)
     return list[#list]
 end
 
-local function unroot(ctx)
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
-end
-
 local function quickUses(ctx) return (TC.Get(ctx.char) or {}).quick or 0 end
 
 -- ---------------------------------------------------------------- As w rekawie + Wymierzony (poz. 5)
@@ -44,7 +39,6 @@ local function aceAimed(id, nextTurn)
                     if not l then ctx:Skip(id, "As + Wymierzony", why) return done() end
                     d = l[1] nxt() end) end,
                 function(nxt)
-                    unroot(ctx)
                     ctx:CleanDummy(d) ctx:Apply(d, "AT_BANE_I", 4) ctx:PrepTricks()
                     ctx:ForceMiss(d, function(okMiss, info)
                         if not okMiss then
@@ -67,14 +61,12 @@ local function aceAimed(id, nextTurn)
                     if not marked then ctx:Skip(id .. ".REFUND", "zwrot Asa", "brak znacznika z kroku wczesniej") return nxt() end
                     local function hit()
                         local still = U.HasStatus(d, "AT_ACE_MARK")
-                        unroot(ctx)
                         ctx:PrepTricks() ctx:ForceHit()
                         a = ctx:Tricks()
                         local r0 = Ace.Stats().refunds or 0
                         ctx:Cast(sp, d, CAST_MS, function()
                             ctx:CheckTricks(id .. ".REFUND", "trafienie oznaczonego celu z moim debuffem: -2 +1 (As)", ctx:Tricks() == a - 1, a - 1,
                                 ctx:Tricks(), ("znacznik przed trafieniem: %s, zwroty Asa %d -> %d"):format(yn(still), r0, Ace.Stats().refunds or 0))
-                            unroot(ctx)
                             ctx:Unforce()
                             nxt()
                         end)
@@ -123,7 +115,7 @@ for _, name in ipairs((R.lists or {}).QUICK or {}) do
                     if not l then ctx:Skip(id, name, why) return done() end
                     local d = l[1]
                     local function go()
-                        ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit() unroot(ctx)
+                        ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
                         -- bez przelacznika (2026-12-10): najpierw zuzyta akcja (zwykly atak), potem rzut z doplata
                         ctx:SpendAction(d, function(how)
                             local _, max = U.GetResource(ctx.char)
@@ -143,7 +135,6 @@ for _, name in ipairs((R.lists or {}).QUICK or {}) do
                                 ctx:Poll(3000, function() return quickUses(ctx) >= u0 + 1 end, function()
                                     local u1 = quickUses(ctx)
                                     ctx:Check(id .. ".COUNTED", name .. ": licznik uzyc +1", u1 == u0 + 1, u0 + 1, u1)
-                                    unroot(ctx)
                                     ctx:Unforce()
                                     done()
                                 end)

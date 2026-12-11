@@ -21,7 +21,7 @@
 - **Seria** — strzela do celu, a trafienie może odbijać strzałę do kolejnych wrogów, maksymalnie do pięciu celów.
 - **Szybkie sztuczki** — przełącznik pozwalający używać wybranych zdolności bez wydawania akcji; zamiast tego płaci się rosnącą liczbę Tricków w danej turze.
 - **Ukłon** — raz na walkę przygotowuje następną zdolność, aby nie zużyła akcji ani Tricków. Nie obejmuje Prestiżu.
-- **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; najwyższa ranga ogranicza ruch zamiast unieruchamiać strzelca.
+- **Gwóźdź programu** — mocny strzał raz na turę, za Triki i część ruchu. Mistrzostwo trików zwiększa jego obrażenia; kosztuje 3 m bieżącego ruchu, ale nie unieruchamia ani nie spowalnia strzelca.
 - **Przetasowanie** — akcja dodatkowa odnawiająca Triki. Kolejne rangi wspierają testy ataku i zachowanie Rytmu.
 - **Przebicie** — strzała atakująca wrogów w linii; nieudany rzut obronny na Siłę może powalić cel.
 - **Prestiż** — raz na turę (zwrot Tricków za zabójstwo raz na rundę) teleportuje za plecy celu z co najmniej 3 różnymi efektami klasy (liczą się pięć rodzin obrażeń okresowych: Krwawienie, Zatrucie, Rozżarzenie, Korozja, Porażenie; Zguba i Okaleczenie się nie liczą) i wykonuje cios sztyletem. Rozlicza obrażenia za efekty, Atut i pozostałe tiki własnych efektów okresowych, a następnie usuwa efekty klasy z celu (Okaleczenie zostaje). Wymaga sztyletu w głównej ręce.

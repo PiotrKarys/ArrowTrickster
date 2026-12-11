@@ -1,5 +1,8 @@
 # Diagnoza: za mało ruchu (postać AT, poz. 20), 2026-12-11
 
+> **DECYZJA AUTORA (2026-12-11), nadrzędna:** „kara ruchu z Gwoździa nie ma zabierać maksymalnego; postać ma 9 m/9 m, po użyciu Gwoździa ma mieć 6 m/9 m”. Gwóźdź programu (I/II/III) kosztuje tylko 3 m bieżącego ruchu (`COST_AIMED_MOVEMENT`) i nie nakłada już `AT_AIMED_ROOTED` ani `AT_AIMED_SLOWED` (statusy zostały jako puste wpisy zgodności z save'ami, zdejmowane po wczytaniu w `Mechanics/AimedReset.lua`; klucz `AIMED_SLOW_PERCENT` usunięty). Warianty (b) i (b2) poniżej są nieaktualne (H1 przestaje mieć znaczenie: nie ma statusu ruchu w turze strzelca); wariant (a) pasywki +3 m pozostaje do decyzji.
+
+
 Autor (polecenie z 02:40): „5 m bazowego ruchu to za mało; jeśli to wina klasy, co najmniej 7 albo 9 m”. Do tego: po resecie Gwoździa zabrakło ruchu. Analiza: agent Opus (tylko odczyt), zapis i weryfikacja: główna sesja.
 
 ## Skąd postać ma ruch (vanilla)

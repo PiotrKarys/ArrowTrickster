@@ -632,7 +632,7 @@ local function traceStatus(kind, obj, status, causee)
 end
 -- Tylko wybrane statusy (audyt D3: bez handlerow na kazdy status gry): cios, gotowosc, obrazenia, zwrot, moje debuffy.
 do
-    local names = {[M.HIT] = true, [M.MARK] = true, [M.REFUND] = true, AT_AIMED_ROOTED = true, AT_IN_SHADOW = true, [M.NOAOO] = true}
+    local names = {[M.HIT] = true, [M.MARK] = true, [M.REFUND] = true, AT_IN_SHADOW = true, [M.NOAOO] = true}
     for _, st in ipairs(M.DMG) do names[st] = true end
     for st in pairs(M.MINE) do names[st] = true end
     Events.OnStatus("StatusApplied", names, function(obj, status, causee) traceStatus("status+", obj, status, causee) end)

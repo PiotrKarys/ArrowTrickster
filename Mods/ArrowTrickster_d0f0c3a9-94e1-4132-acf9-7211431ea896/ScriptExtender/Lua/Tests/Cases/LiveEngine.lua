@@ -1,8 +1,8 @@
 -- live/combo (flaky), 2026-12-11: zachowanie silnika, ktorego atrapa offline nie pokaze. Kazdy przypadek oprocz PASS/FAIL zapisuje
 -- surowe pomiary (ctx:Measure -> AT_TestReport.json "measurements" + linia "measure <id> {json}" w AT_ScriptLog.txt).
 -- Przypadki (L6.*):
---   L6.MOVE         ruch maks./biezacy na starcie tury bez Gwozdzia i po Gwozdziu I/II/III (hipoteza H1: AT_AIMED_SLOWED/ROOTED
---                   z TickType StartTurn zyja jeszcze przy odnowieniu ruchu; docs/plan/nocne_ruch_diagnoza.md); rasa, Obciazenie, boosty.
+--   L6.MOVE         ruch maks./biezacy po Gwozdziu I/II/III (decyzja autora 2026-12-11: tylko koszt 3 m biezacego ruchu, maks. bez zmian,
+--                   brak AT_AIMED_ROOTED/SLOWED) i pelny ruch na starcie nastepnej tury; rasa, Obciazenie, boosty (docs/plan/nocne_ruch_diagnoza.md).
 --   L6.BOW_ZERO     Uklon przy 0 Trikow (blad z gry 2026-12-11): warstwy kosztu, rzut skilla; wariant akcja dostepna / akcja zuzyta.
 --   L6.ENCORE       bis Wielkiego finalu: cel niegotowy (2 DoT + Zguba) = brak bisu; cel gotowy (3 rodziny DoT) = Prestiz w ten cel.
 --   L6.AIMED_KILL   Gwozdz zabija -> cooldown zdjety (tryb remove) + stan ruchu po resecie i po drugim rzucie.
@@ -63,10 +63,6 @@ local function famOn(d, id)
     return nil
 end
 
-local function unroot(ctx)
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
-end
 local function savePos(g) local x, y, z = U.Position(g) return {x, y, z} end
 local function restorePos(g, p)
     if p and p[1] then U.Osi("TeleportToPosition", g, p[1], p[2], p[3], "", 0, 0, 0, 0, 1) end   -- jak Live.lua restorePos
@@ -108,7 +104,7 @@ Events.On("TurnStarted", function(char)
     Events.After(300, function() c.at300 = O.Movement(char, false) end)
     Events.After(1000, function() c.at1000 = O.Movement(char, true) end)
 end)
-Events.OnStatus("StatusRemoved", {"AT_AIMED_SLOWED", "AT_AIMED_ROOTED"}, function(obj, status)
+Events.OnStatus("StatusRemoved", {"AT_MAIMED"}, function(obj, status)
     local c = capture[U.Guid(obj) or ""]
     if c == nil then return end
     local mv = O.Movement(obj, false)
@@ -131,7 +127,7 @@ T.Hook("cleanup", function(char, phase)
 end)
 
 -- ================================================================ L6.MOVE
-T.Add("live", {id = "L6.MOVE", name = "Ruch: start tury bez Gwozdzia i po Gwozdziu I/II/III (H1), rasa, Obciazenie, boosty", layer = "L6",
+T.Add("live", {id = "L6.MOVE", name = "Ruch: Gwozdz I/II/III kosztuje 3 m biezacego (maks. bez zmian), pelny ruch w nastepnej turze", layer = "L6",
     needsAT = true, timeout = 480000,
     run = function(ctx, done)
         local d, base
@@ -153,7 +149,6 @@ T.Add("live", {id = "L6.MOVE", name = "Ruch: start tury bez Gwozdzia i po Gwozdz
                 if not l then ctx:Skip("L6.MOVE", "ruch", why) return done() end
                 d = l[1] nxt() end) end,
             function(nxt)
-                unroot(ctx)
                 ctx:Measure("L6.MOVE", {label = "teraz (przed testem)", move = O.Movement(ctx.char, true)})
                 nextTurnMeasure("start tury bez Gwozdzia", function(m, why)
                     if not m then ctx:Skip("L6.MOVE.BASE", "start tury bez Gwozdzia", why) return done() end
@@ -171,35 +166,42 @@ T.Add("live", {id = "L6.MOVE", name = "Ruch: start tury bez Gwozdzia i po Gwozdz
             steps[#steps + 1] = function(nxt)
                 local id = "L6.MOVE." .. rank
                 if ctx.classLevel < T.Lvl(rank) then ctx:Skip(id, rank, "wymaga poz. " .. T.Lvl(rank)) return nxt() end
-                local selfSt = rank == "AT_Aimed_III" and "AT_AIMED_SLOWED" or "AT_AIMED_ROOTED"
-                unroot(ctx) ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
+                ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
                 local before = O.Movement(ctx.char, false)
                 ctx:RawCast(rank, d, CAST_MS, function(ok, why)
                     ctx:Unforce()
                     if not ok then ctx:Skip(id, rank, why) return nxt() end
                     local after = O.Movement(ctx.char, true)
                     ctx:Measure("L6.MOVE", {label = rank .. ": przed i po rzucie (UseSpell nie pobiera ruchu? VERIFY)", before = before, after = after,
-                        selfStatuses = selected(ctx.char, {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"})})
-                    if not U.HasStatus(ctx.char, selfSt) then
-                        ctx:Skip(id, rank, "brak " .. selfSt .. " po rzucie (postac nie ma rangi albo UseSpell nie rzucil)")
-                        return nxt()
+                        legacyStatuses = selected(ctx.char, {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"})})
+                    local legacy = selected(ctx.char, {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"})
+                    ctx:Check(id .. ".NO_STATUS", rank .. ": brak statusow ruchu na strzelcu (decyzja 2026-12-11)", #legacy == 0, "brak",
+                        #legacy == 0 and "brak" or table.concat(legacy, ","))
+                    ctx:Check(id .. ".MAX", rank .. ": ruch maks. bez zmian po rzucie", num(after.max) ~= nil and num(after.max) == num(before.max),
+                        s(before.max), s(after.max))
+                    local cost = R.balance.COST_AIMED_MOVEMENT
+                    if num(after.cur) ~= nil and num(before.cur) ~= nil and num(after.cur) == num(before.cur) then
+                        ctx:Skip(id .. ".CUR", rank .. ": ruch biezacy = przed - " .. s(cost) .. " m",
+                            "Osi.UseSpell omija koszt ruchu (biezacy bez zmian); sprawdz recznie w grze (checklista)")
+                    else
+                        ctx:Check(id .. ".CUR", rank .. (": ruch biezacy = przed - %s m"):format(s(cost)),
+                            num(after.cur) ~= nil and num(before.cur) ~= nil and math.abs(num(after.cur) - (num(before.cur) - cost)) < 0.05,
+                            s((num(before.cur) or 0) - cost), s(after.cur))
                     end
                     nextTurnMeasure(rank .. ": start nastepnej tury", function(m, why2)
-                        if not m then ctx:Skip(id, rank, why2) unroot(ctx) return nxt() end
+                        if not m then ctx:Skip(id, rank, why2) return nxt() end
                         local b, a = base.at1000 or {}, m.at1000 or {}
                         local still = (m.atStart or {}).statuses or {}
-                        ctx:Check(id .. ".H1", ("H1 %s: ruch na starcie nastepnej tury = ruch bez Gwozdzia"):format(rank),
+                        ctx:Check(id .. ".NEXT", ("%s: ruch na starcie nastepnej tury = ruch bez Gwozdzia (pelny)"):format(rank),
                             num(a.cur) ~= nil and num(a.cur) == num(b.cur) and num(a.max) == num(b.max),
                             ("biezacy %s / maks. %s"):format(s(b.cur), s(b.max)), ("biezacy %s / maks. %s"):format(s(a.cur), s(a.max)),
-                            ("przy TurnStarted statusy ruchu: %s; zdjecia statusow: %d (FAIL = H1 potwierdzona)"):format(
-                                s(next(still) and table.concat(U.SortedKeys(still), ",") or "brak"), #(m.removedDuringTurnStart or {})))
-                        unroot(ctx)
+                            ("przy TurnStarted statusy ruchu: %s"):format(s(next(still) and table.concat(U.SortedKeys(still), ",") or "brak")))
                         nxt()
                     end)
                 end)
             end
         end
-        T.Seq(ctx, steps, function() disarm(ctx) unroot(ctx) ctx:Unforce() done() end)
+        T.Seq(ctx, steps, function() disarm(ctx) ctx:Unforce() done() end)
     end})
 
 -- ================================================================ L6.BOW_ZERO
@@ -361,11 +363,11 @@ T.Add("live", {id = "L6.AIMED_KILL", name = "Gwozdz zabija: cooldown zdjety (rem
         ctx:Dummies(3, function(l, why)
             if not l then ctx:Skip("L6.AIMED_KILL", "Gwozdz", why) return done() end
             local victim, second = l[2], l[3]
-            unroot(ctx) ctx:CleanDummy(victim) ctx:CleanDummy(second) ctx:PrepTricks() ctx:ForceHit()
+            ctx:CleanDummy(victim) ctx:CleanDummy(second) ctx:PrepTricks() ctx:ForceHit()
             U.Osi("SetHitpoints", victim, 1)
             local mv0, st0, k0 = O.Movement(ctx.char, true), AR.Stats(), (TC.Stats() or {}).kills or 0
             ctx:RawCast(sp, victim, CAST_MS, function(ok, why2)
-                if not ok then ctx:Skip("L6.AIMED_KILL", "rzut", why2) ctx:Unforce() unroot(ctx) return done() end
+                if not ok then ctx:Skip("L6.AIMED_KILL", "rzut", why2) ctx:Unforce() return done() end
                 ctx:Wait(1000, function()
                     local st1 = AR.Stats()
                     local dead = ((TC.Stats() or {}).kills or 0) > k0 or (U.HP(victim) or 1) <= 0
@@ -387,14 +389,13 @@ T.Add("live", {id = "L6.AIMED_KILL", name = "Gwozdz zabija: cooldown zdjety (rem
                         end
                         ctx:Check("L6.AIMED_KILL.MOVE_LEFT", ("ruch po resecie >= koszt Gwozdzia (%s m)"):format(s(R.balance.COST_AIMED_MOVEMENT)),
                             (num(mv1.cur) or 0) >= R.balance.COST_AIMED_MOVEMENT, ">= " .. R.balance.COST_AIMED_MOVEMENT, s(mv1.cur),
-                            "UseSpell moze nie pobrac ruchu: w grze ruch po pierwszym Gwozdziu jest mniejszy o koszt; statusy " ..
-                            table.concat(selected(ctx.char, {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"}), ","))
+                            "UseSpell moze nie pobrac ruchu: w grze ruch po pierwszym Gwozdziu jest mniejszy o koszt (maks. bez zmian)")
                         dropDummy(ctx, victim)
                     end
                     ctx:RawCast(sp, second, CAST_MS, function()
                         ctx:Measure("L6.AIMED_KILL", {label = "drugi Gwozdz w tej turze", move = O.Movement(ctx.char, true),
                             cooldown = (function() local a, b = U.SpellCooldown(ctx.char, sp) return a and (a .. " " .. s(b)) or "brak wpisu" end)()})
-                        ctx:Unforce() unroot(ctx)
+                        ctx:Unforce()
                         done()
                     end)
                 end)
@@ -553,9 +554,9 @@ T.Add("live", {id = "L6.MAIM", name = "Okaleczenie z Gwozdzia: status, tury z ku
             if not l then ctx:Skip("L6.MAIM", "Okaleczenie", why) return done() end
             local d = l[1]
             local function shot(cb)
-                unroot(ctx) ctx:PrepTricks() ctx:ForceHit()
+                ctx:PrepTricks() ctx:ForceHit()
                 ctx:RawCast(sp, d, CAST_MS, function(ok, why2)
-                    ctx:Unforce() unroot(ctx)
+                    ctx:Unforce()
                     ctx:Wait(800, function() cb(ok, why2, U.HasStatus(d, "AT_MAIMED"), DR.StatusTurns(d, "AT_MAIMED")) end)
                 end)
             end

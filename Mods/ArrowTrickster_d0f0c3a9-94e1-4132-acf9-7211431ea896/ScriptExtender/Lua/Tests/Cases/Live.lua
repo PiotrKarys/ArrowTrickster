@@ -344,32 +344,25 @@ T.Add("live", {id = "L3.CURTAIN", name = "Kurtyna: PW = CURTAIN_ACTIVE_PER_LEVEL
         done()
     end})
 
--- ---------------------------------------------------------------- Wymierzony strzal (poz. 5): koszt 2, Pewny cel, raz na ture
-T.Add("live", {id = "L2.AIMED", name = "Wymierzony: koszt 2, Pewny cel (ranga III: Odmierzony krok)", layer = "L2", needsAT = true,
+-- ---------------------------------------------------------------- Wymierzony strzal (poz. 5): koszt 2, bez statusow ruchu, raz na ture
+T.Add("live", {id = "L2.AIMED", name = "Wymierzony: koszt 2, bez statusow ruchu na strzelcu", layer = "L2", needsAT = true,
     minLevel = T.Lvl("AT_Aimed"), timeout = 30000,
     run = function(ctx, done)
         local sp = best(ctx.char, {"AT_Aimed_III", "AT_Aimed_II", "AT_Aimed"})
-        local selfSt = sp == "AT_Aimed_III" and "AT_AIMED_SLOWED" or "AT_AIMED_ROOTED"
         ctx:Dummies(1, function(l, why)
             if not l then ctx:Skip("L2.AIMED", "Wymierzony", why) return done() end
             local d = l[1]
             ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
-            U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED") U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
             local a, sn = ctx:Tricks(), snap()
             ctx:Cast(sp, d, CAST_MS, function(_, _, fired)
                 fired = T.Fired(fired, sp)
-                local self1 = U.HasStatus(ctx.char, selfSt)
-                ctx:Check("L2.AIMED.CASTABLE", "rzucalny (" .. sp .. ")", #fired > 0 or self1, "rzut", ("zdarzenia %d, %s %s"):format(#fired, selfSt, yn(self1)))
+                local legacy = U.HasStatus(ctx.char, "AT_AIMED_ROOTED") or U.HasStatus(ctx.char, "AT_AIMED_SLOWED")
+                ctx:Check("L2.AIMED.CASTABLE", "rzucalny (" .. sp .. ")", #fired > 0 or ctx:Tricks() == a - 2, "rzut", ("zdarzenia %d, Tricki %s"):format(#fired, s(ctx:Tricks())))
                 ctx:CheckCost("L2.AIMED.COST", "koszt 2", ctx:Tricks() == a - 2, a - 2, ctx:Tricks())
                 balance(ctx, "L2.AIMED.NO_REFUND", "bilans -2 (czysty cel)", a - 2, sn)
-                ctx:Check("L2.AIMED.SELF", selfSt .. " na sobie (" .. sp .. ")", self1, "jest", yn(self1))
-                if sp == "AT_Aimed_III" then
-                    local rooted = U.HasStatus(ctx.char, "AT_AIMED_ROOTED")
-                    ctx:Check("L2.AIMED.III_NOT_ROOTED", "ranga III bez unieruchomienia", not rooted, "brak", yn(rooted))
-                end
+                ctx:Check("L2.AIMED.NO_SELF_STATUS", "bez statusow ruchu na sobie (" .. sp .. "; decyzja 2026-12-11)", not legacy, "brak", yn(legacy))
                 ctx:Skip("L2.AIMED.ONCE_PER_TURN", "drugi raz w turze zablokowany",
                     "Osi.UseSpell omija Cooldown; dane: S.COOLDOWN.*; prawdziwa sciezka: !at_watch (cooldown OK / ZLA BLOKADA)")
-                U.Osi("RemoveStatus", ctx.char, selfSt)
                 ctx:Unforce()
                 done()
             end)

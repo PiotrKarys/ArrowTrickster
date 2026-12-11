@@ -104,8 +104,6 @@ for _, f in ipairs(R.debuffFamilies or {}) do FAM[f.id] = (f.poziomy or {})[1] e
 -- Szybkie sztuczki bez przelacznika (2026-12-10): nieaktywne przy akcji 1; prog odswiezany po ustawieniu akcji (QT.Refresh).
 local function prep(ctx)
     U.Osi("RemoveStatus", ctx.char, W.BOW)
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
     local _, max = U.GetResource(ctx.char)
     if max then U.SetResource(ctx.char, max) end
     U.SetResource(ctx.char, 1, C.VANILLA_RESOURCES.ActionPoint)
@@ -212,8 +210,6 @@ local function runOne(ctx, p, d, cb)
                     local nE, firstE = M.CountErrors(Log.Since(mark))
                     ctx:Check(id .. ".LUA", p.spell .. ": bez bledow [AT] w logu", nE == 0, 0, nE, firstE)
                     ctx:Unforce()
-                    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
-                    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
                     if pos then restorePos(ctx, pos) end
                     ctx:Wait(pos and 1200 or 600, cb)
                 end)

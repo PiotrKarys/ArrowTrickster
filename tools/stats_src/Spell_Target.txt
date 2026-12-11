@@ -110,7 +110,7 @@ data "SpellFlags" "HasHighGroundRangeExtension;IsHarmful;IsLinkedSpellContainer"
 // ============================================================
 // Krok w mroku / Migniecie (poz. 2, AddSpells; jeden spell bez rang od 2026-12-04). Wzorzec: BG3Reference DA Spell_Target.txt:57 Target_DRC_ShadowStep; ruch Misty Step.
 // 1. uzycie w turze: akcja dodatkowa; kazde nastepne: 2 Tricki bez akcji dodatkowej (w cieniu 1), bez limitu (PRZEBUDOWA_BEZ_RANG.md zad. 4, wariant b).
-// Po 1. uzyciu Mechanics/UmbralStep.lua naklada AT_STEP_USED_1 (wariant kosztu w Status_BOOST). Blokada: tylko AT_AIMED_ROOTED.
+// Po 1. uzyciu Mechanics/UmbralStep.lua naklada AT_STEP_USED_1 (wariant kosztu w Status_BOOST). Bez blokady (od 2026-12-11 Gwozdz nie unieruchamia strzelca).
 // ============================================================
 
 // Oprawa 1:1 ze starej klasy (ArrowTrickster_old; decyzja autora 2026-12-05: wariant A obszaru 6 dawal 6 s opoznienia).
@@ -118,7 +118,6 @@ new entry "AT_UmbralStep"
 type "SpellData"
 data "SpellType" "Target"
 data "TargetRadius" "{{VAL:UMBRAL_STEP_RANGE}}"
-data "RequirementConditions" "not HasStatus('AT_AIMED_ROOTED',context.Source)"
 data "DisplayName" "he86165d8gcdf9g468fgacfcgaa2856a2e02f;3"
 data "Description" "hbee4b46cgd001g47e9g9066g7f3183402bf6;4"
 data "DescriptionParams" "Distance({{VAL:UMBRAL_STEP_RANGE}})"
@@ -185,7 +184,7 @@ data "SpellType" "Target"
 data "Cooldown" "OncePerTurn"
 data "TargetRadius" "{{VAL:DETONATOR_RANGE}}"
 data "TargetConditions" "Character() and not Self() and not Dead() and HasStatus('AT_DETONABLE')"
-data "RequirementConditions" "not HasStatus('AT_AIMED_ROOTED',context.Source) and IsWeaponOfProficiencyGroup('Daggers', GetItemInEquipmentSlot(EquipmentSlot.MeleeMainHand))"
+data "RequirementConditions" "IsWeaponOfProficiencyGroup('Daggers', GetItemInEquipmentSlot(EquipmentSlot.MeleeMainHand))"
 data "RequirementEvents" "OnEquip;OnUnequip"
 data "Icon" "AT_Icon_Detonator"
 data "DisplayName" "h47bf9aebg2cd1g4f42ga089g839c6f95f379;3"

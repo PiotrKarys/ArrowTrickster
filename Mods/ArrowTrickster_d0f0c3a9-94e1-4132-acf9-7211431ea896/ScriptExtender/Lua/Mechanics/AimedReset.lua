@@ -160,7 +160,23 @@ TC.Subscribe("SkillDone", function(char, spell)
     settle(char, g, "po rzucie")
 end)
 
-Events.On("LevelGameplayStarted", function() pending = {} end)
+-- Zgodnosc ze starymi save'ami (decyzja autora 2026-12-11: Gwozdz kosztuje tylko 3 m biezacego ruchu, bez unieruchomienia i spowolnienia).
+-- AT_AIMED_ROOTED / AT_AIMED_SLOWED zostaly w statach jako puste wpisy (tools/stats_src/Status_BOOST.txt), bo save z nimi na postaci
+-- wysypywal gre przy wczytaniu; tu je zdejmujemy (wzor: QuickTricks.LEGACY_STATUS).
+M.LEGACY_STATUSES = {"AT_AIMED_ROOTED", "AT_AIMED_SLOWED"}
+Events.On("LevelGameplayStarted", function()
+    pending = {}
+    for _, p in ipairs(U.PartyMembers()) do
+        if TC.IsAT(p) then
+            for _, st in ipairs(M.LEGACY_STATUSES) do
+                if U.HasStatus(U.Guid(p), st) then
+                    U.Osi("RemoveStatus", p, st)
+                    Log.Info("aimed: zdjety stary status", st, "(save sprzed 2026-12-11)")
+                end
+            end
+        end
+    end
+end)
 
 -- ---------------------------------------------------------------- konsola: !at_aimed [remove|zero] (domyslnie remove)
 Events.Command("at_aimed", function(arg)

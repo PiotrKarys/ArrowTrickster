@@ -24,7 +24,7 @@ Agent:
 - [ ] W raporcie: FAIL z liniami logu, SKIP z powodem (część to punkty ręczne niżej), sekcja „Surowe pomiary” (ruch na starcie tury z Gwoździem i bez, warstwy kosztu przy Ukłonie, bis, Porażenie, Teleport), porównanie z poprzednim przebiegiem.
 
 Przypadki `L6.*` (`Tests/Cases/LiveEngine.lua`) i co zostaje ręczne:
-- `L6.MOVE` ruch na starcie tury bez Gwoździa i po Gwoździu I/II/III (hipoteza H1, `docs/plan/nocne_ruch_diagnoza.md`): FAIL `L6.MOVE.AT_Aimed*.H1` = status ruchu żyje jeszcze przy odnowieniu ruchu. `Osi.UseSpell` może nie pobierać ruchu: **ręcznie** sprawdź ruch po zwykłym Gwoździu z paska.
+- `L6.MOVE` ruch po Gwoździu I/II/III (decyzja autora 2026-12-11, `docs/plan/nocne_ruch_diagnoza.md`): `.NO_STATUS` brak AT_AIMED_ROOTED/SLOWED, `.MAX` maksimum bez zmian, `.CUR` bieżący = przed − 3 m, `.NEXT` pełny ruch na starcie następnej tury. `Osi.UseSpell` może nie pobierać ruchu (`.CUR` = SKIP): **ręcznie** sprawdź ruch po zwykłym Gwoździu z paska (9 m/9 m -> 6 m/9 m).
 - `L6.BOW_ZERO` Ukłon przy 0 Trików (akcja dostępna / zużyta): warstwy kosztu i rzut przez silnik. **Ręcznie:** czy skill jest aktywny na pasku po Ukłonie przy 0 Trików (UseSpell omija koszt i warunki, stanu przycisku nie widać z serwera).
 - `L6.ENCORE` bis Wielkiego finału: cel niegotowy (2 DoT + Zguba) bez bisu, gotowy (3 DoT) z darmowym Prestiżem.
 - `L6.AIMED_KILL` zabójstwo Gwoździem: cooldown zdjęty (tryb remove), ruch po resecie i po drugim rzucie. N/A = UseSpell nie zapisał cooldownu: **ręcznie** drugi Gwóźdź w turze po zabójstwie.
@@ -64,12 +64,12 @@ Po **każdym** awansie: `!at_sync` (suchy przebieg, ma być czysty) i zapis; pot
 - [ ] Poz. 5: Mistrzostwo trików I, w oknie awansu dwie akcje obok siebie: Gwóźdź programu i Przetasowanie. Pula 2 × `TRICKS_PER_LEVEL` (3) + premia.
 - [ ] Seria (poz. 4, `AT_Split`): odbicia do 5 celów w promieniu `SPLIT_HOP_RADIUS` (9) m, dopłaty `SPLIT_HOP_COSTS` (0/1/2/2/0), przeniesienie efektu z 1. celu przy k20 ≥ `K20_SPLIT_CARRY_DC` (10) (jeden rzut, bez ułatwienia), napis rzutu nad celem skoku; log `split#2`. `!at_split`, `!at_droll`
 - [ ] Seria a martwy cel (P4, 2026-12-10): skok pomija trupa (`not Dead()`); cel zabity w trakcie łańcucha nie dostaje obrażeń ani Atutu. `!at_split`
-- [ ] Gwóźdź programu (I): `COST_AIMED` (2) Tricki + `COST_AIMED_MOVEMENT` (3) m ruchu, kara `AIMED_I_ATTACK_PENALTY` (-1), unieruchomienie; tooltip: zakres obrażeń + wzór.
+- [ ] Gwóźdź programu (I): `COST_AIMED` (2) Tricki + `COST_AIMED_MOVEMENT` (3) m ruchu, kara `AIMED_I_ATTACK_PENALTY` (-1); ruch bieżący po rzucie = przed − 3 m, maksimum bez zmian (np. 9 m/9 m -> 6 m/9 m), brak statusów ruchu na postaci, następna tura od pełnego ruchu; tooltip: zakres obrażeń + wzór.
 - [ ] Przetasowanie (I): akcja dodatkowa, odzyskanie Tricków.
 - Otwarte uwagi: V5 (`L2.VOLLEY.MOC`), V6 (`C.QUICK_X.*.COUNTED`).
 
 ### Poziom 7
-- [ ] Gwóźdź programu, zabójstwo (domyślnie tryb `remove`, decyzja 2026-12-11): po zabójstwie skill znów dostępny w tej samej turze; log „cooldown zdjety (..., tryb remove)”. Uwaga: ranga III nakłada AT_AIMED_SLOWED (-50% ruchu) i skill kosztuje 3 m ruchu, więc ponowny rzut może być niemożliwy z braku ruchu (patrz raport, punkt 3).
+- [ ] Gwóźdź programu, zabójstwo (domyślnie tryb `remove`, decyzja 2026-12-11): po zabójstwie skill znów dostępny w tej samej turze; log „cooldown zdjety (..., tryb remove)”. Uwaga: skill kosztuje 3 m bieżącego ruchu (nie zabiera maksimum), więc ponowny rzut wymaga co najmniej 3 m ruchu.
 - [ ] Mistrzostwo trików II: Gwóźdź programu i Przetasowanie w randze II, ranga I znika z paska, nazwa bez cyfr.
 - [ ] Zgaszone światło: widzenie w ciemności, znacznik cienia; w osłonie zdolności o `SHADOW_DISCOUNT` (1) Trik tańsze, kolejne Mignięcie za 1 (`AT_IN_SHADOW`). `!at_shadow`
 

@@ -71,21 +71,17 @@ T.Add("live", {id = "L3.AIMED_RESET", name = "Gwozdz programu: zabojstwo zdejmuj
             ctx:Skip("L3.AIMED_RESET", "Gwozdz", "postac nie ma haka " .. AR.PASSIVE .. " (progresja poz. 5; !at_sync)")
             return done()
         end
-        local function unroot()
-            U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
-            U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
-        end
         ctx:Dummies(2, function(l, why)
             if not l then ctx:Skip("L3.AIMED_RESET", "Gwozdz", why) return done() end
             local d = l[2]
             ctx:FreshTurnFor(sp, function(ok, why2)
                 if not ok then ctx:Skip("L3.AIMED_RESET", "swieza tura", why2) return done() end
-                ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit() unroot()
+                ctx:CleanDummy(d) ctx:PrepTricks() ctx:ForceHit()
                 U.Osi("SetHitpoints", d, 1)
                 local st0 = AR.Stats()
                 local k0 = (TC.Stats() or {}).kills or 0
                 ctx:RawCast(sp, d, CAST_MS, function(okc, whyc)
-                    if not okc then ctx:Skip("L3.AIMED_RESET", "rzut", whyc) unroot() ctx:Unforce() return done() end
+                    if not okc then ctx:Skip("L3.AIMED_RESET", "rzut", whyc) ctx:Unforce() return done() end
                     local st1 = AR.Stats()
                     local dead = ((TC.Stats() or {}).kills or 0) > k0 or (U.HP(d) or 1) <= 0
                     if not dead then
@@ -103,7 +99,6 @@ T.Add("live", {id = "L3.AIMED_RESET", name = "Gwozdz programu: zabojstwo zdejmuj
                                 s((AR.Last() or {}).err))
                         end
                     end
-                    unroot()
                     ctx:Unforce()
                     done()
                 end)

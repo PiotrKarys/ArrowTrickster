@@ -125,3 +125,10 @@ Pełny dziennik 2026-11-25 … 2026-12-06 (bez zmian): `docs/archiwum/decyzje_i_
 - **Gwóźdź programu po zabójstwie:** domyślny tryb resetu to `remove` (`!at_aimed remove` zadziałało w grze, tryb zero nie). Po resecie postaci zabrakło ruchu, do zbadania.
 - **Ruch postaci:** 5 m bazowego ruchu to za mało. Jeśli to wina klasy, ma być co najmniej 7 albo 9 m. Wybór wartości: rekomendacja na gałęzi `nocne/rekomendacje`.
 - **Zgodność starych save'ów:** puste, ukryte wpisy `AT_Curtain` (pasywka) i `AT_QUICK_ON` (status), zdejmowane przez Lua po wczytaniu. Save z tymi wpisami wysypywał grę przy wczytaniu (pętla CrashDump).
+
+## 2026-12-11 (rano): Gwóźdź programu, tylko koszt ruchu
+- **Decyzja autora:** „kara ruchu z Gwoździa nie ma zabierać maksymalnego; postać ma 9 m/9 m, po użyciu Gwoździa ma mieć 6 m/9 m”.
+- Gwóźdź programu (wszystkie rangi) kosztuje 3 m bieżącego ruchu (`COST_AIMED_MOVEMENT`).
+- Nie nakłada już unieruchomienia (`AT_AIMED_ROOTED`) ani spowolnienia (`AT_AIMED_SLOWED`). Oba wpisy zostają jako puste wpisy zgodności starych save'ów.
+- Skutek uboczny: Krok w cień nie jest już blokowany po Gwoździu.
+- Rekomendacje nocne R1 (kara do końca tury) i R2 w części „zdejmuje karę ruchu” są przez to nieaktualne. Otwarte zostaje tylko: czy reset po zabójstwie ma zwracać 3 m ruchu.

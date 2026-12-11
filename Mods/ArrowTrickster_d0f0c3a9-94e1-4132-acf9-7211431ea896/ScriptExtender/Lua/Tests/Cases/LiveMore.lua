@@ -79,11 +79,6 @@ local function dropDummy(ctx, d)
     if not U.Osi("RequestDeleteTemporary", d) then U.Osi("RequestDelete", d) end
 end
 
-local function unroot(ctx)
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_ROOTED")
-    U.Osi("RemoveStatus", ctx.char, "AT_AIMED_SLOWED")
-end
-
 -- Stan licznika tury do zera (Show, Szybkie, drabinka, Wielki final); zostaje inTurn. Changed -> mechaniki zdejmuja statusy.
 local function resetTC(ctx)
     TC.Modify(ctx.char, "test LiveMore", function(st) return TC.ResetTurnFields(st) end)
@@ -346,7 +341,7 @@ local function showTest(id, name, minLevel, need)
             ctx:Dummies(1, function(l, why)
                 if not l then ctx:Skip(id, name, why) return done() end
                 local d = l[1]
-                ctx:CleanDummy(d) ctx:ForceHit() ctx:PrepTricks() unroot(ctx)
+                ctx:CleanDummy(d) ctx:ForceHit() ctx:PrepTricks()
                 resetTC(ctx)
                 if not inTurn(ctx) then
                     ctx:Skip(id, name, "licznik tury nie widzi tury postaci (inTurn = false)")
@@ -359,7 +354,7 @@ local function showTest(id, name, minLevel, need)
                         local sk = list[i]
                         ctx:PrepTricks()
                         ctx:RawCast(sk.spell, d, 1500, function(ok, why2)
-                            if not ok then ctx:Skip(id .. "." .. i, sk.spell, why2) unroot(ctx) return nxt() end
+                            if not ok then ctx:Skip(id .. "." .. i, sk.spell, why2) return nxt() end
                             local lv = SM.LEVELS[math.min(i, #SM.LEVELS)]
                             local n = tc(ctx).show
                             ctx:Check(id .. ".SHOW_" .. i, ("%d. rozny skill (%s): licznik Show %d, %s"):format(i, sk.group, i, lv),
@@ -377,7 +372,7 @@ local function showTest(id, name, minLevel, need)
                                 ctx:Check(id .. ".GRAND_" .. i, i >= 5 and "5. skill: " .. SM.GRAND or "do 4. skilla: bez " .. SM.GRAND, grand == (i >= 5),
                                     i >= 5 and "jest" or "brak", yn(grand))
                             end
-                            ctx:Wait(sk.ms - 1500, function() unroot(ctx) nxt() end)
+                            ctx:Wait(sk.ms - 1500, function() nxt() end)
                         end)
                     end
                 end
@@ -406,7 +401,7 @@ local function showTest(id, name, minLevel, need)
                     end)
                 end
                 T.Seq(ctx, steps, function()
-                    unroot(ctx) ctx:Unforce() resetTC(ctx)
+                    ctx:Unforce() resetTC(ctx)
                     done()
                 end)
             end)
