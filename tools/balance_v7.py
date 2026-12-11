@@ -3,7 +3,8 @@ Uzycie (z katalogu projektu):
   python -P tools/balance_v7.py                      poz. 1-20 x 3 warianty (1 cel, 3 cele, boss), tabela na ekran
   python -P tools/balance_v7.py --levels 5,9 --n 60  wybrane poziomy, mniej walk w ocenie koncowej
   python -P tools/balance_v7.py --md                 zapis docs/BALANS_v7.md (naglowek: zalozenia, jak wygenerowano)
-Opcje: --n walk w ocenie koncowej (100), --k ziaren na kandydata w przeszukiwaniu (3), --restarts niezaleznych przeszukan (2),
+Opcje: --start-tricks N (pula Trikow na starcie walki, domyslnie pelna; reszta modelu bez zmian), --out sciezka (z --md: plik raportu
+zamiast docs/BALANS_v7.md; wzgledem katalogu projektu), --n walk w ocenie koncowej (100), --k ziaren na kandydata w przeszukiwaniu (3), --restarts niezaleznych przeszukan (2),
 --nval walk walidacji wyboru planu (60), --seed (1), --jobs (liczba procesow), --variants 1,3,boss.
 
 Silnik: tools/offline/balans_v7.lua na tools/offline/scen.lua (jeden proces = jeden poziom + wariant + wybor poziomu; procesy rownolegle).
@@ -49,12 +50,13 @@ def lua_str(s):
 def run_job(level, variant, name, passives, opts):
     os.makedirs(OUT, exist_ok=True)
     tag = re.sub(r"[^A-Za-z0-9]", "", name)
-    xt = re.sub(r"[^A-Za-z0-9]", "", opts.get("extra", ""))
+    extra = opts.get("extra", "") + (", start_tricks=%d" % opts["start_tricks"] if opts.get("start_tricks") else "")
+    xt = re.sub(r"[^A-Za-z0-9]", "", extra)
     path = os.path.join(OUT, "v7_L%d_%s_%s_%d%s.lua" % (level, variant, tag, opts["seed"], ("_" + xt) if xt else ""))
     code = ("V7 = {variant=%s, combo={name=%s, passives={%s}}, n=%d, k=%d, steps1=%d, steps2=%d, seed=%d, restarts=%d, nval=%d%s}\n"
             'dofile("tools/offline/balans_v7.lua")\n') % (
         lua_str(variant), lua_str(name), ",".join(lua_str(p) for p in passives), opts["n"], opts["k"], opts["steps1"],
-        opts["steps2"], opts["seed"], opts["restarts"], opts["nval"], opts.get("extra", ""))
+        opts["steps2"], opts["seed"], opts["restarts"], opts["nval"], extra)
     with open(path, "w", encoding="utf-8") as f:
         f.write(code)
     p = subprocess.run([sys.executable, "-P", os.path.join(HERE, "offline", "run_tests.py"), "--level", str(level), "--exec", path],
@@ -65,7 +67,8 @@ def run_job(level, variant, name, passives, opts):
         if line.startswith("V7RES|"):
             f = line.split("|")
             row = {"level": int(f[1]), "variant": f[2], "combo": f[3], "mean": float(f[4]), "first": float(f[5]),
-                   "per": [float(x) for x in f[6:10]], "plan": f[10], "evals": int(f[11]), "search_s": float(f[12])}
+                   "per": [float(x) for x in f[6:10]], "plan": f[10], "evals": int(f[11]), "search_s": float(f[12]),
+                   "prestige": float(f[13]) if len(f) > 13 else None}
         elif line.startswith("V7WARN|") or "Traceback" in line or "FAIL atrapy" in line or "LOG E" in line:
             warns.append(line)
     if row is None:
@@ -81,7 +84,7 @@ def base_values(level, variant):
 
 def parse_args(argv):
     a = {"levels": list(range(1, 21)), "n": 100, "k": 3, "restarts": 2, "nval": 60, "seed": 1, "steps1": 5, "steps2": 2,
-         "jobs": min(os.cpu_count() or 4, 16), "md": False, "variants": ["1", "3", "boss"]}
+         "jobs": min(os.cpu_count() or 4, 16), "md": False, "start_tricks": None, "out": None, "variants": ["1", "3", "boss"]}
     i = 0
     while i < len(argv):
         x = argv[i]
@@ -89,6 +92,10 @@ def parse_args(argv):
             a["md"] = True; i += 1
         elif x == "--render":
             a["render"] = True; i += 1   # tylko odtworz tabele/raport z ostatniego przebiegu (tmp/offline_out/v7_last.json), bez liczenia
+        elif x == "--start-tricks":
+            a["start_tricks"] = int(argv[i + 1]); i += 2
+        elif x == "--out":
+            a["out"] = argv[i + 1]; i += 2
         elif x == "--levels":
             a["levels"] = [int(v) for v in argv[i + 1].split(",")]; i += 2
         elif x == "--variants":
@@ -167,10 +174,11 @@ def combos_section(a, res):
 
 
 def write_md(a, res, elapsed):
-    path = os.path.join(ROOT, "docs", "BALANS_v7.md")
+    path = os.path.join(ROOT, a["out"]) if a.get("out") else os.path.join(ROOT, "docs", "BALANS_v7.md")
     today = datetime.date.today().isoformat()
     cmd = "python -P tools/balance_v7.py --md" + ("" if a["levels"] == list(range(1, 21)) else " --levels " + ",".join(str(x) for x in a["levels"])) + \
-        " --n %d --k %d --restarts %d --nval %d --seed %d" % (a["n"], a["k"], a["restarts"], a["nval"], a["seed"])
+        " --n %d --k %d --restarts %d --nval %d --seed %d" % (a["n"], a["k"], a["restarts"], a["nval"], a["seed"]) + \
+        ((" --start-tricks %d" % a["start_tricks"]) if a.get("start_tricks") else "") + ((" --out " + a["out"]) if a.get("out") else "")
     head = [
         "# Balans v7: obrazenia Arrow Trickster liczone na prawdziwym kodzie moda",
         "",
@@ -179,6 +187,7 @@ def write_md(a, res, elapsed):
         "",
         "> **Uwaga (zaleznosc z `docs/PLAN_USPRAWNIEN_OFFLINE.md`, U3):** obrazenia broni i ciosu Prestizu nie sa jeszcze potwierdzone w grze (`docs/STAN_PROJEKTU.md`, 'Do zrobienia' pkt 1). Model liczy kod i dane poprawnie, ale nie wiadomo, czy gra robi to samo; wartosci bezwzgledne przed potwierdzeniem traktowac jako gorna granice.",
         "",
+        ] + (["**Start walki z %d Trikami (zamiast pelnej puli); reszta modelu bez zmian (pula maksymalna, zwroty i Rytm dzialaja jak zwykle). Wzmianki 'pelna pula na starcie' nizej dotycza modelu domyslnego.**" % a["start_tricks"], ""] if a.get("start_tricks") else []) + [
         "## Jak liczy model",
         "- **Kod:** to samo Lua co w grze, uruchamiane przez atrape BG3SE (`tools/offline/prelude.lua`) z silnikiem scenariuszy `tools/offline/scen.lua`; model `tools/offline/balans_v7.lua` tylko wykonuje tury. Koszty, Szybkie sztuczki, Rytm, Tempo, drabinka, Prestiz, Wielki final, Ostatni trik, Uklon, Moc, zwrot Asa, rzuty k20 debuffow i kubek, strzaly Deszczu, obrazenia skokow Serii i przeniesienie debuffu, losowy debuff Przebicia liczy **mod** (rzuty przez `Ext.Math.Random` ze stalym ziarnem).",
         "- **Zastepuje silnik gry** (w grze robi to silnik, nie mod): rzut ataku k20 vs KP (premia: Zr + bieglosc + zaklecie broni + premie z `Boosts` statusow i pasywek, np. Pokaz, Mistrzostwo I), przewaga (Ostatni trik, znacznik Asa), krytyk (kosci x2, prog 19 z Bajeczna lowczynia), rzut obronny Przebicia (DC 8 + bieglosc + Cha z `balans.json`), kolejne cele Serii (tylko gdy stac na prog doplat z `SPLIT_HOP_COSTS`), tiki DoT (`TickFunctors`) i uplyw statusow, zdejmowanie nizszego poziomu rodziny przez wyzszy.",
@@ -208,18 +217,20 @@ def write_md(a, res, elapsed):
 
 
 LAST = os.path.join(OUT, "v7_last.json")
+LAST_START = os.path.join(OUT, "v7_last_start.json")   # przebieg z --start-tricks: osobny plik, zeby nie nadpisac ostatniego pelnego
 
 
 def main(argv):
     a = parse_args(argv)
     t0 = time.time()
     if a.get("render"):
-        d = json.load(open(LAST, encoding="utf-8"))
+        d = json.load(open(LAST_START if a.get("start_tricks") else LAST, encoding="utf-8"))
         res = {(int(k.split("|")[0]), k.split("|")[1]): v for k, v in d["res"].items()}
         warns, elapsed = [], d["elapsed"]
         a["levels"], a["variants"] = d["levels"], d["variants"]
         for k in ("n", "k", "restarts", "nval", "seed"):
             a[k] = d["opts"][k]
+        a["start_tricks"] = d["opts"].get("start_tricks", a.get("start_tricks"))
     else:
         res, warns = collect(a)
         elapsed = time.time() - t0
@@ -229,8 +240,8 @@ def main(argv):
     if not a.get("render"):
         os.makedirs(OUT, exist_ok=True)
         json.dump({"res": {"%d|%s" % k: v for k, v in res.items()}, "elapsed": elapsed, "levels": a["levels"],
-                   "variants": a["variants"], "opts": {k: a[k] for k in ("n", "k", "restarts", "nval", "seed")}},
-                  open(LAST, "w", encoding="utf-8"))
+                   "variants": a["variants"], "opts": {k: a[k] for k in ("n", "k", "restarts", "nval", "seed", "start_tricks")}},
+                  open(LAST_START if a.get("start_tricks") else LAST, "w", encoding="utf-8"))
     if a["md"]:
         print("zapisano", write_md(a, res, elapsed))
     print("\nCZAS: %.0f s (%d procesow rownolegle)" % (elapsed, a["jobs"]))

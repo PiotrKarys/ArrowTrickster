@@ -178,7 +178,7 @@ local function begin(seed)
     rM, rA = lcg(seed * 2 + 1), lcg(seed * 2 + 2)
     for _, p in ipairs(CHOICE_PASSIVES) do H.passives[p] = nil end
     for _, p in ipairs(cfg.combo.passives or {}) do H.passives[p] = true end
-    S.setup({tricks = POOL, max = POOL})
+    S.setup({tricks = math.min(POOL, cfg.start_tricks or POOL), max = POOL})   -- V7.start_tricks: pula Trikow na starcie walki (domyslnie pelna)
     inCombat = true
     G = {round = 0, ids = {}, mark = {}, once = {}, onceCombat = {}, actions = 1, bonus = 1, ladder = {}, spent = 0, total = 0, perRound = {}}
     for i = 1, NTG do
@@ -531,6 +531,7 @@ local function castSplit(sym, spell, how)
     afterUse(res)
 end
 
+PRESTIGE_USES = 0   -- licznik uzyc Prestizu (ocena koncowa)
 local function castPrestige(spell)
     local tg
     for i = 1, NTG do
@@ -541,6 +542,7 @@ local function castPrestige(spell)
     local how = howTo(spell, rootOf(spell))
     if how == nil then return end
     consume(how, rootOf(spell))
+    PRESTIGE_USES = PRESTIGE_USES + 1
     S.use(spell, tg, useOpts("none", {}))
     afterUse({})
 end
@@ -809,6 +811,7 @@ end
 local function finalEval(plan, n, base)
     local sum, first = 0, 0
     local per = {0, 0, 0, 0}
+    PRESTIGE_USES = 0
     for i = 1, n do
         begin((base or 900000) + i * 31)
         for r = 1, ROUNDS do runTurn(plan[r]) end
@@ -847,8 +850,8 @@ local plan = (cfg.fixed ~= nil) and cfg.fixed or searchBest()
 local searchTime = os.clock() - t0
 local mean, first, per, n = finalEval(plan, cfg.n or 40, 900000 + (cfg.seed or 1))
 S.quiet(false)
-realPrint(("V7RES|%d|%s|%s|%.3f|%.3f|%.3f|%.3f|%.3f|%.3f|%s|%d|%.1f"):format(LEVEL, cfg.variant, cfg.combo.name, mean, first,
-    per[1] / n, per[2] / n, per[3] / n, per[4] / n, describe(plan), nEval, searchTime))
+realPrint(("V7RES|%d|%s|%s|%.3f|%.3f|%.3f|%.3f|%.3f|%.3f|%s|%d|%.1f|%.3f"):format(LEVEL, cfg.variant, cfg.combo.name, mean, first,
+    per[1] / n, per[2] / n, per[3] / n, per[4] / n, describe(plan), nEval, searchTime, PRESTIGE_USES / n))
 local unknown = {}
 for k in pairs(OSI_UNKNOWN) do unknown[#unknown + 1] = tostring(k) end
 if #unknown > 0 then table.sort(unknown) realPrint("V7WARN|atrapa nie zna Osi." .. table.concat(unknown, ",")) end

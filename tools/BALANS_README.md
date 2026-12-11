@@ -153,3 +153,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -NoInstall
 5. Osobno sprawdz skoki Serii i kolejne strzaly Salwy - sa nakladane statusami.
    Nie zakladamy, ze `MainRangedWeapon` dziala w ich `OnApplyFunctors`.
 6. Potwierdz, ze obrazenia Force Mocy i Detonatora nie ulegly zmianie.
+
+## Model balansu v7: opcje startu walki i pliku wyjsciowego
+- `python -P tools/balance_v7.py --start-tricks N` - walka zaczyna sie z N Trikami (pula maksymalna bez zmian, zwroty i Rytm dzialaja jak zwykle); bez opcji pelna pula (zachowanie domyslne, raport `docs/BALANS_v7.md` bez zmian).
+- `--out sciezka` (z `--md`) - zapis raportu do innego pliku (wzgledem katalogu projektu) zamiast `docs/BALANS_v7.md`, np. `--out tmp/start5.md`. Przebieg z `--start-tricks` zapisuje stan do `tmp/offline_out/v7_last_start.json` (nie nadpisuje `v7_last.json`).
+- W wyniku procesu Lua doszlo pole 14: srednia liczba uzyc Prestizu na walke w ocenie koncowej (`prestige` w wierszach wyniku).
