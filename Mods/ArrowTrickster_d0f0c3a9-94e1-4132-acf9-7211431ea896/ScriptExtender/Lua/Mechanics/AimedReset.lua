@@ -24,7 +24,7 @@ local M = {}
 M.PASSIVE = "AT_Aimed_Kill"
 M.EV = "AT_AIMED_KILL_EV"
 M.STATUS = "AT_AIMED_RESET"
-M.STATUS_SEC = 0.0
+M.STATUS_SEC = 6.0   -- widoczny wpis: czas 0 znika od razu (pulapka statusow-napisow, jak Ladder.STATUS_SEC)
 M.SPELLS = U.SetOf((R.lists or {}).KILL_RESET or {})
 M.MODES = {zero = true, remove = true}
 M.MODE = "remove"   -- decyzja autora 2026-12-11: w grze dziala remove, zero nie

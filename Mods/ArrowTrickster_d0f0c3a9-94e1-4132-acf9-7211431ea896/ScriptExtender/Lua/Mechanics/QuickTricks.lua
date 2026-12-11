@@ -57,6 +57,8 @@ M.DEFER_MS = 4000       -- zapas, gdy CastedSpell nie przyjdzie
 M.LATE_SYNC_MS = 3000   -- po wczytaniu / awansie: QoL_ProgressionSync dodaje pasywki po 1,5 s
 M.TURN_REFRESH_MS = 500 -- start tury: odswiezenie progu po przywroceniu akcji (VERIFY: kolejnosc TurnStarted i odnowienia akcji)
 M.LEFT_REFRESH_MS = 6500  -- po walce: akcja wraca z runda poza walka (6 s)
+M.LADDER_REFRESH_MS = 150 -- zwrot akcji z Drabinki (AT_LADDER_ACTION, RestoreResource w OnApplyFunctors): odswiezenie progu po zwrocie
+M.LADDER_ACTION = "AT_LADDER_ACTION"
 
 local function now()
     local ok, t = pcall(Ext.Utils.MonotonicTime)
@@ -285,6 +287,14 @@ TC.Subscribe("SkillDone", function(char)
     end
 end)
 
+-- Zwrot akcji z Drabinki (szczebel show4/kill = akcja): status nakladany po SkillDone, czyli po odswiezeniu progu wyzej; bez
+-- ponownego nalozenia IF w Boosts zostaje przy "akcja 0" i nastepny skill z listy szedlby z doplata (przeglad kodu 2026-12-11).
+Events.OnStatus("StatusApplied", M.LADDER_ACTION, function(obj, status)
+    if tostring(status) ~= M.LADDER_ACTION then return end
+    if TC.IsAT(obj) and U.InCombat(obj) then
+        Events.After(M.LADDER_REFRESH_MS, function() M.Refresh(obj, "zwrot akcji (drabinka)") end)
+    end
+end)
 -- Start tury: akcja wraca (TurnStarted, Core/Events.lua). Odswiezenie od razu i drugi raz z opoznieniem, bo kolejnosc zdarzenia
 -- i odnowienia akcji nie jest potwierdzona (VERIFY); rzut w pierwszych M.TURN_REFRESH_MS tury moze trafic na stary stan.
 TC.Subscribe("TurnStart", function(char)
@@ -312,6 +322,7 @@ Events.On("LevelGameplayStarted", function()
             Log.Info("quick: zdjety stary status", M.LEGACY_STATUS, "(save sprzed pakietu 1)")
         end
     end)
+    eachAT(function(p) M.Refresh(p, "wczytanie") end)   -- od razu (armed puste do LATE_SYNC_MS; przeglad kodu 2026-12-11)
     Events.After(M.LATE_SYNC_MS, function() eachAT(function(p) M.Refresh(p, "wczytanie (po sync)") end) end)
 end)
 Events.On("LeveledUp", function(char) syncLater(char, "awans") end)

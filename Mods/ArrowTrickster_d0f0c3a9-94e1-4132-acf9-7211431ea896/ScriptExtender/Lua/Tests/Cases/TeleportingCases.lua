@@ -172,6 +172,12 @@ T.AddSync("state", {id = "ST.TELE.MODES", name = "Teleportujacy strzal: przelacz
     if has(b.SpellFlags, "AbortOnSpellRollFail") or has(b.SpellFlags, "AbortOnSecondarySpellRollFail") or b.IgnoreTeleport ~= "Yes" then bad[#bad + 1] = "B: bez flag Abort*, IgnoreTeleport Yes" end
     if has(c.SpellFlags, "AbortOnSpellRollFail") or has(c.SpellFlags, "AbortOnSecondarySpellRollFail") or c.IgnoreTeleport ~= "No" then bad[#bad + 1] = "C: bez flag Abort*, IgnoreTeleport No" end
     if not (off.OriginTargetConditions:find("Ally()", 1, true) and not off.OriginTargetConditions:find("Enemy()", 1, true)) then bad[#bad + 1] = "off: bez Enemy() w warunkach celu" end
+    -- Odtworzenie bazy po wczytaniu bez restartu gry (przeglad kodu 2026-12-11): z B, C i off wraca baza A.
+    for _, m in ipairs({"b", "c", "off"}) do
+        local d = TL.Derive(m, base)
+        local rb, okb = TL.RebuildBase(d)
+        if not okb or rb.OriginTargetConditions ~= base.OriginTargetConditions or rb.IgnoreTeleport ~= "No" then bad[#bad + 1] = "RebuildBase z " .. m .. " nie daje bazy A" end
+    end
     for name, d in pairs({a = a, b = b, c = c}) do
         if d.OriginTargetConditions ~= base.OriginTargetConditions then bad[#bad + 1] = name .. ": warunki celu zmienione" end
         if not (has(d.SpellFlags, "CannotTargetItems") and has(d.SpellFlags, "Stealth")) then bad[#bad + 1] = name .. ": zgubione inne flagi" end
@@ -254,7 +260,8 @@ T.AddSync("state", {id = "ST.TELE.FLOW", name = "Teleportujacy strzal: zdarzenia
     -- C: Teleported, potem RESIST -> cofniecie
     TL.SetModeRaw("c")
     io, calls = fresh()
-    if TL.OnTeleported("tele-t5", "tele-c5", 10, 2, 20, 12, 2, 22, SP, io) ~= "wait" or called(calls, "teleport") ~= 0 then bad[#bad + 1] = "C: Teleported czeka na RESIST" end
+    local rc5 = TL.OnTeleported("tele-t5", "tele-c5", 10, 2, 20, 12, 2, 22, SP, io)
+    if rc5 == "undo" or rc5 == "foreign" or rc5 == "wait" then bad[#bad + 1] = "C: Teleported przed RESIST laduje normalnie (bezpieczne ladowanie), jest " .. tostring(rc5) end
     if TL.OnResist("tele-t5", io) ~= "undo" then bad[#bad + 1] = "C: RESIST po Teleported cofa" end
     local tp
     for _, c in ipairs(calls) do if c[1] == "teleport" then tp = c end end

@@ -103,6 +103,21 @@ function M.LooksOriginal(base)
     return (abortOk and cond:find(ENEMY_BRANCH, 1, true) ~= nil and tostring(base.IgnoreTeleport or "No") ~= "Yes") and true or false
 end
 
+-- Odtworzenie bazy (sposob A) z pol zmienionych przez wczesniejszy przelacznik (Ext.Stats przezywa wczytanie save'a bez
+-- restartu gry, a Lua startuje od zera): flagi Abort*, IgnoreTeleport No, galaz wroga zamiast samego Ally() (sposob off).
+-- OriginSpellRoll zostaje bez zmian (ST zmienione przez !at_tele dc wraca dopiero po restarcie gry). Zwraca baza, ok.
+function M.RebuildBase(b)
+    if type(b) ~= "table" then return nil, false end
+    local cond = tostring(b.OriginTargetConditions or "")
+    if not cond:find(ENEMY_BRANCH, 1, true) then
+        local a, e = cond:find("Ally()", 1, true)
+        if a then cond = cond:sub(1, a - 1) .. ENEMY_BRANCH .. cond:sub(e + 1) end
+    end
+    local r = {SpellFlags = withFlags(M.FlagList(b.SpellFlags), ABORT_FLAGS), IgnoreTeleport = "No",
+               OriginTargetConditions = cond, OriginSpellRoll = b.OriginSpellRoll}
+    return r, M.LooksOriginal(r)
+end
+
 -- Pola spella dla sposobu mode (a|b|c|off) z bazy (sposob A z danych):
 --   a   = baza (flagi Abort*, IgnoreTeleport No, wrog w warunkach celu);
 --   b   = bez flag Abort*, IgnoreTeleport Yes (silnik nikogo nie przenosi, Lua przenosi po AT_TELE_GO);
@@ -228,7 +243,8 @@ function M.OnTeleported(target, cause, ox, oy, oz, nx, ny, nz, spell, io)
             Log.Info(("tele[c]: cofniecie wroga na stare miejsce %.2f %.2f %.2f"):format(ox, oy, oz), g)
             return "undo"
         end
-        return "wait"   -- RESIST jeszcze nie dotarl; cofnie go StatusApplied(AT_TELE_RESIST)
+        -- RESIST jeszcze nie dotarl (cofnie go StatusApplied(AT_TELE_RESIST)); do tego czasu normalne bezpieczne ladowanie,
+        -- zeby sojusznik i wrog, ktory oblal, tez dostali FindValidPosition i siatke na przepasc (przeglad kodu 2026-12-11).
     end
     recent[g] = t
     local res, vx, vy, vz = M.Land(target, nx, ny, nz, io)
@@ -393,7 +409,12 @@ local function captureBase(st)
                 OriginTargetConditions = st.OriginTargetConditions, OriginSpellRoll = st.OriginSpellRoll}
     end)
     if not ok then return false, "odczyt pol spella: " .. tostring(b) end
-    if not M.LooksOriginal(b) then return false, "pola spella wygladaja na zmienione (zrestartuj gre, zeby wrocily dane)" end
+    if not M.LooksOriginal(b) then
+        local r, okr = M.RebuildBase(b)
+        if not okr then return false, "pola spella wygladaja na zmienione i nie da sie odtworzyc bazy (zrestartuj gre)" end
+        Log.Warn("tele: pola spella zmienione (wczytanie bez restartu gry?), baza sposobu A odtworzona z biezacych pol")
+        b = r
+    end
     base = b
     return true
 end
