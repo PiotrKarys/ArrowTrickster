@@ -64,8 +64,8 @@ Grupy w `balans.json` (komentarz `_grupa` nad kazda opisuje znaczenie):
 | k20 | `K20_DEBUFF_DC`, `K20_PIERCING_DC`, `K20_VOLLEY_DC`, `K20_SPLIT_CARRY_DC` | Lua: DebuffRoll, Piercing, Volley, Splitting |
 | Kubek | `CUP_ADD_TURNS`, `CUP_ADD_TURNS_BIS`, `CUP_LEVEL_UP_TURNS`, `CUP_RESET_TURNS`, `CUP_MAX_TURNS` | Lua: DebuffRoll, LongShow |
 | Koszty | `COST_*`, `SENTINEL_COSTS`, `SPLIT_HOP_COSTS`, `QUICK_COSTS`, `FINALE_FREE_USES`, `FINALE_COSTS`, `STEP_EXTRA_COST`, `SHADOW_DISCOUNT`, `TRICKS_DETONATOR_REFUND`, `DETONATOR_MIN_DEBUFFS` | `at_registry.json` (pole `koszt`), staty (`{{COST:}}`, `{{IDX:}}`, `{{SUM:}}`), Lua |
-| Zasiegi | `SPLIT_HOP_RADIUS`, `VOLLEY_AREA_RADIUS`, `UMBRAL_STEP_RANGE`, `SENTINEL_RANGE`, `DETONATOR_RANGE`, `PIERCING_RANGE`, `SLEIGHT_CHEER_RADIUS`, `GRAND_SHOW_AURA_RADIUS`, `VANISH_TELEPORT_DIST` | staty, Lua (Seria, Znikanie) |
-| Kosci i czasy | `DOT_DIE`, `BANE_I_DIE`, `BANE_II_DIE`, `DETONATOR_DIE`, `DETONATOR_DICE_PER_DEBUFF`, `SLEIGHT_*`, `ACE_MARK_TURNS`, `AIMED_I_ATTACK_PENALTY`, `AIMED_SLOW_PERCENT`, `GRAND_SHOW_ALLY_ATTACK`, `PIERCING_SAVE_DC_BASE`, `VOLLEY_SHOTS_MIN/MAX`, `SHOW_FINALE_AT` | staty, Lua |
+| Zasiegi | `SPLIT_HOP_RADIUS`, `VOLLEY_AREA_RADIUS`, `UMBRAL_STEP_RANGE`, `SENTINEL_RANGE`, `DETONATOR_RANGE`, `PIERCING_RANGE`, `SLEIGHT_CHEER_RADIUS`, `GRAND_SHOW_AURA_RADIUS`, `VANISH_TELEPORT_DIST`, `TELE_AREA` | staty, Lua (Seria, Znikanie, Teleportujacy strzal: wspolny promien przeniesienia 12 m) |
+| Kosci i czasy | `DOT_DIE`, `BANE_I_DIE`, `BANE_II_DIE`, `DETONATOR_DIE`, `DETONATOR_DICE_PER_DEBUFF`, `SLEIGHT_*`, `ACE_MARK_TURNS`, `AIMED_I_ATTACK_PENALTY`, `AIMED_SLOW_PERCENT`, `GRAND_SHOW_ALLY_ATTACK`, `PIERCING_SAVE_DC_BASE`, `TELE_SAVE_DC_BASE` (ST wroga Teleportujacego strzalu na Charyzme: 8 + biegloscia + mod. Charyzmy), `VOLLEY_SHOTS_MIN/MAX`, `SHOW_FINALE_AT` | staty, Lua |
 
 Makra w `tools/stats_src/*.txt` (tylko w liniach `data`): `{{VAL:KLUCZ}}`, `{{IDX:LISTA:N}}` (element od 1),
 `{{SUM:LISTA:N}}` (suma pierwszych N), `{{COST:SPELL}}` (cale pole `koszt` z `at_registry.json`).

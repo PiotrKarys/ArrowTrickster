@@ -1,0 +1,66 @@
+// GENEROWANE przez tools/gen_registry.py z tools/stats_src/Spell_Teleportation.txt. NIE EDYTOWAC RECZNIE.
+// Arrow Trickster: Teleportujacy strzal (pakiet C, decyzje autora 2026-12-10: docs/plan/pakiet_C_decyzje_2026-12-10.md par. 2;
+// projekt techniczny: docs/plan/pakiet3_teleport_projekt.md). Zrodlo: tools/stats_src (gen_registry -> Public).
+
+// ============================================================
+// Teleportujacy strzal (AT_Teleporting; propozycja poz. 9, spell zarejestrowany, ale NIEPRZYZNANY w progresji do decyzji autora).
+// JEDEN spell typu Teleportation, bez wariantow, bez kontenera, bez drugiego kroku, bez skalowania. Dziala zaleznie od celu:
+//   wrog (Enemy)                         = rzut obronny na Charyzme (ST 8 + bieglosc + mod. Cha strzelca) i przeniesienie przy porazce;
+//   zywy sojusznik (Ally)                = przeniesienie bez rzutu (SpellAutoResolveOnAlly omija okno rzutu, U6);
+//   martwy / powalony sojusznik z druzyny = wskrzeszenie (1 PW, jak Teleportation_Resurrection) i przeniesienie.
+// Koszt: akcja + COST_TELEPORTING Trikow, raz na walke, cel w zasiegu broni; przeniesienie wspolne TELE_AREA m; cel Sredni lub mniejszy;
+// bez obrazen. Zdany rzut wroga: limit i Triki przepadaja (koszt schodzi przy rzucie, flagi Abort* tylko przerywaja efekt).
+// Wzorce: BV2 ArrowTrickster_old Spell_Teleportation.txt:9-41 (typ, celowanie, zasiegi, animacja, dzwieki; efekty = kopie z nowymi UUID),
+// BG3 Shared Spell_Teleportation.txt:1-27 (Teleportation_Resurrection: OriginSpellProperties i OriginTargetConditions wskrzeszenia),
+// CommonConditions.khn:618 (SpellAutoResolveOnAlly), :31 (TargetSizeEqualOrSmaller), Spell_Throw.txt:11,27 (Throw_Throw: zdany rzut celu
+// przerywa przeniesienie flaga AbortOnSecondarySpellRollFail), SharedDev Spell_Throw.txt:43 (Telekineza: obie flagi Abort*).
+//
+// SPOSOB A (domyslny w danych): flagi AbortOnSpellRollFail;AbortOnSecondarySpellRollFail. Sposoby B (IgnoreTeleport + Lua), C (teleport
+// i cofniecie z Lua) i wariant awaryjny "off" (bez wrogow) przelacza w grze komenda !at_tele mode a|b|c|off (Mechanics/Teleporting.lua);
+// instrukcja prob: docs/CHECKLISTA_TESTU_GRA.md sekcja T.
+// VERIFY: P1 - czy silnik przerywa Teleportation po nieudanym OriginSpellRoll z flagami Abort* (zdany rzut wroga = brak przeniesienia),
+//   czy flaga AbortOnSpellRollFail czy AbortOnSecondarySpellRollFail, czy okno rzutu nie pokazuje sie sojusznikom, czy OriginSpellFail
+//   wykonuje sie przy przerwaniu i czy koszt oraz limit schodza.
+// VERIFY: P3 - funktory IF(...) w OriginSpellProperties (brak w vanilli; typ pola ten sam StatsFunctors) i kolejnosc:
+//   AT_TELE_LIVE na zywym celu wylacza galaz wskrzeszenia (zywy sojusznik nie traci akcji). Zapas: same funktory bez warunkow.
+// VERIFY: P4 - TargetSizeEqualOrSmaller(Size.Medium) w OriginTargetConditions (cel Duzy, np. po ENLARGE, nie do wyboru).
+// VERIFY: P6 - oprawa (MEI AT_Tele_*) i zachowanie OncePerCombat poza walka.
+// ============================================================
+new entry "AT_Teleporting"
+type "SpellData"
+data "SpellType" "Teleportation"
+data "Cooldown" "OncePerCombat"
+data "AIFlags" "CanNotUse"
+data "TargetRadius" "RangedMainWeaponRange"
+data "AreaRadius" "12"
+data "LineOfSightFlags" "AddSourceHeight"
+data "TargetConditions" "CanStand('') and not Character() and not Surface('SurfaceChasm')"
+data "OriginTargetConditions" "not Self() and Character() and not Grounded() and TargetSizeEqualOrSmaller(Size.Medium) and ((not Dead() and not IsDowned() and (Enemy() or Ally())) or ((Dead() or IsDowned()) and Tagged('PLAYABLE') and not Tagged('BLOCK_RESURRECTION')))"
+data "OriginSpellRoll" "SpellAutoResolveOnAlly(Ability.Charisma,8+context.Source.ProficiencyBonus+GetModifier(context.Source.Charisma),true)"
+data "OriginSpellProperties" "IF(not Dead() and not IsDowned()):ApplyStatus(AT_TELE_LIVE,100,1);IF(not HasStatus('AT_TELE_LIVE')):RegainHitPoints(1);IF(not HasStatus('AT_TELE_LIVE')):Resurrect(100,1);IF(not HasStatus('AT_TELE_LIVE')):RestoreResource(Movement,100%,0);IF(not HasStatus('AT_TELE_LIVE')):UseActionResource(ActionPoint,100%,0);IF(not HasStatus('AT_TELE_LIVE')):UseActionResource(BonusActionPoint,100%,0);IF(not HasStatus('AT_TELE_LIVE')):ApplyStatus(RESURRECTING,100,1)"
+data "OriginSpellSuccess" "ApplyStatus(AT_TELE_GO,100,1)"
+data "OriginSpellFail" "ApplyStatus(AT_TELE_RESIST,100,1)"
+data "TeleportSelf" "No"
+data "TeleportSurface" "No"
+data "TooltipAttackSave" "Charisma"
+data "Icon" "AT_Icon_Teleporting"
+data "DisplayName" "h5b377de1gd89ag4bd7gae49g904fbc5821db;1"
+data "Description" "h390803e1g9528g4219gb0ecg94c1779d6a37;1"
+data "DescriptionParams" "Distance(12)"
+data "PrepareSound" "Action_Prepare_Sorcerer_HoundOfIllOmen"
+data "PrepareLoopSound" "Action_Loop_Sorcerer_HoundOfIllOmen"
+data "CastSound" "Spell_Cast_Utility_Darkness_L1to3"
+data "TargetSound" "Spell_Impact_Utility_Darkness_L1to3"
+data "PreviewCursor" "Cast"
+data "CastTextEvent" "Cast"
+data "UseCosts" "ActionPoint:1;AT_Tricks:2"
+data "SpellAnimation" "73afb4e5-8cfe-4479-95cf-16889597fee3,,;f2803838-31cf-471b-85d1-92fa2d0eb7c2,,;eb054308-7fce-4b85-bf4c-7a0031fda7ac,,;0b0dc35b-4953-45c0-a9eb-8d3fef5e798a,,;6ec808e1-e128-44ef-9361-a713bf86de8f,,;,,;f920a0a6-f257-4ce4-8d17-2dcaa7bb7bbb,,;,,;,,"
+data "WeaponTypes" "None"
+data "SpellFlags" "HasHighGroundRangeExtension;RangeIgnoreVerticalThreshold;CannotTargetItems;Stealth;IgnorePreviouslyPickedEntities;AbortOnSpellRollFail;AbortOnSecondarySpellRollFail;CombatLogSetSingleLineRoll"
+data "VerbalIntent" "Utility"
+data "SpellStyleGroup" "Class"
+data "PrepareEffect" "2093b258-645f-4ccd-81eb-bf13f375a6eb"
+data "CastEffect" "2114f07d-3d6b-4e60-b796-674324e6942d"
+data "PositionEffect" "ee99ffc0-6f20-4d12-a410-46ba75d6ea82"
+data "DisappearEffect" "4dda3787-3e8e-4c16-a19e-484cdf0daf7b"
+data "Sheathing" "Ranged"

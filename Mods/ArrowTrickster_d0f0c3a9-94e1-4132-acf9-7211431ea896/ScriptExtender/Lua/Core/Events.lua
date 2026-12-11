@@ -36,6 +36,11 @@ local OSIRIS = {
     KilledBy = 4,                    -- (victim, attackOwner, attacker, storyActionID): Gustav Act1_CRA_Escape_Mindflayer.txt:136 (drabinka: zabojstwo)
     -- !at_clog (Tests/CombatLog.lua): (defender, attackerOwner, attacker, damageType, damageAmount, damageCause, storyActionID)
     AttackedBy = 7,                  -- Gustav Act1a_FOR_Courier.txt:54; nie lapie obrazen ze statusow (pomiar HP w CombatLog)
+    -- Teleportujacy strzal (Mechanics/Teleporting.lua, pakiet C). Sygnatury: MindWeaver story_header.div (BG3Reference):
+    Teleported = 9,                  -- (target, cause, oldX, oldY, oldZ, newX, newY, newZ, spell): story_header.div :307; uzycie Gustav Act1_DEN_AdventurersQuest.txt:59
+    EnteredChasm = 6,                -- (object, cause, chasm, fallbackX, fallbackY, fallbackZ): story_header.div :1236; Gustav Act1_FOR_BottomlessWell.txt:683
+    Resurrected = 1,                 -- (character): story_header.div :313 (dziennik wskrzeszenia Teleportujacego strzalu)
+    UsingSpellAtPosition = 8,        -- (caster, x, y, z, spell, spellType, spellElement, storyActionID): story_header.div :1268 (sposob B i proby P1/P2)
 }
 
 -- Czy zdarzenie jest w tabeli OSIRIS (testy static).

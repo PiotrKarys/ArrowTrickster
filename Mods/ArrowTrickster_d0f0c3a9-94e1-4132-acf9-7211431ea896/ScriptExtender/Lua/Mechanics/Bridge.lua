@@ -63,6 +63,7 @@ M.WHITELIST = {
     at_audience = {files = {LOGF}},
     at_sentinel = {files = {"AT_TurnLog.json", LOGF}},
     at_vanish = {files = {"AT_TurnLog.json", LOGF}},
+    at_tele   = {files = {"AT_TurnLog.json", LOGF}},                -- Mechanics/Teleporting.lua (Teleportujacy strzal: give, mode, dc, spot, big)
     at_deto   = {files = {"AT_TurnLog.json", LOGF}},
     at_longshow = {files = {LOGF}},
     at_lasttrick = {files = {LOGF}},

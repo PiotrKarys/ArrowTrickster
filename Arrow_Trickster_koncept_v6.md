@@ -127,6 +127,7 @@ Nazwy PL i EN z `DisplayName` w loca moda (stan 2026-12-10). W tekstach dla grac
 | Strażnik mroku, Sentinel | Odwrócenie uwagi | Misdirection | `AT_Sentinel`, `AT_Interrupt_Sentinel` |
 | Fabled Huntress | Sokole oko | Hawkeye | `AT_FabledHuntress` |
 | Znikający łucznik, Vanish | Wyparowanie | Vanishing Act | `AT_VanishingArcher`, `AT_Interrupt_Vanish` |
+| Teleportujący strzał, Teleporting (nieprzyznany w progresji, propozycja poz. 9) | Teleportujący strzał | Teleporting Shot | `AT_Teleporting` |
 | Ostatni trik, LastTrick | Podwinięte rękawy | Nothing Up My Sleeve | `AT_LastTrick` |
 | Wielki pokaz | Wielki pokaz | Grand Show | `AT_GrandShow` |
 | Pula, krótki odpoczynek | Pula trików, Oddech | Trick Pool, Catch Your Breath | `AT_TricksPool`, `AT_TricksShortRest` |

@@ -185,7 +185,7 @@ data "Description" "h962cc0f1g03d8g5c58ga420gf19154e4f220;6"
 data "Icon" "AT_Icon_QuickTricks"
 data "Properties" "Highlighted"
 data "StatsFunctorContext" "OnCast"
-data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')"
+data "Conditions" "SpellId('AT_Aimed') or SpellId('AT_Aimed_II') or SpellId('AT_Aimed_III') or SpellId('AT_Lacerating') or SpellId('AT_Lacerating_Bane') or SpellId('AT_Lacerating_Bleed') or SpellId('AT_Lacerating_Burn') or SpellId('AT_Lacerating_Corrosion') or SpellId('AT_Lacerating_Poison') or SpellId('AT_Lacerating_Shock') or SpellId('AT_Piercing_I') or SpellId('AT_Split') or SpellId('AT_Teleporting') or SpellId('AT_Volley') or SpellId('AT_Volley_BloodMist') or SpellId('AT_Volley_Embers') or SpellId('AT_Volley_Rot') or SpellId('AT_Volley_Shock')"
 data "StatsFunctors" "ApplyStatus(SELF,AT_QUICK_EV,100,0)"
 
 // Hak lancucha Splittinga (OnAttack kazdego pocisku): HIT / CRIT / MISS na cel, przy pudle AT_SPLIT_STOP na strzelcu (bramka spawnu).

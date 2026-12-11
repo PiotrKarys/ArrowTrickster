@@ -287,4 +287,9 @@
     <content contentuid="h7b67e0bcgaf8cg4cf2ga38agca598583f3da" version="1">Curtain Call</content>
     <content contentuid="h7aed36d0g9c9ag47a4ga2f7gf2467943e3f2" version="1">You gain [1]. They do not count toward the limit of &lt;LSTag Type="Passive" Tooltip="AT_ShieldOfTricks"&gt;Master of Ceremonies&lt;/LSTag&gt; and add to your current temporary hit points. Costs no action.&lt;br&gt;Once per combat.</content>
     <content contentuid="hd27a84e8g55c5g4acdgb63dg8ee627a8a80f" version="1">Curtain Call</content>
+    <content contentuid="h5b377de1gd89ag4bd7gae49g904fbc5821db" version="1">Teleporting Shot</content>
+    <content contentuid="h390803e1g9528g4219gb0ecg94c1779d6a37" version="1">Choose a creature within weapon range, then a point up to [1] from it. An enemy makes a &lt;LSTag Tooltip="SavingThrow"&gt;saving throw&lt;/LSTag&gt; with &lt;LSTag Tooltip="Charisma"&gt;Charisma&lt;/LSTag&gt; (DC = 8 + proficiency bonus + your Charisma modifier) and is teleported if it fails; on a success nothing happens and the use and the Tricks are lost. An ally is teleported without a roll; a dead or downed party member is resurrected with 1 hit point (like Revivify) and teleported. Works only on creatures of Medium size or smaller. No damage. Once per combat.</content>
+    <content contentuid="h0b22c8e3g27cag4072g825fgceaa670f0657" version="1">Teleporting Shot: living target</content>
+    <content contentuid="h8a49290bgfa36g4c74ga352gc71e3a0d5bf6" version="1">Teleporting Shot: resisted</content>
+    <content contentuid="h18e731cdg56a4g4a2dg87e6ga3945fea6592" version="1">Teleporting Shot: moved</content>
 </contentList>

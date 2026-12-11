@@ -97,7 +97,7 @@ BALANCE_INTS = {
     'CUP_RESET_TURNS': (1, None), 'CUP_MAX_TURNS': (1, None),
     'COST_LACERATING': (0, None), 'COST_SPLIT': (0, None), 'COST_VOLLEY': (0, None), 'COST_PIERCING': (0, None),
     'COST_LACERATING_SHOCK': (1, 3), 'COST_VOLLEY_SHOCK': (1, 3),
-    'COST_AIMED': (0, None), 'COST_AIMED_MOVEMENT': (0, None), 'COST_DETONATOR': (0, None), 'COST_VANISH': (0, None), 'COST_CURTAIN': (0, None),
+    'COST_AIMED': (0, None), 'COST_AIMED_MOVEMENT': (0, None), 'COST_DETONATOR': (0, None), 'COST_VANISH': (0, None), 'COST_CURTAIN': (0, None), 'COST_TELEPORTING': (0, None),
     'FINALE_FREE_USES': (0, None), 'STEP_EXTRA_COST': (0, None), 'SHADOW_DISCOUNT': (0, None),
     'DETONATOR_MIN_DEBUFFS': (1, None),
     'SPLIT_HOP_RADIUS': (1, None), 'VOLLEY_AREA_RADIUS': (1, None), 'UMBRAL_STEP_RANGE': (1, None),
@@ -107,7 +107,7 @@ BALANCE_INTS = {
     'DETONATOR_DICE_PER_DEBUFF': (1, None), 'SLEIGHT_CHEER_DIE': (2, None), 'SLEIGHT_CHEER_TURNS': (1, None),
     'SHOCK_SAVE_DC_BASE': (0, None), 'SHOCK_DISADV_TURNS': (1, None), 'MAIMED_SLOW_PERCENT': (1, 99),
     'ACE_MARK_TURNS': (1, None), 'AIMED_I_ATTACK_PENALTY': (None, 0), 'AIMED_SLOW_PERCENT': (0, 100),
-    'GRAND_SHOW_ALLY_ATTACK': (0, None), 'PIERCING_SAVE_DC_BASE': (0, None),
+    'GRAND_SHOW_ALLY_ATTACK': (0, None), 'PIERCING_SAVE_DC_BASE': (0, None), 'TELE_AREA': (1, None), 'TELE_SAVE_DC_BASE': (0, None),
     'VOLLEY_SHOTS_MIN': (1, None), 'VOLLEY_SHOTS_MAX': (1, None), 'SHOW_FINALE_AT': (1, None),
     'HP_BASE': (1, None), 'HP_PER_LEVEL': (1, None),
 }

@@ -93,7 +93,7 @@ end})
 T.Add("static", {id = "S.CLASS.LEVELS", name = "poziom wejscia: rejestr = progresja v4", layer = "DATA", run = function(ctx, done)
     local lv = firstLevels()
     for name, sp in pairs(R.spells) do
-        if not sp.wewnetrzny and not sp.wybor and sp.poziom then
+        if not sp.wewnetrzny and not sp.wybor and not sp.nieprzyznany and sp.poziom then
             ctx:Check("S.CLASS.LEVELS." .. name, "spell " .. name, lv[name] == sp.poziom, s(sp.poziom), s(lv[name]))
         end
     end

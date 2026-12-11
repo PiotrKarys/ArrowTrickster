@@ -630,6 +630,91 @@ def _owns_simple(rx):
     return lambda: _applies(rx)
 
 
+def _teleporting_in_data():
+    """Teleportujacy strzal (Mechanics/Teleporting.lua): w danych zostaje rzut, przeniesienie i wskrzeszenie spella oraz znaczniki AT_TELE_*;
+    logika ladowania, cofania (sposob C) i przenoszenia punktu (sposob B) jest w Lua. True = reczna logika w danych: statusy AT_TELE_*
+    z funktorami/boostami, sposob B (IgnoreTeleport) jako domyslny w danych albo AT_TELE_* naklady poza spellem."""
+    for n in ('AT_TELE_LIVE', 'AT_TELE_RESIST', 'AT_TELE_GO'):
+        if _fields(n, _LOGIC_KEYS):
+            return True
+    if (resolved('AT_Teleporting', 'IgnoreTeleport') or 'No').strip() != 'No':
+        return True
+    r = re.compile(r'ApplyStatus\((?:[A-Za-z_]+,\s*)?AT_TELE_')
+    return any(r.search(v or '') for n, e in ENTRIES.items() if n != 'AT_Teleporting' for v in e['data'].values())
+
+
+def _teleporting_errors():
+    """Reguly AT_Teleporting (pakiet C, decyzje autora 2026-12-10; projekt docs/plan/pakiet3_teleport_projekt.md): jeden spell typu
+    Teleportation, sposob A w danych (flagi Abort*), rzut wroga tylko przez SpellAutoResolveOnAlly (U6), bez obrazen, rozmiar do Sredniego,
+    koszt i zasieg z balansu, spell zarejestrowany jako nieprzyznany (poziom do decyzji autora), brak wariantow AT_Teleporting_*."""
+    out = []
+    n = 'AT_Teleporting'
+    if n not in ENTRIES:
+        return [f'{n} nie istnieje w danych']
+    f = lambda k: resolved(n, k) or ''
+    bal = _bal()
+    if f('SpellType') != 'Teleportation':
+        out.append(f'{n}.SpellType = "{f("SpellType")}" (ma byc Teleportation)')
+    if f('Cooldown') != 'OncePerCombat':
+        out.append(f'{n}.Cooldown = "{f("Cooldown")}" (ma byc OncePerCombat)')
+    if bal and str(f('AreaRadius')) != str(bal.get('TELE_AREA')):
+        out.append(f'{n}.AreaRadius = "{f("AreaRadius")}" != balans.json TELE_AREA {bal.get("TELE_AREA")} (przeniesienie wspolne dla kazdego celu)')
+    if f('TargetRadius') != 'RangedMainWeaponRange':
+        out.append(f'{n}.TargetRadius = "{f("TargetRadius")}" (cel w zasiegu broni: RangedMainWeaponRange)')
+    roll = f('OriginSpellRoll')
+    if 'SpellAutoResolveOnAlly' not in roll:
+        out.append(f'{n}.OriginSpellRoll bez SpellAutoResolveOnAlly (U6: sojusznik bez okna rzutu)')
+    if re.search(r'(?<![A-Za-z])SavingThrow\(', roll):
+        out.append(f'{n}.OriginSpellRoll z golym SavingThrow( (U6: sojusznik widzialby okno rzutu; uzyj SpellAutoResolveOnAlly)')
+    if 'Ability.Charisma' not in roll or 'ProficiencyBonus' not in roll or 'GetModifier(context.Source.Charisma)' not in roll:
+        out.append(f'{n}.OriginSpellRoll: ST ma byc DC_BASE + biegloscia + mod. Charyzmy strzelca na Charyzme')
+    if bal and not re.search(r'Ability\.Charisma,' + str(bal.get('TELE_SAVE_DC_BASE')) + r'\+', roll):
+        out.append(f'{n}.OriginSpellRoll: podstawa ST != balans.json TELE_SAVE_DC_BASE {bal.get("TELE_SAVE_DC_BASE")}')
+    flags = set(x.strip() for x in f('SpellFlags').split(';') if x.strip())
+    for fl in ('AbortOnSpellRollFail', 'AbortOnSecondarySpellRollFail'):
+        if fl not in flags:
+            out.append(f'{n}.SpellFlags bez {fl} (sposob A jest domyslny; B, C i off przelacza tylko Lua: !at_tele mode)')
+    if (f('IgnoreTeleport') or 'No') != 'No':
+        out.append(f'{n}.IgnoreTeleport w danych (sposob B tylko z Lua: !at_tele mode b)')
+    cond = f('OriginTargetConditions')
+    for need in ('TargetSizeEqualOrSmaller(Size.Medium)', '(Enemy() or Ally())', "Tagged('PLAYABLE')", "not Tagged('BLOCK_RESURRECTION')", 'not Self()'):
+        if need not in cond:
+            out.append(f'{n}.OriginTargetConditions bez {need}')
+    if "not Surface('SurfaceChasm')" not in f('TargetConditions'):
+        out.append(f"{n}.TargetConditions bez not Surface('SurfaceChasm') (blokada punktu nad przepascia)")
+    props = f('OriginSpellProperties')
+    for need in ('ApplyStatus(AT_TELE_LIVE', 'Resurrect(', 'RegainHitPoints(1)', 'ApplyStatus(RESURRECTING'):
+        if need not in props:
+            out.append(f'{n}.OriginSpellProperties bez {need}')
+    for k in ('SpellProperties', 'SpellSuccess', 'SpellFail', 'OriginSpellProperties', 'OriginSpellSuccess', 'OriginSpellFail', 'TargetConditions'):
+        if re.search(r'DealDamage|HealAmount|RegainHitPoints\((?!1\))', f(k)):
+            out.append(f'{n}.{k}: obrazenia albo leczenie (decyzja autora: bez obrazen i leczenia, wskrzeszenie z 1 PW)')
+    if f('TeleportSelf') != 'No':
+        out.append(f'{n}.TeleportSelf != No')
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import gen_registry as _grt
+        _regt = _grt.load_registry()
+    except (OSError, ValueError, ImportError) as e:
+        return out + [f'rejestr nieczytelny: {e}']
+    sp = [s for s in _regt.get('spells', []) if s.get('name') == n]
+    if sp:
+        s0 = sp[0]
+        if s0.get('warianty'):
+            out.append(f'rejestr: {n} ma warianty (decyzja autora: jeden skill bez wariantow)')
+        if not (s0.get('kosztuje_akcje') and s0.get('raz_na_walke')):
+            out.append(f'rejestr: {n} ma miec kosztuje_akcje i raz_na_walke')
+    else:
+        out.append(f'rejestr: brak {n}')
+    extra = [e for e in ENTRIES if e.startswith('AT_Teleporting_')]
+    if extra:
+        out.append(f'warianty {extra}: spell ma byc jeden (decyzja autora 2026-12-10)')
+    for fx in ('PrepareEffect', 'CastEffect', 'PositionEffect', 'DisappearEffect'):
+        if f(fx) in ('2908cce7-75fc-4974-a288-0838dd77b435', '51159429-494a-43d7-ba48-89dbe6aa5f93', '85f0abae-ef16-4d90-bd70-54db7c3d65a5', 'ab17058d-c01c-45d2-881a-a8f0618b8bfc'):
+            out.append(f'{n}.{fx}: stare MEI AT_Mark_*/AT_Door_* zakazane (decyzja autora: nowe UUID AT_Tele_*)')
+    return out
+
+
 OWNS_DATA = {
     'Bridge': lambda: False,                # most plikowy: bez danych
     'TurnCounter': lambda: False,           # licznik tury: tylko stan w Lua
@@ -651,6 +736,7 @@ OWNS_DATA = {
     'Ladder': _owns_simple('AT_(?:LADDER_(?:ACTION|BONUS|TRICK)|OVATION_TRICK)'),
     'UmbralStep': _owns_simple('AT_STEP_USED_[0-9]+'),
     'Sentinel': lambda: any(k in (resolved('AT_Interrupt_Sentinel', 'Properties') or '') for k in ('RemoveStatus', 'RestoreResource', 'AT_Tricks')),
+    'Teleporting': _teleporting_in_data,   # pakiet C (2026-12-11): znaczniki AT_TELE_* bez logiki, sposob A w danych
     'Vanish': lambda: any('Teleport' in (resolved(n, k) or '') for n, k in (('AT_Vanish_Step', 'SpellProperties'), ('AT_Interrupt_Vanish', 'Properties'))),
     'Detonator': lambda: _applies('AT_DETONABLE|AT_DETO_D10_[0-9]+|AT_DETO_TICK_[A-Z]+_[0-9]+|AT_DETO_REFUND|AT_DETO_NOAOO')
                          or 'Teleport' in (resolved('AT_Detonator', 'SpellProperties') or ''),   # teleport z Lua (2026-12-05)
@@ -680,7 +766,7 @@ HELPER_FLAGS = {'DisableOverhead', 'DisableCombatlog', 'DisablePortraitIndicator
 # Z3 cofniete (autor 2026-12-05): doplata tylko w podpowiedzi skilla, AT_QUICK_COST_N znow pomocnicze.
 HELPER_STATUS_RE = re.compile(r'^AT_(?:[A-Z_]+_EV(?:_[A-Z]+)?|DREQ_[A-Z]+|VREQ_[A-Z_]+|VOLLEY_SHOT_(?:\d+|CRIT)|QUICK_COST_\d+|QUICK_SHADOW_\d+|QUICK_BOW_\d+|STEP_USED_\d+|STEP_SHADOW_\d+|MOC_(?:HALF_)?DMG|'
                               r'SPLIT_(?:VISITED|STOP|DMG|DMG_CRIT)|TRICK_SPENT|BASIC_HIT|TEMPO_ATTACKED|'
-                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|MAIM_REQ|SHOCK_SAVE|SHOCK_FAILED|VANISH_FROM|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
+                              r'DETO_HIT|DETO_D10_\d+|DETO_TICK_[A-Z]+_\d+|PIERCE_REQ|MAIM_REQ|SHOCK_SAVE|SHOCK_FAILED|VANISH_FROM|TELE_(?:LIVE|RESIST|GO)|SENTINEL_HIT|SHOW_ARMED|SHOW_GRAND)$')
 _BAL_CACHE = {}
 
 
@@ -1097,6 +1183,8 @@ else:
             err(f'podwojna implementacja: {mech} w Lua ({rel}) i reczna logika w danych')
     for _m in _mechanics_errors():
         err('Mechaniki: ' + _m)
+    for _m in _teleporting_errors():
+        err('Teleportujacy strzal: ' + _m)
     try:
         sys.path.insert(0, os.path.join(ROOT, 'tools'))
         import gen_registry as _gr

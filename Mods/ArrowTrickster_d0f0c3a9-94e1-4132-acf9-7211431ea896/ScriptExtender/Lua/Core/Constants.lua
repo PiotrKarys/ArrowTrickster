@@ -28,6 +28,9 @@ C.VANILLA_RESOURCES = {
 -- Slot broni dystansowej. VERIFY: nazwa slotu w Osi.GetEquippedItem (Stats uzywa "Ranged Main Weapon", Weapon.txt:292)
 C.SLOT_RANGED = "Ranged Main Weapon"
 
+-- Teleportujacy strzal (sposob B, Mechanics/Teleporting.lua): zasob efektu AT_VFX_Tele_Ribbon (uuid_registry.md), PlayEffectAtPosition.
+C.TELE_FX = "4e7a725a-0690-4d11-93ec-ffe0bd4c2f03"
+
 C.LOG_PREFIX = "[AT]"
 C.PV_PREFIX = "AT_"                       -- kazdy klucz stanu (ModVars AT_State) z prefiksem
 C.REPORT_FILE = "AT_TestReport.json"      -- Ext.IO.SaveFile -> %LocalAppData%\Larian Studios\Baldur's Gate 3\Script Extender\

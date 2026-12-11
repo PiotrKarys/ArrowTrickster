@@ -84,6 +84,7 @@
     "COST_DETONATOR": 3,
     "COST_VANISH": 1,
     "COST_CURTAIN": 2,
+    "COST_TELEPORTING": 2,
     "SENTINEL_COSTS": [2, 4],
     "SPLIT_HOP_COSTS": [0, 1, 2, 2, 0],
     "QUICK_COSTS": [1, 2, 4, 8],
@@ -104,6 +105,9 @@
     "SLEIGHT_CHEER_RADIUS": 6,
     "GRAND_SHOW_AURA_RADIUS": 6,
     "VANISH_TELEPORT_DIST": 3,
+    "_teleportujacy": "Teleportujacy strzal (AT_Teleporting, decyzja autora 2026-12-10, pakiet C): TELE_AREA = wspolny promien przeniesienia celu (wrog, zywy sojusznik, wskrzeszony) w metrach; TELE_SAVE_DC_BASE = podstawa ST wroga na Charyzme (8 + biegloscia + mod. Charyzmy strzelca). Koszt: COST_TELEPORTING Trikow + akcja.",
+    "TELE_AREA": 12,
+    "TELE_SAVE_DC_BASE": 8,
 
     "_kosci_i_czasy": "Kosci (liczba scian), czasy w turach i premie. DOT_DIE = kosc tiku krwawienia/trucizny/podpalenia (poziom N = Nk), DETONATOR_* = k10 na kazdy moj debuff.",
     "DOT_DIE": 4,

@@ -287,4 +287,9 @@
     <content contentuid="h7b67e0bcgaf8cg4cf2ga38agca598583f3da" version="1">Podniesienie kurtyny</content>
     <content contentuid="h7aed36d0g9c9ag47a4ga2f7gf2467943e3f2" version="1">Zyskujesz [1]. Nie wliczają się do limitu &lt;LSTag Type="Passive" Tooltip="AT_ShieldOfTricks"&gt;Mistrza ceremonii&lt;/LSTag&gt; i sumują się z twoimi obecnymi tymczasowymi punktami wytrzymałości. Nie kosztuje akcji.&lt;br&gt;Raz na walkę.</content>
     <content contentuid="hd27a84e8g55c5g4acdgb63dg8ee627a8a80f" version="1">Podniesienie kurtyny</content>
+    <content contentuid="h5b377de1gd89ag4bd7gae49g904fbc5821db" version="1">Teleportujący strzał</content>
+    <content contentuid="h390803e1g9528g4219gb0ecg94c1779d6a37" version="1">Wskaż istotę w zasięgu broni, a potem punkt do [1] od niej. Wróg wykonuje &lt;LSTag Tooltip="SavingThrow"&gt;rzut obronny&lt;/LSTag&gt; na &lt;LSTag Tooltip="Charisma"&gt;Charyzmę&lt;/LSTag&gt; (ST = 8 + premia z biegłości + twój modyfikator Charyzmy); przy porażce zostaje przeniesiony, a przy udanym rzucie nic się nie dzieje, a użycie i Triki przepadają. Sojusznik jest przenoszony bez rzutu; martwy lub powalony towarzysz z drużyny zostaje wskrzeszony z 1 punktem wytrzymałości (jak przy Wskrzeszeniu) i przeniesiony. Działa tylko na istoty do rozmiaru Średniego. Bez obrażeń. Raz na walkę.</content>
+    <content contentuid="h0b22c8e3g27cag4072g825fgceaa670f0657" version="1">Teleportujący strzał: żywy cel</content>
+    <content contentuid="h8a49290bgfa36g4c74ga352gc71e3a0d5bf6" version="1">Teleportujący strzał: odparty</content>
+    <content contentuid="h18e731cdg56a4g4a2dg87e6ga3945fea6592" version="1">Teleportujący strzał: przeniesiony</content>
 </contentList>

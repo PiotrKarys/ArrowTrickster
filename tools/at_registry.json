@@ -17,6 +17,7 @@
     "reset_przy_zabojstwie": "zabojstwo tym spellem zdejmuje jego cooldown (Gwozdz programu, decyzja autora 2026-12-10) -> lista KILL_RESET: hak AT_Aimed_Kill w danych, reset w Mechanics/AimedReset.lua",
     "bez_uklonu": "Uklon nie obniza kosztu (decyzja autora A4, 2026-12-02): spell poza lista TRICKS, Bow.lua nie zuzywa na nim Uklonu",
     "koszt_wariantow": "(pole spella-kontenera, pakiet 2, decyzja autora 7A) nazwa wariantu -> wlasny koszt wariantu (te same makra {{VAL:}}/{{IDX:}} co koszt); wariant bez wpisu kosztuje tyle co kontener. Generator liczy listy kosztu (QUICK_T1/T2/T3, TRICKS) i R.variantTricks per wariant, makro {{COST:wariant}} daje koszt wariantu",
+    "nieprzyznany": "spell zarejestrowany i w danych, ale NIE nadawany przez progresje (czeka na decyzje autora o poziomie): pomijany w tescie poziomu wejscia (S.CLASS.LEVELS), nie moze byc w Progressions.lsx ani SpellLists.lsx (test S.TELE.NOT_GRANTED); poziom = propozycja. Do nadania w grze: !at_tele give",
     "poza_prestizem": "(pole rodziny_debuffow, pakiet 2) rodzina nie liczy sie do progu Prestizu (Detonatora), nie wchodzi do liczenia ciosu i nie jest zdejmowana przez Prestiz: Okaleczenie (decyzja autora 2026-12-11, D4)"
   },
   "schemat": 2,
@@ -39,6 +40,7 @@
     {"name": "AT_Split_Hop4", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Split_Hop5", "poziom": 4, "warianty": [], "koszt": "", "wewnetrzny": true, "ma_rzut_na_trafienie": true},
     {"name": "AT_Piercing_I", "poziom": 8, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_PIERCING}}", "grupa_showmana": "PIERCING", "kosztuje_akcje": true, "zadaje_obrazenia": true, "moc": "pelna"},
+    {"name": "AT_Teleporting", "poziom": 9, "nieprzyznany": true, "warianty": [], "koszt": "ActionPoint:1;AT_Tricks:{{VAL:COST_TELEPORTING}}", "grupa_showmana": "TELEPORT", "kosztuje_akcje": true, "raz_na_walke": true, "moc": null},
     {"name": "AT_Detonator", "poziom": 10, "warianty": [], "koszt": "AT_Tricks:{{VAL:COST_DETONATOR}}", "grupa_showmana": "DETONATOR", "raz_na_ture": true, "zadaje_obrazenia": true, "moc": null, "bez_uklonu": true},
     {"name": "AT_Detonator_Strike", "poziom": 10, "warianty": [], "koszt": "", "wewnetrzny": true},
     {"name": "AT_Sentinel_Shot", "poziom": 10, "warianty": [], "koszt": "", "wewnetrzny": true},
@@ -96,7 +98,8 @@
     {"name": "AT_ACE_MARK"}, {"name": "AT_ACE_EV"},
     {"name": "AT_TEMPO_ATTACKED"}, {"name": "AT_BASIC_HIT"}, {"name": "AT_TRICK_SPENT"}, {"name": "AT_CURTAIN_EV"},
     {"name": "AT_BOW_FREE"}, {"name": "AT_DETONABLE"},
-    {"name": "AT_AIMED_KILL_EV"}, {"name": "AT_AIMED_RESET"}
+    {"name": "AT_AIMED_KILL_EV"}, {"name": "AT_AIMED_RESET"},
+    {"name": "AT_TELE_LIVE"}, {"name": "AT_TELE_RESIST"}, {"name": "AT_TELE_GO"}
   ],
   "rodziny_debuffow": [
     {"_opis": "kubek (Mechanics/DebuffRoll.lua): poziomy od najnizszego; kosc tiku DoT = numer poziomu (1k4..5k4); wyzszy poziom zdejmuje nizsze (OnApplyFunctors)", "id": "BLEEDING", "poziomy": ["AT_BLEEDING_I", "AT_BLEEDING_II", "AT_BLEEDING_III", "AT_BLEEDING_IV", "AT_BLEEDING_V"], "split_priorytet": 1, "dot": {"typ": "Slashing"}},

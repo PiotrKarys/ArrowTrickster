@@ -1542,15 +1542,15 @@ T.AddSync("static", {id = "S.EXTRA.REG.FLAGS", name = "rejestr: flagi spelli zgo
         fail("raz_na_ture", "Wymierzony, Szybka reka (3 rangi) i Prestiz (2026-12-10), jest: " .. aimed)
     end
     local once = setOf(function(sp) return sp.raz_na_walke end)
-    if once ~= "AT_Curtain_Active,AT_GrandFinale,AT_TakeABow" then
-        fail("raz_na_walke", "Podniesienie kurtyny, Wielki final, Ukon; jest: " .. once)
+    if once ~= "AT_Curtain_Active,AT_GrandFinale,AT_TakeABow,AT_Teleporting" then
+        fail("raz_na_walke", "Podniesienie kurtyny, Wielki final, Ukon, Teleportujacy strzal (pakiet C, 2026-12-10); jest: " .. once)
     end
     local nobow = setOf(function(sp) return sp.bez_uklonu end)
     if nobow ~= "AT_Detonator" then fail("bez_uklonu", "tylko Detonator (A4), jest: " .. nobow) end
     local half = setOf(function(sp) return sp.moc == "polowa" end)
     if half ~= "" then fail("moc polowa", "zaden spell rejestru (Salwa pelna od 2026-12-04), jest: " .. half) end
     local noPower = setOf(function(sp) return sp.moc == nil and sp.grupa_showmana ~= nil end)
-    if noPower ~= "AT_Detonator" then fail("skille bez Mocy w danych", "Detonator (Moc z Lua), jest: " .. noPower) end
+    if noPower ~= "AT_Detonator,AT_Teleporting" then fail("skille bez Mocy w danych", "Detonator (Moc z Lua) i Teleportujacy strzal (bez obrazen), jest: " .. noPower) end
     return #bad == 0 and "PASS" or "FAIL", "flagi spojne z kosztem i decyzjami", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
@@ -1613,8 +1613,8 @@ T.AddSync("static", {id = "S.EXTRA.REG.GROUPS", name = "rejestr: grupy Showmana 
     end
     table.sort(groups)
     local g = table.concat(groups, ",")
-    if g ~= "AIMED,DETONATOR,LACERATING,PIERCING,SPLIT,VOLLEY" then bad[#bad + 1] = "grupy: " .. g end
-    return #bad == 0 and "PASS" or "FAIL", "6 grup, po jednej na lancuch rang", #bad == 0 and "ok" or table.concat(bad, " | ")
+    if g ~= "AIMED,DETONATOR,LACERATING,PIERCING,SPLIT,TELEPORT,VOLLEY" then bad[#bad + 1] = "grupy: " .. g end
+    return #bad == 0 and "PASS" or "FAIL", "7 grup (6 + TELEPORT, pakiet C), po jednej na lancuch rang", #bad == 0 and "ok" or table.concat(bad, " | ")
 end})
 
 T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUICK, TRICKS...) = flagi spelli; wszystkie nazwy z list istnieja", layer = "DATA", check = function()
@@ -1677,11 +1677,19 @@ T.AddSync("static", {id = "S.EXTRA.REG.LISTS", name = "rejestr: listy (ACE, QUIC
         for _, n in ipairs(L[a]) do if not set[n] then return false, n end end
         return true
     end
-    for _, p in ipairs({{"QUICK_T1", "QUICK"}, {"QUICK_T2", "QUICK"}, {"QUICK_T3", "QUICK"}, {"ACE", "ACE_ALL"}, {"ACE", "DMG"}, {"TRICKS", "DMG"}}) do
+    for _, p in ipairs({{"QUICK_T1", "QUICK"}, {"QUICK_T2", "QUICK"}, {"QUICK_T3", "QUICK"}, {"ACE", "ACE_ALL"}, {"ACE", "DMG"}}) do
         local ok, n = sub(p[1], p[2])
         if not ok and not (p[1] == "ACE" and p[2] == "DMG") then bad[#bad + 1] = p[1] .. " nie zawiera sie w " .. p[2] .. " (" .. s(n) .. ")" end
     end
     if K.has(L.TRICKS, "AT_Detonator") then bad[#bad + 1] = "TRICKS zawiera Detonatora (A4)" end
+    -- TRICKS = skille z grupa Showmana i kosztem 1-3 Trikow: poza DMG tylko Teleportujacy strzal (bez obrazen, pakiet C)
+    do
+        local dmg, extra = {}, {}
+        for _, n in ipairs(L.DMG) do dmg[n] = true end
+        for _, n in ipairs(L.TRICKS) do if not dmg[n] then extra[#extra + 1] = n end end
+        table.sort(extra)
+        if table.concat(extra, ",") ~= "AT_Teleporting" then bad[#bad + 1] = "TRICKS poza DMG: " .. table.concat(extra, ",") .. " (ma byc tylko AT_Teleporting)" end
+    end
     if K.has(L.QUICK, "AT_Detonator") then bad[#bad + 1] = "QUICK zawiera Detonatora (nie kosztuje akcji)" end
     if K.has(L.QUICK, "AT_UmbralStep") then bad[#bad + 1] = "QUICK zawiera Kroku w mroku (akcja dodatkowa)" end
     local both = {}

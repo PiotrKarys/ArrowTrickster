@@ -625,6 +625,16 @@
       "pl": [
         "testach ataku na {SHOCK_DISADV_TURNS} turę"
       ]
+    },
+    {
+      "uchwyt": "h390803e1g9528g4219gb0ecg94c1779d6a37",
+      "opis": "opis Teleportujacego strzalu: ST wroga na Charyzme (podstawa)",
+      "en": [
+        "DC = {TELE_SAVE_DC_BASE} + proficiency bonus"
+      ],
+      "pl": [
+        "ST = {TELE_SAVE_DC_BASE} + premia z biegłości"
+      ]
     }
   ],
   "dokumenty": [

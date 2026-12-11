@@ -2333,3 +2333,29 @@ data "Icon" "AT_Icon_Tempo"
 data "StackId" "AT_TURN_SUMMARY"
 data "StackType" "Overwrite"
 data "StatusPropertyFlags" "IgnoreResting"
+
+// Teleportujacy strzal (AT_Teleporting, pakiet C; Mechanics/Teleporting.lua): statusy techniczne bez Boosts, bez wpisu w dzienniku walki,
+// bez napisu nad glowa i ikony na portrecie. Wzorce i wartosci: docs/plan/pakiet3_teleport_projekt.md par. 2.
+// AT_TELE_LIVE: znacznik zywego celu (wrog, sojusznik) z OriginSpellProperties; blokuje galaz wskrzeszenia (funktory IF(not HasStatus)); Lua zdejmuje po rzucie.
+// AT_TELE_RESIST: znacznik porazki przeniesienia (OriginSpellFail: wrog zdal rzut); Lua: dziennik, w sposobie C cofniecie.
+// AT_TELE_GO: znacznik udanego rzutu (OriginSpellSuccess); w sposobie B Lua przenosi cel na zapisany punkt, w A i C tylko zdejmuje.
+new entry "AT_TELE_LIVE"
+type "StatusData"
+data "StatusType" "BOOST"
+data "DisplayName" "h0b22c8e3g27cag4072g825fgceaa670f0657;1"
+data "StackId" "AT_TELE_LIVE"
+data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
+
+new entry "AT_TELE_RESIST"
+type "StatusData"
+data "StatusType" "BOOST"
+data "DisplayName" "h8a49290bgfa36g4c74ga352gc71e3a0d5bf6;1"
+data "StackId" "AT_TELE_RESIST"
+data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"
+
+new entry "AT_TELE_GO"
+type "StatusData"
+data "StatusType" "BOOST"
+data "DisplayName" "h18e731cdg56a4g4a2dg87e6ga3945fea6592;1"
+data "StackId" "AT_TELE_GO"
+data "StatusPropertyFlags" "DisableOverhead;DisableCombatlog;DisablePortraitIndicator;IgnoreResting"

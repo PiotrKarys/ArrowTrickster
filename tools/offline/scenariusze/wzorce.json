@@ -1417,6 +1417,69 @@
    ]
   ]
  },
+ "12_teleport.lua": {
+  "asercje": [
+   "PASS koszt = COST_TELEPORTING [2]",
+   "PASS Szybkie: koszt + Q[1] [3]",
+   "PASS pula spadla o COST_TELEPORTING (bez zwrotu) [2]",
+   "PASS grupa Showmana TELEPORT [TELEPORT]"
+  ],
+  "kolumny": [
+   "#",
+   "krok",
+   "przed",
+   "koszt",
+   "zwrot",
+   "po",
+   "Rytm",
+   "Szybkie",
+   "drab.",
+   "obr. sr.",
+   "statusy z Lua"
+  ],
+  "poziom": "12",
+  "wiersze": [
+   [
+    "1",
+    "start tury (runda 1)",
+    "40",
+    "",
+    "",
+    "40",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "2",
+    "Teleportujacy strzal na wroga",
+    "40",
+    "2",
+    "",
+    "38",
+    "1",
+    "0/1",
+    "0",
+    "",
+    ""
+   ],
+   [
+    "3",
+    "koniec tury",
+    "38",
+    "",
+    "",
+    "38",
+    "0",
+    "0/1",
+    "0",
+    "",
+    ""
+   ]
+  ]
+ },
  "sim_klasa_v1.lua": {
   "asercje": [
    "PASS: 28"

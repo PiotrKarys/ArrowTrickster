@@ -27,6 +27,7 @@ Ext.Require("Mechanics/Bow.lua")                 -- Uklon (OWNS: Bow)
 Ext.Require("Mechanics/Audience.lua")            -- Publicznosc (OWNS: Audience)
 Ext.Require("Mechanics/Sentinel.lua")            -- Straznik mroku (OWNS: Sentinel)
 Ext.Require("Mechanics/Vanish.lua")              -- Znikajacy lucznik: teleport (OWNS: Vanish)
+Ext.Require("Mechanics/Teleporting.lua")         -- Teleportujacy strzal: ladowanie, przelacznik sposobow, diagnostyka (OWNS: Teleporting)
 Ext.Require("Mechanics/Detonator.lua")           -- Detonator (OWNS: Detonator)
 Ext.Require("Mechanics/Piercing.lua")            -- Przebijajacy strzal: losowy debuff (OWNS: PiercingDebuff)
 Ext.Require("Mechanics/Maimed.lua")             -- Okaleczenie: kubek bez k20 po AT_MAIM_REQ (OWNS: Maimed)
@@ -67,6 +68,7 @@ if BuildInfo.release ~= true then
     Ext.Require("Tests/Cases/WatchCases.lua")   -- state: wyrocznia kosztu !at_watch wg warstw z danych
     Ext.Require("Tests/Cases/ExtraCases.lua")   -- state/static: brzegi funkcji czystych, spojnosc danych z rejestrem
     Ext.Require("Tests/Cases/TurnSummaryCases.lua") -- state/static: podsumowanie tury (2026-12-10)
+    Ext.Require("Tests/Cases/TeleportingCases.lua") -- state/static: Teleportujacy strzal (pakiet C, 2026-12-11)
     Ext.Require("Tests/Spawn.lua")
     Ext.Require("Tests/Probe.lua")          -- !at_probe: proby techniczne (P0; R5 usunieta)
 end
