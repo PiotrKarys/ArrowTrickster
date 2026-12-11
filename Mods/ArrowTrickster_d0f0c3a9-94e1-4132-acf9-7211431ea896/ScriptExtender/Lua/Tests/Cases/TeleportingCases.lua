@@ -56,7 +56,7 @@ T.Add("static", {id = "S.TELE.DATA", name = "Teleportujacy strzal: dane (typ, ko
     end
     for _, key in ipairs({"DisplayName", "Description"}) do
         local v = K.field(SP, key)
-        if v ~= nil then ctx:Check(I .. "LOCA." .. key, key .. " z uchwytem loca (;1)", tostring(v):match("^h[%x]+g[%x]+g[%x]+g[%x]+g[%x]+;%d+$") ~= nil, "uchwyt", s(v)) end
+        if v ~= nil then ctx:Check(I .. "LOCA." .. key, key .. " z uchwytem loca (wersja ;N opcjonalna: gra zwraca sam uchwyt)", tostring(v):match("^h[%x]+g[%x]+g[%x]+g[%x]+g[%x]+;?%d*$") ~= nil, "uchwyt", s(v)) end
     end
     for _, fx in ipairs({"PrepareEffect", "CastEffect", "PositionEffect", "DisappearEffect"}) do
         local v = K.field(SP, fx)

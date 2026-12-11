@@ -330,10 +330,15 @@ local function modules()
 end
 
 local function modVars()
-    local ok, vars = pcall(Ext.Vars.GetModVariables, C.MOD_UUID)
-    if not ok or vars == nil then return "nieczytelne" end
-    local okS, st = pcall(function() return vars.AT_State end)
-    return okS and copy(st) or "nieczytelne"
+    -- calosc w pcall: w grze ta funkcja zglaszala "attempt to call a nil value" (test 11.12, Faza 0.2)
+    local ok, r = pcall(function()
+        local get = Ext.Vars and Ext.Vars.GetModVariables
+        if type(get) ~= "function" then return "brak Ext.Vars.GetModVariables" end
+        local vars = get(C.MOD_UUID)
+        if type(vars) ~= "table" and type(vars) ~= "userdata" then return "nieczytelne" end
+        return copy(vars.AT_State)
+    end)
+    return ok and r or ("blad modVars: " .. tostring(r))
 end
 
 -- ---------------------------------------------------------------- ostrzezenia spojnosci
@@ -490,7 +495,12 @@ end
 
 Events.Command("at_obs", function(...)
     local why = table.concat({...}, " ")
-    O.Write(why ~= "" and why or "recznie")
+    local ok, err = xpcall(O.Write, debug.traceback, why ~= "" and why or "recznie")
+    if not ok then
+        Log.Error("obs: blad zrzutu:", tostring(err))
+        Log.Flush()
+        error(err, 0)
+    end
 end)
 
 return O
