@@ -1,7 +1,11 @@
 # Arrow Trickster — mod klasy do BG3 (plik startowy dla Claude Code)
 
+> **REPO ZARCHIWIZOWANE 2026-12-12 — tylko do odczytu.**
+> To jest kotwica porównawcza wydania **v2.2** (kod = pakiet w grze, patrz `ARCHIWUM.md`).
+> Dalsza praca: prywatne repo **`PiotrKarys/ArrowTrickster3`**, gałąź `update/nowe-doty`, linia 3.x.
+
 ## Gdzie pracujesz
-- Katalog roboczy: `C:\Users\piotr\Documents\BG3Mods\ArrowTrickster_main` — gałąź robocza oparta na `main` (tag `v2.1-dziala`); bieżąca gałąź: `git branch --show-current` (2026-12-10: `port/p4-p11`). Repo prywatne `PiotrKarys/ArrowTrickster`.
+- Repo publiczne `PiotrKarys/ArrowTrickster`, gałąź `main` = `e46e782` (kod v2.2). Historyczne gałęzie robocze: `port/p4-p11`, `update/nowe-doty`, `nocne/rekomendacje`. Tu nic nie edytujemy — repo jest zamknięte.
 - **Zakaz:** nie czytaj i nie zapisuj `C:\Users\piotr\Documents\BG3Mods\ArrowTrickster_new` ani zamrożonej gałęzi `na-potem/porzadki-planu`. Stara klasa (`ArrowTrickster_old`, tag `bv2-final`) tylko do odczytu jako źródło wzorców.
 - Kod na bazie gałęzi jest źródłem prawdy o stanie obecnym; gdy dokument przeczy kodowi, zgłoś to autorowi.
 
